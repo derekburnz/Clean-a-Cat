@@ -264,6 +264,7 @@ local function shop()
 	local storage = game:GetService("ReplicatedStorage")
 	storage:SetAttribute("PassPrice_SecondPetSlot", 99)
 	storage:SetAttribute("PassPrice_SecondBuilder", 99)
+	storage:SetAttribute("PassPrice_Lou", 99) -- (builderGone) in its place
 	storage:SetAttribute("PassPrice_TripleCoins", 20)
 	h.UI.setStore({}, { price = 99, name = "Spa Starter Pack" }, true, 299)
 	h.UI.open("Shop")

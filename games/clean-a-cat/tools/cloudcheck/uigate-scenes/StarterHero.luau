@@ -14,6 +14,7 @@ local function look(priced: boolean)
 	local rs = game:GetService("ReplicatedStorage")
 	rs:SetAttribute("PassPrice_SecondPetSlot", 99)
 	rs:SetAttribute("PassPrice_SecondBuilder", 99)
+	rs:SetAttribute("PassPrice_Lou", 99) -- (builderGone) in its place
 	rs:SetAttribute("PassPrice_TripleCoins", if priced then 20 else nil)
 	local CrateViewRules = h.UIShim.require("ReplicatedStorage.Shared.CrateViewRules")
 	local crates = CrateViewRules.shopRows("normal", true, function(key: string): unknown
@@ -46,6 +47,7 @@ return {
 		local rs = game:GetService("ReplicatedStorage")
 		rs:SetAttribute("PassPrice_SecondPetSlot", nil)
 		rs:SetAttribute("PassPrice_SecondBuilder", nil)
+		rs:SetAttribute("PassPrice_Lou", nil) -- (builderGone) in its place
 		rs:SetAttribute("PassPrice_TripleCoins", nil)
 	end,
 }

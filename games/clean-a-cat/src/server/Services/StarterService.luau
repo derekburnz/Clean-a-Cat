@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BuilderGoneRules = require(Shared:WaitForChild("BuilderGoneRules"))
 local CalmRules = require(Shared:WaitForChild("CalmRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -31,6 +32,7 @@ local PassService = require(script.Parent:WaitForChild("PassService"))
 local PetService = require(script.Parent:WaitForChild("PetService"))
 local PurchaseService = require(script.Parent:WaitForChild("PurchaseService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
+local WorkerService = require(script.Parent:WaitForChild("WorkerService"))
 
 local CHECK_SECONDS = 15 -- how often the offer is looked at again (the tutorial's end, the clock's zero)
 local EXPIRED_ASK = "starterExpired" -- save.asks key: pack_expired was logged
@@ -134,7 +136,7 @@ local function show(player: Player)
 		and save.asks[EXPIRED_ASK] ~= true
 	then
 		save.asks[EXPIRED_ASK] = true
-		if not StarterRules.boughtBefore(save.passes) then
+		if not StarterRules.boughtBefore(save.passes, LiveFlags.isOn) then
 			Telemetry.event(player, "pack_expired", 1)
 		end
 	end
@@ -190,7 +192,7 @@ end
 
 -- (starterPet) A save that bought the pack before the switch: its pet, once, with a thank you.
 local function catchUp(player: Player, save: SaveSchema.Save)
-	if save.starterPet or not StarterRules.boughtBefore(save.passes) then
+	if save.starterPet or not StarterRules.boughtBefore(save.passes, LiveFlags.isOn) then
 		return
 	end
 	if givePet(save) then
@@ -219,9 +221,11 @@ local function grant(player: Player, save: SaveSchema.Save, _receipt: { [string]
 		StarterRules.hoursIn(save.starterEndsAt, os.time(), SaveSchema.STARTER_SECONDS)
 	)
 	task.defer(function()
-		for _, key in contents do
-			PassService.grant(player, key, fresh[key]) -- new ones fire PassService.changed (the pet slot follows)
-		end
+		WorkerService.quietly(function() -- (builderGone) the pack's own line names the Extra Worker
+			for _, key in contents do
+				PassService.grant(player, key, fresh[key]) -- new ones fire PassService.changed (the pet slot follows)
+			end
+		end)
 		show(player)
 		if pet then
 			PetService.show(player)
@@ -269,7 +273,14 @@ function StarterService.Start()
 		show(player)
 	end)
 	for _, flag in
-		{ StarterRules.FLAG, Passes.FLAG, StarterRules.BUILDER_FLAG, StarterRules.RESET_FLAG }
+		{
+			StarterRules.FLAG,
+			Passes.FLAG,
+			StarterRules.BUILDER_FLAG,
+			StarterRules.RESET_FLAG,
+			BuilderGoneRules.FLAG,
+			BuilderGoneRules.NEEDS,
+		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()

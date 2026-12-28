@@ -1,0 +1,678 @@
+--!nocheck
+-- SpectateWash (issue 4754, switch ownerSpectateWash; Derek 2026-12-27: "make the owner spectate show when they start
+-- minigame show exactly what they are doing so I can see").
+--
+-- SpectateWashLive plays both ends with the game's own code. First this device is the washer: the real ScrubController
+-- and WashView wash an Epic cat, by mouse on the computer, by controller on the laptop and by touch on a phone or
+-- tablet, and every wash the device sends is kept. Then it is the owner's: the real SpectateController watches, and
+-- the kept washes come in at the pace they were sent. It fails (a script error, which the gate counts)
+--   * as the washer: when anything is sent while nobody watches or after the owner stopped, when more than about ten a
+--     second are, when the server would refuse one, when the end of the wash is not told, or when the wash itself or
+--     its camera is any different for being watched
+--   * as the owner: when the wash is not up at the first one, half way through it or at its start, when within half a
+--     second the camera, the step, the bar or the hand is not where the washer had it, or when any way out (the wash
+--     ends, nothing comes, Prev, Next, Exit, the player leaves, the switch goes off) leaves the camera, the step list
+--     or a piece of the wash behind
+-- SpectateWashScrub, SpectateWashSpray: the owner's screen as it looks, for the pictures.
+local h = ...
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local UIShim = h.UIShim
+local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
+local ScrubController = UIShim.require(CLIENT .. "Controllers.ScrubController")
+local SpectateController = UIShim.require(CLIENT .. "Controllers.SpectateController")
+local SpectateBar = UIShim.require(CLIENT .. "UI.SpectateBar")
+local WashShare = UIShim.require(CLIENT .. "Spa.WashShare")
+local WashView = UIShim.require(CLIENT .. "Spa.WashView")
+local WashWatch = UIShim.require(CLIENT .. "Spa.WashWatch")
+local WatchHand = UIShim.require(CLIENT .. "UI.HUD.WatchHand")
+local Rules = UIShim.require("ReplicatedStorage.Shared.WashWatchRules")
+local OwnerModeRules = UIShim.require("ReplicatedStorage.Shared.OwnerModeRules")
+local SpaLayout = UIShim.require("ReplicatedStorage.Shared.SpaLayout")
+local Remotes = UIShim.require("ReplicatedStorage.Shared.Remotes")
+
+local FRAME = 1 / 20
+local KIND = "LilacCloud" -- an Epic cat, so his wash has every step
+local MOUSE, TOUCH, PAD =
+	Enum.UserInputType.MouseButton1, Enum.UserInputType.Touch, Enum.UserInputType.Gamepad1
+local KINDS = { [1280] = MOUSE, [1366] = PAD, [844] = TOUCH, [667] = TOUCH, [1180] = TOUCH }
+local FLAGS = {
+	"washView",
+	"rareSteps",
+	"sprayFirst",
+	"stepsFinish",
+	"washMeter",
+	"washTrim",
+	"washFinal",
+	"brushHold",
+	"scrubReach",
+	"shakeQuick",
+	"washTool",
+	"toolOnCat",
+	"toolRest",
+	"perfumeBeat",
+	"ownerSpectate",
+	"ownerSpectateWash",
+}
+local me = Players.LocalPlayer
+
+local function fail(what)
+	error("spectateWash: " .. what, 0)
+end
+
+local function advance(frames)
+	UIShim.advance(FRAME * (frames or 1), FRAME)
+end
+
+-- Until the wash's view is down (it glides out for a few seconds with the switches dev has on), and a moment more.
+local function away()
+	for _ = 1, 12 do
+		advance(15)
+		if not WashView.active() then
+			break
+		end
+	end
+	advance(40)
+end
+
+local function remotes()
+	local folder = ReplicatedStorage:FindFirstChild(Remotes.FolderName)
+	if folder == nil then
+		folder = Instance.new("Folder")
+		folder.Name = Remotes.FolderName
+		folder.Parent = ReplicatedStorage
+	end
+	for _, list in { Remotes.ClientToServer, Remotes.ServerToClient } do
+		for _, name in list do
+			if folder:FindFirstChild(name) == nil then
+				local remote = Instance.new("RemoteEvent")
+				remote.Name = name
+				remote.Parent = folder
+			end
+		end
+	end
+end
+
+local function switch(name, on)
+	ReplicatedStorage:SetAttribute("LiveFlag_" .. name, on)
+end
+
+-- RunService's render steps, which the fake Roblox leaves out: the wash's camera moves on one of them. And the mouse.
+local steps = {}
+local INSET = game:GetService("GuiService"):GetGuiInset()
+local mouse = Vector2.zero
+local own = {
+	GetPartBoundsInBox = function()
+		return {}
+	end,
+	BindToRenderStep = function(_, name, _priority, fn)
+		if steps[name] then
+			steps[name]:Disconnect()
+		end
+		steps[name] = RunService.RenderStepped:Connect(fn)
+	end,
+	UnbindFromRenderStep = function(_, name)
+		if steps[name] then
+			steps[name]:Disconnect()
+			steps[name] = nil
+		end
+	end,
+}
+
+local buttons, pickRow = nil, nil
+local function controller()
+	if buttons then
+		return
+	end
+	local SettingsCard = UIShim.require(CLIENT .. "UI.Settings")
+	local onOwner, setHandlers = SettingsCard.onOwner, SpectateBar.setHandlers
+	rawset(SettingsCard, "onOwner", function(fn)
+		pickRow = fn
+	end)
+	rawset(SpectateBar, "setHandlers", function(prev, next, exit)
+		buttons = { prev = prev, next = next, exit = exit }
+		setHandlers(prev, next, exit)
+	end)
+	SpectateController.Init({ ScrubController = ScrubController })
+	SpectateController.Start()
+	rawset(SettingsCard, "onOwner", onOwner)
+	rawset(SpectateBar, "setHandlers", setHandlers)
+end
+
+local people = {}
+local function person(name, id, slot)
+	local player = Instance.new("Player")
+	player.Name, player.DisplayName, player.UserId = name, name, id
+	player:SetAttribute(SpaLayout.SLOT_ATTRIBUTE, slot)
+	player.Parent = Players
+	table.insert(people, player)
+	return player
+end
+
+-- Runs `body` with all of the above in place, and puts everything back whatever happens. `keep` leaves what is on the
+-- screen for the picture; close() puts it back then.
+local putBack = nil
+local PROTOTYPE = "LiveFlag_scrubPrototype" -- set by hand: h.flag never turns off a switch the dev state sizes keep on
+local again = nil -- a picture's wash, sent on as a real one is while nothing changes
+local function staged(body, keep)
+	if putBack then
+		putBack()
+	end
+	local methods = UIShim.world.internals.methods
+	local lookup = UIShim.classMethods.GetPlayerByUserId
+	local mouseAt = UIShim.classMethods.GetMouseLocation
+	local realLookup, realMouse, realEvent, before = lookup.fn, mouseAt.fn, Remotes.event, {}
+	local camera = workspace.CurrentCamera
+	local realFrame, realView = camera.CFrame, camera.FieldOfView
+	local realPoint = ScrubController.pad.point
+	local prototypeWas = ReplicatedStorage:GetAttribute(PROTOTYPE)
+	local slotWas = me:GetAttribute(SpaLayout.SLOT_ATTRIBUTE)
+	local placedWas = ReplicatedStorage:GetAttribute(SpaLayout.PLACED_ATTRIBUTE)
+	putBack = function()
+		putBack = nil
+		if again then
+			again:Disconnect()
+			again = nil
+		end
+		if buttons then
+			buttons.exit()
+		end
+		UIShim.fire(Remotes.event(Rules.WATCHED_REMOTE).OnClientEvent, false)
+		switch("scrubPrototype", false)
+		away()
+		ReplicatedStorage:SetAttribute(PROTOTYPE, prototypeWas)
+		for name in own do
+			methods[name] = before[name]
+		end
+		lookup.fn, mouseAt.fn = realLookup, realMouse
+		rawset(Remotes, "event", realEvent)
+		ScrubController.pad.point = realPoint
+		UIShim.setProjecting(false)
+		camera.CFrame, camera.FieldOfView = realFrame, realView
+		for _, player in people do
+			player:Destroy()
+		end
+		table.clear(people)
+		me:SetAttribute(OwnerModeRules.OWNER_ATTRIBUTE, nil)
+		me:SetAttribute(SpaLayout.SLOT_ATTRIBUTE, slotWas)
+		ReplicatedStorage:SetAttribute(SpaLayout.PLACED_ATTRIBUTE, placedWas)
+		h.UI.setWatchedWash(nil, {}, nil, nil)
+	end
+	for name, fn in own do
+		before[name] = methods[name]
+		methods[name] = fn
+	end
+	mouseAt.fn = function()
+		return mouse
+	end
+	lookup.fn = function(self, id)
+		for _, player in people do
+			if player.UserId == id and player.Parent == Players then
+				return player
+			end
+		end
+		return realLookup(self, id)
+	end
+	remotes()
+	for _, flag in FLAGS do
+		h.flag(flag, true)
+	end
+	ReplicatedStorage:SetAttribute(SpaLayout.PLACED_ATTRIBUTE, true)
+	me:SetAttribute(OwnerModeRules.OWNER_ATTRIBUTE, true)
+	me:SetAttribute(SpaLayout.SLOT_ATTRIBUTE, 2)
+	UIShim.setProjecting(true)
+	controller()
+	local sent = {}
+	rawset(Remotes, "event", function(name)
+		if name == Rules.REPORT_REMOTE then
+			return {
+				FireServer = function(_, wash)
+					table.insert(sent, { at = os.clock(), wash = wash })
+				end,
+			}
+		end
+		return realEvent(name)
+	end)
+	local ok, why = false, "the scene stopped part way, waiting for something"
+	task.spawn(function()
+		ok, why = pcall(body, sent)
+	end)
+	if not (ok and keep) then
+		putBack()
+	end
+	if not ok then
+		error(why, 0)
+	end
+end
+
+-- The washer ---------------------------------------------------------------------------------------------------------
+
+local function catModel()
+	local folder = workspace:FindFirstChild("PH_SpaPrototype")
+	for _, child in if folder then folder:GetChildren() else {} do
+		if child:IsA("Model") and string.find(child.Name, "_Cat_") then
+			return child
+		end
+	end
+	return nil
+end
+
+local function rect(cat)
+	local box, size = cat:GetBoundingBox()
+	local camera = workspace.CurrentCamera
+	local x1, y1, x2, y2 = math.huge, math.huge, -math.huge, -math.huge
+	for _, sx in { -0.5, 0.5 } do
+		for _, sy in { -0.5, 0.5 } do
+			for _, sz in { -0.5, 0.5 } do
+				local p = camera:WorldToScreenPoint(
+					box:PointToWorldSpace(Vector3.new(sx * size.X, sy * size.Y, sz * size.Z))
+				)
+				x1, y1 = math.min(x1, p.X), math.min(y1, p.Y)
+				x2, y2 = math.max(x2, p.X), math.max(y2, p.Y)
+			end
+		end
+	end
+	return x1, y1, x2, y2
+end
+
+local function pointer(kind)
+	local input = {
+		UserInputType = kind,
+		KeyCode = if kind == PAD then Enum.KeyCode.ButtonR2 else Enum.KeyCode.Unknown,
+		Position = Vector3.zero,
+	}
+	local self = { at = Vector2.zero }
+	local function put(x, y)
+		self.at = Vector2.new(x, y)
+		mouse = self.at + INSET
+		if kind ~= PAD then
+			input.Position = Vector3.new(x, y, 0)
+		end
+	end
+	function self.move(x, y)
+		put(x, y)
+		if kind == TOUCH then
+			UIShim.fire(UIS.InputChanged, input, false)
+		elseif kind == MOUSE then
+			UIShim.fire(UIS.InputChanged, {
+				UserInputType = Enum.UserInputType.MouseMovement,
+				KeyCode = Enum.KeyCode.Unknown,
+				Position = input.Position,
+			}, false)
+		end
+	end
+	function self.down(x, y)
+		put(x, y)
+		UIShim.fire(UIS.InputBegan, input, false)
+	end
+	function self.up()
+		UIShim.fire(UIS.InputEnded, input, false)
+	end
+	return self
+end
+
+local catId = 0
+local started = false
+-- Washes a cat up to the perfume's third circle, then puts the wash away. Returns what the screen showed at each look:
+-- { at, eye, stage, fill, bar, hand (the pointer in the window's px, while it is pressed) }.
+local function washed(kind)
+	local seen = {}
+	math.randomseed(4754) -- the same spots to wash every time
+	if not started then
+		started = true
+		task.spawn(ScrubController.Start)
+	end
+	switch("scrubPrototype", true)
+	advance(4)
+	catId += 1
+	UIShim.fire(Remotes.event("CatReady").OnClientEvent, 4754 + catId, KIND, {}, {}, nil, 5, 1, false)
+	local cat = nil
+	for _ = 1, 12 do -- the way in glides for a few seconds with the switches dev has on
+		advance(15)
+		cat = catModel()
+		if cat and WashView.active() then
+			break
+		end
+	end
+	advance(30)
+	if cat == nil or not WashView.active() then
+		fail(`the washer's own wash did not come up ({if cat then "no view" else "no cat"})`)
+	end
+	local hand = pointer(kind)
+	ScrubController.pad.point = function()
+		return if kind == PAD then hand.at else nil
+	end
+	local pressed = true
+	local function look()
+		advance()
+		local fill, bar = ScrubController.meter()
+		table.insert(seen, {
+			at = os.clock(),
+			eye = workspace.CurrentCamera.CFrame,
+			stage = ScrubController.stage(),
+			fill = fill,
+			bar = bar,
+			hand = if pressed then hand.at + INSET else nil,
+		})
+	end
+	local x1, y1, x2, y2 = rect(cat)
+	hand.down((x1 + x2) / 2, (y1 + y2) / 2)
+	local row, along, way, taps = 0.2, 0.2, 1, 0
+	local PerfumeBeat = UIShim.require(CLIENT .. "Spa.PerfumeBeat")
+	for _ = 1, math.floor(80 / FRAME) do
+		if PerfumeBeat.running() then
+			if pressed then
+				pressed = false
+				hand.up()
+			end
+			local point, left = PerfumeBeat.target()
+			if point and left <= FRAME then
+				local at = workspace.CurrentCamera:WorldToScreenPoint(point)
+				hand.down(at.X, at.Y)
+				hand.up()
+				taps += 1
+			end
+			look()
+			if taps >= 3 then
+				break
+			end
+			continue
+		end
+		along += way * 0.13
+		if along > 0.8 or along < 0.2 then
+			along = math.clamp(along, 0.2, 0.8)
+			way = -way
+			row = if row > 0.8 then 0.2 else row + 0.1
+		end
+		x1, y1, x2, y2 = rect(cat)
+		hand.move(x1 + (x2 - x1) * along, y1 + (y2 - y1) * row)
+		look()
+	end
+	if taps < 3 then
+		fail(`the washer never got to the perfume (stage {ScrubController.stage()})`)
+	end
+	switch("scrubPrototype", false)
+	away()
+	if WashView.active() then
+		fail("the washer's own wash did not go away")
+	end
+	return seen
+end
+
+local function watched(on)
+	UIShim.fire(Remotes.event(Rules.WATCHED_REMOTE).OnClientEvent, on)
+end
+
+-- The owner ----------------------------------------------------------------------------------------------------------
+
+local function arrive(id, wash)
+	UIShim.fire(Remotes.event(Rules.WASH_REMOTE).OnClientEvent, id, wash)
+end
+
+local function handAt()
+	local layer = me.PlayerGui:FindFirstChild(WatchHand.NAME)
+	local spot = layer and layer:FindFirstChild("Spot")
+	return if spot then Vector2.new(spot.Position.X.Offset, spot.Position.Y.Offset) else nil,
+		spot ~= nil and spot.Ring.Visible
+end
+
+local function clean(when, home)
+	advance(2)
+	local camera = workspace.CurrentCamera
+	if WashWatch.showing() or WashView.active() then
+		fail(`{when}: the watched wash is still up`)
+	elseif workspace:FindFirstChild(WashWatch.FOLDER) or me.PlayerGui:FindFirstChild(WatchHand.NAME) then
+		fail(`{when}: a piece of the watched wash is left behind`)
+	elseif camera.CameraType == Enum.CameraType.Scriptable then
+		fail(`{when}: the camera was not given back`)
+	elseif (camera.CFrame.Position - home.Position).Magnitude > 0.01 then
+		fail(`{when}: the camera is not where it was before the wash`)
+	end
+end
+
+-- Half way through the wash, with the pointer down.
+local function middle(sent)
+	for index = math.floor(#sent / 3), #sent do
+		local wash = sent[index].wash
+		if wash and Rules.read(wash).down and Rules.read(wash).aim then
+			return wash
+		end
+	end
+	return fail("no wash with a press in it was sent")
+end
+
+local function live()
+	local kind = KINDS[workspace.CurrentCamera.ViewportSize.X]
+	if kind == nil then
+		return
+	end
+	staged(function(sent)
+		workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
+		washed(kind) -- the first wash of a visit takes a little longer than every one after it
+		-- nobody watches: nothing is sent, and this is how the wash goes
+		local alone = washed(kind)
+		if #sent > 0 or WashShare.sending() then
+			fail(`{#sent} washes were sent while nobody watched`)
+		end
+		watched(true)
+		advance(10)
+		if #sent > 0 then
+			fail("something was sent with no cat in the tub")
+		end
+		local seen = washed(kind)
+		if #alone ~= #seen then
+			fail(`the watched wash took {#seen} looks, unwatched {#alone}`)
+		end
+		for index, now in seen do
+			local was = alone[index]
+			if was.stage ~= now.stage or was.fill ~= now.fill or (was.eye.Position - now.eye.Position).Magnitude > 0.01 then
+				fail(`look {index} of the wash is different for being watched ({was.stage}, {now.stage})`)
+			end
+		end
+		local lasted = seen[#seen].at - seen[1].at
+		if #sent > lasted * 10 + 25 or #sent < lasted * 2 then
+			fail(`{#sent} washes were sent in {lasted} s`)
+		end
+		local tub = SpaLayout.tubSpot(me).Position
+		for index, packet in sent do
+			if packet.wash == false and index ~= #sent then
+				fail("the end of the wash was told before it")
+			elseif packet.wash and Rules.read(packet.wash, tub) == nil then
+				fail(`the server would refuse wash {index} ({packet.wash[10]})`)
+			end
+		end
+		if sent[#sent].wash ~= false then
+			fail("the end of the wash was not told")
+		end
+		local count = #sent
+		watched(false)
+		if WashShare.sending() then
+			fail("the device still listens after the owner stopped watching")
+		end
+
+		-- now this device is the owner's; Ann is on the plot the wash was on
+		me:SetAttribute(SpaLayout.SLOT_ATTRIBUTE, 5)
+		local ann = person("Ann", 21, 2)
+		person("Bo", 22, 3)
+		local camera = workspace.CurrentCamera
+		local home = CFrame.new(4, 30, 4)
+		camera.CameraType, camera.CFrame = Enum.CameraType.Custom, home
+		pickRow("spectate", "21")
+		advance(2)
+		clean("before the wash", home)
+		-- the whole wash, at the pace it was sent
+		local start, first = os.clock(), sent[1].at
+		local index, steady, stages = 1, 1, {}
+		local lastStage, stageAt = nil, 0
+		local realStage = h.UI.setWatchedWash
+		local shown = {}
+		rawset(h.UI, "setWatchedWash", function(stage, plan, fraction, step)
+			shown.stage, shown.fill, shown.bar = stage, fraction, step
+			realStage(stage, plan, fraction, step)
+		end)
+		local done, whyNot = pcall(function()
+			while index <= count do
+				while index <= count and sent[index].at - first <= os.clock() - start do
+					arrive(21, sent[index].wash)
+					index += 1
+				end
+				advance()
+				if index > count then
+					break
+				end
+				if not WashWatch.showing() then
+					fail(`the wash is not up at wash {index}`)
+				end
+				-- where the washer was half a second ago at the latest
+				local now = os.clock() - start + first
+				local best, off = math.huge, math.huge
+				local moved = 0 -- the furthest the washer's own hand went between two sent washes
+				local stageOk, barOk = false, false
+				while seen[steady] and seen[steady].at < now - 0.5 do
+					steady += 1
+				end
+				local handNow, down = handAt()
+				local look = steady
+				while seen[look] and seen[look].at <= now + FRAME do
+					local then_ = seen[look]
+					best = math.min(best, (then_.eye.Position - camera.CFrame.Position).Magnitude)
+					stageOk = stageOk or then_.stage == shown.stage
+					barOk = barOk or then_.bar == shown.bar
+					local before = seen[look - 2]
+					if then_.hand and before and before.hand then
+						moved = math.max(moved, (then_.hand - before.hand).Magnitude)
+					end
+					if then_.hand == nil then
+						off = 0
+					elseif handNow then
+						off = math.min(off, (then_.hand - handNow).Magnitude)
+					end
+					look += 1
+				end
+				if look > steady and now >= seen[1].at + 0.5 then
+					if best > 0.6 then
+						fail(`the camera is {best} studs from the washer's ({shown.stage})`)
+					elseif not stageOk or not barOk then
+						fail(`the step list says {shown.stage}, {shown.bar}, not the washer's`)
+					elseif off > moved + 10 then
+						fail(`the hand is {off} px from where the washer points, whose own moved {moved} ({shown.stage}, {down})`)
+					end
+				end
+				if shown.stage ~= lastStage then
+					lastStage, stageAt = shown.stage, os.clock()
+					table.insert(stages, shown.stage)
+				end
+			end
+		end)
+		rawset(h.UI, "setWatchedWash", realStage)
+		if not done then
+			error(whyNot, 0)
+		end
+		if #stages < 3 then
+			fail(`only {table.concat(stages, ", ")} were seen`)
+		end
+		clean("after the wash ended", home)
+
+		-- every other way out, each from half way through a wash
+		local wash = middle(sent)
+		local function up(id)
+			arrive(id, wash)
+			advance(3)
+			if not WashWatch.showing() then
+				fail("a wash that is half way through did not come up")
+			end
+			local at, down = handAt()
+			if at == nil or not down then
+				fail("the hand is not up, or does not press")
+			end
+		end
+		up(21)
+		advance(math.ceil((Rules.LOST + 0.2) / FRAME))
+		clean("when nothing came any more", home)
+		up(21)
+		buttons.next()
+		clean("on Next", home)
+		arrive(21, wash) -- Ann's, late
+		clean("at a late wash of the last player", home)
+		up(22)
+		buttons.prev()
+		clean("on Prev", home)
+		up(21)
+		buttons.exit()
+		clean("on Exit", home)
+		arrive(21, wash)
+		clean("at a wash after Exit", home)
+		pickRow("spectate", "21")
+		up(21)
+		switch("ownerSpectateWash", false)
+		clean("with the switch off", home)
+		arrive(21, wash)
+		clean("at a wash with the switch off", home)
+		switch("ownerSpectateWash", true)
+		up(21)
+		UIShim.fire(Players.PlayerRemoving, ann)
+		ann.Parent = nil
+		clean("when the player left", home)
+	end)
+end
+
+-- A picture: the owner's screen at the first wash of `stage` with a press, or the last one before it.
+local function picture(stage)
+	return function()
+		h.hud(true)
+		staged(function()
+			local tub = SpaLayout.tubSpot(me)
+			person("Whiskers123", 21, 2)
+			pickRow("spectate", "21")
+			local seat = tub * CFrame.new(0, 2.2, 0)
+			local ahead = tub.LookVector
+			local eye = seat.Position + ahead * 9 + Vector3.new(0, 2.4, 0)
+			local spray = stage == "perfume"
+			local wash = Rules.pack({
+				id = 1,
+				cat = `CleanACat_Cat_{KIND}_Dirty_Sit`,
+				dirt = 3,
+				at = seat.Position,
+				look = ahead,
+				scale = 1,
+				spot = tub.Position,
+				facing = ahead,
+				eye = eye,
+				view = (seat.Position + Vector3.new(0, 1.2, 0) - eye).Unit,
+				stage = stage,
+				plan = { "bath", "claws", "brushLast", "perfume", "sprayFirst" },
+				bar = stage,
+				fill = 0.4,
+				tool = if spray then "CleanACat_Tool_Sprayer" else "CleanACat_Tool_Sponge",
+				aim = Vector2.new(0.06, 0.02),
+				down = true,
+				beat = if spray then seat.Position + ahead + Vector3.new(0, 1.6, 0) else nil,
+				beatIn = 0.4,
+			})
+			arrive(21, wash)
+			again = RunService.Heartbeat:Connect(function()
+				arrive(21, wash)
+			end)
+			UIShim.advance(0.2)
+			if not WashWatch.showing() then
+				fail("the wash did not come up for the picture")
+			end
+		end, true)
+	end
+end
+
+return {
+	close = function()
+		if putBack then
+			putBack()
+		end
+	end,
+	scenes = {
+		{ "SpectateWashLive", live },
+		{ "SpectateWashScrub", picture("dirty") },
+		{ "SpectateWashSpray", picture("perfume") },
+	},
+}

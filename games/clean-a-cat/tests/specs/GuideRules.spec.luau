@@ -13,6 +13,7 @@ return function()
 			and flag ~= GuideRules.SHAMPOO_FLAG
 			and flag ~= GuideRules.GONE.dirty1
 			and flag ~= "shampooEarly"
+			and flag ~= GuideRules.TEN_FLAG -- QuestTen.spec
 	end
 
 	local function paced(flag: string): boolean
@@ -21,6 +22,7 @@ return function()
 			and flag ~= GuideRules.SHAMPOO_FLAG
 			and flag ~= GuideRules.GONE.dirty1
 			and flag ~= "shampooEarly"
+			and flag ~= GuideRules.TEN_FLAG -- QuestTen.spec
 	end
 
 	local function allSmall(_flag: string): boolean

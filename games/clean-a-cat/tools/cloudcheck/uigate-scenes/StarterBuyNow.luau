@@ -23,6 +23,7 @@ local function look(hero: boolean)
 	local rs = game:GetService("ReplicatedStorage")
 	rs:SetAttribute("PassPrice_SecondPetSlot", 99)
 	rs:SetAttribute("PassPrice_SecondBuilder", 99)
+	rs:SetAttribute("PassPrice_Lou", 99) -- (builderGone) in its place
 	rs:SetAttribute("PassPrice_TripleCoins", 20)
 	h.UI.setStore({}, PACK, true, 299, 25, SAVING)
 end
@@ -57,6 +58,7 @@ return {
 		local rs = game:GetService("ReplicatedStorage")
 		rs:SetAttribute("PassPrice_SecondPetSlot", nil)
 		rs:SetAttribute("PassPrice_SecondBuilder", nil)
+		rs:SetAttribute("PassPrice_Lou", nil) -- (builderGone) in its place
 		rs:SetAttribute("PassPrice_TripleCoins", nil)
 	end,
 }

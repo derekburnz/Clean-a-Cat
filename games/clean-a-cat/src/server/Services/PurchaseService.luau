@@ -9,6 +9,8 @@
 --   PurchaseService.prompt(player, key)    opens Roblox's purchase prompt; false when the product is not created or
 --                                          its price is not known yet (the button should not have shown)
 --   PurchaseService.priced(key)            true when the product is created and its price is known
+--   PurchaseService.retire(key, gone, grant)   while gone() is true the product is not sold (no prompt, no price), and a
+--                                          receipt that Roblox still sends goes to this grant instead (issue 4735)
 --   PurchaseService.closed:Connect(fn)     fn(player, key, bought) when the player closes that prompt
 --
 -- (topSupporters, issue 2351) A granted receipt's Robux (CurrencySpent) go to SupporterService in the same write.
@@ -59,13 +61,25 @@ function PurchaseService.register(key: string, grant: Grant)
 	grants[key] = grant
 end
 
+local retired: { [string]: { gone: () -> boolean, grant: Grant } } = {}
+
+function PurchaseService.retire(key: string, gone: () -> boolean, grant: Grant)
+	assert(Products.IDS[key] ~= nil, `PurchaseService: {key} is not in shared/Products`)
+	retired[key] = { gone = gone, grant = grant }
+end
+
+local function isRetired(key: string): boolean
+	local entry = retired[key]
+	return entry ~= nil and entry.gone()
+end
+
 local function priceOf(key: string): number?
 	local price = ReplicatedStorage:GetAttribute(Products.PRICE_PREFIX .. key)
 	return if type(price) == "number" and price > 0 then price else nil
 end
 
 function PurchaseService.priced(key: string): boolean
-	return Products.id(key) ~= nil and priceOf(key) ~= nil
+	return Products.id(key) ~= nil and priceOf(key) ~= nil and not isRetired(key)
 end
 
 local testCount = 0
@@ -93,6 +107,9 @@ local function testGrant(player: Player, key: string, grant: Grant)
 end
 
 function PurchaseService.prompt(player: Player, key: string): boolean
+	if isRetired(key) then
+		return false
+	end
 	local grant = grants[key]
 	if grant ~= nil and priceOf(key) ~= nil and OwnerTestService.isTester(player) then
 		-- after this call returns, as Roblox's prompt would, so the caller has set what it waits on
@@ -146,6 +163,9 @@ local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
 	if table.find(save.receipts, purchaseId) == nil then
+		if isRetired(key) then
+			grant = retired[key].grant
+		end
 		local ok, granted = pcall(grant, player, save, receipt)
 		if not ok or granted ~= true then
 			if not ok then

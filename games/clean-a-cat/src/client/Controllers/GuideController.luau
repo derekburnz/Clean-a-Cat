@@ -278,6 +278,11 @@ local function inside(window: string, target: GuideViewRules.Target?): GuiObject
 	if guided and frame and Guide.GiftRules.claims(guided.id, LiveFlags.isOn) then
 		return Guide.Gifts.claimButton()
 	end
+	-- (questTen) "Claim a Daily gift": Claim on today's card, or in the card's foot
+	if guided and guided.id == "checkin" and frame and GuideRules.tenOn(LiveFlags.isOn) then
+		local claim = findButton(frame, "Claim", "Claim today") or findButton(frame, "Claim")
+		return if claim and claim.Visible then claim else nil
+	end
 	if target == nil or frame == nil then
 		return nil
 	end

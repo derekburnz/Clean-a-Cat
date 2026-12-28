@@ -15,6 +15,7 @@ local ClaimWaitRules = require(Shared:WaitForChild("ClaimWaitRules"))
 local CosmeticCrateRules = require(Shared:WaitForChild("CosmeticCrateRules"))
 local FirstLoudRules = require(Shared:WaitForChild("FirstLoudRules"))
 local GoalAutoRules = require(Shared:WaitForChild("GoalAutoRules"))
+local GoalFunnelRules = require(Shared:WaitForChild("GoalFunnelRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local MainQuestPayRules = require(Shared:WaitForChild("MainQuestPayRules"))
@@ -123,6 +124,32 @@ function GuideService.progress(save: SaveSchema.Save): (GuideRules.State, GuideR
 	return stateOf(save), offeredNow()
 end
 
+-- (goalPath) Moves the save to the list the switches say; true when it moved. (questTen, issue 4759) Not on to the ten or
+-- off them while a done quest waits for its pay: that is paid on the list it was done on, then the save moves.
+local function moveList(
+	save: SaveSchema.Save,
+	guide: GuideRules.Guide,
+	offered: GuideRules.Offered
+): boolean
+	local base = GuideRules.baseFor(LiveFlags.isOn)
+	local _, from = GuideRules.listAt(guide.at)
+	if from == base then
+		return false
+	end
+	local ten = base == GuideRules.TEN_BASE
+	if
+		(ten or from == GuideRules.TEN_BASE)
+		and GuideRules.ready(guide, stateOf(save), LiveFlags.isOn, offered)
+	then
+		return false
+	end
+	GuideRules.follow(guide, base, LiveFlags.isOn, GuideRules.state(save :: any))
+	if ten then
+		GoalFunnelRules.closeV3(save.funnel)
+	end
+	return true
+end
+
 local function pay(player: Player, save: SaveSchema.Save, step: GuideRules.Step)
 	save.coins += step.coins
 	Telemetry.economy(player, "coins", "source", step.coins, save.coins, "Gameplay", "guide_reward")
@@ -160,7 +187,14 @@ local function arrived(
 		return
 	end
 	local now = GuideRules.stepNow(guide.at, LiveFlags.isOn)
-	if now == nil or (now.id ~= ShampooGoalRules.STEP and now.id ~= ShampooGoalRules.BUY_STEP) then
+	if
+		now == nil
+		or (
+			now.id ~= ShampooGoalRules.STEP
+			and now.id ~= ShampooGoalRules.BUY_STEP
+			and now.id ~= ShampooGoalRules.USE_STEP -- (questTen)
+		)
+	then
 		return
 	end
 	if
@@ -203,7 +237,7 @@ local function update(player: Player, save: SaveSchema.Save, facts: GuideRules.F
 	local offered = offeredNow()
 	local guide = if fresh then GuideRules.new(path) else GuideRules.clean(save.guide)
 	-- (goalPath, issue 2182) the save moves to the list the switch says; its new step counts as just started
-	local moved = GuideRules.follow(guide, path)
+	local moved = moveList(save, guide, offered)
 	save.guide = guide
 	local beforeAt = guide.at -- (shampooGoal) after the move between lists, which is no arrival
 	-- (firstLoud, issue 3684) Suds' wash is the first of the first goal's cats, so its bar opens a quarter full; set
@@ -213,7 +247,8 @@ local function update(player: Player, save: SaveSchema.Save, facts: GuideRules.F
 		guide.count,
 		if first and GuideRules.onPath(guide.at) then first.id else nil,
 		SudsRules.cleanStage(save.suds) == SudsRules.DONE,
-		FirstLoudRules.counted(LiveFlags.isOn) -- firstLoud, or firstTwo's "Wash 2 cats" (issue 4134)
+		-- firstLoud, firstTwo's "Wash 2 cats" (issue 4134), or the ten's
+		FirstLoudRules.counted(LiveFlags.isOn) or guide.at > GuideRules.TEN_BASE
 	)
 	if facts and not fresh then
 		-- (questTapClaim) a goal already done and waiting for its tap: this wash counts for the goal after it
@@ -284,14 +319,14 @@ local function claimNow(player: Player): boolean
 		return false
 	end
 	local guide = GuideRules.clean(save.guide)
-	if GuideRules.follow(guide, GuideRules.baseFor(LiveFlags.isOn)) then
+	local offered = offeredNow()
+	if moveList(save, guide, offered) then
 		save.guide = guide
 		update(player, save, nil) -- (goalPath) moved list just now: show the new step before anything is claimed
 		return false
 	end
 	save.guide = guide
 	local state = stateOf(save)
-	local offered = offeredNow()
 	local beforeAt = guide.at
 	local step = GuideRules.claim(guide, state, LiveFlags.isOn, offered)
 	if step == nil then
@@ -306,6 +341,10 @@ local function claimNow(player: Player): boolean
 	-- (christmasEvent, issue 2051) bells for a Next goal claimed
 	local BellService = require(script.Parent:WaitForChild("BellService")) :: any
 	BellService.earn(player, "goal", 1)
+	if moveList(save, guide, offered) then
+		update(player, save, nil) -- (questTen) that was the reward the move waited for
+		return true
+	end
 	local ready = GuideRules.ready(guide, state, LiveFlags.isOn, offered)
 	showReady(player, ready)
 	waitFor(player, guide, ready)
@@ -408,7 +447,14 @@ function GuideService.Start()
 			task.defer(updateAll)
 		end)
 	-- goalPath (issue 2182): saves move between the lists as the switch moves; spaTiers moves them too (issue 2305)
-	for _, flag in { GuideRules.PATH_FLAG, GuideRules.TIERS_FLAG, GuideRules.VARIETY_FLAG } do
+	for _, flag in
+		{
+			GuideRules.PATH_FLAG,
+			GuideRules.TIERS_FLAG,
+			GuideRules.VARIETY_FLAG,
+			GuideRules.TEN_FLAG, -- (issue 4759)
+		}
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()
 				task.defer(updateAll)

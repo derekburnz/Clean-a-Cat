@@ -86,6 +86,7 @@ return {
 					DoubleCoins = 5,
 					TripleCoins = 20,
 					SecondBuilder = 99,
+					Lou = 99, -- (builderGone) in its place
 					GoldenSponge = 25,
 				}
 				h.UI.setStarter(

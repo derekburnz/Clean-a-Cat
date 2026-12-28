@@ -85,6 +85,12 @@ local LOOK: { [string]: { name: string, what: string, icon: string, badge: strin
 		what = "Two builds at the same time",
 		icon = "ShopBuilder2",
 	},
+	-- (builderGone, issue 4735) the Extra Worker in the Second Builder's place; the picture carries its own +1
+	Lou = {
+		name = "Extra Worker",
+		what = "One more helper to wash cats",
+		icon = "ShopExtraWorker",
+	},
 	DoubleCoins = {
 		name = "2x Coins",
 		what = "Double coins on cats you wash by hand",

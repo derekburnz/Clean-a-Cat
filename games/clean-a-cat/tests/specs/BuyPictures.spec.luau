@@ -75,11 +75,15 @@ return function()
 				end
 				return false
 			end
+			-- (builderGone, issue 4735) every switch but that one, with which the Second Builder has no card
+			local function builderOn(flag: string): boolean
+				return flag ~= "builderGone"
+			end
 			-- the Shop's cards: with nothing owned, then with 2x owned (3x takes its place), then 3x (4x takes its)
 			for _, owned in { {}, { DoubleCoins = true }, { TripleCoins = true } } do
 				local cards = ShopViewRules.cards(anyPrice, function(key: string): boolean
 					return (owned :: any)[key] == true
-				end, allOn)
+				end, builderOn)
 				for _, card in cards do
 					if madeAnywhere(card.key) or Icons.IMAGES[card.icon] ~= "" then
 						claim(`pass {card.key}`, card.icon)
@@ -89,8 +93,8 @@ return function()
 			for _, key in Passes.KEYS do
 				expect(imageOf[`pass {key}`] ~= nil or not madeAnywhere(key)).to.equal(true)
 			end
-			-- the starter pack's items, with and without the Second Builder swap
-			local switchSets: { (string) -> boolean } = { allOn, allOff }
+			-- the starter pack's items, with and without the Second Builder swap, and with the Extra Worker's
+			local switchSets: { (string) -> boolean } = { allOn, allOff, builderOn }
 			for _, isOn in switchSets do
 				for _, item in StarterViewRules.items(anyPrice, isOn) do
 					claim(`pass {item.key}`, item.icon)

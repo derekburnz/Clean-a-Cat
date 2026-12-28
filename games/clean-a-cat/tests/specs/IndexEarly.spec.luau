@@ -11,7 +11,7 @@ return function()
 	local BASE = GuideRules.VARIETY_BASE
 
 	local function on(flag: string): boolean
-		return flag ~= "shampooEarly" -- (issue 4293) its other order is in ShampooEarly.spec
+		return flag ~= "shampooEarly" and flag ~= "questTen" -- (issue 4293) its other order is in ShampooEarly.spec
 	end
 	local function before(flag: string): boolean
 		return flag ~= GuideRules.EARLY_FLAG and on(flag)

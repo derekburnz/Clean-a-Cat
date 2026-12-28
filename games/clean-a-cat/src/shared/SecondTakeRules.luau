@@ -23,6 +23,7 @@ SecondTakeRules.QUESTS = table.freeze({
 	playGift = true,
 	[ShampooGoalRules.BUY_STEP] = true,
 	[ShampooGoalRules.STEP] = true,
+	[ShampooGoalRules.USE_STEP] = true, -- (questTen)
 }) :: { [string]: boolean }
 
 type Met = { [string]: boolean }

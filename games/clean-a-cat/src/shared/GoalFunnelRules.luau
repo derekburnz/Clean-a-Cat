@@ -22,6 +22,9 @@
 --     finished too. It is for new players only: a save that started goals_v1 or goals_v2 stays out.
 -- goals_v2 has sent on live, so it keeps its way of counting.
 --
+-- Switch questTen (issue 4759) is a list of its own (GuideRules.TEN), so it has goals_v4 (V4_STEPS): one step for each of
+-- the ten. It counts as goals_v3 does and takes only saves that began no older goals funnel. goals_v3 stops as it starts.
+--
 -- Nothing here can change a goal or its pay. A goal the player's list does not have (goalVariety off), or that was passed because its switch was off or it
 -- was already done, counts as done with the next goal done after it, so it never shows as a drop of its own.
 -- Pure, so tests/specs/GoalFunnelRules.spec.luau covers it.
@@ -143,8 +146,40 @@ do
 	GoalFunnelRules.V3_STEPS = table.freeze(list) :: { Step }
 end
 
+GoalFunnelRules.V4_FUNNEL = "goals_v4"
+GoalFunnelRules.V4_STEPS = table.freeze({
+	step("first_goal_shown"),
+	step("wash_first_cats", "wash1"),
+	step("hire_jo", "hireJo"),
+	step("use_bubble_shampoo", ShampooGoalRules.USE_STEP),
+	step("build_second_tub", "secondTub"),
+	step("claim_daily_gift", "checkin"),
+	step("open_a_crate", "crate1"),
+	step("give_jo_a_pet", "petJo"),
+	step("visit_market", "visitStall"),
+	step("reach_spa_level_2", "spaTier2"),
+	step("open_cat_hotel", "hotel"),
+}) :: { Step }
+
+-- The funnels that count a finished goal, and the ones a save must not have begun to be in each.
+local FINISHED: { [string]: { string } } = table.freeze({
+	[GoalFunnelRules.V3_FUNNEL] = {
+		GoalFunnelRules.FUNNEL,
+		GoalFunnelRules.V2_FUNNEL,
+		GoalFunnelRules.V4_FUNNEL,
+	},
+	[GoalFunnelRules.V4_FUNNEL] = {
+		GoalFunnelRules.FUNNEL,
+		GoalFunnelRules.V2_FUNNEL,
+		GoalFunnelRules.V3_FUNNEL,
+	},
+}) :: any
+
 -- The funnel in play under the switches `isOn`: its name and its steps.
 function GoalFunnelRules.plan(isOn: (flag: string) -> boolean): (string, { Step })
+	if GuideRules.tenOn(isOn) then
+		return GoalFunnelRules.V4_FUNNEL, GoalFunnelRules.V4_STEPS
+	end
 	if isOn(GuideRules.VARIETY_FLAG) and ShampooGoalRules.early(isOn) then
 		if isOn(CrateGoalRules.GONE_FLAG) then
 			return GoalFunnelRules.V3_FUNNEL, GoalFunnelRules.V3_STEPS
@@ -159,7 +194,13 @@ function GoalFunnelRules.key(index: number, funnel: string?): string
 	return `{funnel or GoalFunnelRules.FUNNEL}:{index}`
 end
 
--- (issue 4612) Whether the save may be in goals_v3 now, so what it has finished is worth looking up: that funnel runs, the
+-- (questTen) A save moved to TEN: goals_v3's last step is marked as sent, though it never is. A server from before the
+-- switch reads the save's place as past its own list, and would send every step left of that funnel as done.
+function GoalFunnelRules.closeV3(logged: { [string]: boolean })
+	logged[GoalFunnelRules.key(#GoalFunnelRules.V3_STEPS, GoalFunnelRules.V3_FUNNEL)] = true
+end
+
+-- (issue 4612) Whether the save may be in goals_v3 or goals_v4 now, so what it has finished is worth looking up: that funnel runs, the
 -- save is not through it, never started an older one, and has started this one or is still on its first goal.
 function GoalFunnelRules.follows(
 	logged: { [string]: boolean },
@@ -167,15 +208,20 @@ function GoalFunnelRules.follows(
 	isOn: (flag: string) -> boolean
 ): boolean
 	local funnel, steps = GoalFunnelRules.plan(isOn)
-	if
-		funnel ~= GoalFunnelRules.V3_FUNNEL
-		or logged[GoalFunnelRules.key(#steps, funnel)]
-		or logged[GoalFunnelRules.key(1, GoalFunnelRules.FUNNEL)]
-		or logged[GoalFunnelRules.key(1, GoalFunnelRules.V2_FUNNEL)]
-	then
+	local others = FINISHED[funnel]
+	if others == nil or logged[GoalFunnelRules.key(#steps, funnel)] then
 		return false
 	end
+	for _, other in others do
+		if logged[GoalFunnelRules.key(1, other)] then
+			return false
+		end
+	end
 	local _, base = GuideRules.listAt(at)
+	-- (questTen) a save whose old reward still waits is not on the ten yet
+	if funnel == GoalFunnelRules.V4_FUNNEL and base ~= GuideRules.TEN_BASE then
+		return false
+	end
 	return logged[GoalFunnelRules.key(1, funnel)] == true or at == base + 1
 end
 
@@ -201,7 +247,7 @@ end
 
 -- The steps to send now, in order. `logged` is save.funnel, `at` the save's place in its goals (save.guide.at) and
 -- `shown` whether the goal card is up (Suds is home). `finished` is the place with every finished goal claimed
--- (finishedAt), for goals_v3; the older funnels do not look at it. Only a save still on its first goal starts the funnel: one from
+-- (finishedAt), for goals_v3 and goals_v4; the older funnels do not look at it. Only a save still on its first goal starts the funnel: one from
 -- before the switch went on, further along, stays out and never looks like a new player.
 function GoalFunnelRules.due(
 	logged: { [string]: boolean },
@@ -211,7 +257,7 @@ function GoalFunnelRules.due(
 	finished: number?
 ): { number }
 	local funnel, steps = GoalFunnelRules.plan(isOn)
-	local newest = funnel == GoalFunnelRules.V3_FUNNEL
+	local newest = FINISHED[funnel] ~= nil
 	if newest and not GoalFunnelRules.follows(logged, at, isOn) then
 		return {}
 	end
@@ -236,7 +282,7 @@ function GoalFunnelRules.due(
 	for index = 1, #list do
 		local goal = GuideRules.stepNow(base + index, isOn)
 		if goal then
-			-- goals_v2 and goals_v3 name the goals themselves; goals_v1 the places a switch swaps goals into
+			-- goals_v2 and later name the goals themselves; goals_v1 the places a switch swaps goals into
 			local id = if funnel == GoalFunnelRules.FUNNEL
 				then GoalFunnelRules.placeOf(goal.id, isOn, base)
 				else goal.id

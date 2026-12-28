@@ -41,6 +41,7 @@ local PIC_FILLS: { [string]: { Color3 } } = {
 	DoubleCoins = { Color3.fromHex("FFE98F"), Color3.fromHex("FFD35E") },
 	Midas = { Color3.fromHex("FFF1B0"), Color3.fromHex("FFC94D") },
 	SecondBuilder = { Color3.fromHex("D6ECFF"), Color3.fromHex("A9D3FF") },
+	Lou = { Color3.fromHex("D6ECFF"), Color3.fromHex("A9D3FF") }, -- (builderGone) in the builder's place
 }
 local BADGE_PINK, BADGE_GREEN = Color3.fromHex("FF86B0"), Color3.fromHex("3FB071")
 local SCREEN_MARGIN = 64 -- design px kept clear beside the window
