@@ -84,6 +84,14 @@ local bursts, chimes, glows = 0, 0, 0
 local low = nil -- a sparkle that started inside him, studs over the take point
 local ready = false
 
+-- `fn` in the place of one of the game's own functions until the scene closes: left there, it judged the sparkles of
+-- every wash in the files after this one, and no later scene had a sound (issue 4946)
+local heard = {}
+local function listen(of, name, fn)
+	table.insert(heard, { of = of, name = name, was = rawget(of, name) })
+	rawset(of, name, fn)
+end
+
 local function start()
 	h.UIShim.setProjecting(true)
 	h.hud(true)
@@ -135,24 +143,24 @@ local function start()
 	local epic = h.UIShim.require(CLIENT .. "Controllers.FirstEpicController")
 	arrow.Init({ CarryController = carry })
 	epic.Init({ CarryController = carry })
+	listen(h.UIShim.require(CLIENT .. "Effects"), "burst", function(name, at)
+		bursts += 1
+		if name ~= "epicSparkle" then
+			fail(`the sparkle is {name}: too small to see from the tub`)
+		end
+		-- his body goes 1.9 studs over the take point: lower, the sparkle is inside him (issue 4834)
+		if cat and at.Y - cat.Y < 2 then
+			low = at.Y - cat.Y
+		end
+	end)
+	listen(h.UIShim.require(CLIENT .. "Audio"), "play", function(cue)
+		chimes += if cue == "visitorChime" then 1 else 0
+	end)
+	listen(h.UIShim.require(CLIENT .. "Effects.VisitorArrival"), "glow", function()
+		glows += 1
+	end)
 	if not ready then
 		ready = true
-		rawset(h.UIShim.require(CLIENT .. "Effects"), "burst", function(name, at)
-			bursts += 1
-			if name ~= "epicSparkle" then
-				fail(`the sparkle is {name}: too small to see from the tub`)
-			end
-			-- his body goes 1.9 studs over the take point: lower, the sparkle is inside him (issue 4834)
-			if cat and at.Y - cat.Y < 2 then
-				low = at.Y - cat.Y
-			end
-		end)
-		rawset(h.UIShim.require(CLIENT .. "Audio"), "play", function(cue)
-			chimes += if cue == "visitorChime" then 1 else 0
-		end)
-		rawset(h.UIShim.require(CLIENT .. "Effects.VisitorArrival"), "glow", function()
-			glows += 1
-		end)
 		arrow.Start()
 		epic.Start()
 	end
@@ -188,6 +196,10 @@ local function fingerWords()
 end
 
 local function finish()
+	for index = #heard, 1, -1 do -- the newest first, so the game's own is what stays
+		rawset(heard[index].of, heard[index].name, heard[index].was)
+	end
+	table.clear(heard)
 	for _, name in { "CarryCat", "CarryKind", "MetSteps", Rules.ATTRIBUTE } do
 		player:SetAttribute(name, nil)
 	end
