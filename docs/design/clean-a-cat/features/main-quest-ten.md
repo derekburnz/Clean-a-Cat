@@ -67,6 +67,7 @@ A new player holds at least 300 coins after the first customer (`openingBonus` t
 - Quest 10 pays, then the scene of issue 4761 plays once: their spa, their cats, "Create the best Spa!". Its reward is one Royal Crate, so there is a spare pet to send on the first expedition from the new hotel.
 - The server gives the crate with quest 10's pay, not with the scene, so a skip or a lost connection loses nothing.
 - Then the card, Go and every quest arrow are gone for good (`goalEnd`). Daily and weekly quests stay in their window.
+- Reward pop ups, such as "Main Quest: +1 Cosmetic Crate!", wait until the scene is over (issue 4990).
 - The hotel's own one-time arrow over the expedition stand (issue 4719) waits until the scene is over.
 
 ## Old saves

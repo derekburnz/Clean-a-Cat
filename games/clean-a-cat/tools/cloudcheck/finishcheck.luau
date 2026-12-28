@@ -768,6 +768,7 @@ local function finale()
 	local UI = need(CLIENT .. "UI")
 	local gui = player:FindFirstChildOfClass("PlayerGui")
 	local HOME = CFrame.new(tubSpot + Vector3.new(6, 9, -14), tubSpot)
+	Controller.Init({}) -- it tells UI when a reward popup waits for the scene
 
 	local told = 0
 	local realEvent = Remotes.event
@@ -976,6 +977,36 @@ local function finale()
 		UIShim.advance(FRAME * 2)
 		ended(key)
 	end
+
+	-- (issue 4990) reward popups that come with the last quest's pay and in the middle of the scene: they wait out the
+	-- hotel's own scene and the final one, then show one after the other
+	begin(true)
+	before = screens()
+	UIShim.fire(finished.OnClientEvent, STATION_BUILD)
+	UIShim.advance(FRAME)
+	UI.toast("Main Quest: +1 Cosmetic Crate!", "info", "CosmeticCrate")
+	local over: string? = nil
+	local seen, mid = false, false
+	local function watch()
+		if UI.popShown() and not over and (BuildScene.busy() or not seen or QuestFinale.isPlaying()) then
+			over = if seen then "the final scene" else "the hotel's scene"
+		end
+		seen = seen or QuestFinale.isPlaying()
+		if seen and not mid then
+			mid = true
+			UI.toast("You got a crate! Open it in Pets", "info")
+		end
+	end
+	run(16, watch)
+	check("finale-pop:plays", seen and told == 1, "the final scene does not play while a reward popup waits")
+	check("finale-pop:after", over == nil, `a reward popup lies over {over}`)
+	check("finale-pop:shows", UI.popShown(), "the reward popup never shows after the final scene")
+	UI.closePop()
+	UIShim.advance(2)
+	check("finale-pop:next", UI.popShown(), "the second reward popup never shows")
+	UI.closePop()
+	UIShim.advance(1)
+	ended("finale-pop")
 
 	-- a respawn part way
 	begin(true)

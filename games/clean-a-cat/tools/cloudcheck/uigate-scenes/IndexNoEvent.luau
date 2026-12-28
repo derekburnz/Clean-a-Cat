@@ -5,6 +5,7 @@
 --   IndexNoEventPetsRare  one owned: Frost found among the Rare pets
 --   IndexNoEventLooks     no look owned: all 13 as "?" cards, the big star's popout with its chance
 --   IndexNoEventLooksOwned  three owned: the Snow goggles' popout in Accessories, its chance grown
+--   IndexNoEventLooksAll  every look owned: each card's name inside its card ("Gingerbread" ran off a phone's, issue 4985)
 local h = ...
 
 local CrateRules = h.UIShim.require("ReplicatedStorage.Shared.CrateRules")
@@ -110,6 +111,25 @@ local function looks()
 	return out
 end
 
+local function everyLook()
+	local out = {}
+	for _, look in Crate.LOOKS do
+		table.insert(out, look.id)
+	end
+	return out
+end
+
+-- Each card's name no wider than its card, once the window has stopped growing. (The gate's letters are about a tenth
+-- wider than Studio's, 84 px here for the 74 px seen there: a name that just fits here has room to spare there.)
+local function inside(ids)
+	h.UIShim.advance(1)
+	for _, id in ids do
+		local card = layer():FindFirstChild(id, true)
+		local wide, room = card.Caption.TextBounds.X, card.AbsoluteSize.X
+		check(wide <= room + 1, `"{card.Caption.Text}" is {wide} px wide on a card of {room}`)
+	end
+end
+
 return {
 	scenes = {
 		{
@@ -148,6 +168,20 @@ return {
 				h.UI.showIndexTab("Cosmetics", "Accessories", "face:SnowGoggles")
 				normal(looks())
 				pop("Cosmetic Crate 14%", "Cosmetic Crates")
+			end,
+		},
+		{
+			"IndexNoEventLooksAll",
+			function()
+				h.flag("menuTidy", true)
+				base(everyLook())
+				h.UI.showIndexTab("Cosmetics", "Spa looks")
+				normal(looks())
+				inside(looks())
+				local list = layer()
+					:FindFirstChild("theme:GingerbreadCounter", true)
+					:FindFirstAncestorOfClass("ScrollingFrame")
+				list.CanvasPosition = Vector2.new(0, 10000) -- down to the last row, for the picture
 			end,
 		},
 	},
