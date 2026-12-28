@@ -51,6 +51,7 @@ Windows and menus have their own page: [menus-and-windows](menus-and-windows.md)
 - **Colours:** never the pure purple window design again; white and pink theme. (2026-12-09)
 - **Can't afford is a clear red,** never a pink. One red for every buy button the player cannot afford yet (`ShortLook`, switch `shortRed`, issue 3372). (2026-12-16) Said again for the wallpapers in Spa decor (2026-12-22, issue 4017, switch `shortEvery`). Any new buy button uses `ShortLook`, and a tap on a red one says how many coins are missing.
 - **Something good is green, never red:** a free gift or reward button is green; red means bad or can't afford. (2026-12-21, issue 3750, switch `giftGreen`)
+- **Main Quest bar:** green parts are finished quests, the yellow part is the one in progress. (2026-12-28, issue 5044, switch `questBarGreen`)
 - **No green on green:** a confirm button never sits on a panel of its own colour, and a coloured button's words are white with a dark outline, never tinted the button's own colour (the pet reveal "Nice!" was missed, issue 3517, switch `inkEvery`). (2026-12-16, said again 2026-12-17)
 - **Rarity colours stay true under the theme:** an Epic circle reads purple, not pink. (2026-12-19, issue 3583, switch `epicLilac`)
 - **Important things in big readable text;** the rest stays small. (2026-12-16)

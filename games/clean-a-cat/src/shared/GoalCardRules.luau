@@ -77,6 +77,7 @@ end
 -- done. The step's own count ("1/2") stands beside its words. Only for a list short enough to count at a look: the
 -- old lists of 24 to 28 keep the card they had.
 GoalCardRules.BAR_FLAG = "questBar"
+GoalCardRules.GREEN_FLAG = "questBarGreen" -- (issue 5044) done parts green, the one in progress yellow
 GoalCardRules.MOST_PARTS = 12
 GoalCardRules.STEPS_BAR = 16 -- design px: the bar's height with its ink rim
 GoalCardRules.STEPS_RIM = 2 -- the rim, and the line between two parts
