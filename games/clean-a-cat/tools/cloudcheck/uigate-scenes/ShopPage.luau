@@ -42,6 +42,8 @@ local USED = {
 	{ code = "CRATES", icon = "Crate" },
 	{ code = "BUBBLES", icon = "SupplySoap" },
 }
+local player = game:GetService("Players").LocalPlayer
+local ends = player:GetAttribute("StarterEndsAt")
 local shown = false
 local listening = false
 local heard: { string } = {}
@@ -296,6 +298,33 @@ return {
 			end,
 		},
 		{
+			"ShopPageTime",
+			function()
+				-- (starterTwenty, issue 4746) the Starter Pack's card says its time left, clear of the price
+				local clock = game:GetService("Workspace")
+				h.flag("starterTwenty", true)
+				player:SetAttribute("StarterEndsAt", clock:GetServerTimeNow() + 1175)
+				top(true)
+				local card = page():FindFirstChild("StarterPack", true)
+					or fail("no Starter Pack card")
+				local pill = card:FindFirstChild("TimeLeft") or fail("no time left on the pack")
+				whole(pill, card, "the time left")
+				local _, _, _, foot = box(card:FindFirstChild("Buy", true))
+				local _, head = box(pill)
+				if head < foot + 2 then
+					fail(`the time left stands {head - foot} px under the price`)
+				end
+				local words = pill.Text.Text
+				if not words:match("^Ends in 19:%d%d$") then
+					fail(`the time left says "{words}"`)
+				end
+				h.UIShim.advance(2.1)
+				if pill.Text.Text == words then
+					fail("the time left stands still")
+				end
+			end,
+		},
+		{
 			"ShopPageCoins",
 			function()
 				at("Boosts", true, true)
@@ -440,6 +469,8 @@ return {
 			shown = false
 			tall = nil
 			h.flag("shopPage", false)
+			h.flag("starterTwenty", false)
+			player:SetAttribute("StarterEndsAt", ends)
 			h.UI.setCatPass(nil, nil, false)
 			h.UI.setCodes(nil, nil, {})
 			h.storeTabsState(false)

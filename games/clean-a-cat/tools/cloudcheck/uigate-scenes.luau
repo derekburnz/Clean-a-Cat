@@ -144,7 +144,9 @@ local function storeTabsState(pack: boolean)
 	flag("passes", true)
 	flag("launchSale", true)
 	flag("storeTabs", true)
-	flag("shopPage", false) -- the scenes of the Shop's tabs; the one page has its own (uigate-scenes/ShopPage)
+	-- the scenes of the Shop's tabs: held off in dev's switch state too, put back by Scenes.close. The one page has its
+	-- own scenes (uigate-scenes/ShopPage)
+	game:GetService("ReplicatedStorage"):SetAttribute("LiveFlag_shopPage", false)
 	flag("catPass", true)
 	local ShopViewRules = UIShim.require("ReplicatedStorage.Shared.ShopViewRules")
 	local CrateViewRules = UIShim.require("ReplicatedStorage.Shared.CrateViewRules")
@@ -6972,6 +6974,10 @@ function Scenes.open(name)
 end
 
 function Scenes.close()
+	do -- (shopPage) held off by storeTabsState
+		local storage = game:GetService("ReplicatedStorage")
+		storage:SetAttribute("LiveFlag_shopPage", storage:GetAttribute("UIGatePin_shopPage") == true)
+	end
 	UI.closeAll()
 	-- (issue 4730) a scene that films a wash takes the camera; left so, the hints of later scenes waited for its end
 	workspace.CurrentCamera.CameraType = Enum.CameraType.Custom

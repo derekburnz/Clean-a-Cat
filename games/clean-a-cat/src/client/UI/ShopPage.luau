@@ -15,6 +15,7 @@
 --
 -- Every size is in design px. The page's sections stand at places worked out here, not by a list, so a way in lands on
 -- its section in the frame the Shop opens.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TextService = game:GetService("TextService")
@@ -25,6 +26,8 @@ local PackPreviewRules = require(Shared:WaitForChild("PackPreviewRules"))
 local SaleRules = require(Shared:WaitForChild("SaleRules"))
 local ShopPageRules = require(Shared:WaitForChild("ShopPageRules"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
+local StarterRules = require(Shared:WaitForChild("StarterRules"))
+local StarterViewRules = require(Shared:WaitForChild("StarterViewRules"))
 local StoreTabRules = require(Shared:WaitForChild("StoreTabRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -91,6 +94,7 @@ local TOP, FOOT = 8, 12
 local INSET = 10 -- inside a card
 local RISE = 7 -- a card grows this many design px each side, at most
 local RISE_MOST = 0.03
+local TIME_GAP, TIME_WIDE = 6, 170 -- the Starter Pack's time left: clear of its price button, its widest
 local SLACK = 1.15 -- a phone draws words a little wider than they are measured
 
 local PILL = Color3.fromHex("662E37")
@@ -402,6 +406,42 @@ local function small(
 end
 
 -- A card that fills the page's width: the best offers.
+-- (starterTwenty, issue 4746) When the Starter Pack's 20 minutes end, server time; nil while they do not run.
+local function packEnds(isOn: (flag: string) -> boolean): number?
+	local ends = Players.LocalPlayer:GetAttribute(StarterRules.ENDS_ATTRIBUTE)
+	return if isOn(StarterViewRules.TWENTY_FLAG) and type(ends) == "number" then ends else nil
+end
+
+-- The time left under the pack's price button, the same words as the pack's window: the saving, the button and the time
+-- stand in the middle of the card together.
+local function timeLeft(card: Frame, holder: Frame, ends: number, s: Sizes)
+	local high = s.line + 8
+	local at, buyW, buyH = holder.Position, holder.Size.X.Offset, holder.Size.Y.Offset
+	holder.Position = at - UDim2.fromOffset(0, (high + TIME_GAP) // 2)
+	local pill = frame("TimeLeft", card)
+	pill.BackgroundTransparency = 0
+	pill.BackgroundColor3 = PILL
+	pill.AnchorPoint = Vector2.new(0.5, 0)
+	pill.Position = holder.Position + UDim2.fromOffset(-buyW // 2, buyH // 2 + TIME_GAP)
+	pill.Size = UDim2.fromOffset(math.min(buyW, TIME_WIDE), high)
+	Kit.corner(pill, UDim.new(1, 0))
+	local function said(): string
+		local left = math.max(0, math.ceil(ends - Workspace:GetServerTimeNow()))
+		return StarterViewRules.windowNote(left, true, true)
+	end
+	local label = words("Text", pill, said(), s.line, pill.Size.X.Offset - 16)
+	label.AnchorPoint = Vector2.new(0.5, 0.5)
+	label.Position = UDim2.fromScale(0.5, 0.5)
+	label.TextXAlignment = Enum.TextXAlignment.Center
+	label.TextColor3 = Kit.WHITE
+	task.spawn(function()
+		while label.Parent and ends > Workspace:GetServerTimeNow() do
+			task.wait(1)
+			label.Text = said()
+		end
+	end)
+end
+
 local function wide(
 	parent: Instance,
 	entry: StoreTabRules.Entry,
@@ -440,7 +480,12 @@ local function wide(
 		if card then
 			card.AnchorPoint = Vector2.new(0.5, 0.5)
 			card.Position = UDim2.fromScale(0.5, 0.5)
-			rise(card, card:FindFirstChild("Button") :: GuiObject?, width)
+			local holder = card:FindFirstChild("Button") :: Frame?
+			local ends = packEnds(ctx.isOn)
+			if holder and ends then
+				timeLeft(card, holder, ends, s)
+			end
+			rise(card, holder, width)
 		end
 		return
 	end
@@ -535,7 +580,7 @@ local function markOf(one: ShopPageRules.Section, ctx: Ctx): string
 	if one.id == "CatPass" then
 		table.insert(out, PassSales.mark())
 	elseif one.id == StoreTabRules.FIRST then
-		table.insert(out, ctx.starterMark)
+		table.insert(out, `{ctx.starterMark} {packEnds(ctx.isOn) or ""}`)
 	end
 	return table.concat(out, "|")
 end

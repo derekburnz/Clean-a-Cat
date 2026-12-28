@@ -314,7 +314,8 @@ if not SELFTEST then
 			)
 		end
 		local first = if UIShim.require("ReplicatedStorage.Shared.LiveFlags").isOn("shopPage")
-			then shopTabs()[1] else "Featured"
+			then shopTabs()[1]
+			else "Featured"
 		if heard ~= first or not UI.isOpen("Shop") then
 			out(`FAIL season:shopover:Shop is on {heard}, not {first}, once the season ended`)
 		end
