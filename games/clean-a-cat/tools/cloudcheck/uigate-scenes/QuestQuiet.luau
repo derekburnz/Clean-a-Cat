@@ -4,12 +4,13 @@
 -- which the gate counts) on a miss.
 local h = ...
 
+-- a notice sets its own line breaks (popSteady, issue 4757): "Quest" over "done" still reads "Quest done"
 local function find(words)
 	local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	for _, item in gui:GetDescendants() do
 		if
 			(item:IsA("TextLabel") or item:IsA("TextButton"))
-			and string.find(item.Text, words, 1, true)
+			and string.find(string.gsub(item.Text, "%s+", " "), words, 1, true)
 		then
 			local up, seen = item, true
 			while up and up ~= gui do
