@@ -147,9 +147,10 @@ function GroupAskController.Start()
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(sync)
 	end
-	ReplicatedStorage
-		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. GroupGiftRules.CLEAR_FLAG)
-		:Connect(sync)
+	for _, flag in { GroupGiftRules.CLEAR_FLAG, GroupGiftRules.TAP_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(sync)
+	end
 	if spot then
 		spot.onAhead(sync)
 	end

@@ -4,6 +4,8 @@ One list for Derek's single OK (issue 2270). Nothing here has run on live. Every
 
 Read with `docs/growth/go-live-checklist.md` section 3 (order, guards, the closed list) and the one-line files in `docs/growth/go-live/`.
 
+**Out of date since 2026-12-28:** every line here that waits for old servers to be gone. No push or switch waits for that any more (`library/_shared/rules.md` section 5).
+
 ## How to read it
 
 - **Running** means the code reads the switch each time it is used or listens for its change, so a flip reaches every server running this build in about a minute. **New servers** means the code reads it once, when the server starts. Decided from the code, not guessed (file and line in the tables' notes).

@@ -32,6 +32,7 @@ One short, fresh thread per small issue. The coordinator starts it with a brief 
 1. **Read** the brief, then what `AGENTS.md` lists, and nothing more.
 2. **Claim:** `bash games/clean-a-cat/tools/claim.sh <issue> <area>-task`. If it is already claimed or has an open PR, tell the coordinator in one line and end.
 3. **Build** on the branch your session gives you. Tiny fixes in one area from one issue may share a PR.
+   - **Any code or script:** load skill `ponytail` first. Where our rules win over it: `luau-conventions` section 9.
    - **Save as you go** (issue 4556). On work of more than an hour, commit and push the branch at each working step, before its PR exists. Why: a usage limit or a dead machine stops a thread with no warning and takes its unpushed files with it. No PR means no checks run, so this push needs no `prepush.sh`.
    - Keep one comment on the issue: "Where it stands: branch, done, next". A thread that takes over a cut off issue starts from that line.
 4. **Check and open the PR.** Run `prepush.sh`, which merges the newest main first (section 4). Push, then open the PR ready for review (section 3). Its body has:
@@ -126,6 +127,8 @@ One short, fresh thread per small issue. The coordinator starts it with a brief 
 **Push to live** (`CLAUDE.md` rule 17). Which commit and how: skill `merge-and-publish` section 2.
 - Live is open. Once a batch is merged and checked on dev, push it with no ask. Then set live's switches to match dev, except one whose go-live file says to wait.
 - One live push at a time: look for a running one first.
+- **Never wait for older servers to empty,** before a push or a switch (Derek, 2026-12-28). A switch does nothing on a server without its code.
+- **A save that meets an older server must be safe before the merge.** Older code cannot be changed, so the new code writes only what it leaves alone. Test it (`SaveCompat.spec`) and say it in the PR. A go-live file never says to wait for servers.
 - `owner_go_ahead` on a live publish or switch change is Derek's words of 2026-12-25: "live freeze is ended just don't force restart". Without them the run stops red.
 - A server restart needs his own fresh words. The quote above never covers one. Why: a restart disconnects everyone.
 - **A switch that only counts players goes live at once** (analytics events; nothing a player sees, no save, remote or price change). When dev shows its first steps, turn it on in live if live's build has its code. If not, push the newest commit with a full check pass that has it. Tell the growth thread the minute.

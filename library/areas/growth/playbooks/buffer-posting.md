@@ -31,6 +31,9 @@ How it worked from a cloud thread driving the owner's Chrome:
 5. Save, and do the same for each app's post.
 A site with a strict content policy (Roblox Creator Hub, for example) blocks that fetch. There, open a tab on a site that allows it with a real button click, fetch there, and send the bytes back with `window.opener.postMessage`.
 
+## When a post does not go out
+Never post it again straight away, by hand or by a second queue entry, or it may go out twice (issue 5007). First look at the app's own page and at the post's state in Buffer. Only when both show it did not go out, name the error to the owner in plain words and queue it once more on their OK. Then fix that app's line in the video's `where.md`.
+
 ## Results
 A few days after each post, read views, likes, comments and follows per video per app (from each app's page or Buffer's own stats) and append a row to the results table in `areas/growth/Social-Video-Agent/`. Tell the owner in a few lines which story and which app did best.
 

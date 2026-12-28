@@ -90,6 +90,12 @@ The picture is 3000 px wide, so second t sits at x = 3000 x t / length. Read it 
 
 **Zooms.** On the sheets, measure how tall the main subject is as a share of the frame on about ten frames. A size jump at a cut is a new framing, a jump inside a shot is a punch in, slow growth is a push. The pack's limits from its own rejected copies: a punch in at most about every 4 seconds, never over 1.15 times, held until the next cut.
 
+**Pace, in two numbers (issue 5007).** Picture changes in the first 10 seconds, and words a minute: the words spoken, counted from the captions, x 60 / the seconds from the first word to the last. Ours to hold them against are in `instagram-posts.md` section 3. The first number, from `cuts.txt`:
+```
+awk '$1 < 10' cuts.txt | wc -l
+```
+**Mark every finding "measured" or "my guess".** Length, cuts and words a minute are measured. Why a video spread is always a guess.
+
 **Compare ours beside theirs,** same seconds, theirs on top:
 ```
 ffmpeg -v error -y -i <theirs> -i <ours> -filter_complex "[0:v]fps=1,scale=216:384,trim=end_frame=15,tile=15x1[a];[1:v]fps=1,scale=216:384,trim=end_frame=15,tile=15x1[b];[a][b]vstack" -frames:v 1 compare.jpg
