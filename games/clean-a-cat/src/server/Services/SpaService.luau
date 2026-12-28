@@ -235,12 +235,9 @@ local function rollCustomer(player: Player): string
 		and SupplyService.use(player, SupplyRules.BOMB)
 	then
 		atLeast = SupplyRules.BOMB_FROM
-		-- (switch bombQuiet, issue 4691) no pop-up: Derek asked twice for it to go
-		if not LiveFlags.isOn("bombQuiet") then
-			NetService.notice(
-				player,
-				`{SupplyRules.INFO[SupplyRules.BOMB].name}! A rare cat is on the way`
-			)
+		local words = SupplyRules.bombWords(LiveFlags.isOn)
+		if words then
+			NetService.notice(player, words)
 		end
 	end
 	return CatRules.roll(function()
