@@ -1,0 +1,1 @@
+- `passPanel` (issue 4751): the CatPass window sells the paid track in a tall panel at its left (the best prize's picture and one big price button) in place of the banner. Needs `catPass` and `catPassPaid` on. Looks only, no price change; the button is the same buy as the banner's. May go live once seen on dev.
