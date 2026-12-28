@@ -148,6 +148,13 @@ local function give(
 				coins += (reward.worth or 0) // count
 			end
 		end
+	elseif kind == "boost" and reward.seconds then
+		-- (noSkipRewards, issue 4736) 2x coins from washes, added to any running; its worth in coins while the check in
+		-- card's boost is switched off. Required here to spare a top level local.
+		local CheckinService = require(script.Parent:WaitForChild("CheckinService")) :: any
+		if not CheckinService.boost(player, reward.seconds) then
+			coins += reward.worth or 0
+		end
 	elseif kind == "pet" and reward.item then
 		PetService.givePet(player, reward.item, reward.star or 1)
 	elseif kind == "outfit" or kind == "theme" or kind == "frame" then
@@ -443,7 +450,14 @@ function CatPassService.Start()
 	DataService.onLoaded:Connect(function(player: Player)
 		refresh(player)
 	end)
-	for _, flag in { CatPassRules.FLAG, CatPassRules.PAID_FLAG, CatPassRules.XMAS_FLAG } do
+	for _, flag in
+		{
+			CatPassRules.FLAG,
+			CatPassRules.PAID_FLAG,
+			CatPassRules.XMAS_FLAG,
+			CatPassRules.NO_SKIP_FLAG,
+		}
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refreshAll)
 	end

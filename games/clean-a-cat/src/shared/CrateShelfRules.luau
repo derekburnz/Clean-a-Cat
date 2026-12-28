@@ -198,7 +198,7 @@ function CrateShelfRules.fromText(kind: string, isOn: ((flag: string) -> boolean
 	local rewards = CheckinRules.rewards(
 		on(CheckinRules.PLUS_FLAG),
 		on(CheckinRules.BEST_FLAG),
-		on(CheckinRules.NO_SKIP_FLAG),
+		CheckinRules.noSkip(on),
 		on(CheckinRules.RICH_FLAG)
 	)
 	local days = CrateShelfRules.checkinDays(kind, rewards)
