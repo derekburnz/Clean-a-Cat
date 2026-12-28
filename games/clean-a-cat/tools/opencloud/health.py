@@ -55,7 +55,8 @@ WASHES = ("wash_v3", "wash_v4")
 # The main quests funnel under each name: goals_v3 runs while the switch crateGoalGone is on (issue 4592), without
 # goals_v2's open_more_crates. A player is in the one that ran as they met their first quest. goals_v2 counts a quest when it
 # is claimed, goals_v3 when it is finished (issue 4612), so only goals_v2 can show a wash paid and the quest not counted.
-GOALS = ("goals_v2", "goals_v3")
+# goals_v4 is the ten short quests of the switch questTen (issue 4759), counted as goals_v3 counts; goals_v3 stops as it starts.
+GOALS = ("goals_v2", "goals_v3", "goals_v4")
 # The Shop funnel under both names: shop_v2 runs while the switch shopFunnelV2 is on (issue 4711). shop_v1's prompt_shown
 # reads too high: it also counted prompts from outside the Shop.
 SHOPS = ("shop_v1", "shop_v2")
@@ -362,7 +363,7 @@ def read(api, now, days, say, place=""):
     say("### Funnels")
     for names in FUNNELS:
         for name in names:
-            check(name + (" (one of the two runs)" if len(names) > 1 else ""), funnel(name))
+            check(name + (f" (one of the {'two' if len(names) == 2 else 'three'} runs)" if len(names) > 1 else ""), funnel(name))
     check("Group joins (group_v1)", funnel("group_v1", group_word))
     return failed
 
@@ -553,7 +554,7 @@ def read_players(api, now, since, days, say, place=""):
         return sum(at_step(name, label, CustomField1=["first_session"]) for name in WASHES)
 
     def quests_at(label):
-        """Players at a main quest, on goals_v2 and on goals_v3 (its place while crateGoalGone is on)."""
+        """Players at a main quest, on each goals funnel: a player is in one of them."""
         return sum(at_step(name, label) for name in GOALS)
 
     # Two funnels side by side. onboarding_v3 fills in the first customer's steps for a player with an early gift or pet
@@ -577,7 +578,8 @@ def read_players(api, now, since, days, say, place=""):
             if whole < FEW:
                 return NO_DATA
             labels = dict.fromkeys(label for name in GOALS for _, label, _ in funnel("since", name))
-            quests = [(label, quests_at(label)) for label in labels]
+            # the ten of goals_v4 come in an order of their own, so the furthest is the one the fewest players did
+            quests = sorted(((label, quests_at(label)) for label in labels), key=lambda quest: -quest[1])
             half = [label for label, players in quests if players >= whole / 2]
             nearly = [label for label, players in quests if players >= whole * 0.8]
             chance = "" if whole >= SOME else ", few players so partly chance"
@@ -1370,9 +1372,11 @@ def selftest():
                 if only["FunnelName"] == "onboarding_v3":
                     whole |= {"24": ("first_coins", 547)}
                 return {step: (shown, count - count // 3) for step, (shown, count) in whole.items()}
-            # and met their first quest on both sides of the switch crateGoalGone: a third on goals_v3, the rest on goals_v2
-            if only["FunnelName"] == "goals_v3":
-                return {step: (shown, count // 3) for step, (shown, count) in whole.items()}
+            # and met their first quest on each side of the switches crateGoalGone and questTen: a sixth on goals_v3, a sixth
+            # on goals_v4 with a quest only it has (more did it than wash_first_cats, so it is never the furthest), the rest on goals_v2
+            if only["FunnelName"] in ("goals_v3", "goals_v4"):
+                sixth = {step: (shown, count // 6) for step, (shown, count) in whole.items()}
+                return sixth | ({"17": ("claim_daily_gift", 563)} if only["FunnelName"] == "goals_v4" else {})
             if only["FunnelName"] == "goals_v2":
                 return {step: (shown, count - count // 3) for step, (shown, count) in whole.items()}
             return whole

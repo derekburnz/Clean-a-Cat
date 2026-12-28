@@ -130,7 +130,7 @@ What a player gets when things change:
 - Levels 9 and 21 give free snow globe roll tokens (issue 2243, PR 2444), spent as the x1 roll at the booth before any bells, with the odds shown on the card first. Tokens count for collection luck (source `pass`). If the snow globe is switched off, or the event is over, a roll gives its price in bells (100 each) or the level's season reward instead. Tokens left when the event ends turn into coins at 100 bells each. A player holds at most 10.
 
 ## Season 2: Starry Nights (issue 4803)
-Jan 6 to Feb 3, 2027, both at 7 PM ET, 4 weeks at 199 Robux as season 1. A night sky for January: moon, stars, clouds and a rainbow, nothing of Christmas. Same levels and counts as season 1; only the looks and the pet change. The code comes with issue 4769.
+Jan 6 to Feb 3, 2027, both at 7 PM ET, 4 weeks at 199 Robux as season 1. A night sky for January: moon, stars, clouds and a rainbow, nothing of Christmas. Same levels and counts as season 1; only the looks and the pet change. In the code since issue 4769: `CatPassRules.SEASONS`, where each season lists its own looks.
 
 **Free track**
 
@@ -146,9 +146,9 @@ Jan 6 to Feb 3, 2027, both at 7 PM ET, 4 weeks at 199 Robux as season 1. A night
 
 | Level | Reward | Id | What it is |
 |---|---|---|---|
-| 1 | Rainbow cloud | outfit `RainbowCloud` | Back: a whole rainbow behind the head, a cloud at each end. The best one, so a buyer sees it first |
+| 1 | Rainbow cloud | back `RainbowCloud` | Back: a whole rainbow behind the head, a cloud at each end. The best one, so a buyer sees it first |
 | 4 | Rainbow walls | theme `Rainbow` | Sky blue walls, lanterns in five colours, a rainbow over the middle of the room |
-| 8 | Star shades | outfit `StarShades` | Face: gold star sunglasses |
+| 8 | Star shades | face `StarShades` | Face: gold star sunglasses |
 | 15 | Starry night walls | theme `StarryNight` | Violet walls and beams, white trim, a lit gold moon with three stars over the middle |
 | 20 | Stargazer hat | outfit `StargazerHat` | Head: a tall bent night blue hat with a moon and stars |
 | 30 | Snooze at 2 stars and its gold frame | pet `Snooze`, frame `GoldSnooze` | As season 1's pet |
@@ -161,9 +161,13 @@ Jan 6 to Feb 3, 2027, both at 7 PM ET, 4 weeks at 199 Robux as season 1. A night
 |---|---|---|---|---|
 | Moonbeam | 250, 226, 140 | 255, 249, 242 | 255, 245, 210 | 143, 211, 254 |
 | Rainbow | 150, 212, 246 | 255, 249, 242 | 222, 241, 252 | 255, 150, 180 |
-| StarryNight | 150, 140, 220 | 242, 193, 78 | 220, 215, 245 | 242, 193, 78 |
+| StarryNight | 150, 140, 220 | 255, 249, 242 | 220, 215, 245 | 142, 124, 240 |
 
 They go in `ThemeInsideRules` (`INSIDE`, `TRIM`, `CEILINGS`) and `ThemeOutsideRules.PALETTES`. Each look also has a roof of its own, so it needs a line in `RoofLookRules.ROOFS` with `own` true, as Mint has.
+
+No gold in trim or beams: plain gold reads olive by day and brown at night (issue 4862). Outside, Moonbeam's roof is its sky blue and not a shade of its walls, which would be mustard.
+
+**What a player sees of another season** (issue 4769). A season's looks and pet are listed in the Index, the Looks window and the pass's outfits page only while that season runs, or once owned. So Starry Nights stays a surprise until Jan 6, and nobody is shown a season 1 look they can no longer get.
 
 **A star never sits in the moon's arms** on any of these: that is a flag's and a faith's sign.
 

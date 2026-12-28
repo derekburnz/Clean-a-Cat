@@ -593,6 +593,7 @@ return {
 	Prince = "rbxassetid://136369229239150",
 	Princess = "rbxassetid://120163413688390",
 	Queen = "rbxassetid://138286786582141",
+	Snooze = "rbxassetid://99980894947427", -- CatPass season 2 (issue 4769)
 	Solstice = "rbxassetid://127228612817393",
 	Sprout = "rbxassetid://91355579339748",
 	Thorn = "rbxassetid://91485148400402",
@@ -635,6 +636,7 @@ return {
 	PetWhole_Prince = "rbxassetid://85308044243883",
 	PetWhole_Princess = "rbxassetid://97892294304275",
 	PetWhole_Queen = "rbxassetid://97627150679609",
+	PetWhole_Snooze = "rbxassetid://136634764458858",
 	PetWhole_Solstice = "rbxassetid://132028372482887",
 	PetWhole_Sprout = "rbxassetid://94391474755993",
 	PetWhole_Starcoat = "rbxassetid://106903189805633",

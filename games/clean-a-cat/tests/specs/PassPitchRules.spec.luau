@@ -62,6 +62,23 @@ return function()
 			expect(PassPitchRules.star(during, "pet").item).to.equal("Pompom")
 		end)
 
+		-- (issue 4769) season 2's page: every look, the accessories too, each with its own picture
+		it("shows season 2's paid looks and pet, each with a picture", function()
+			local two = CatPassRules.SEASONS[2]
+			for _, early in { false, true } do
+				local cards =
+					PassPitchRules.cards(CatPassRules.rewards(two, CatPassRules.PAID, early, true))
+				expect(#cards).to.equal(6)
+				expect(cards[1].item).to.equal("RainbowCloud")
+				expect(cards[6].item).to.equal("Snooze")
+				for _, card in cards do
+					expect(card.picture ~= "").to.equal(true)
+					expect(card.by).to.equal(nil)
+				end
+				expect(PassPitchRules.star(cards, "theme").item).to.equal("StarryNight")
+			end
+		end)
+
 		it("has a place for a picture of every card", function()
 			for _, card in PassPitchRules.cards(paid(true)) do
 				expect(PassPitchRules.PICS[card.item]).to.be.ok()

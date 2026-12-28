@@ -296,6 +296,9 @@ return function()
 				Mint = true,
 				Peach = true,
 				Lilac = true,
+				Moonbeam = true, -- CatPass season 2 (issue 4769)
+				Rainbow = true,
+				StarryNight = true,
 				Disco = true,
 				Royal = true,
 				StringLights = true,
