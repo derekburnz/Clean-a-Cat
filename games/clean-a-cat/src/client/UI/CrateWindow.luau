@@ -190,10 +190,6 @@ local PILL_GAP = 10
 -- (issue 2838) design px the pill's word keeps clear of its rim each side: past that it shrinks, never spills
 local PILL_INSET = 5
 
--- (cosmeticCrates) design px more than its tightest a pill needs: at its tightest "Uncommon" stood 1.6 px over its rim on
--- an iPhone 14, so a list with less room than this shows gems
-local PILL_HAIR = 6
-
 local function measure(text: string, size: number): number
 	local drawn = math.max(size, TEXT_FLOOR)
 	return math.ceil(TextService:GetTextSize(text, drawn, Kit.FONT, Vector2.new(10000, 1000)).X)
@@ -226,12 +222,16 @@ end
 local function crowded(row: CrateViewRules.Row, s: Sizes, cellW: number): boolean
 	local whoW = whoWidth(row, s, cellW)
 	local nameW = if slots then slots.name else measure(row.pet, s.name)
-	if nameW + 8 + Kit.chipWidth(row.rarity) + FIT_SLACK <= whoW then
+	local mixed = LiveFlags.isOn(CrateRules.MIXED_FLAG)
+	-- (cosmeticCrates) with one row's pill under its name every row's is (crateRowSlots), so this one's needs room there
+	local under = mixed and slots ~= nil and not slots.beside
+	if not under and nameW + 8 + Kit.chipWidth(row.rarity) + FIT_SLACK <= whoW then
 		return false -- the pill sits beside the name
 	end
-	local hair = if LiveFlags.isOn(CrateRules.MIXED_FLAG) then PILL_HAIR else 0
+	-- and the coin picture in front of the boost: without it "Uncommon" stood 1.6 px over its rim on an iPhone 14
+	local picRoom = if mixed then BonusPic.room(row.power or shortBoost(row), s.boost) else 0
 	return Kit.chipTightWidth(row.rarity)
-			+ hair
+			+ picRoom
 			+ PILL_GAP
 			+ measure(shortBoost(row), s.boost)
 			+ FIT_SLACK
