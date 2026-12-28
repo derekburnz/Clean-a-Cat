@@ -174,7 +174,8 @@ end
 -- (pillBell) The slot whose pill wears the bell. The first long build seen with the switches on asks Roblox, once
 -- a session, whether this player can be asked; a player who cannot is reported once (cannot_prompt) and sees no bell.
 local function bellSlot(): string?
-	if not BellPillRules.active(LiveFlags.isOn) then
+	-- (buildInstant, issue 4734) builds take no time: nothing to ring for, and Roblox is not asked
+	if not BellPillRules.active(LiveFlags.isOn) or BuildRules.allNow(LiveFlags.isOn) then
 		return nil
 	end
 	-- (bellReal, issue 3052) no bell where the server cannot send the message it promises; Roblox is not asked either
@@ -226,7 +227,8 @@ local function onBell(slot: string)
 end
 
 local function anyRunning(): boolean
-	return next(builds) ~= nil
+	-- (buildInstant, issue 4734) no countdown to redraw for
+	return next(builds) ~= nil and not BuildRules.allNow(LiveFlags.isOn)
 end
 
 -- While the window shows and a build runs, redraw each second for its countdown.

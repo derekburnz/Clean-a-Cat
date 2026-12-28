@@ -68,6 +68,8 @@ function LoadingTipRules.items(
 			local entry = update :: { [string]: unknown }
 			local icon, name, date, flag = entry.icon, entry.name, entry.date, entry.flag
 			local shows = flag == nil or (type(flag) == "string" and isOn(flag))
+			local gone = entry.untilFlag -- (issue 4734) the switch that made this update untrue
+			shows = shows and not (type(gone) == "string" and isOn(gone))
 			if
 				shows
 				and type(icon) == "string"

@@ -226,7 +226,8 @@ end
 
 -- (boardUpdates) The DataStore's value `raw` with the repo's `updates` (the BoardUpdates files' tables, in the order
 -- they should show within a day) added after its own news, for clean. An update whose `flag` is not on by
--- `isOn(flag)` is left out, and so is one whose name the DataStore already has. Ideas and next stay as they are.
+-- `isOn(flag)` is left out, as is one whose `untilFlag` is on (a later switch made it untrue), and so is one whose
+-- name the DataStore already has. Ideas and next stay as they are.
 function BoardRules.withUpdates(
 	raw: unknown,
 	updates: { unknown },
@@ -248,6 +249,8 @@ function BoardRules.withUpdates(
 			local entry = update :: { [string]: any }
 			local flag = entry.flag
 			local shows = flag == nil or (type(flag) == "string" and isOn(flag))
+			local gone = entry.untilFlag -- (issue 4734) the switch that made this update untrue
+			shows = shows and not (type(gone) == "string" and isOn(gone))
 			if shows and type(entry.name) == "string" and not names[entry.name] then
 				names[entry.name] = true
 				table.insert(news, {

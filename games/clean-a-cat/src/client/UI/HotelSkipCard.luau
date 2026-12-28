@@ -10,6 +10,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BuildRules = require(Shared:WaitForChild("BuildRules"))
 local HotelSkipRules = require(Shared:WaitForChild("HotelSkipRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
@@ -110,12 +111,15 @@ function HotelSkipCard.build(root: Instance): Frame
 			redraw()
 		end
 	end)
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HotelSkipRules.FLAG)
-		:Connect(function()
-			if not LiveFlags.isOn(HotelSkipRules.FLAG) then
-				close()
-			end
-		end)
+	for _, flag in { HotelSkipRules.FLAG, BuildRules.ALL_NOW_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(function()
+				-- (buildInstant, issue 4734) with no build time there is no wait to skip
+				if not LiveFlags.isOn(HotelSkipRules.FLAG) or BuildRules.allNow(LiveFlags.isOn) then
+					close()
+				end
+			end)
+	end
 	redraw()
 	return window.layer
 end
