@@ -41,6 +41,8 @@ local function check(name, wants, picture)
 			end
 			at = at.Parent
 		end
+		-- (issue 4931) only the game's own screen: the preload rows hold every picture, always "shown"
+		shown = shown and string.find(piece:GetFullName(), ".HUD.Root.", 1, true) ~= nil
 		if shown and piece:IsA("ImageLabel") and piece.Image ~= "" and piece.Image == Icons.IMAGES.Finish then
 			error(`{name}: the build skip's picture still shows`)
 		elseif shown and piece:IsA("ImageLabel") and piece.Image == Icons.IMAGES[picture] then
@@ -115,6 +117,20 @@ return {
 				ladder.set(1210, 4)
 				h.UI.open("PlayGifts")
 				check("NoSkipGifts", {}, "SupplyBomb")
+			end,
+		},
+		{
+			-- (issue 4931) the pop-up of a claimed 2x time, with the notice CatPassService sends
+			"NoSkipClaimed",
+			function()
+				on()
+				for _, key in { "toastCards", "rewardPop", "rewardBurst", "popsWait", "popRight" } do
+					h.flag(key, true)
+				end
+				local CatPassRules = h.UIShim.require("ReplicatedStorage.Shared.CatPassRules")
+				local reward = CatPassRules.rewards(CatPassRules.SEASONS[1], CatPassRules.PAID, true, false, true)[2]
+				h.UI.toast(`{reward.text}!`, "info", reward.icon)
+				check("NoSkipClaimed", { "30 min of 2x coins!" }, "ShopCoins2x")
 			end,
 		},
 	},
