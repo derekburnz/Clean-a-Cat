@@ -3,7 +3,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BoardRules = require(Shared:WaitForChild("BoardRules"))
+local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local LoadingTipRules = require(Shared:WaitForChild("LoadingTipRules"))
 
 return function()
 	local DAY = 24 * 3600
@@ -114,6 +116,72 @@ return function()
 				end)).news).to.equal(2)
 			end
 		)
+
+		it("shows a timed update from its start until its end, never early (issue 4928)", function()
+			local update = {
+				icon = "Star",
+				name = "Timed",
+				date = "2027-01-06",
+				startsAt = 1000,
+				endsAt = 2000,
+			}
+			local function shows(now: number?): boolean
+				local value = BoardRules.withUpdates(nil, { update }, function()
+					return true
+				end, now)
+				return #BoardRules.clean(value).news == 1
+			end
+			expect(shows(999)).to.equal(false)
+			expect(shows(1000)).to.equal(true)
+			expect(shows(1999)).to.equal(true)
+			expect(shows(2000)).to.equal(false)
+			expect(shows(nil)).to.equal(false) -- no clock: hidden, never early
+			expect(BoardRules.inTime({ startsAt = "soon" }, 5000)).to.equal(false)
+			expect(BoardRules.inTime({}, nil)).to.equal(true)
+			expect(BoardRules.nextChange({ update, "junk" }, 0)).to.equal(1000)
+			expect(BoardRules.nextChange({ update }, 1000)).to.equal(2000)
+			expect(BoardRules.nextChange({ update }, 2000)).to.equal(nil)
+		end)
+
+		it("says CatPass season 2 started from its first second, and nothing before", function()
+			local season = CatPassRules.season(2) :: CatPassRules.Season
+			local folder = Shared:FindFirstChild(BoardRules.UPDATES_FOLDER) :: Instance
+			local all: { unknown } = {}
+			for _, file in folder:GetChildren() do
+				table.insert(all, (require :: any)(file))
+			end
+			local function on(): boolean
+				return true
+			end
+			local function told(now: number): (boolean, boolean)
+				local board, loading = false, false
+				for _, news in BoardRules.withUpdates(nil, all, on, now).news do
+					local words = `{news.name} {news.line} {news.more}`
+					if string.find(words, "season 2") or string.find(words, "Starry") then
+						board = true
+					end
+				end
+				for _, item in LoadingTipRules.items(all, on, on, now) do
+					loading = loading or string.find(item.say, "season 2") ~= nil
+				end
+				return board, loading
+			end
+			for _, case in
+				{
+					{ at = season.startsAt - 1, told = false },
+					{ at = season.startsAt, told = true },
+					{ at = season.endsAt - 1, told = true },
+					{ at = season.endsAt, told = false },
+				}
+			do
+				local board, loading = told(case.at)
+				expect(board).to.equal(case.told)
+				-- the loading screen names only the newest updates, so later news may push it out: never early is the rule
+				if not case.told or case.at == season.startsAt then
+					expect(loading).to.equal(case.told)
+				end
+			end
+		end)
 
 		it(
 			"every BoardUpdates file is a good update with a real switch and its date in its name",

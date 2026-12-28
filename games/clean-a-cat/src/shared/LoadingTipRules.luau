@@ -9,6 +9,8 @@
 -- with the seconds on screen (SECONDS each), so a slow load reads more than one. Nothing here loads anything: the
 -- words are there on the first frame and UI/LoadingScreen draws the picture over a stand-in when Roblox has it.
 -- Pure, so the spec covers it.
+local BoardRules = require(script.Parent:WaitForChild("BoardRules"))
+
 local LoadingTipRules = {}
 
 export type Item = { icon: string, say: string, new: boolean }
@@ -54,11 +56,13 @@ end
 
 -- The list to turn through. `updates` are the What's new tables ({ icon, name, date, flag }), in any order; the
 -- newest NEWS whose `flag` is on by `isOn` (or that have none) and whose picture `known(icon)` accepts come in, newest
--- first, one before each tip. Anything malformed is left out. Never empty: the tips are always there.
+-- first, one before each tip. One with a start or an end (issue 4928) comes in only in its time at `now`, as on the
+-- board (BoardRules.inTime). Anything malformed is left out. Never empty: the tips are always there.
 function LoadingTipRules.items(
 	updates: { unknown },
 	isOn: (flag: string) -> boolean,
-	known: (icon: string) -> boolean
+	known: (icon: string) -> boolean,
+	now: number?
 ): { Item }
 	type News = { icon: string, name: string, date: string }
 	local news: { News } = {}
@@ -70,6 +74,7 @@ function LoadingTipRules.items(
 			local shows = flag == nil or (type(flag) == "string" and isOn(flag))
 			local gone = entry.untilFlag -- (issue 4734) the switch that made this update untrue
 			shows = shows and not (type(gone) == "string" and isOn(gone))
+			shows = shows and BoardRules.inTime(entry :: { [string]: any }, now)
 			if
 				shows
 				and type(icon) == "string"
