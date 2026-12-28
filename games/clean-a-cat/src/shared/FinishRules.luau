@@ -23,6 +23,11 @@ FinishRules.CREDIT_REACH = 1 -- tiers below its own that a credit still covers
 -- shorter than a minute never shows Finish now at all.
 FinishRules.QUICK_FLAG = "buildProgress"
 FinishRules.QUICK_UNDER = 60
+-- (switch noSkipRewards, issue 4736; Derek, 2026-12-27: "Remove all build skip rewards and replace it with other stuff")
+-- With it on no reward list gives a saved Finish now, and the ones a save still holds are paid out in coins, once
+-- (cashOut, BuildService): CREDIT_WORTH coins for one of each tier, what the rewards always paid in a skip's place.
+FinishRules.NO_REWARD_FLAG = "noSkipRewards"
+FinishRules.CREDIT_WORTH = table.freeze({ 100, 300, 600, 1200, 2000 }) :: { number }
 FinishRules.HOLD_SECONDS = 0.5 -- the Finish now prompt is held this long, so a passing tap never buys
 
 export type Tier = {
@@ -121,6 +126,23 @@ end
 function FinishRules.addCredit(credits: { [string]: number }, tier: number)
 	local key = tostring(tier)
 	credits[key] = (credits[key] or 0) + 1
+end
+
+-- (noSkipRewards) Takes every credit of a tier this server knows out of `credits` and returns what they are worth in
+-- coins and how many they were; 0, 0 with none. A newer server's tier (isStranger) stays where it is.
+function FinishRules.cashOut(credits: { [string]: number }): (number, number)
+	local coins, count = 0, 0
+	local left = credits :: { [string]: number? }
+	for index in FinishRules.TIERS do
+		local key = tostring(index)
+		local held = left[key] or 0
+		if held >= 1 then
+			coins += held * FinishRules.CREDIT_WORTH[index]
+			count += held
+			left[key] = nil
+		end
+	end
+	return coins, count
 end
 
 -- Spends one credit of tier `tier`. False when there is none.

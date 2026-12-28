@@ -185,6 +185,67 @@ return function()
 			expect(paid[29].coins).to.equal(10000)
 		end)
 
+		-- (switch noSkipRewards, issue 4736) every list a player can meet, free and paid, both orders, with the event and not
+		it("holds no saved Finish now on any list with noSkipRewards on", function()
+			for _, track in { CatPassRules.FREE, CatPassRules.PAID } do
+				for _, early in { false, true } do
+					for _, xmas in { false, true } do
+						local old = CatPassRules.rewards(SEASON, track, early, xmas, false)
+						local new = CatPassRules.rewards(SEASON, track, early, xmas, true)
+						local changed = 0
+						for level = 1, CatPassRules.LEVELS do
+							local reward = new[level]
+							expect(reward.kind == "credit").to.equal(false)
+							expect(reward.also ~= nil and reward.also.kind == "credit").to.equal(
+								false
+							)
+							expect(reward.instead ~= nil and reward.instead.kind == "credit").to.equal(
+								false
+							)
+							if old[level].kind == "credit" then
+								changed += 1
+							else
+								-- only the skips change
+								expect(reward.kind).to.equal(old[level].kind)
+								expect(reward.text).to.equal(old[level].text)
+								expect(reward.coins).to.equal(old[level].coins)
+							end
+						end
+						expect(changed).to.equal(
+							if track == CatPassRules.PAID and early then 5 else 3
+						)
+					end
+				end
+			end
+		end)
+
+		it("gives paid levels nothing random and never less than the skips were worth", function()
+			-- a new player's pay by hand, coins a minute (tuning.md section 11): the least a doubled minute adds
+			local ADDS = 1600 / 60
+			for _, early in { false, true } do
+				local old = CatPassRules.rewards(SEASON, CatPassRules.PAID, early, false, false)
+				local new = CatPassRules.rewards(SEASON, CatPassRules.PAID, early, false, true)
+				for level = 1, CatPassRules.LEVELS do
+					if old[level].kind == "credit" then
+						local reward = new[level]
+						local was = old[level].worth :: number
+						expect(reward.kind).to.equal("boost")
+						expect((reward.seconds :: number) / 60 * ADDS >= was).to.equal(true)
+						-- and with the boost switched off, coins for at least what the skips were worth
+						expect((reward.worth :: number) >= was).to.equal(true)
+					end
+				end
+			end
+		end)
+
+		it("puts 2x coins and a Royal Crate where the free track's skips were", function()
+			local free = CatPassRules.rewards(SEASON, CatPassRules.FREE, false, false, true)
+			expect(free[5].seconds).to.equal(15 * 60)
+			expect(free[5].text).to.equal("15 min of 2x coins")
+			expect(free[17].crate).to.equal("good")
+			expect(free[23].seconds).to.equal(30 * 60)
+		end)
+
 		it("names only supplies, crates and Finish now tiers the game has", function()
 			for _, track in { CatPassRules.FREE, CatPassRules.PAID } do
 				for _, reward in CatPassRules.rewards(SEASON, track) do
