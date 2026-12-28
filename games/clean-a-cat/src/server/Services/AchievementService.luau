@@ -18,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AchievementRules = require(Shared:WaitForChild("AchievementRules"))
 local ClaimAllRules = require(Shared:WaitForChild("ClaimAllRules"))
+local CosmeticCrateRules = require(Shared:WaitForChild("CosmeticCrateRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -203,6 +204,13 @@ local function onEvent(player: Player, name: string, value: number?)
 	end
 end
 
+-- The name of the crate payTier gave: a pet crate's kind, or the Cosmetic Crate's.
+local function crateName(kind: string): string
+	return if kind == CosmeticCrateRules.KIND
+		then CosmeticCrateRules.NAME
+		else CrateRules.nameOf(kind)
+end
+
 -- One tier of `key` paid when it is ready: marks it, pays its coins (and crate) and fires `claimed`. Returns the
 -- coins, the title it unlocked (nil when none, or titles off) and, with claimWords on (issue 4466), the kind of crate
 -- given, for the notice; or nil when nothing was ready.
@@ -226,6 +234,14 @@ local function payTier(
 			crate = if LiveFlags.isOn(ClaimAllRules.WORDS_FLAG) then reward.crate else nil
 		else
 			coins += AchievementRules.COINS_STEP * AchievementRules.CRATE_EVERY -- pets off: its worth in coins
+		end
+	end
+	if reward.cosmetic then
+		-- (cosmeticCrates) no other crate comes on these tiers (AchievementRules.reward)
+		local CosmeticCrateService =
+			require(script.Parent:WaitForChild("CosmeticCrateService")) :: any
+		if CosmeticCrateService.give(player, reward.cosmetic, SKU) then
+			crate = CosmeticCrateRules.KIND
 		end
 	end
 	save.coins += coins
@@ -258,12 +274,19 @@ local function onClaim(player: Player, rawKey: unknown, ...: unknown)
 	WalletService.show(player)
 	if crate then
 		-- (claimWords) "+500 coins! A Bubble Crate. New title: Bubble Pro", with the crate's own picture
-		local text = `+{coins} coins! A {CrateRules.nameOf(crate)}`
+		local text = `+{coins} coins! A {crateName(crate)}`
 		if unlocked then
 			text = `{text}. New title: {unlocked.name}`
 			PetService.show(player) -- its perk counts now
 		end
-		NetService.notice(player, text, "info", CrateRules.icon(crate, LiveFlags.isOn))
+		NetService.notice(
+			player,
+			text,
+			"info",
+			if crate == CosmeticCrateRules.KIND
+				then CosmeticCrateRules.ICON
+				else CrateRules.icon(crate, LiveFlags.isOn)
+		)
 	elseif unlocked then
 		NetService.notice(player, `+{coins} coins! New title: {unlocked.name}`, "info", "Crown")
 		PetService.show(player) -- its perk counts now
@@ -290,7 +313,7 @@ function AchievementService.claimAll(player: Player, haul: ClaimAllRules.Haul)
 			end
 			local title: string? = if unlocked then `New title: {unlocked.name}` else nil
 			if crate then
-				local words = `a {CrateRules.nameOf(crate)}` -- (claimWords)
+				local words = `a {crateName(crate)}` -- (claimWords)
 				title = if title then `{words}, {title}` else words
 			end
 			ClaimAllRules.add(haul, coins, title)
@@ -388,6 +411,12 @@ function AchievementService.Start()
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.READ_ATTRIBUTE):Connect(function()
 		task.defer(resendAll)
 	end)
+	-- (cosmeticCrates) what the next tiers give changes with it
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CosmeticCrateRules.FLAG)
+		:Connect(function()
+			task.defer(resendAll)
+		end)
 	local watched: { [string]: boolean } = {}
 	for _, t in AchievementRules.TRACKS do
 		local flag = t.flag

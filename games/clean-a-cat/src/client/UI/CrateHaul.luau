@@ -10,6 +10,7 @@
 --                                                               frame and its Nice! button. `scale`: the window's
 -- Nothing here opens a crate or fires a remote.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local OpenAllRules = require(Shared:WaitForChild("OpenAllRules"))
@@ -111,9 +112,17 @@ local function drawTile(
 	inside.Size = UDim2.new(1, 0, 1, -head)
 	list.Parent = inside
 
+	-- (cosmeticCrates, issue 4743) a look's name wider than its tile ("Snowflake collar") takes a second line from the
+	-- picture's height
+	local drawn = Kit.drawnSize(tier.name)
+	local long = tile.rarity ~= nil
+		and tile.pet == nil
+		and TextService:GetTextSize(tile.name, drawn, Kit.FONT, Vector2.new(10000, 1000)).X
+			> tier.wide - 16
+	local extra = if long then drawn else 0
 	local pic = frame("Pic", inside)
 	pic.LayoutOrder = 1
-	pic.Size = UDim2.fromOffset(tier.pic, tier.pic)
+	pic.Size = UDim2.fromOffset(tier.pic - extra, tier.pic - extra)
 	if tile.pet and tile.rarity then
 		Portraits.draw(tile.pet, tile.rarity, pic, true)
 	elseif tile.icon then
@@ -121,12 +130,16 @@ local function drawTile(
 	end
 	local name = words("Name", inside, tile.name, tier.name)
 	name.LayoutOrder = 2
-	local low = tier.name + 4
+	local low = tier.name + 4 + (if long then drawn else 0)
 	if tile.rarity == nil and tile.word == nil then
 		low += tier.word + 8 -- the second line too
 	end
 	name.Size = UDim2.new(1, -12, 0, low)
-	Kit.shrinkToFit(name, tier.name)
+	if long then
+		name.TextWrapped = true
+	else
+		Kit.shrinkToFit(name, tier.name)
+	end
 	if tile.rarity then
 		Kit.rarityChip(inside, tile.rarity, tier.word + 6, 3, tier.wide - 12)
 	elseif tile.word then

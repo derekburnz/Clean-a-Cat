@@ -14,6 +14,11 @@
 -- most DAILY_CAP a UTC day (saved, so rejoining does not reset it) and one each COOLDOWN seconds.
 -- The reward is rolled on the server from REWARDS, whose chances add up to 100 and are shown in full on the
 -- pop-up's info card (oddsRows). Free: nothing here costs Robux or bells. Pure, so tests/specs covers it.
+-- (switch cosmeticCrates, issue 4743) A Cosmetic Crate comes from them too, for part of the small coins' chance, and
+-- they run on townGifts and the town ring alone: a gift hunt, not part of the event. Each list below reads that switch
+-- when its `cosmetic` is nil, so the server and the card always show the same chances.
+local CosmeticCrateRules = require(script.Parent:WaitForChild("CosmeticCrateRules"))
+
 local TownGiftRules = {}
 
 TownGiftRules.FLAG = "townGifts"
@@ -66,6 +71,7 @@ export type Reward = {
 	uses: number?,
 	crate: string?, -- a CrateRules kind
 	pet: string?, -- a CrateRules pet kind, given at star 1
+	cosmetic: number?, -- (cosmeticCrates) this many Cosmetic Crates
 	worth: number?, -- coins instead when the crate or pet cannot be given (switch pets off)
 }
 
@@ -138,20 +144,57 @@ TownGiftRules.REWARDS = table.freeze({
 	}),
 }) :: { Reward }
 
+-- (cosmeticCrates) The same table with the Cosmetic Crate's row, its chance taken from the small coins.
+TownGiftRules.COSMETIC_REWARDS = (function(): { Reward }
+	local list: { Reward } = {}
+	for _, entry in TownGiftRules.REWARDS do
+		if entry.id == "coinsSmall" then
+			local less = table.clone(entry)
+			less.chance -= CosmeticCrateRules.TOWN_CHANCE
+			table.insert(list, table.freeze(less) :: Reward)
+		else
+			table.insert(list, entry)
+		end
+		if entry.id == "crate" then
+			table.insert(
+				list,
+				reward({
+					id = "cosmeticCrate",
+					chance = CosmeticCrateRules.TOWN_CHANCE,
+					rarity = "Rare",
+					text = CosmeticCrateRules.NAME,
+					icon = CosmeticCrateRules.ICON,
+					cosmetic = 1,
+					worth = CosmeticCrateRules.OVER,
+				})
+			)
+		end
+	end
+	return table.freeze(list)
+end)()
+
+-- The table in play.
+function TownGiftRules.rewards(cosmetic: boolean?): { Reward }
+	local on = if cosmetic == nil then CosmeticCrateRules.on() else cosmetic
+	return if on then TownGiftRules.COSMETIC_REWARDS else TownGiftRules.REWARDS
+end
+
 local RANK: { [string]: number } = { Common = 1, Uncommon = 2, Rare = 3, Epic = 4, Legendary = 5 }
 
 function TownGiftRules.rank(rarity: string): number
 	return RANK[rarity] or 1
 end
 
--- Whether gifts may spawn: both switches on, inside the event's dates (`inDates`) and the ring placed.
+-- Whether gifts may spawn: both switches on, inside the event's dates (`inDates`) and the ring placed. With `cosmetic`
+-- (cosmeticCrates) the event and its dates do not matter.
 function TownGiftRules.running(
 	on: boolean,
 	eventOn: boolean,
 	inDates: boolean,
-	ring: boolean
+	ring: boolean,
+	cosmetic: boolean?
 ): boolean
-	return on and eventOn and inDates and ring
+	return on and ring and (cosmetic == true or (eventOn and inDates))
 end
 
 -- How many gifts may stand at once with `active` active players.
@@ -206,16 +249,17 @@ function TownGiftRules.blocked(
 end
 
 -- The reward a roll `r` in [0, 1) lands on, by the shown chances.
-function TownGiftRules.pick(r: number): Reward
+function TownGiftRules.pick(r: number, cosmetic: boolean?): Reward
+	local list = TownGiftRules.rewards(cosmetic)
 	local at = math.clamp(r, 0, 0.999999) * 100
 	local sum = 0
-	for _, entry in TownGiftRules.REWARDS do
+	for _, entry in list do
 		sum += entry.chance
 		if at < sum then
 			return entry
 		end
 	end
-	return TownGiftRules.REWARDS[#TownGiftRules.REWARDS]
+	return list[#list]
 end
 
 -- First gift (switch giftFirst, issue 3312). Derek, 2026-12-16: "script a good reward in their first crate to be at
@@ -240,7 +284,7 @@ function TownGiftRules.isFirst(raw: unknown): boolean
 	return type(raw) ~= "table"
 end
 
--- The rewards a first gift may be: every crate and pet of the table, in its order.
+-- The rewards a first gift may be: every pet crate and pet of the table, in its order.
 function TownGiftRules.firstRewards(): { Reward }
 	local list = {}
 	for _, entry in TownGiftRules.REWARDS do
@@ -312,7 +356,7 @@ function TownGiftRules.byId(id: unknown): Reward?
 	if type(id) ~= "string" then
 		return nil
 	end
-	for _, entry in TownGiftRules.REWARDS do
+	for _, entry in TownGiftRules.COSMETIC_REWARDS do -- every id there is, whatever the switch says
 		if entry.id == id then
 			return entry
 		end
@@ -322,9 +366,9 @@ end
 
 -- The info card's rows: picture, words and the chance as the card prints it.
 export type OddsRow = { icon: string, text: string, rarity: Rarity, chance: string, pet: string? }
-function TownGiftRules.oddsRows(): { OddsRow }
+function TownGiftRules.oddsRows(cosmetic: boolean?): { OddsRow }
 	local rows = {}
-	for _, entry in TownGiftRules.REWARDS do
+	for _, entry in TownGiftRules.rewards(cosmetic) do
 		table.insert(rows, {
 			icon = entry.icon,
 			text = entry.text,
@@ -439,10 +483,16 @@ end
 -- (client) The roll strip: `count` reward ids ending a few cards past `stop`, with the reward `won` at `stop`.
 -- `r()` gives numbers in [0, 1). The cards beside the stop are never rarer than the reward won, so there is no near
 -- miss (the same rule as the crate roll, RollRules).
-function TownGiftRules.strip(won: Reward, count: number, stop: number, r: () -> number): { string }
+function TownGiftRules.strip(
+	won: Reward,
+	count: number,
+	stop: number,
+	r: () -> number,
+	cosmetic: boolean?
+): { string }
 	local ids = {}
 	local plain = {}
-	for _, entry in TownGiftRules.REWARDS do
+	for _, entry in TownGiftRules.rewards(cosmetic) do
 		if TownGiftRules.rank(entry.rarity) <= TownGiftRules.rank(won.rarity) then
 			table.insert(plain, entry.id)
 		end
@@ -453,7 +503,7 @@ function TownGiftRules.strip(won: Reward, count: number, stop: number, r: () -> 
 		elseif math.abs(index - stop) <= 1 then
 			table.insert(ids, plain[math.clamp(math.floor(r() * #plain) + 1, 1, #plain)])
 		else
-			table.insert(ids, TownGiftRules.pick(r()).id)
+			table.insert(ids, TownGiftRules.pick(r(), cosmetic).id)
 		end
 	end
 	return ids

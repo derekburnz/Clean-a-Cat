@@ -271,6 +271,30 @@ function QuestRules.dailySweep(book: Book, done: { Quest }): boolean
 	return true
 end
 
+-- (switch cosmeticCrates, issue 4743) How many of the day's quests bring its Cosmetic Crate: `at`, or all of them on a
+-- day with fewer.
+function QuestRules.dailyCrateAt(daily: number, at: number): number
+	return math.min(at, daily)
+end
+
+-- True on the wash that finishes the dailyCrateAt-th daily quest, so once a day however many more there are. `done` is
+-- what this wash finished (QuestRules.count).
+function QuestRules.dailyCrate(book: Book, done: { Quest }, at: number): boolean
+	local need = QuestRules.dailyCrateAt(#book.daily, at)
+	local now, justNow = 0, 0
+	for _, id in book.daily do
+		if book.claimed[id] == true then
+			now += 1
+		end
+	end
+	for _, q in done do
+		if table.find(book.daily, q.id) then
+			justNow += 1
+		end
+	end
+	return justNow > 0 and now >= need and now - justNow < need
+end
+
 function QuestRules.count(book: Book, facts: Facts, isOn: IsOn): ({ Quest }, boolean)
 	local done: { Quest } = {}
 	for _, q in QuestRules.open(book, isOn) do

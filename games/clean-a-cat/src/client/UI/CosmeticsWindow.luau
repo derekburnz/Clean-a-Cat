@@ -34,6 +34,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CosmeticCrateRules = require(Shared:WaitForChild("CosmeticCrateRules"))
 local CosmeticsViewRules = require(Shared:WaitForChild("CosmeticsViewRules"))
 local GapTidyRules = require(Shared:WaitForChild("GapTidyRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -1141,21 +1142,16 @@ draw = function(view: View, keep: boolean?)
 		emptyDecor(s, scroll, width - 2 * s.pad, gridH + spare, roomFill)
 	elseif (easy or owned) and #shown == 0 and roomFill then
 		-- (roomFill) Mine with none owned yet: the CatPass's picture big in the middle of the grid's room
-		RoomFill.note(
-			scroll,
-			CosmeticsViewRules.passIcon(),
-			"None yet: get looks from the CatPass",
-			width - 2 * s.pad,
-			gridH + spare,
-			s.small
-		)
+		local pic, say = CosmeticsViewRules.noneYet(CosmeticCrateRules.on())
+		RoomFill.note(scroll, pic, say, width - 2 * s.pad, gridH + spare, s.small)
 	elseif (easy or owned) and #shown == 0 then
 		-- (looksEasy) Mine with none owned yet: where looks come from, as a picture
 		local empty = strip("Empty", scroll, s.tab, 0)
 		empty.AnchorPoint = Vector2.new(0.5, 0)
 		empty.Position = UDim2.new(0.5, 0, 0, s.gap)
-		icon(CosmeticsViewRules.passIcon(), s.icon, empty, 1)
-		words("None yet: get looks from the CatPass", s.small, empty, 2)
+		local pic, say = CosmeticsViewRules.noneYet(CosmeticCrateRules.on())
+		icon(pic, s.icon, empty, 1)
+		words(say, s.small, empty, 2)
 	end
 end
 

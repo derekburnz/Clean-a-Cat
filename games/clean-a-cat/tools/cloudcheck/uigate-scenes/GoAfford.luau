@@ -87,6 +87,16 @@ local function none(where)
 	assert(GuideArrow.pointed() == nil, `an arrow {where} the player cannot pay for`)
 end
 
+-- A build waits for its tap only with buildInstant off (issue 4733: a bought build stands at once). Dev has the switch
+-- on, so it is held off here and put back.
+local function timed(hold)
+	local storage = game:GetService("ReplicatedStorage")
+	storage:SetAttribute(
+		"LiveFlag_buildInstant",
+		not hold and storage:GetAttribute("UIGatePin_buildInstant") == true
+	)
+end
+
 return {
 	scenes = {
 		{
@@ -125,6 +135,7 @@ return {
 		{
 			"GoAffordReady",
 			function()
+				timed(true)
 				go(SHORT, { ThirdTub = true })
 				h.UI.close("Build")
 				look()
@@ -155,6 +166,7 @@ return {
 		},
 	},
 	close = function()
+		timed(false)
 		player:SetAttribute(GuideRules.AT_ATTRIBUTE, nil)
 		look()
 		GuideArrow.point(nil)

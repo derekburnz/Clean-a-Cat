@@ -16,6 +16,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CosmeticCrateRules = require(Shared:WaitForChild("CosmeticCrateRules"))
 local CrateLineRules = require(Shared:WaitForChild("CrateLineRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
@@ -250,6 +251,14 @@ local function held(): (string?, number)
 	return first, total
 end
 
+-- (cosmeticCrates, issue 4743) The Cosmetic Crates held, 0 with their switch off.
+local function cosmeticHeld(): number
+	if not CosmeticCrateRules.on() then
+		return 0
+	end
+	return CosmeticCrateRules.clean(Players.LocalPlayer:GetAttribute(CosmeticCrateRules.ATTRIBUTE))
+end
+
 -- (decorRow) The Decor Crates held, 0 with their switch off.
 local function decorHeld(): number
 	if not LiveFlags.isOn(DecorCrateRules.FLAG) then
@@ -452,8 +461,11 @@ local function draw()
 	end
 	-- (decorRow, issue 4523) the row and its "!" count Decor Crates too: the Crates window it opens holds them
 	local rowKind, rowCount = kind, count
+	if menu and shelfOn() then
+		rowKind, rowCount = CosmeticCrateRules.withRow(rowKind, rowCount, cosmeticHeld())
+	end
 	if menu and shelfOn() and LiveFlags.isOn(DecorCrateRules.ROW_FLAG) then
-		rowKind, rowCount = DecorCrateRules.withRow(kind, count, decorHeld())
+		rowKind, rowCount = DecorCrateRules.withRow(rowKind, rowCount, decorHeld())
 	end
 	UI.setSideAlert("Pets", menu and rowKind ~= nil)
 	UI.setPetCrates(CrateViewRules.petsRow(menu, rowKind, rowCount, canBuy()))
@@ -718,7 +730,10 @@ function CrateController.Start()
 	Players.LocalPlayer:GetAttributeChangedSignal(CrateRules.SHOP_ATTRIBUTE):Connect(draw)
 	-- (decorRow) the row follows the Decor Crates held and the switches it reads
 	Players.LocalPlayer:GetAttributeChangedSignal(DecorCrateRules.ATTRIBUTE):Connect(draw)
-	for _, flag in { DecorCrateRules.FLAG, DecorCrateRules.ROW_FLAG, "crateShelf" } do
+	Players.LocalPlayer:GetAttributeChangedSignal(CosmeticCrateRules.ATTRIBUTE):Connect(draw)
+	for _, flag in
+		{ CosmeticCrateRules.FLAG, DecorCrateRules.FLAG, DecorCrateRules.ROW_FLAG, "crateShelf" }
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(draw)
 	end

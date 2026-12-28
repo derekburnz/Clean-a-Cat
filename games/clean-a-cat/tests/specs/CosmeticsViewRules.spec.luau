@@ -1,6 +1,8 @@
 --!strict
 return function()
 	local CatPassRules = require(game:GetService("ReplicatedStorage").Shared.CatPassRules)
+	local CosmeticCrateRules =
+		require(game:GetService("ReplicatedStorage").Shared.CosmeticCrateRules)
 	local CosmeticsViewRules =
 		require(game:GetService("ReplicatedStorage").Shared.CosmeticsViewRules)
 	local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
@@ -85,6 +87,33 @@ return function()
 				end
 			end
 		end)
+
+		it(
+			"points every Winter Bells look and the star at the Cosmetic Crate (issue 4743)",
+			function()
+				local shards = function(_id: string): number?
+					return 120
+				end
+				local seen = 0
+				for _, kind in PassWearRules.KINDS do
+					for _, tile in
+						CosmeticsViewRules.tiles(kind, nil, false, shards, false, nil, true)
+					do
+						local crated = CosmeticCrateRules.lookOf(tile.id) ~= nil
+						expect(tile.from == CosmeticCrateRules.ICON).to.equal(crated)
+						if crated then
+							seen += 1
+							expect(tile.fromText).to.equal(nil)
+							expect(CosmeticsViewRules.action(tile).word).to.equal("Crate")
+							expect(CosmeticsViewRules.says(tile)).to.equal(
+								`{tile.say}, locked. From a Cosmetic Crate`
+							)
+						end
+					end
+				end
+				expect(seen).to.equal(#CosmeticCrateRules.LOOKS)
+			end
+		)
 
 		it("points the Winter Bells items at the snow globe while eventGacha is on", function()
 			local shards = function(id: string): number?

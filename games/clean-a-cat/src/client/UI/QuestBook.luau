@@ -20,6 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CosmeticCrateRules = require(Shared:WaitForChild("CosmeticCrateRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PawLess = require(Shared:WaitForChild("PawLess"))
@@ -1211,8 +1212,9 @@ local function redrawCards(p: Parts, scale: number, short: boolean)
 			cardRoom - p.window.band.Size.Y.Offset - (s.pad * 2 - 4) - tabsH - s.rowGap
 		)
 	end
+	local dailyCrate = CosmeticCrateRules.on() and #daily > 0
 	local longest = math.max(
-		QuestCards.height(#daily, c),
+		QuestCards.height(#daily + (if dailyCrate then 1 else 0), c),
 		if #weekly > 0 then QuestCards.height(#weekly + 1, c) else 0
 	)
 	local most = longest + (if two then QuestCards.headHeight(c) else noteH)
@@ -1243,6 +1245,21 @@ local function redrawCards(p: Parts, scale: number, short: boolean)
 
 	if tab == "today" then
 		local cards = {}
+		if dailyCrate then
+			-- (cosmeticCrates, issue 4743) the day's Cosmetic Crate, as the week's crate stands over its quests
+			local need = QuestRules.dailyCrateAt(#daily, CosmeticCrateRules.DAILY_AT)
+			local done = math.min(QuestViewRules.doneCount(daily), need)
+			table.insert(
+				cards,
+				QuestCards.crate({
+					picture = CosmeticCrateRules.ICON,
+					done = done,
+					total = need,
+					taken = done >= need,
+					daily = true,
+				}, c)
+			)
+		end
 		for index, entry in daily do
 			table.insert(cards, QuestCards.quest(index, entry, c))
 		end
@@ -1274,6 +1291,12 @@ local function redrawCards(p: Parts, scale: number, short: boolean)
 						task.spawn(listener, QuestRules.weekCrate(LiveFlags.isOn))
 					end
 				end
+				else nil,
+			extra = if CosmeticCrateRules.on()
+				then {
+					picture = CosmeticCrateRules.ICON,
+					amount = `x{CosmeticCrateRules.WEEKLY}`,
+				}
 				else nil,
 		}, c)
 		local cards = { crate }
