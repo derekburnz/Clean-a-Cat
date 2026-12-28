@@ -63,13 +63,10 @@ function Play.run()
 		Server.send(bot.player, "RequestHireWorker", "Jo")
 		task.wait(0.05)
 	end)
-	finish(
-		GuideRules.stepNow(BASE + 1, isOn).id,
-		function(bot, step) -- a count: helpers' and the player's own washes both come this way
-			bot:save().guide.count = step.goal - 1
-			services.SpaService.washed:Fire(bot.player, {})
-		end
-	)
+	finish(GuideRules.stepNow(BASE + 1, isOn).id, function(bot, step) -- a count: helpers' and the player's own washes both come this way
+		bot:save().guide.count = step.goal - 1
+		services.SpaService.washed:Fire(bot.player, {})
+	end)
 	-- three done before their turn: paid one after another, none twice
 	local bot, first = at("sponge2")
 	if bot then

@@ -18,12 +18,15 @@ local Play = {
 function Play.run()
 	local DirtRules, FiveStarRules = shared("DirtRules"), shared("FiveStarRules")
 	local RecapRules, SpecialRules = shared("RecapRules"), shared("SpecialRules")
-	saved(101, {
-		stations = everyBuild(),
-		expansionUnlocked = true,
-		asks = { [SpecialRules.FIRST_DONE] = true },
-		tools = {},
-	})
+	saved(
+		101,
+		{
+			stations = everyBuild(),
+			expansionUnlocked = true,
+			asks = { [SpecialRules.FIRST_DONE] = true },
+			tools = {},
+		}
+	)
 	local bot = join("Ann", 101)
 	local line = {}
 	local tub = nil -- the cat in the tub: { id, kind, at, needs }

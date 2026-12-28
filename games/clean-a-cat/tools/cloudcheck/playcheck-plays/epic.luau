@@ -12,8 +12,7 @@ local Play = {
 }
 
 function Play.run()
-	local Rules, CatRules, GuideRules =
-		shared("FirstEpicRules"), shared("CatRules"), shared("GuideRules")
+	local Rules, CatRules, GuideRules = shared("FirstEpicRules"), shared("CatRules"), shared("GuideRules")
 	local function isEpic(kind)
 		return CatRules.rank(CatRules.rarityOf(kind) or "Common") >= CatRules.rank("Epic")
 	end
@@ -128,12 +127,7 @@ function Play.run()
 			-- the quest "Wash 2 cats" (Suds is the first) is done by this wash and pays by itself (mainQuestNow)
 			local quest = GuideRules.stepNow(at, isOn)
 			if bot:attr(GuideRules.AT_ATTRIBUTE) ~= at + 1 then
-				fail(
-					"the Main Quest did not count it",
-					bot.name,
-					at,
-					bot:attr(GuideRules.AT_ATTRIBUTE)
-				)
+				fail("the Main Quest did not count it", bot.name, at, bot:attr(GuideRules.AT_ATTRIBUTE))
 			elseif save.coins - before ~= bot.paid.coins + quest.coins then
 				fail(
 					"the wash paid another sum than its recap and the quest",

@@ -29,27 +29,16 @@ function Play.run()
 				table.insert(gotSteps, step)
 			elseif entry.name == "purchase_step" then
 				local x = entry.fields
-				table.insert(
-					gotBuys,
-					`{x.CustomField01} {x.CustomField02} {x.CustomField03 or "?"}`
-				)
+				table.insert(gotBuys, `{x.CustomField01} {x.CustomField02} {x.CustomField03 or "?"}`)
 			end
 		end
 		Server.telemetry = {}
 		count("looks")
 		if table.concat(gotSteps, ", ") ~= steps then
-			fail(
-				"the Shop's funnel counts wrong",
-				when,
-				`"{table.concat(gotSteps, ", ")}", not "{steps}"`
-			)
+			fail("the Shop's funnel counts wrong", when, `"{table.concat(gotSteps, ", ")}", not "{steps}"`)
 		end
 		if table.concat(gotBuys, ", ") ~= buys then
-			fail(
-				"purchase_step says the wrong place",
-				when,
-				`"{table.concat(gotBuys, ", ")}", not "{buys}"`
-			)
+			fail("purchase_step says the wrong place", when, `"{table.concat(gotBuys, ", ")}", not "{buys}"`)
 		end
 	end
 	local function shop(...)
@@ -64,12 +53,7 @@ function Play.run()
 		task.wait(1)
 	end
 	local function answer(key, bought)
-		UIShim.fire(
-			UIShim.eventOf(Market, "PromptGamePassPurchaseFinished"),
-			bot.player,
-			Passes.id(key),
-			bought
-		)
+		UIShim.fire(UIShim.eventOf(Market, "PromptGamePassPurchaseFinished"), bot.player, Passes.id(key), bought)
 	end
 	Server.telemetry = {}
 
@@ -78,11 +62,7 @@ function Play.run()
 	shop("done")
 	pass("DoubleCoins")
 	answer("DoubleCoins", false)
-	expect(
-		"the x2 coins button after the Shop closed",
-		"shop_v2:1",
-		"DoubleCoins prompt other, DoubleCoins cancelled other"
-	)
+	expect("the x2 coins button after the Shop closed", "shop_v2:1", "DoubleCoins prompt other, DoubleCoins cancelled other")
 
 	open()
 	shop("tap", "DoubleCoins", "buy")

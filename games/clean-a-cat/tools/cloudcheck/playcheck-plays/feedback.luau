@@ -49,9 +49,7 @@ function Play.run()
 	end
 	local warned = {}
 	local warnings = UIShim.warnings
-	local store = Server.store(
-		if game:GetService("RunService"):IsStudio() then Rules.STUDIO_STORE else Rules.STORE
-	)
+	local store = Server.store(if game:GetService("RunService"):IsStudio() then Rules.STUDIO_STORE else Rules.STORE)
 	local function entries()
 		local out = {}
 		for _, list in store do
@@ -107,9 +105,7 @@ function Play.run()
 		count("feedbacks sent")
 		if #kept ~= 1 then
 			fail(
-				if case.leave
-					then "a feedback of a player who left is gone"
-					else "not one entry for one send",
+				if case.leave then "a feedback of a player who left is gone" else "not one entry for one send",
 				case.name,
 				`{#kept} entries`
 			)
@@ -127,12 +123,7 @@ function Play.run()
 			fail("the entry has the wrong sender", case.name)
 		end
 		if asked ~= case.asked then
-			fail(
-				"the filter was asked a wrong number of times",
-				case.name,
-				asked,
-				`not {case.asked}`
-			)
+			fail("the filter was asked a wrong number of times", case.name, asked, `not {case.asked}`)
 		end
 		if hasTyped(kept) or hasTyped(Server.telemetry) then
 			fail("unfiltered text was stored or counted", case.name)
@@ -141,8 +132,7 @@ function Play.run()
 			local field = nil
 			for _, event in Server.telemetry do
 				if event.name == "feedback" then
-					field = event.fields
-						and event.fields[Enum.AnalyticsCustomFieldKeys.CustomField02.Name]
+					field = event.fields and event.fields[Enum.AnalyticsCustomFieldKeys.CustomField02.Name]
 				end
 			end
 			local want = if case.note then "note" else case.lost or "no_note"
@@ -160,64 +150,17 @@ function Play.run()
 			-- the five of the issue
 			{ name = "fine", typed = TYPED, filter = { CLEAN }, note = CLEAN, asked = 1 },
 			{ name = "empty", typed = TYPED, filter = { "" }, lost = "empty", asked = 3 },
-			{
-				name = "all hashes",
-				typed = TYPED,
-				filter = { "##### #######" },
-				lost = "hidden",
-				asked = 1,
-			},
+			{ name = "all hashes", typed = TYPED, filter = { "##### #######" }, lost = "hidden", asked = 1 },
 			{ name = "an error", typed = TYPED, filter = { "error" }, lost = "error", asked = 3 },
 			{ name = "nothing typed", filter = { CLEAN }, asked = 0 },
 			-- a later try
-			{
-				name = "fine at the third try",
-				typed = TYPED,
-				filter = { "", "error", CLEAN },
-				note = CLEAN,
-				asked = 3,
-			},
-			{
-				name = "an error in the answer",
-				typed = TYPED,
-				filter = { "late error", CLEAN },
-				note = CLEAN,
-				asked = 2,
-			},
+			{ name = "fine at the third try", typed = TYPED, filter = { "", "error", CLEAN }, note = CLEAN, asked = 3 },
+			{ name = "an error in the answer", typed = TYPED, filter = { "late error", CLEAN }, note = CLEAN, asked = 2 },
 			-- the player leaves while the filter is asked, or between two tries; then the server closes
-			{
-				name = "left at once",
-				typed = TYPED,
-				filter = { CLEAN },
-				note = CLEAN,
-				asked = 1,
-				leave = 0.1,
-			},
-			{
-				name = "left between tries",
-				typed = TYPED,
-				filter = { "empty, then fine" },
-				note = CLEAN,
-				asked = 1,
-				leave = 1,
-			},
-			{
-				name = "left after an error",
-				typed = TYPED,
-				filter = { "error" },
-				lost = "error",
-				asked = 1,
-				leave = 1,
-			},
-			{
-				name = "closed",
-				typed = TYPED,
-				filter = { "empty, then fine" },
-				note = CLEAN,
-				asked = 1,
-				leave = 1,
-				close = true,
-			},
+			{ name = "left at once", typed = TYPED, filter = { CLEAN }, note = CLEAN, asked = 1, leave = 0.1 },
+			{ name = "left between tries", typed = TYPED, filter = { "empty, then fine" }, note = CLEAN, asked = 1, leave = 1 },
+			{ name = "left after an error", typed = TYPED, filter = { "error" }, lost = "error", asked = 1, leave = 1 },
+			{ name = "closed", typed = TYPED, filter = { "empty, then fine" }, note = CLEAN, asked = 1, leave = 1, close = true },
 		}
 	do
 		send(case)

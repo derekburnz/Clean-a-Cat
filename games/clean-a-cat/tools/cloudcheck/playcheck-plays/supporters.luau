@@ -76,23 +76,14 @@ function Play.run()
 	buy(ann, 60, "buy-2")
 	expect("the order did not change", "701=160@1 900=150@2 702=120@3")
 	if ann:attr(Rules.PLACE_ATTRIBUTE) ~= 1 or bea:attr(Rules.PLACE_ATTRIBUTE) ~= 3 then
-		fail(
-			"an own place is wrong",
-			ann:attr(Rules.PLACE_ATTRIBUTE),
-			bea:attr(Rules.PLACE_ATTRIBUTE)
-		)
+		fail("an own place is wrong", ann:attr(Rules.PLACE_ATTRIBUTE), bea:attr(Rules.PLACE_ATTRIBUTE))
 	end
 	if ann.totals[#ann.totals] ~= 160 or bea.totals[#bea.totals] ~= 120 or #hid.totals ~= 0 then
 		fail("an own total is wrong or went to someone else", #ann.totals, #bea.totals, #hid.totals)
 	end
 	task.wait(Rules.URGENT_SECONDS + 4)
 	if store["701"] ~= 160 or store["702"] ~= 120 or store["703"] ~= nil then
-		fail(
-			"the store does not hold what other servers read",
-			store["701"],
-			store["702"],
-			store["703"]
-		)
+		fail("the store does not hold what other servers read", store["701"], store["702"], store["703"])
 	end
 	bea:up("RequestSupporterHide", true)
 	expect("a hide did not take the row away", "701=160@1 900=150@2")

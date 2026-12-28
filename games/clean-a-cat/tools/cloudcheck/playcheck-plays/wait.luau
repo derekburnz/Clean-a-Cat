@@ -12,11 +12,14 @@ local Play = {
 
 function Play.run()
 	local HeartRules, SpecialRules = shared("HeartRules"), shared("SpecialRules")
-	saved(601, {
-		stations = everyBuild(),
-		expansionUnlocked = true,
-		asks = { [SpecialRules.FIRST_DONE] = true },
-	})
+	saved(
+		601,
+		{
+			stations = everyBuild(),
+			expansionUnlocked = true,
+			asks = { [SpecialRules.FIRST_DONE] = true },
+		}
+	)
 	local bot = join("Wes", 601)
 	local hearts, line, gone = {}, {}, {}
 	bot.onEvent = function(event, x)

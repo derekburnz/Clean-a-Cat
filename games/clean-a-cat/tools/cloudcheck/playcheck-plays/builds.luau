@@ -26,10 +26,7 @@ function Play.run()
 		bot.onEvent = function(event, x)
 			if event == "BuildFinished" then
 				table.insert(scenes, x[1])
-			elseif
-				event == "Notice"
-				and string.find(tostring(x[1]) .. tostring(x[2]), "ready!", 1, true)
-			then
+			elseif event == "Notice" and string.find(tostring(x[1]) .. tostring(x[2]), "ready!", 1, true) then
 				table.insert(lines, tostring(x[1]))
 			end
 		end
@@ -96,15 +93,7 @@ function Play.run()
 	-- three builds as fast as a player can tap, each tapped twice
 	local ids = {}
 	for _, id in BuildRules.offered(isOn) do
-		if
-			#ids < 3
-			and BuildRules.canStart(
-				{ coins = save.coins, stations = save.stations, builds = {} },
-				id,
-				isOn,
-				1
-			)
-		then
+		if #ids < 3 and BuildRules.canStart({ coins = save.coins, stations = save.stations, builds = {} }, id, isOn, 1) then
 			table.insert(ids, id)
 		end
 	end

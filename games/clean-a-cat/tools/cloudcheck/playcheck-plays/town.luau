@@ -188,10 +188,7 @@ function Play.run()
 
 	-- (visitSpas, issue 4692) an open spa: a stranger may stand anywhere in it, nothing they ask for there changes the
 	-- owner's spa, and they are out on the pavement a moment after the owner leaves the game
-	saved(
-		303,
-		{ stations = everyBuild(), expansionUnlocked = true, crates = { [CrateRules.KINDS[1]] = 3 } }
-	)
+	saved(303, { stations = everyBuild(), expansionUnlocked = true, crates = { [CrateRules.KINDS[1]] = 3 } })
 	local host = join("Host", 303)
 	saved(304, {})
 	local guest = join("Guest", 304)
@@ -220,9 +217,7 @@ function Play.run()
 	local function kept()
 		local save = host:save()
 		local out = { `carry={host:carry()}` }
-		for _, key in
-			{ "stations", "crates", "pets", "tools", "workers", "expansionUnlocked", "visiting" }
-		do
+		for _, key in { "stations", "crates", "pets", "tools", "workers", "expansionUnlocked", "visiting" } do
 			table.insert(out, `{key}={plain(save[key])}`)
 		end
 		return table.concat(out, " ")
@@ -300,39 +295,11 @@ function Play.run()
 			return if hotel then hotel:GetBoundingBox().Position else nil
 		end
 		local walks = {
-			{
-				"own_spa",
-				"home",
-				3,
-				function(bot)
-					return SpaLayout.tubSpot(bot.player).Position
-				end,
-			},
+			{ "own_spa", "home", 3, function(bot) return SpaLayout.tubSpot(bot.player).Position end },
 			{ "hotel", "home", 3, hall },
-			{
-				"town",
-				"far_under_1m",
-				5,
-				function()
-					return fountain
-				end,
-			},
-			{
-				"town",
-				"far_over_1m",
-				70,
-				function()
-					return fountain
-				end,
-			},
-			{
-				"other_spa",
-				"far_under_1m",
-				5,
-				function()
-					return SpaLayout.slotFrame(owner:slot()).Position
-				end,
-			},
+			{ "town", "far_under_1m", 5, function() return fountain end },
+			{ "town", "far_over_1m", 70, function() return fountain end },
+			{ "other_spa", "far_under_1m", 5, function() return SpaLayout.slotFrame(owner:slot()).Position end },
 		}
 		for n, walk in walks do
 			local place, howFar, stay, at = table.unpack(walk)

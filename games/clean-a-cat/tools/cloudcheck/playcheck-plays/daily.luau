@@ -42,18 +42,11 @@ function Play.run()
 		saved(500 + day, { checkin = { days = day - 1, lastDay = 1, weeks = 0, lucky = 0 } })
 		local bot = join(`Daily{day}`, 500 + day)
 		task.wait(6) -- CheckinService looks every 5 s
-		local ready, days =
-			bot:attr(CheckinRules.READY_ATTRIBUTE), bot:attr(CheckinRules.DAYS_ATTRIBUTE)
+		local ready, days = bot:attr(CheckinRules.READY_ATTRIBUTE), bot:attr(CheckinRules.DAYS_ATTRIBUTE)
 		expect(ready == day, `day {day}: waits on a card with {day - 1} days taken`, ready, days)
 		local tile = CheckinViewRules.tiles(ready, days or 0, true, 1, best)[day]
-		local hook = LeaveSellRules.reward(
-			{ checkin = true, ready = ready, days = days or 0, best = best, windowCats = 0 },
-			isOn
-		)
-		expect(
-			hook ~= nil and hook.icon == tile.icon,
-			`day {day}: the leaving screen shows the card's picture`
-		)
+		local hook = LeaveSellRules.reward({ checkin = true, ready = ready, days = days or 0, best = best, windowCats = 0 }, isOn)
+		expect(hook ~= nil and hook.icon == tile.icon, `day {day}: the leaving screen shows the card's picture`)
 		-- (leaveLoud, issue 4740) the next day's gift, promised while today's waits and again once it is taken
 		local nextDay = day % #WANT + 1
 		local promise = CheckinViewRules.tiles(nil, 0, true, 1, best)[nextDay]
@@ -69,20 +62,14 @@ function Play.run()
 			expect(
 				loud ~= nil
 					and loud.icon == promise.icon
-					and (
-						rarity == nil
-						or string.find(loud.big, string.upper(rarity), 1, true) ~= nil
-					),
+					and (rarity == nil or string.find(loud.big, string.upper(rarity), 1, true) ~= nil),
 				`day {day}: the loud leaving screen promises day {nextDay} {when}`,
 				loud and loud.big
 			)
 			return loud
 		end
 		local waits = promised("before the claim")
-		expect(
-			waits ~= nil and waits.heading ~= "TOMORROW",
-			`day {day}: it does not say tomorrow while today's waits`
-		)
+		expect(waits ~= nil and waits.heading ~= "TOMORROW", `day {day}: it does not say tomorrow while today's waits`)
 		local before = held(bot:save())
 		-- (dailyCards, issue 4749) the card's time left ends the second the server's own day count turns
 		if isOn(CheckinRules.CARDS_FLAG) then
@@ -107,53 +94,25 @@ function Play.run()
 			expect(got == more, `day {day}: {kind} crates`, got, more)
 		end
 		expect(tile.crate == want.crate, `day {day}: the card shows its crate`, tile.crate)
-		expect(
-			after.coins - before.coins == (want.coins or 0),
-			`day {day}: the coins`,
-			after.coins - before.coins
-		)
-		expect(
-			after.pets - before.pets == (if want.pet then 1 else 0),
-			`day {day}: the pets`,
-			after.pets - before.pets
-		)
+		expect(after.coins - before.coins == (want.coins or 0), `day {day}: the coins`, after.coins - before.coins)
+		expect(after.pets - before.pets == (if want.pet then 1 else 0), `day {day}: the pets`, after.pets - before.pets)
 		if want.pet then
 			local pet = save.pets[#save.pets]
-			expect(
-				pet ~= nil and pet.kind == want.pet and pet.star == 1,
-				`day {day}: the pet`,
-				pet and pet.kind
-			)
+			expect(pet ~= nil and pet.kind == want.pet and pet.star == 1, `day {day}: the pet`, pet and pet.kind)
 			expect(CrateRules.rarityOf(want.pet) == want.rarity, `day {day}: its rarity`)
-			expect(
-				pet ~= nil and pet.slot == CrateRules.PLAYER_SLOT,
-				`day {day}: it walks beside a player with a free slot`
-			)
-			expect(
-				string.find(tile.icon, want.pet, 1, true) ~= nil,
-				`day {day}: the card shows the pet`,
-				tile.icon
-			)
+			expect(pet ~= nil and pet.slot == CrateRules.PLAYER_SLOT, `day {day}: it walks beside a player with a free slot`)
+			expect(string.find(tile.icon, want.pet, 1, true) ~= nil, `day {day}: the card shows the pet`, tile.icon)
 		end
 		local taken = promised("after the claim")
-		expect(
-			taken ~= nil and taken.heading == "TOMORROW",
-			`day {day}: it says tomorrow once today's is taken`
-		)
+		expect(taken ~= nil and taken.heading == "TOMORROW", `day {day}: it says tomorrow once today's is taken`)
 		bot:up("RequestCheckin")
 		task.wait(1.5)
 		bot:up("RequestCheckin")
 		task.wait(1)
 		local again = held(bot:save())
-		expect(
-			again.coins == after.coins and again.pets == after.pets,
-			`day {day}: a second claim pays nothing`
-		)
+		expect(again.coins == after.coins and again.pets == after.pets, `day {day}: a second claim pays nothing`)
 		for _, kind in CrateRules.KINDS do
-			expect(
-				again.crates[kind] == after.crates[kind],
-				`day {day}: a second claim gives no {kind} crate`
-			)
+			expect(again.crates[kind] == after.crates[kind], `day {day}: a second claim gives no {kind} crate`)
 		end
 		bot:leave()
 		task.wait(2)

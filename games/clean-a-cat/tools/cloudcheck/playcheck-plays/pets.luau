@@ -18,13 +18,16 @@ function Play.run()
 	for _, id in WorkerRules.IDS do
 		workers[id] = { mode = "auto", level = 5 }
 	end
-	saved(101, {
-		stations = everyBuild(),
-		expansionUnlocked = true,
-		crates = crates,
-		workers = workers,
-		coins = 100000,
-	})
+	saved(
+		101,
+		{
+			stations = everyBuild(),
+			expansionUnlocked = true,
+			crates = crates,
+			workers = workers,
+			coins = 100000,
+		}
+	)
 	local bot = join("Ann", 101)
 	local PetService = services.PetService
 	local shown, opened = {}, {}
