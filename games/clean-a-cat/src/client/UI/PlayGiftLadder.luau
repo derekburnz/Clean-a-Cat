@@ -48,7 +48,6 @@ local BUTTON = 68 -- design px, the present's round face
 local RING = 7 -- design px, the ring's width
 local GAP = 10 -- design px between the side buttons and the present
 local DOT = 22 -- design px
-local MIN_TAP = 44 -- real px
 local SCREEN_MARGIN = 64 -- design px kept clear beside the card
 
 local FACE_TOP, FACE_BOTTOM = Color3.fromHex("FFF1C2"), Color3.fromHex("FFD97A")
@@ -183,16 +182,6 @@ local function setRing(r: Ring, fill: number)
 	r.left.Rotation = 180 + 360 * math.max(f - 0.5, 0)
 end
 
-local function screenWidth(scale: number): number
-	local camera = Workspace.CurrentCamera
-	return (if camera then camera.ViewportSize.X else 1280) / scale
-end
-
-local function tapSize(size: number): number
-	local scale = Kit.screenScale()
-	return math.max(size, math.ceil(MIN_TAP / scale))
-end
-
 -- Under the side buttons, at their left edge; at the screen's left middle when they are not there. The build
 -- tracker's pills (switch buildTrack, when buildPin is off) hang under the grid too: the present goes below them, or
 -- beside them when there is no room left under.
@@ -300,7 +289,8 @@ local function drawCard(p: Parts)
 	local scale, short = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
 	-- (phoneFill, issue 3239) the room's whole width on a phone
-	local width = Window.phoneWidth(p.window, math.min(s.width, screenWidth(scale) - SCREEN_MARGIN))
+	local width =
+		Window.phoneWidth(p.window, math.min(s.width, Kit.screenWidth(scale) - SCREEN_MARGIN))
 	Window.fit(p.window, width, s.band, s.title, s.badge)
 	local pad = UDim.new(0, s.pad)
 	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
@@ -360,7 +350,7 @@ local function drawCard(p: Parts)
 	local waiting = waitCount > 0
 	claimingAll = ClaimAllRules.offer(waitCount, LiveFlags.isOn)
 	p.claim.Text = if claimingAll then `{ClaimAllRules.LABEL} ({waitCount})` else "Claim"
-	local claimH = tapSize(s.foot)
+	local claimH = Kit.tapSize(s.foot)
 	p.foot.Size = UDim2.new(1, 0, 0, claimH)
 	p.claim.Visible = waiting
 	p.claim.TextSize = s.claimText

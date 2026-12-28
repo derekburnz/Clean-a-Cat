@@ -173,12 +173,6 @@ local function list(parent: Instance, horizontal: boolean, gap: number): UIListL
 	return layout
 end
 
-local function screenWidth(scale: number): number
-	local camera = Workspace.CurrentCamera
-	local width = if camera then camera.ViewportSize.X else 1280
-	return width / scale
-end
-
 -- The rarity tag beside a pet's name.
 -- Width in design px of `text` drawn in Kit.FONT at `size` (never under the text floor, which Kit.minText keeps).
 -- design px spare on a pet's line: measured text is right to about 10%, and the boost is drawn in the body face,
@@ -752,7 +746,7 @@ local function redraw()
 	end
 	local scale, short, tiny = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
-	local width = math.min(Window.wide(s.width, p.window), screenWidth(scale) - SCREEN_MARGIN)
+	local width = math.min(Window.wide(s.width, p.window), Kit.screenWidth(scale) - SCREEN_MARGIN)
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
 	p.window.title.Text = CrateViewRules.title(shownKind)
 	local pad = UDim.new(0, s.pad)

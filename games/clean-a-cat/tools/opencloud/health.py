@@ -103,8 +103,8 @@ FIRST_CUSTOMER = (
 ).split()
 
 
-# Steps of playtime_v3 (TelemetryRules.PLAYTIME_V3_MARKS) by number: joined, a minute played, three minutes played.
-JOINED, ONE_MINUTE, THREE_MINUTES = "1", "4", "6"
+# Steps of playtime_v3 (TelemetryRules.PLAYTIME_V3_MARKS) by number: joined, then so many minutes played.
+JOINED, ONE_MINUTE, THREE_MINUTES, FIVE_MINUTES, TEN_MINUTES = "1", "4", "6", "8", "9"
 PACE = ("played_3m", "played_5m", "played_10m", "played_15m", "played_30m", "played_1h")
 DEVICES = ("phone", "tablet", "computer", "console")  # field 1 of playtime_v3
 AD_WORDS = ("spa", "cats", "style", "other")  # field 2 of it while adWord is on (AdWordRules.WORDS), "none" without one
@@ -468,6 +468,10 @@ def read_players(api, now, since, days, say, place=""):
             return word if word == NO_DATA else f"{word}; {against(*gone('since', start, end), *gone('before', start, end))}"
 
         return work
+
+    def moved_since(end):
+        """Whether more new saves stop before a mark of playtime_v3 than before (issue 4765). No good or bad: we have no line."""
+        return lambda: against(*gone("since", JOINED, end), *gone("before", JOINED, end))
 
     def after_recap():
         """Whether more new players get past the first recap than before: to the first quest's pay, and to the first hire."""
@@ -1032,6 +1036,8 @@ def read_players(api, now, since, days, say, place=""):
     check("Minutes that lose more on one system", steps_by_system("playtime_v3", 10))
     check("Gone within a minute of play", played(JOINED, ONE_MINUTE, FIRST_MINUTE))
     check("Gone in minutes one to three", played(ONE_MINUTE, THREE_MINUTES, FIRST_THREE))
+    check("Gone before five minutes of play", moved_since(FIVE_MINUTES))
+    check("Gone before ten minutes of play", moved_since(TEN_MINUTES))
     check("First minute by device", devices(ONE_MINUTE))
     check("First three minutes by device", devices(THREE_MINUTES))
     check("First minute by ad word", ad_words(JOINED, ONE_MINUTE))
@@ -1348,7 +1354,7 @@ def selftest():
                 if only.get("CustomField2") == "spa":
                     return {"1": ("joined", 811), "4": ("1m", 797), "6": ("played_3m", 397)}
                 left = 211 if old else first_minute
-                return {"1": ("joined", 1693), "4": ("1m", 1693 - left), "6": ("played_3m", 1597 - left), "8": ("played_5m", 547)}
+                return {"1": ("joined", 1693), "4": ("1m", 1693 - left), "6": ("played_3m", 1597 - left), "8": ("played_5m", 613 if old else 547)}
             whole = {
                 "3": ("carried 613", 613),
                 "1": ("picked", 991),
@@ -1425,6 +1431,7 @@ def selftest():
     assert "Left in minutes one to three: ok; no clear change from before" in text, text
     assert "New players: more an hour than before" in text and "store's answers: ok" in text, text
     assert "Gone within a minute of play: bad; more than before" in text, text
+    assert "Gone before five minutes of play: more than before\n" in text, text
     assert "step by step: bad: lost before a step with no name; look: lost before in_tub" in text, text
     for name in GOALS:
         assert f"Main quests, one by one ({name}): bad: lost before a step with no name, helper_hired; look" in text, text

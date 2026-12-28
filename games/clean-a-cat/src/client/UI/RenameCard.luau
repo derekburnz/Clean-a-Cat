@@ -86,12 +86,6 @@ local function words(name: string, parent: Instance, size: number): TextLabel
 	return label
 end
 
-local function screenWidth(scale: number): number
-	local camera = Workspace.CurrentCamera
-	local width = if camera then camera.ViewportSize.X else 1280
-	return width / scale
-end
-
 local function redraw()
 	local p = parts
 	if p == nil then
@@ -100,7 +94,8 @@ local function redraw()
 	local scale, short = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
 	-- (phoneFill, issue 3239) wider on a phone, where the window is then drawn larger too
-	local width = Window.phoneWidth(p.window, math.min(s.width, screenWidth(scale) - SCREEN_MARGIN))
+	local width =
+		Window.phoneWidth(p.window, math.min(s.width, Kit.screenWidth(scale) - SCREEN_MARGIN))
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
 	local pad = UDim.new(0, s.pad)
 	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =

@@ -9,6 +9,8 @@
 -- which the Shop shows no sale tag, and the CatPass season's end, after which the Index still knows the looks owned
 -- and a Shop open on its CatPass tab shows Featured with that tab gone (issue 4804).
 -- Between them one tap on the Starter Pack's pile (issue 4747) sends the server one RequestStarter and opens nothing.
+-- And the Shop's page (shopPage, issue 4752) as its real controllers draw it: a way in lands on its section, and one
+-- click on each price asks for that thing once and leaves the page where it stands.
 -- Prints "CHECK <state>:<seconds>" per look and "FAIL <state>:<seconds>:<Window> open with no tap".
 -- SELFTEST (set by joincheck.mjs --selftest): a window is opened from a timer; the check must report it.
 local h, UIShim, SELFTEST = ...
@@ -63,6 +65,9 @@ player.Character = character
 -- ten minutes before the launch sale ends: the two watches below take eight
 local SaleRules = need("ReplicatedStorage.Shared.SaleRules")
 UIShim.setDate(SaleRules.ENDS_AT - 600)
+
+-- the gate's setup has built the UI; UIController would build all of it a second time, and a tap would be told twice
+UI.init = function() end
 
 -- every controller, loaded, Init then Start, as Main.client does. One that cannot load in the cloud's stand-in for
 -- Roblox is noted and left out: the check then says how many it started.
@@ -286,6 +291,167 @@ if not SELFTEST then
 		out(
 			`FAIL season:before:IndexTabs shows no owned look ({owned} of {none} not found), so this look sees nothing`
 		)
+	end
+
+	-- (shopPage, issue 4752) one click on each price of the Shop's page asks the server for that thing's own prompt, once,
+	-- and the page stands still under it, when it closes with nothing bought and when it was bought. The server's half (the
+	-- prompt it then opens) is playcheck-plays/prompts.luau; Roblox's own prompt shows in a real server only.
+	if need("ReplicatedStorage.Shared.LiveFlags").isOn("shopPage") then
+		local LooksPackRules = need("ReplicatedStorage.Shared.LooksPackRules")
+		local Passes = need("ReplicatedStorage.Shared.Passes")
+		local Products = need("ReplicatedStorage.Shared.Products")
+		local StarterRules = need("ReplicatedStorage.Shared.StarterRules")
+		local ThankYouRules = need("ReplicatedStorage.Shared.ThankYouRules")
+		local AllPassesRules = need("ReplicatedStorage.Shared.AllPassesRules")
+		local asks = {
+			RequestPass = true,
+			RequestStarter = true,
+			RequestThankYou = true,
+			[CatPassRules.BUY_REMOTE] = true,
+			[LooksPackRules.REMOTE] = true,
+		}
+		local products = { StarterRules.PRODUCT, ThankYouRules.PRODUCT }
+		table.move(LooksPackRules.KEYS, 1, #LooksPackRules.KEYS, #products + 1, products)
+		for _, running in CatPassRules.SEASONS do
+			table.insert(products, running.product)
+		end
+		for _, key in products do
+			ReplicatedStorage:SetAttribute(Products.PRICE_PREFIX .. key, 99)
+		end
+		for _, key in Passes.KEYS do -- Every Pass shows only with every other price known, and more than its own together
+			local attribute = Passes.PRICE_PREFIX .. key
+			ReplicatedStorage:SetAttribute(attribute, ReplicatedStorage:GetAttribute(attribute) or 99)
+		end
+		ReplicatedStorage:SetAttribute(Passes.PRICE_PREFIX .. AllPassesRules.KEY, 49)
+		player:SetAttribute(StarterRules.ENDS_ATTRIBUTE, Workspace:GetServerTimeNow() + 1100)
+		local want: { [string]: string } = {
+			StarterPack = "RequestStarter",
+			CatPass = CatPassRules.BUY_REMOTE,
+			ThankYou = "RequestThankYou",
+			[AllPassesRules.KEY] = `RequestPass {AllPassesRules.KEY}`,
+		}
+		for key in Passes.INFO do
+			want[key] = `RequestPass {key}`
+		end
+		for _, key in LooksPackRules.KEYS do
+			want[key] = `{LooksPackRules.REMOTE} {key}`
+		end
+		local asked: { string } = {}
+		local realEvent = Remotes.event
+		rawset(Remotes, "event", function(name: string)
+			if not asks[name] then
+				return realEvent(name)
+			end
+			return {
+				FireServer = function(_, key: string?)
+					table.insert(asked, if key then `{name} {key}` else name)
+				end,
+			}
+		end)
+		UI.closeAll()
+		UIShim.advance(0.5)
+		UI.open("Shop")
+		UIShim.advance(1)
+		local page: any = nil
+		for _, piece in UIShim.playerGui:GetDescendants() do
+			if piece.Name == "Cards" and piece:IsA("ScrollingFrame") and piece:FindFirstChild("CatPass") then
+				page = piece
+			end
+		end
+		-- a way in lands on its section though the window still pops to full size as the page scrolls (seen in Studio on a
+		-- phone: the codes ended cut off), whichever unit CanvasPosition is in
+		out("CHECK shop:landing")
+		for _, screenPx in { false, true } do
+			UIShim.canvasInScreenPx = screenPx
+			for _, id in { "Codes", "Passes" } do
+				UI.closeAll()
+				UIShim.advance(0.5)
+				UI.open("Shop")
+				UI.showShopTab(id)
+				UIShim.advance(1, 1 / 60) -- a real frame at a time: the pop is over in a few of the shim's own
+				local at = page and page:FindFirstChild(id)
+				if at == nil then
+					out(`FAIL shop:landing:{id} is not on the page, so this look sees nothing`)
+					continue
+				end
+				-- its top at the page's top, or the page at its very foot
+				local k = page.AbsoluteSize.X / page.Size.X.Offset
+				local short = (at.AbsolutePosition.Y - page.AbsolutePosition.Y) / k - 8
+				local under = (at.AbsolutePosition.Y + at.AbsoluteSize.Y - page.AbsolutePosition.Y - page.AbsoluteSize.Y) / k
+				if math.abs(short) > 3 and math.abs(under + 12) > 3 then
+					out(`FAIL shop:landing:{id} stands {short} px under the page's top (canvas in screen px: {screenPx})`)
+				end
+			end
+		end
+		UIShim.canvasInScreenPx = false
+		out("CHECK shop:prices")
+		local seen: { [string]: boolean } = {}
+		local function cards(): { string }
+			local keys: { string } = {}
+			for _, spot in page:GetDescendants() do
+				if spot.Name == "Spot" then
+					table.insert(keys, spot:FindFirstChildWhichIsA("Frame").Name)
+				end
+			end
+			return keys
+		end
+		for _, key in if page then cards() else {} do
+			local card = page:FindFirstChild(key, true)
+			-- the CatPass's section and its card have one name: the card is the one in a Spot
+			for _, piece in page:GetDescendants() do
+				if piece.Name == key and piece.Parent.Name == "Spot" then
+					card = piece
+				end
+			end
+			local buy = card:FindFirstChild("Buy", true)
+			if buy == nil or want[key] == nil then
+				continue
+			end
+			seen[key] = true
+			local section = card.Parent.Parent
+			page.CanvasPosition = Vector2.new(0, section.Position.Y.Offset)
+			UIShim.advance(0.3)
+			local place = page.CanvasPosition.Y
+			table.clear(asked)
+			UIShim.fire(UIShim.eventOf(buy, "Activated"))
+			UIShim.advance(0.5)
+			if table.concat(asked, ", ") ~= want[key] then
+				out(`FAIL shop:prices:{key} one click asked for "{table.concat(asked, ", ")}", not "{want[key]}"`)
+			end
+			-- closed with nothing bought: the server says nothing, and the CatPass is sent again within the minute
+			send(CatPassRules.STATE_REMOTE, CatPassRules.state(pass, season, os.time(), true))
+			UIShim.advance(1)
+			if not UI.isOpen("Shop") or math.abs(page.CanvasPosition.Y - place) > 0.5 then
+				out(`FAIL shop:prices:{key} moved the page from {place} to {page.CanvasPosition.Y} as its prompt closed`)
+			end
+		end
+		for _, key in { "StarterPack", "CatPass", "DoubleCoins", "ThankYou", AllPassesRules.KEY, LooksPackRules.KEYS[1] } do
+			if not seen[key] then
+				out(`FAIL shop:prices:{key} has no price on the page, so this look sees nothing`)
+			end
+		end
+		-- bought: the card says so and the section stays where the player looks at it
+		if page and seen.GoldenSponge then
+			local passes = page:FindFirstChild("Passes")
+			page.CanvasPosition = Vector2.new(0, passes.Position.Y.Offset)
+			UIShim.advance(0.3)
+			local top = passes.AbsolutePosition.Y
+			player:SetAttribute(Passes.ATTRIBUTE_PREFIX .. "GoldenSponge", true)
+			UIShim.advance(1)
+			passes = page:FindFirstChild("Passes")
+			local card = passes:FindFirstChild("GoldenSponge", true)
+			if card == nil or card:FindFirstChild("Buy", true) then
+				out("FAIL shop:prices:GoldenSponge still has a price once it is bought")
+			end
+			if math.abs(passes.AbsolutePosition.Y - top) > 1 then
+				out(`FAIL shop:prices:GoldenSponge moved the page by {passes.AbsolutePosition.Y - top} px once it was bought`)
+			end
+		else
+			out("FAIL shop:prices:GoldenSponge has no price on the page, so this look sees nothing")
+		end
+		rawset(Remotes, "event", realEvent)
+		player:SetAttribute(StarterRules.ENDS_ATTRIBUTE, nil)
+		UI.closeAll()
 	end
 	send(CatPassRules.STATE_REMOTE, nil)
 	out("CHECK season:after")
