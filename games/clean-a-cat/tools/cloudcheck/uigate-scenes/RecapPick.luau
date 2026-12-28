@@ -34,7 +34,7 @@ local function find(name)
 end
 
 local function switches(pick)
-	for _, name in { "recapCard", "recapCalm", "recapNextFit", "dirtLevels", "rarityMark" } do
+	for _, name in { "recapCard", "recapCalm", "dirtLevels", "rarityMark" } do
 		h.flag(name, true)
 	end
 	for _, name in NEEDS do

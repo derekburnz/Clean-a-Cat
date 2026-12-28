@@ -4,7 +4,7 @@
 -- still saw inside the wash (docs/playtests/2026-12-15-wash-loop-timing-r6.md). Pure numbers and rules; client only.
 -- The server counts the same brush strokes (5, or 6 for a slow starter cat) and its checks (WashTimingRules, the
 -- rate limits) are unchanged; nothing here makes a wash faster than washTrim did. Needs washTrim and barsNeverStick
--- (with brushParts, washMeter) for the brush, printTick, quickPrint, quickerPrint, washNoWait and loopQuick for the
+-- (with brushParts, washMeter) for the brush, washNoWait and loopQuick for the
 -- photo, clawSnip and stepsFinish for the claws.
 --
 -- Brush (full in 3 swipes from 0, and 85% full from the rinse drag). Why, from the code: with washTrim a stroke takes
@@ -22,7 +22,7 @@
 -- flash, the print then ticked 0.6 s with the cat's poof starting 0.15 s into it and the card drawn over its second
 -- half; and the printed card lay flat, 0.45 studs out of the camera's back, which points at the screen's side. With
 -- the switch on the lead-in is LEAD (two quick blinks, the flash, the print from 0.22 s), the print ticks over the
--- 0.84 s of quickerPrint and is seen whole, the cat leaves LEAVE_BEFORE before its end and the card draws
+-- full 0.84 s and is seen whole, the cat leaves LEAVE_BEFORE before its end and the card draws
 -- CARD_BEFORE before it: 1.06 s after the snap. The printed card stands up out of the camera's top, its face to the
 -- player (CARD wide and tall at most, OUT of it out of the body, leaning LEAN degrees back).
 --
@@ -102,7 +102,7 @@ function WashFinalRules.brushes(on: boolean, press: number, workPress: number): 
 	return not on or press ~= workPress
 end
 
--- `full` is quickerPrint's print (0.84 s), `old` what the other switches made of it.
+-- `full` is PhotoFx's own print (0.84 s), `old` what the other switches made of it.
 function WashFinalRules.printSeconds(on: boolean, full: number, old: number): number
 	return if on and finite(full) and full > 0 then full else old
 end

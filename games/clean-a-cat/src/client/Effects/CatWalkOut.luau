@@ -29,7 +29,7 @@
 --   CatWalkOut.at(t, walkSeconds) -> (hop, walk, fade)   pure: each step's share (0 to 1) at `t` seconds
 --   CatWalkOut.walkSeconds(distance) -> number   pure: the trot's length for `distance` studs
 --   CatWalkOut.left() -> number                  seconds until every walk-out playing now has faded (0 when none);
---                                                the recap card waits for it with recapAfterWalk (issue 1175)
+--                                                the recap card waits for it (issue 1175)
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

@@ -6,6 +6,6 @@
 -- player, and the recap card draws as it ends (about 1.06 s after the snap). Claws: the close-up is taken once, on
 -- every claw, from the cat at rest, stays when a paw is done, and a tap that misses while the camera eases in snips
 -- the nearest claw. Numbers in Shared/WashFinalRules; read by ScrubController, Spa/BrushParts, Effects/PhotoFx and
--- LoopQuickRules. Client only. Needs washTrim, barsNeverStick, printTick, quickPrint, quickerPrint, washNoWait,
+-- LoopQuickRules. Client only. Needs washTrim, barsNeverStick, washNoWait,
 -- loopQuick, clawSnip and stepsFinish.
 return { default = "off" }
