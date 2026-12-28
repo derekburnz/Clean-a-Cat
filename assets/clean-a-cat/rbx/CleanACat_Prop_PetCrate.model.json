@@ -1742,11 +1742,11 @@
      0.14
     ],
     "Color": [
-     0.949,
-     0.7569,
-     0.3059
+     0.502,
+     0.4392,
+     0.2588
     ],
-    "Material": "Metal",
+    "Material": "Neon",
     "Anchored": true,
     "CanCollide": false,
     "CanTouch": false,
@@ -1792,11 +1792,11 @@
      0.14
     ],
     "Color": [
-     0.949,
-     0.7569,
-     0.3059
+     0.502,
+     0.4392,
+     0.2588
     ],
-    "Material": "Metal",
+    "Material": "Neon",
     "Anchored": true,
     "CanCollide": false,
     "CanTouch": false,
@@ -2612,11 +2612,11 @@
        0.62
       ],
       "Color": [
-       0.949,
-       0.7569,
-       0.3059
+       0.502,
+       0.4392,
+       0.2588
       ],
-      "Material": "Metal",
+      "Material": "Neon",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -2662,11 +2662,11 @@
        0.03
       ],
       "Color": [
-       0.7882,
-       0.5608,
-       0.1647
+       0.4392,
+       0.3686,
+       0.2118
       ],
-      "Material": "Metal",
+      "Material": "Neon",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -2711,11 +2711,11 @@
        0.03
       ],
       "Color": [
-       0.7882,
-       0.5608,
-       0.1647
+       0.4392,
+       0.3686,
+       0.2118
       ],
-      "Material": "Metal",
+      "Material": "Neon",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -2760,11 +2760,11 @@
        0.03
       ],
       "Color": [
-       0.7882,
-       0.5608,
-       0.1647
+       0.4392,
+       0.3686,
+       0.2118
       ],
-      "Material": "Metal",
+      "Material": "Neon",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -2809,11 +2809,11 @@
        0.03
       ],
       "Color": [
-       0.7882,
-       0.5608,
-       0.1647
+       0.4392,
+       0.3686,
+       0.2118
       ],
-      "Material": "Metal",
+      "Material": "Neon",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -2858,11 +2858,11 @@
        0.03
       ],
       "Color": [
-       0.7882,
-       0.5608,
-       0.1647
+       0.4392,
+       0.3686,
+       0.2118
       ],
-      "Material": "Metal",
+      "Material": "Neon",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
