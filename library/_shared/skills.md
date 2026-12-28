@@ -64,6 +64,7 @@ How a skill reaches a thread:
 | `find-skills` | The skill finder: no row here fits the work and a skill might do it better (a kind of work with no guide, a hand method redone again and again, Derek asks if one exists). Searches skills.sh and GitHub, weighs the find, reports it. Never installs; a found skill is used only after a `tools` issue has read and routed it | all | listed |
 | `root-cause` | A bug that came back: the Owner's words say "still" or "again", the issue names an earlier fix, or a thread's own fix failed. Find the cause before any fix (read the earlier fixes, make it happen, find which part breaks, one guess per test), and after three failed fixes change the design instead of patching again. The triager names it in `Read first` of every repeat ask (issue 4250) | gameplay, ui, motion-fx, tools, review-qa | name-only |
 | `ponytail` | Any code or script: the smallest change that fully does the job, reusing what we have. Where our rules win: `luau-conventions` section 9 (issue 5009) | gameplay, ui, motion-fx, tools, model, review-qa | listed |
+| `karpathy-guidelines` | Any code or script, with `ponytail`: say what you assume, touch only what the task needs, set a check that proves it and loop until it passes. Where our rules win: `luau-conventions` section 9 (issue 5010) | gameplay, ui, motion-fx, tools, model, review-qa | listed |
 
 ## Account plugins (installed on Derek's account, not in this repo)
 
