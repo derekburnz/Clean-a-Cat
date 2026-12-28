@@ -45,13 +45,14 @@ export type Block = {
 	r: number,
 }
 export type Point = { x: number, z: number }
-export type Shape = { points: { Point }, normals: { Point }, cx: number, cz: number }
+export type Shape = { points: { Point }, normals: { Point }, cx: number, cz: number, reach: number }
 export type Bounds = { x0: number, z0: number, x1: number, z1: number }
 export type Room = {
 	shapes: { Shape },
 	nodes: { Point },
-	-- seen[i][j]: node j can be seen from node i with every shape in the way
-	seen: { { boolean } },
+	-- seen[i][j]: node j can be seen from node i with every shape in the way. A lazy room (room's `lazy`) starts with
+	-- none and route works out the ones it needs.
+	seen: { { [number]: boolean } },
 	bounds: Bounds?,
 }
 
@@ -146,7 +147,11 @@ local function shapeOf(points: { Point }): Shape
 		end
 		table.insert(normals, { x = nx, z = nz })
 	end
-	return { points = points, normals = normals, cx = cx, cz = cz }
+	local reach = 0 -- the circle round it about its middle
+	for _, p in points do
+		reach = math.max(reach, math.sqrt((p.x - cx) ^ 2 + (p.z - cz) ^ 2))
+	end
+	return { points = points, normals = normals, cx = cx, cz = cz, reach = reach }
 end
 
 -- A footprint grown by `margin` into a convex shape.
@@ -196,8 +201,15 @@ function HotelPathRules.crosses(
 	bx: number,
 	bz: number
 ): boolean
-	local enter, leave = 0, 1
 	local dx, dz = bx - ax, bz - az
+	-- a line that stays outside the circle round the shape is not through it: most are settled here
+	local px, pz = shape.cx - ax, shape.cz - az
+	local along = math.clamp((px * dx + pz * dz) / math.max(dx * dx + dz * dz, 1e-9), 0, 1)
+	local ox, oz = px - dx * along, pz - dz * along
+	if ox * ox + oz * oz >= shape.reach * shape.reach then
+		return false
+	end
+	local enter, leave = 0, 1
 	for i, n in shape.normals do
 		local p = shape.points[i]
 		local num = n.x * (ax - p.x) + n.z * (az - p.z) + EPS
@@ -231,6 +243,8 @@ local function inBounds(bounds: Bounds?, x: number, z: number, margin: number): 
 		and z <= bounds.z1 - margin
 end
 
+local NONE: { [number]: boolean } = table.freeze({}) :: any
+
 local function clear(
 	shapes: { Shape },
 	skip: { [number]: boolean },
@@ -247,8 +261,28 @@ local function clear(
 	return true
 end
 
+-- Whether corner `i` sees corner `j`, worked out once and kept on the room.
+local function sees(room: Room, i: number, j: number): boolean
+	local row = room.seen[i]
+	local known: boolean? = row[j]
+	if known ~= nil then
+		return known
+	end
+	local a, b = room.nodes[i], room.nodes[j]
+	local ok = clear(room.shapes, NONE, a.x, a.z, b.x, b.z)
+	row[j] = ok
+	room.seen[j][i] = ok
+	return ok
+end
+
 -- The room ready for walks: its grown footprints, the corners a walk may turn at and which corners see each other.
-function HotelPathRules.room(blocks: { Block }, bounds: Bounds?, margin: number?): Room
+-- `lazy` leaves the last part to the walks that need it, so a device is not held up all at once (HotelHopRules).
+function HotelPathRules.room(
+	blocks: { Block },
+	bounds: Bounds?,
+	margin: number?,
+	lazy: boolean?
+): Room
 	local m = margin or HotelPathRules.MARGIN
 	local shapes: { Shape } = {}
 	for _, block in blocks do
@@ -275,21 +309,19 @@ function HotelPathRules.room(blocks: { Block }, bounds: Bounds?, margin: number?
 			end
 		end
 	end
-	local none: { [number]: boolean } = {}
-	local seen: { { boolean } } = {}
+	local seen: { { [number]: boolean } } = {}
 	for i = 1, #nodes do
 		seen[i] = {}
 	end
-	for i = 1, #nodes do
-		local a = nodes[i]
-		for j = i + 1, #nodes do
-			local b = nodes[j]
-			local ok = clear(shapes, none, a.x, a.z, b.x, b.z)
-			seen[i][j] = ok
-			seen[j][i] = ok
+	local room: Room = { shapes = shapes, nodes = nodes, seen = seen, bounds = bounds }
+	if not lazy then
+		for i = 1, #nodes do
+			for j = i + 1, #nodes do
+				sees(room, i, j)
+			end
 		end
 	end
-	return { shapes = shapes, nodes = nodes, seen = seen, bounds = bounds }
+	return room
 end
 
 -- The shapes a point stands in: the pieces a walk starting or ending there leaves out.
@@ -311,22 +343,17 @@ function HotelPathRules.route(room: Room, ax: number, az: number, bx: number, bz
 	if clear(room.shapes, skip, ax, az, bx, bz) then
 		return { a, b }
 	end
-	-- Dijkstra over the corners: index 0 is a, n + 1 is b
+	-- A* over the corners: index 0 is a, n + 1 is b. A corner's line of sight is looked at only once going by it could
+	-- make the way shorter.
 	local nodes = room.nodes
 	local n = #nodes
-	-- a corner inside a skipped piece's shape cannot be reached through it cleanly; the corners stay as they are
-	local fromA: { [number]: boolean } = {}
-	local toB: { [number]: boolean } = {}
-	for i, p in nodes do
-		fromA[i] = clear(room.shapes, skip, ax, az, p.x, p.z)
-		toB[i] = clear(room.shapes, skip, p.x, p.z, bx, bz)
-	end
+	local left: { number } = table.create(n) -- the straight line from each corner to b: no way there is shorter
 	local dist: { [number]: number } = {}
 	local prev: { [number]: number } = {}
 	local done: { [number]: boolean } = {}
-	for i = 1, n do
-		if fromA[i] then
-			local p = nodes[i]
+	for i, p in nodes do
+		left[i] = math.sqrt((p.x - bx) ^ 2 + (p.z - bz) ^ 2)
+		if clear(room.shapes, skip, ax, az, p.x, p.z) then
 			dist[i] = math.sqrt((p.x - ax) ^ 2 + (p.z - az) ^ 2)
 			prev[i] = 0
 		end
@@ -337,8 +364,8 @@ function HotelPathRules.route(room: Room, ax: number, az: number, bx: number, bz
 		local at: number? = nil
 		local low = math.huge
 		for i, d in dist do
-			if not done[i] and d < low then
-				at, low = i, d
+			if not done[i] and d + left[i] < low then
+				at, low = i, d + left[i]
 			end
 		end
 		if at == nil or low >= best then
@@ -347,19 +374,15 @@ function HotelPathRules.route(room: Room, ax: number, az: number, bx: number, bz
 		local i = at :: number
 		done[i] = true
 		local p = nodes[i]
-		if toB[i] then
-			local total = low + math.sqrt((p.x - bx) ^ 2 + (p.z - bz) ^ 2)
-			if total < best then
-				best, last = total, i
-			end
+		if clear(room.shapes, skip, p.x, p.z, bx, bz) then
+			best, last = low, i
 		end
-		local row = room.seen[i]
 		for j = 1, n do
-			if not done[j] and row[j] then
+			if not done[j] then
 				local q = nodes[j]
-				local d = low + math.sqrt((p.x - q.x) ^ 2 + (p.z - q.z) ^ 2)
+				local d = dist[i] + math.sqrt((p.x - q.x) ^ 2 + (p.z - q.z) ^ 2)
 				local was = dist[j]
-				if was == nil or d < was then
+				if (was == nil or d < was) and d + left[j] < best and sees(room, i, j) then
 					dist[j] = d
 					prev[j] = i
 				end

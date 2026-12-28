@@ -334,8 +334,45 @@ function HotelStrollRules.plan(
 	}
 end
 
+-- The three parts of a hop, each added to `o` (at below and HotelHopRules use them). The crouch before the leap, `k`
+-- 0 standing to 1 low.
+function HotelStrollRules.crouch(o: Pose, k: number)
+	local L = HotelStrollRules.LEAP
+	o.lift -= L.crouchDrop * k
+	o.pitch -= rad(L.crouchPitch) * k
+	o.legB1 += rad(L.crouchBend) * k
+	o.legB2 += rad(L.crouchBend) * k
+	o.legF1 += rad(L.crouchPitch) * k
+	o.legF2 += rad(L.crouchPitch) * k
+	o.tailPitch += rad(20) * k
+end
+
+-- In the air, `u` 0 leaving to 1 landing: nose up on a `climb`, nose down on a drop.
+function HotelStrollRules.leapPose(o: Pose, u: number, climb: boolean)
+	local L = HotelStrollRules.LEAP
+	local tip = rad(L.takeoffPitch) * (if climb then 1 else -1)
+	o.pitch += tip * (1 - u) - tip * 0.4 * u
+	o.lift -= L.crouchDrop * (1 - smooth(u / 0.3))
+	o.legF1 += rad(L.frontReach) * (1 - 0.4 * u) - o.pitch
+	o.legF2 += rad(L.frontReach) * (1 - 0.4 * u) - o.pitch
+	o.legB1 += -rad(L.backPush) * (1 - u) + rad(10) * u - o.pitch
+	o.legB2 += -rad(L.backPush) * (1 - u) + rad(10) * u - o.pitch
+	o.tailPitch += rad(20) * (1 - u)
+end
+
+-- The give in the legs on landing, `k` 0 touching down to 1 standing.
+function HotelStrollRules.land(o: Pose, k: number)
+	local L = HotelStrollRules.LEAP
+	local give = math.sin(math.pi * math.clamp(k, 0, 1))
+	o.lift -= L.landGive * give
+	o.legF1 += rad(20) * (1 - smooth(k))
+	o.legF2 += rad(20) * (1 - smooth(k))
+	o.legB1 += rad(L.crouchBend) * 0.6 * give
+	o.legB2 += rad(L.crouchBend) * 0.6 * give
+end
+
 -- How much of the walk's swing a walk of `seconds` has at `t` seconds in: easing in and out over EASE.
-local function walkAmount(t: number, seconds: number): number
+function HotelStrollRules.walkAmount(t: number, seconds: number): number
 	if seconds <= 0 then
 		return 0
 	end
@@ -362,53 +399,31 @@ function HotelStrollRules.at(plan: Plan, t: number): Frame
 		local walked = (t - plan.walk0) * plan.speed
 		along = walked / flat
 		heading = 1
-		R.gait(o, walked / R.GAIT.stride, walkAmount(t - plan.walk0, plan.crouch0 - plan.walk0))
+		R.gait(o, walked / R.GAIT.stride, R.walkAmount(t - plan.walk0, plan.crouch0 - plan.walk0))
 	elseif t < plan.after0 then
 		-- the hop: crouch, leap, land
-		local L = R.LEAP
 		heading = 1
 		local start = plan.walkBefore / flat
-		local climb = plan.rise > 0
 		if t < plan.air0 then
-			local k = smooth((t - plan.crouch0) / R.CROUCH)
 			along = start
-			o.lift -= L.crouchDrop * k
-			o.pitch -= rad(L.crouchPitch) * k
-			o.legB1 += rad(L.crouchBend) * k
-			o.legB2 += rad(L.crouchBend) * k
-			o.legF1 += rad(L.crouchPitch) * k
-			o.legF2 += rad(L.crouchPitch) * k
-			o.tailPitch += rad(20) * k
+			R.crouch(o, smooth((t - plan.crouch0) / R.CROUCH))
 		elseif t < plan.land0 then
 			local u = math.clamp((t - plan.air0) / math.max(plan.air, 1e-3), 0, 1)
 			along = start + (plan.leap / flat) * u
 			up = smooth(u)
 			arc = (R.ARC + R.ARC_PER_UNIT * math.abs(plan.rise)) * 4 * u * (1 - u)
-			local tip = rad(L.takeoffPitch) * (if climb then 1 else -1)
-			o.pitch += tip * (1 - u) - tip * 0.4 * u
-			o.lift -= L.crouchDrop * (1 - smooth(u / 0.3))
-			o.legF1 += rad(L.frontReach) * (1 - 0.4 * u) - o.pitch
-			o.legF2 += rad(L.frontReach) * (1 - 0.4 * u) - o.pitch
-			o.legB1 += -rad(L.backPush) * (1 - u) + rad(10) * u - o.pitch
-			o.legB2 += -rad(L.backPush) * (1 - u) + rad(10) * u - o.pitch
-			o.tailPitch += rad(20) * (1 - u)
+			R.leapPose(o, u, plan.rise > 0)
 		else
-			local k = (t - plan.land0) / R.LAND
 			along = start + plan.leap / flat
 			up = 1
-			local give = math.sin(math.pi * math.clamp(k, 0, 1))
-			o.lift -= L.landGive * give
-			o.legF1 += rad(20) * (1 - smooth(k))
-			o.legF2 += rad(20) * (1 - smooth(k))
-			o.legB1 += rad(L.crouchBend) * 0.6 * give
-			o.legB2 += rad(L.crouchBend) * 0.6 * give
+			R.land(o, (t - plan.land0) / R.LAND)
 		end
 	elseif t < plan.face0 then
 		local walked = (t - plan.after0) * plan.speed
 		along = (plan.walkBefore + plan.leap + walked) / flat
 		up = if plan.hop then 1 else 0
 		heading = 1
-		R.gait(o, walked / R.GAIT.stride, walkAmount(t - plan.after0, plan.face0 - plan.after0))
+		R.gait(o, walked / R.GAIT.stride, R.walkAmount(t - plan.after0, plan.face0 - plan.after0))
 	elseif t < plan.settle0 then
 		local u = (t - plan.face0) / R.TURN
 		along, up = 1, 1
