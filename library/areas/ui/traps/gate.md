@@ -30,6 +30,7 @@ Read when you add or change a gate scene, or when a gate finding does not match 
 
 **A controller a scene started keeps listening** (issue 4837)
 - A fresh copy started in one scene hears the remotes the next scene fires, and draws there too. Tie what it needs to its own scene, as `start` in `uigate-scenes/TripStand.luau` ties the check-in, so it goes quiet afterwards.
+- One that reports to the server parks at the missing remote, inside whatever called it: ShopTrack's stopped the Shop's own close half way, and the next scene's Shop opened on the wrong tab (issue 4890). Let it hear only while its scene runs, as `sentIn` in `uigate-scenes/ShopTrack.luau` does. A folder or remote a scene makes goes away with it too.
 
 **A scene that turns off a switch dev has on** writes the attribute itself: `h.flag(name, false)` does nothing for a pinned switch. When a new switch replaces a page, its old scenes turn that switch off and the new page gets its own.
 

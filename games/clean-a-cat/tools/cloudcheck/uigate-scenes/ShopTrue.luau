@@ -1,7 +1,7 @@
 --!nocheck
 -- ShopTrue (issue 4366, switch shopTrue): the Shop's Passes tab with the Golden Sponge card's tag saying the same number
--- as its line (fails while the tag says "+20%" with spongeBig on), and Every Pass's info card with its dim as wide and
--- tall as the window's own (fails while a lighter band shows along the top of a phone) and room between the pictures'
+-- as its line (fails while the tag says "+20%" with spongeBig on), and Every Pass's info card with its dim past
+-- every edge of the screen (fails while a lighter band shows along the top of a phone) and room between the pictures'
 -- two-line words and the sentence under them.
 local h = ...
 
@@ -66,8 +66,12 @@ return {
 				if dim == nil or windowDim == nil then
 					error("ShopTrue: no info card or no dim")
 				end
-				local a, b = dim.AbsolutePosition, windowDim.AbsolutePosition
-				local aEnd, bEnd = a + dim.AbsoluteSize, b + windowDim.AbsoluteSize
+				-- one and a half times the window's layer: past every edge of the screen. The window's own dim was that
+				-- big until giftsNoFlash made it larger (issue 4890)
+				local layer = windowDim.Parent
+				local a, aEnd = dim.AbsolutePosition, dim.AbsolutePosition + dim.AbsoluteSize
+				local middle = layer.AbsolutePosition + layer.AbsoluteSize / 2
+				local b, bEnd = middle - layer.AbsoluteSize * 0.75, middle + layer.AbsoluteSize * 0.75
 				if a.X > b.X or a.Y > b.Y or aEnd.X < bEnd.X or aEnd.Y < bEnd.Y then
 					error(
 						"ShopTrue: the info card's dim leaves a lighter band at the screen's edge"

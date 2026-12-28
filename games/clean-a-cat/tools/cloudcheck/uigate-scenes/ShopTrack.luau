@@ -31,7 +31,10 @@ local function expectHeard(want: string)
 end
 
 -- What ShopTrackController sends while `walk` runs, as "what:key:how" words.
+-- It hears the Shop only while `walk` runs (issue 4890): the gate has no server, so in a later scene its report waited
+-- for a remote that never comes, inside the Shop's own close, and the Shop opened on this scene's tab from then on.
 local controller: any = nil
+local walking = false
 local function sentIn(walk: () -> ()): string
 	local Remotes = h.UIShim.require("ReplicatedStorage.Shared.Remotes")
 	local real = Remotes.event
@@ -47,9 +50,27 @@ local function sentIn(walk: () -> ()): string
 	end)
 	if controller == nil then
 		controller = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.Controllers.ShopTrackController")
+		local names = { "onShopTrack", "onOpened", "onWindowsChanged" }
+		local reals = {}
+		for _, name in names do
+			local add = h.UI[name]
+			reals[name] = add
+			rawset(h.UI, name, function(fn)
+				add(function(...)
+					if walking then
+						fn(...)
+					end
+				end)
+			end)
+		end
 		controller.Start()
+		for _, name in names do
+			rawset(h.UI, name, reals[name])
+		end
 	end
+	walking = true
 	local ok, why = pcall(walk)
+	walking = false
 	rawset(Remotes, "event", real)
 	if not ok then
 		error(why, 0)
