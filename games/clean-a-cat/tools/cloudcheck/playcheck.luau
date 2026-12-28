@@ -1,5 +1,5 @@
 --!nocheck
--- playcheck (issue 4457): the plays playcheck.mjs runs, each in its own process on the real server code with the
+-- playcheck (issue 4457): the plays playcheck.mjs runs, each in its own Luau state on the real server code with the
 -- fake Roblox of server-shim.luau. A play does what players do, in random order from a fixed seed, and works out on
 -- its own what should have happened; anything else is a FAIL line. See README.md, "The play check".
 local UIShim, Server, play, log, options = ...

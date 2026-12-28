@@ -5,7 +5,7 @@
 //
 // Every other check looks at one rule or one screen. This one starts all the server's services together, as
 // Main.server does, on the fake Roblox (server-shim.luau) with every switch dev has on, lets players do what players
-// do in random order, and compares what happened with its own sums (playcheck.luau). Thirteen plays, a process each, side
+// do in random order, and compares what happened with its own sums (playcheck.luau). Thirteen plays, a worker each, side
 // by side: wash, pets, shop, town, group (what a group join pays, issue 4507), first (a new player's first
 // customer, issue 4576), epic (that customer's cat is an Epic, issue 4732), funnel (what onboarding_v4 sends for a new player, issue 4601), wait
 // (an empty heart bar during a wash, issue 4633), quests (a finished Main Quest is paid at once, issue 4722), shampoo (the first
@@ -15,11 +15,12 @@
 // --full plays longer with three seeds. --selftest turns fixes off that this check would have caught before they
 // shipped and passes only when each one is reported.
 // Read only: it changes no file. Exit code 1 on any failure.
-import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { Worker } from 'node:worker_threads';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const gameRoot = path.resolve(here, '..', '..');
@@ -32,7 +33,8 @@ const list = (name) => {
 const verbose = has('--verbose');
 // what the server says on dev too and is right to
 const KNOWN_WARNINGS = ['no event_next message id'];
-const PLAYS = ['wash', 'pets', 'shop', 'town', 'group', 'first', 'epic', 'funnel', 'wait', 'quests', 'shampoo', 'supporters', 'daily'];
+// the longest first, so that no lane is left playing one of them alone at the end
+const PLAYS = ['town', 'wash', 'shop', 'pets', 'wait', 'first', 'epic', 'supporters', 'funnel', 'group', 'shampoo', 'daily', 'quests'];
 
 if (has('--one')) await playOne(list('--one')[0]);
 else await playAll();
@@ -49,28 +51,35 @@ async function playAll() {
   const jobs = [];
   const seeds = list('--seed').length ? list('--seed') : has('--full') ? ['1', '2', '3'] : ['1'];
   if (has('--selftest')) {
-    jobs.push({ play: 'wash', seed: '1', off: ['photoSure', 'washOwn'], want: ['a finished wash never paid', 'the time stars do not fit'] });
     jobs.push({ play: 'town', seed: '1', off: ['closedAll'], want: ['a stranger stays'] });
+    jobs.push({ play: 'wash', seed: '1', off: ['photoSure', 'washOwn'], want: ['a finished wash never paid', 'the time stars do not fit'] });
+    jobs.push({ play: 'shop', seed: '1', off: ['roomsGone', 'crateWalls'], want: ['a build that changes nothing', "a Decor Crate's piece never showed"] });
     jobs.push({ play: 'first', seed: '1', off: ['firstSooner'], want: ['the first customer comes too late'] });
     jobs.push({ play: 'epic', seed: '1', off: ['firstEpic'], want: ['the first cat after Suds is no Epic'] });
     jobs.push({ play: 'quests', seed: '1', off: ['mainQuestNow'], want: ['a finished quest is paid late'] });
     jobs.push({ play: 'shampoo', seed: '1', off: ['shampooFirst'], want: ['the first shampoo'] });
     jobs.push({ play: 'wait', seed: '1', off: ['emptyLeaves'], want: ['a cat stays at an empty heart bar'] });
     jobs.push({ play: 'supporters', seed: '1', off: ['supporterAmounts'], want: ['the board did not move at a purchase'] });
-    jobs.push({ play: 'shop', seed: '1', off: ['roomsGone', 'crateWalls'], want: ['a build that changes nothing', "a Decor Crate's piece never showed"] });
   } else {
-    for (const seed of seeds) for (const play of only.length ? only : PLAYS) jobs.push({ play, seed, off: [], want: null });
+    for (const play of only.length ? only : PLAYS) for (const seed of seeds) jobs.push({ play, seed, off: [], want: null });
   }
+  const lanes = Math.max(1, Math.min(jobs.length, Number(process.env.CLOUDCHECK_JOBS) || os.availableParallelism()));
+  // Every play builds the same thousand models. More plays than lanes: they are compiled once here and each play reads the
+  // compiled files, which halves its start (issue 4844). The models themselves are the same, all of them, in every play.
+  const compiled = jobs.length > lanes ? await compileModels() : '';
   let bad = 0;
   const run = (job) => new Promise((resolve) => {
     const pass = ['--one', job.play, '--seed', job.seed, '--off', [...list('--off'), ...job.off].join(','), '--on', list('--on').join(',')];
     if (has('--full')) pass.push('--full');
     if (verbose) pass.push('--verbose');
-    const child = spawn(process.execPath, [fileURLToPath(import.meta.url), ...pass], { stdio: ['ignore', 'pipe', 'pipe'] });
+    // a worker, not a process: its Luau state is as much its own, but the engine's machine code is made once for all of
+    // them. As processes every play made it again on the same cores, a third of a short play (issue 4844).
+    const child = new Worker(fileURLToPath(import.meta.url), { argv: pass, env: { ...process.env, PLAYCHECK_COMPILED: compiled }, stdout: true, stderr: true });
     let out = '';
     child.stdout.on('data', (d) => { out += d; });
     child.stderr.on('data', (d) => { out += d; });
-    child.on('close', (code) => {
+    child.on('error', (e) => { out += `${e.stack ?? e}\n`; });
+    child.on('exit', (code) => {
       if (job.want) {
         const missed = job.want.filter((w) => !out.includes(w));
         if (missed.length || code !== 1) {
@@ -85,16 +94,34 @@ async function playAll() {
     });
   });
   const waiting = [...jobs];
-  const lanes = Math.max(1, Math.min(waiting.length, Number(process.env.CLOUDCHECK_JOBS) || os.availableParallelism()));
   await Promise.all(Array.from({ length: lanes }, async () => {
     while (waiting.length) await run(waiting.shift());
   }));
+  if (compiled) fs.rmSync(compiled, { recursive: true, force: true });
   const seconds = ((Date.now() - started) / 1000).toFixed(0);
   if (bad) {
     console.error(`Play check: ${bad} of ${jobs.length} plays failed (${seconds} s). Play one again with: node playcheck.mjs --play <play> --seed <seed> --verbose`);
     process.exit(1);
   }
   console.log(`Play check${has('--selftest') ? ' self test' : ''} passed: ${jobs.length} plays (${seconds} s)`);
+}
+
+// The project's models (every *.model.json Rojo syncs), compiled into a new folder: its path. A file is named by the
+// sha1 of the model's own path, so two models of one name never mix.
+async function compileModels() {
+  const { Lua } = await import('@luau-rs/luau');
+  const { buildTree, jsonToLuau, walk } = await import('./rojo-tree.mjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'playcheck-'));
+  const lua = await Lua.create({ sandbox: false, libraries: 'all' });
+  for (const node of walk(buildTree(path.join(gameRoot, 'default.project.json')))) {
+    if (!node.json || !node.name.endsWith('.model')) continue;
+    fs.writeFileSync(path.join(dir, compiledName(node.path)), lua.compile(jsonToLuau(fs.readFileSync(node.path, 'utf8'))));
+  }
+  return dir;
+}
+
+function compiledName(file) {
+  return createHash('sha1').update(file).digest('hex');
 }
 
 async function playOne(play) {
@@ -104,6 +131,7 @@ async function playOne(play) {
   const started = Date.now();
   const seed = Number(list('--seed')[0] ?? 1);
   const full = has('--full');
+  const compiled = process.env.PLAYCHECK_COMPILED;
   const tree = buildTree(path.join(gameRoot, 'default.project.json'));
   const read = (f) => fs.readFileSync(path.join(here, f), 'utf8');
   const lines = (f) => fs.readFileSync(f, 'utf8').split('\n').map((l) => l.replace(/#.*/, '').trim()).filter(Boolean);
@@ -116,6 +144,7 @@ async function playOne(play) {
   lua.globals.set('print', lua.createFunction((...p) => { if (verbose) console.log(p.map(String).join(' ')); }));
   const hostLoad = lua.createFunction((kind, key, env) => {
     const file = String(key);
+    if (String(kind) === 'asset' && compiled) return lua.loadBytecode(fs.readFileSync(path.join(compiled, compiledName(file))), { name: path.basename(file) });
     if (String(kind) === 'asset') return lua.load(jsonToLuau(fs.readFileSync(file, 'utf8')), { name: path.basename(file) });
     let source = fs.readFileSync(file, 'utf8');
     if (file.endsWith('.json')) source = jsonToLuau(source);
@@ -165,5 +194,5 @@ async function playOne(play) {
   for (const l of out.split('\n').filter((x) => x.startsWith('NOTE '))) console.log(l);
   for (const f of fails) console.error(`FAIL ${f}`);
   console.log(`${play}, seed ${seed}: ${fails.length ? `${fails.length} findings` : 'fine'}; ${did} (${((Date.now() - started) / 1000).toFixed(0)} s)`);
-  process.exit(fails.length ? 1 : 0);
+  process.exitCode = fails.length ? 1 : 0; // not process.exit(): a worker's last lines would be lost
 }
