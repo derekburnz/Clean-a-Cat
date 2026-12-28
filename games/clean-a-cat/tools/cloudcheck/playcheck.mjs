@@ -52,6 +52,7 @@ async function playAll() {
   if (has('--selftest')) {
     jobs.push({ play: 'wash', seed: '1', off: ['photoSure', 'washOwn'], want: ['a finished wash never paid', 'the time stars do not fit'] });
     jobs.push({ play: 'town', seed: '1', off: ['closedAll'], want: ['a stranger stays'] });
+    jobs.push({ play: 'town', seed: '1', off: ['visitSpas'], want: ['a visitor is left in a spa'] });
     jobs.push({ play: 'first', seed: '1', off: ['firstSooner'], want: ['the first customer comes too late'] });
     jobs.push({ play: 'epic', seed: '1', off: ['firstEpic'], want: ['the first cat after Suds is no Epic'] });
     jobs.push({ play: 'quests', seed: '1', off: ['mainQuestNow'], want: ['a finished quest is paid late'] });
