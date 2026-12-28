@@ -704,7 +704,6 @@ local function sideWords(
 	local drawn = math.max(size, SIDE_TEXT)
 	local wide = TextService:GetTextSize(text, drawn, Kit.FONT, Vector2.new(10000, 1000)).X
 	local two = wrap and wide * SIDE_SLACK > width
-	label.TextWrapped = two
 	label.Size = UDim2.fromOffset(width, sideLine(size) * (if two then 2 else 1))
 end
 

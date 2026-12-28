@@ -398,7 +398,8 @@ export function checkScene(profile, scene) {
     if (node.text !== undefined && node.scaled && node.iw !== undefined) {
       const exact = node.font === 'FredokaOne' || node.font === 'Nunito'; // ui-shim's DRAWN: measured widths
       const wide = exact ? node.twx > node.iw + 0.5 : node.twx > node.iw + 4 && node.twx > node.iw * 1.15;
-      const tall = exact ? node.th > node.ih + 0.5 : node.th > node.ih + 4 && node.th > node.ih * 1.15;
+      // one line taller than its box is still drawn whole (measured too); of more lines, the last is left out
+      const tall = node.th > node.ts * 1.5 && (exact ? node.th > node.ih + 0.5 : node.th > node.ih + 4 && node.th > node.ih * 1.15);
       if (wide || tall) {
         add('cut', node, `at its smallest size (${px(node.ts)} px) the text needs ${px(node.twx)} x ${px(node.th)} px and has ${px(node.iw)} x ${px(node.ih)}, so words are left out${label(node)}`);
       }

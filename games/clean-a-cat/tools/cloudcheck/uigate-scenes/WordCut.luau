@@ -41,6 +41,8 @@ return {
 	local scaler = Instance.new("UIScale")
 	scaler.Parent = holder
 	local bad = {}
+	-- a label that does not shrink grows with a larger text size, and only Medium was measured
+	local medium = game:GetService("GuiService").PreferredTextSize == Enum.PreferredTextSize.Medium
 	for i, m in MEASURED do
 		local text, wide, tall, floor, most, off, scale, dots, size, lines, whole = table.unpack(m)
 		scaler.Scale = scale
@@ -62,6 +64,8 @@ return {
 		local high = label.TextBounds.Y / lines
 		if label.TextScaled == off or label.TextWrapped == off then
 			table.insert(bad, `{i}: TextScaled {label.TextScaled}, TextWrapped {label.TextWrapped}`)
+		elseif off and not medium then
+			-- only the pair of settings is read
 		elseif math.abs(high - size) > 1 or label.TextFits ~= whole then
 			table.insert(bad, `{i}: {lines} line(s) of {high} px, whole {label.TextFits}; Studio {size} px, {whole}`)
 		end
