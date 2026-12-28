@@ -1,6 +1,7 @@
 --!strict
 return function()
 	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+	local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 	local CosmeticsViewRules = require(Shared:WaitForChild("CosmeticsViewRules"))
 	local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
 	local PatternLookRules = require(Shared:WaitForChild("PatternLookRules"))
@@ -138,8 +139,17 @@ return function()
 				expect(CosmeticsViewRules.buy(owned)).to.equal(nil)
 				expect(CosmeticsViewRules.ask(owned)).to.equal("CandyStripes")
 				-- a CatPass look stays a CatPass look
-				local mint =
-					find(CosmeticsViewRules.tiles("theme", nil, false, nil, true), "Mint") :: CosmeticsViewRules.Tile
+				local mint = find(
+					CosmeticsViewRules.tiles(
+						"theme",
+						nil,
+						false,
+						nil,
+						true,
+						CatPassRules.SEASONS[1].startsAt
+					),
+					"Mint"
+				) :: CosmeticsViewRules.Tile
 				expect(CosmeticsViewRules.buy(mint)).to.equal(nil)
 			end
 		)

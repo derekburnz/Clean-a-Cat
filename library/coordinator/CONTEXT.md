@@ -52,7 +52,7 @@ While any issue or PR is open, about every 20 minutes:
    - PR passed review but sits behind a conflict or red check: send its thread back to fix it, reopening it if it had resolved.
    - Stuck on Fable's cap: move it to Opus 5.6 (section 2). Stalled: restart it.
 3. Start a routine thread for any open bot issue "Nightly full check failed on main", "Nightly dev check is failing" or "Vault nightly update" with no thread or PR on it (skill `routine-upkeep`, no new issue).
-4. Once a day, when a scheduled `feedback` run is newer than the one in the memory note `feedback-read`, read it and file what it shows (skill `routine-upkeep` section 6). Counts only; player notes never go in the repo or an issue (issue 4274).
+4. Once a day, when a scheduled `feedback` run is newer than the one in the memory note `feedback-read`, start a thread that reads it and files what it shows (skill `routine-upkeep` section 6), then put its line in the note. Counts only; player notes never go in the repo or an issue (issue 4274).
 5. Start a task thread for the next open issue in any area with no running thread (section 2). Never let the queue go idle while issues are open.
 6. Ping Review-QA about a PR open over an hour with no verdict.
 
@@ -86,7 +86,7 @@ Start one thread with the brief "Routine upkeep: repeat pass, skill repeat-pass"
 From the first pass (2026-12-24), each said by Derek several times:
 - **Ask nothing a pick can settle.** A post to Derek lists our picks as done. Why: he said "go with your recommendations" six times in 30 hours because posts kept ending in lists that needed a yes.
 - **Each thing he reports gets its own issue the same hour,** also when one thread fixes several, and the post back names the numbers.
-- **After each live push, one line with the versions:** dev, live and the Studio copy, and what live still lacks. Run `bash games/clean-a-cat/tools/opencloud/versions.sh` (issue 4247; about a minute, read only, works with his PC off) and post its first line.
+- **After each live push, one line with the versions:** dev, live and the Studio copy, and what live still lacks. The thread that did the push runs `bash games/clean-a-cat/tools/opencloud/versions.sh` (issue 4247; about a minute, read only, works with his PC off) and puts its first line in its end report; post that line.
 
 ## 7. Check
 Before every post to Derek, a one-line reply included, read it once against this list and fix it before sending:

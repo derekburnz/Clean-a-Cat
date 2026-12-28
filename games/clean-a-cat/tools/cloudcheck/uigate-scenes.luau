@@ -6972,6 +6972,8 @@ end
 
 function Scenes.close()
 	UI.closeAll()
+	-- (issue 4730) a scene that films a wash takes the camera; left so, the hints of later scenes waited for its end
+	workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
 	local stuck = UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.StuckPointer")
 	stuck.hide()
 	flag("stuckPointer", false)
