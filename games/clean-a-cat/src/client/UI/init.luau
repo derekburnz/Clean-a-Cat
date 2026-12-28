@@ -8,8 +8,6 @@
 --   UI.onOpened(fn)           fn(name) each time UI.open shows a window (the funnel's window_opened, FunnelController)
 --   UI.toast(text, kind)      a short line at the top of the screen for a few seconds
 --   UI.setCoins(n)            the HUD coin counter (UI/HUD, switch gameHud, #210)
---   UI.showBellIntro(share)   the Event Booth intro card frozen with its Skip bar at share, nil hides it (UI/BellIntroCard, switch
---                             bellIntro, issue 3393)
 --   UI.showLoading(pct, slow) the loading screen frozen at pct, nil hides it (UI/LoadingScreen, switch loadingScreen,
 --                             issue 2719; the UI gate scene); `slow` with the slow save line (saveSlow, issue 4461)
 --   UI.setAwayLine(text, seen, helpers) "+1,240 while away" under the coin pill on join (switch awayCoins, issue
@@ -317,14 +315,6 @@ function UI.showLoading(pct: number?, slow: boolean?)
 	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	if playerGui then
 		require(script:WaitForChild("LoadingScreen")).show(playerGui, pct, slow)
-	end
-end
-
--- (switch bellIntro, issue 3393) draws the Event Booth intro card frozen at Skip bar `share` for the UI gate; nil hides it.
-function UI.showBellIntro(share: number?)
-	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
-	if playerGui then
-		require(script:WaitForChild("BellIntroCard")).show(playerGui, share)
 	end
 end
 
@@ -1679,16 +1669,18 @@ end
 
 -- (equipBest, issue 1585) fn(moves) on the Pets window's Equip Best: { { id, slot } }, best slot first.
 -- (spaSupplies, issue 1616) the Supplies window: the uses held per item, the ready one, the bomb's chances and the
--- coins; the Supplies button wears the ready item's picture
+-- coins; the Supplies button wears the ready item's picture. `first`: (shampooFirst) the first Bubble Shampoo pack's
+-- own price while it is there to buy
 function UI.setSupplies(
 	held: { [string]: number },
 	ready: (string | { string })?,
 	odds: { any },
-	coins: number
+	coins: number,
+	first: number?
 )
 	-- one ready item, or with supplyStack (issue 1884) every ready one: up to four small pictures on the button
 	local list: { string } = if type(ready) == "table" then ready elseif ready then { ready } else {}
-	SupplyWindow.show(held, list, odds, coins)
+	SupplyWindow.show(held, list, odds, coins, first)
 	local pictures: { string } = {}
 	for _, item in list do
 		local picture = SupplyViewRules.PICTURES[item]

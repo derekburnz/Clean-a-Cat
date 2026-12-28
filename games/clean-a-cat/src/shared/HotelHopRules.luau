@@ -104,7 +104,7 @@ local function exit(
 end
 
 -- The way out of a spot that hangs on a wall: straight away from the nearest one, or the way it faces in a room with no
--- walls. The spot's own facing is no guide in a real room: the shelf spots look at their wall.
+-- walls. The spot's own facing is no guide in a real room: a cat at its bowl looks at the wall.
 local function away(room: Room, spot: Spot): number
 	local bounds = room.bounds
 	if bounds == nil then
