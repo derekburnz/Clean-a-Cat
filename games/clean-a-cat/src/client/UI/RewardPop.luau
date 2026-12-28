@@ -23,15 +23,25 @@
 -- (equipNow, issue 4186; Derek: "give an equip now button that equips it and closes the pop up") a pop up for a new
 -- look that is not on yet has a green "Equip now" button with the look's picture over "Tap to close" (UI/EquipNow):
 -- a tap puts the look on and closes the pop up; a tap anywhere else still only closes it. Never on the pet card.
+-- (popSteady, issue 4757; Derek: "certain pop up rewards on screen look bad and can twitch a bit when popping up") the
+-- lively card and the pet card come in with one smooth grow and stay still (PopSteadyRules says what twitched). Every row
+-- has its own room, worked out once before the card shows (layRows): the rarity word lands inside its row, the words'
+-- line breaks are set, the numbers do not count. The lively card is cream like the pet card, as wide as its words, with
+-- the prize itself big on the glow (no small white disc) and its rim in the rarity's colour when it has one. "Tap to
+-- close" stands in a foot whose room opens smoothly when an Equip now button lands late.
 --
 --   local close = RewardPop.show(root, pop, picture, onClosed, card?, sound?)
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
 
 local CrateRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CrateRules"))
+local PopSteadyRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PopSteadyRules"))
 local RevealRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RevealRules"))
 local ToastRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ToastRules"))
 
@@ -99,6 +109,14 @@ local LIVELY_ROOM = 1.75 -- the rays' room against the picture
 local LIVELY_WIDE = 420 -- design px: the card's words
 local LIVELY_PAD = 20
 local LIVELY_RIM = 6
+-- (popSteady, issue 4757) the lively card's sizes, design px
+local STEADY_PICTURE, STEADY_PICTURE_SHORT = 164, 128
+local STEADY_ROOM = 1.4 -- the rays' room against the picture
+local STEADY_TITLE, STEADY_SUB, STEADY_CLOSE = 40, 25, 21
+local STEADY_LEAST = 270 -- the narrowest the words' room goes
+local STEADY_RAYS = 0.55 -- the rays' transparency: soft
+local STEADY_WIDEST = 0.8 -- of the screen's width, for words grown by Roblox's bigger text
+local STEADY_EDGE = 10 -- screen px kept clear over and under the card
 -- (equipNow, issue 4186) the Equip now button: design px, never under the 44 px tap floor
 local EQUIP = Vector2.new(250, 58)
 local EQUIP_MIN = Vector2.new(200, 48) -- screen px
@@ -112,11 +130,26 @@ local function rarityOf(sub: string): string?
 	return if colour ~= nil then word else nil
 end
 
-local function drawPicture(holder: Frame, picture: ToastRules.Picture?, rarity: string?)
+local function drawPicture(
+	holder: Frame,
+	picture: ToastRules.Picture?,
+	rarity: string?,
+	bare: boolean -- (popSteady) the icon itself, with no white disc round it
+)
 	if picture and picture.kind == "portrait" then
 		local tile = Portraits.draw(picture.name, rarity or "Common", holder)
 		tile.ZIndex = 3
 		for _, d in tile:GetDescendants() do
+			if d:IsA("GuiObject") then
+				(d :: GuiObject).ZIndex = 3
+			end
+		end
+		return
+	end
+	if bare then
+		local icon = Icons.draw(if picture then picture.name else "Gift", holder)
+		icon.ZIndex = 3
+		for _, d in icon:GetDescendants() do
 			if d:IsA("GuiObject") then
 				(d :: GuiObject).ZIndex = 3
 			end
@@ -196,6 +229,8 @@ function RewardPop.show(
 	-- so the card shows it at once and slides up softly as the roll fades, with no crate shake and no second pop
 	local rolled = card ~= nil and LiveFlags.isOn(CrateFlowRules.FLAG) and PetRoll.justRolled()
 	local lively = card == nil and LiveFlags.isOn(RewardBurst.FLAG) -- (rewardBurst) the lively white and pink card
+	local steady = (lively or card ~= nil) and LiveFlags.isOn(PopSteadyRules.FLAG) -- (popSteady)
+	local big = steady and lively -- (popSteady) the lively card's new look
 
 	-- the dimmed screen: a tap anywhere closes
 	local back = Instance.new("TextButton")
@@ -233,15 +268,19 @@ function RewardPop.show(
 	list.Padding = UDim.new(0, math.floor(6 * scale))
 	list.Parent = stack
 	local grow = Instance.new("UIScale")
-	grow.Scale = if reduced then 1 elseif rolled then SOFT_FROM else Pop.FROM
+	grow.Scale = if reduced
+		then 1
+		elseif rolled then SOFT_FROM
+		elseif steady then PopSteadyRules.FROM
+		else Pop.FROM
 	grow.Parent = stack
 	if lively then
 		-- (rewardBurst) a white card with a soft pink rim; RewardBurst bounces it in
-		stack.BackgroundColor3 = RewardBurst.CARD
+		stack.BackgroundColor3 = if big then Kit.CREAM else RewardBurst.CARD
 		stack.BackgroundTransparency = 0
 		Kit.corner(stack, UDim.new(0, math.floor(26 * scale)))
 		local edge = Kit.stroke(stack, math.max(3, math.floor(LIVELY_RIM * scale)))
-		edge.Color = RewardBurst.RIM
+		edge.Color = if big and rarity then Kit.RARITY_RIM[rarity] or rim else RewardBurst.RIM
 		local pad = Instance.new("UIPadding")
 		local inset = UDim.new(0, math.floor(LIVELY_PAD * scale))
 		pad.PaddingTop = inset
@@ -268,7 +307,12 @@ function RewardPop.show(
 		pad.Parent = stack
 	end
 
-	local side = math.floor((if short then PICTURE_SHORT else PICTURE) * scale)
+	local wantSide = if short then PICTURE_SHORT else PICTURE
+	if big then
+		wantSide = if short then STEADY_PICTURE_SHORT else STEADY_PICTURE
+	end
+	local side = math.floor(wantSide * scale)
+	local livelyShare = if big then STEADY_ROOM else LIVELY_ROOM
 	local holder = Instance.new("Frame")
 	holder.Name = "Picture"
 	holder.BackgroundTransparency = 1
@@ -278,7 +322,7 @@ function RewardPop.show(
 	local room: Frame? = nil
 	if card or lively then
 		-- (petCard) room round the picture for its glow and rays, so they never run under the words
-		local roomSide = if lively then LIVELY_ROOM else CARD_RAYS
+		local roomSide = if lively then livelyShare else CARD_RAYS
 		local made = Instance.new("Frame")
 		room = made
 		made.Name = "PictureRoom"
@@ -324,18 +368,20 @@ function RewardPop.show(
 		rays.Parent = livelyRoom
 		rays.Size = UDim2.fromScale(1, 1)
 		glow.Parent = livelyRoom
-		glow.Size = UDim2.fromScale(1.5 / LIVELY_ROOM, 1.5 / LIVELY_ROOM)
+		local wideGlow = if big then 1.24 else 1.5
+		glow.Size = UDim2.fromScale(wideGlow / livelyShare, wideGlow / livelyShare)
 		glow.BackgroundColor3 = RewardBurst.RIM
 		glow.BackgroundTransparency = 0.6
 		local inner = glow:Clone() :: Frame
 		inner.Name = "GlowInner"
-		inner.Size = UDim2.fromScale(1.18 / LIVELY_ROOM, 1.18 / LIVELY_ROOM)
+		local wideInner = if big then 1.04 else 1.18
+		inner.Size = UDim2.fromScale(wideInner / livelyShare, wideInner / livelyShare)
 		inner.BackgroundColor3 = RewardBurst.PINK_SOFT
 		inner.BackgroundTransparency = 0.25
 		inner.Parent = livelyRoom
 		table.insert(glows, inner)
 		local itemPop = Instance.new("UIScale")
-		itemPop.Scale = if reduced then 1 else 0
+		itemPop.Scale = if reduced then 1 elseif steady then PopSteadyRules.ITEM_FROM else 0
 		itemPop.Parent = holder
 		itemScale = itemPop
 	end
@@ -350,13 +396,13 @@ function RewardPop.show(
 			then (if i % 2 == 0 then RewardBurst.RIM else RewardBurst.PINK_SOFT)
 			elseif fresh then (if i % 2 == 0 then rim else rim:Lerp(Kit.WHITE, 0.45))
 			else (if i % 2 == 0 then Kit.GOLD_TEXT else Kit.GOLD)
-		ray.BackgroundTransparency = 0.25
+		ray.BackgroundTransparency = if big then STEADY_RAYS else 0.25
 		ray.BorderSizePixel = 0
 		ray.ZIndex = 1
 		Kit.corner(ray, UDim.new(0.5, 0))
 		ray.Parent = rays
 	end
-	drawPicture(holder, picture, rarity)
+	drawPicture(holder, picture, rarity, big)
 	if lively then
 		-- (rewardBurst) no purple ink: the item's outline turns raspberry like the title
 		for _, d in holder:GetDescendants() do
@@ -386,13 +432,20 @@ function RewardPop.show(
 		end
 		return label
 	end
+	-- (popSteady) the foot: "Tap to close", and over it the room an Equip now button opens
+	local foot: Frame? = nil
 	-- (deviceWords, issue 3302) a sent line with Tap in it names the device in use
-	local title = words("Title", if card then card.name else DeviceWords.say(pop.title), TITLE, 2)
+	local title = words(
+		"Title",
+		if card then card.name else DeviceWords.say(pop.title),
+		if big then STEADY_TITLE else TITLE,
+		2
+	)
 	title.TextColor3 = Kit.WHITE
 	local subText = if card then card.more else DeviceWords.say(pop.sub)
 	local subLabel: TextLabel? = nil
 	if subText ~= "" then
-		local sub = words("Sub", subText, SUB, 3)
+		local sub = words("Sub", subText, if big then STEADY_SUB else SUB, 3)
 		subLabel = sub
 		sub.TextColor3 = if fresh
 			then Kit.INK
@@ -430,7 +483,7 @@ function RewardPop.show(
 		button.ZIndex = 53
 		nice = button
 	else
-		local hint = words("Hint", "Tap to close", CLOSE, 4)
+		local hint = words("Hint", "Tap to close", if big then STEADY_CLOSE else CLOSE, 4)
 		DeviceWords.follow(hint) -- (deviceWords) Press to close on a controller, Click with a mouse
 		hint.TextColor3 = Kit.CREAM
 		hint.TextTransparency = 0.15
@@ -443,7 +496,9 @@ function RewardPop.show(
 		for _, label in plain do
 			if label then
 				local line = label:FindFirstChildOfClass("UIStroke") :: UIStroke?
-				if line then
+				if line and big then
+					line:Destroy() -- (popSteady) dark words on cream need no edge, and none is drawn a frame late
+				elseif line then
 					line.Color = RewardBurst.CARD
 				end
 			end
@@ -458,16 +513,130 @@ function RewardPop.show(
 		end
 	end
 
+	local footRest = 0 -- (popSteady) the foot's height with no button
+	local equipTall = math.max(EQUIP_MIN.Y, math.floor(EQUIP.Y * scale))
+	local rowGap = list.Padding.Offset
+	if steady then
+		-- (popSteady) every row's room, from the words as they draw at rest: nothing that moves later changes it
+		local camera = Workspace.CurrentCamera
+		local view = if camera then camera.ViewportSize else Vector2.new(1280, 720)
+		local rows: { TextLabel } = {}
+		local all: { TextLabel? } = { rarityWord, title, subLabel, hintLabel }
+		for i = 1, 4 do
+			local label = all[i]
+			if label then
+				table.insert(rows, label)
+			end
+		end
+		local share = if lively then livelyShare else CARD_RAYS
+		local pads = 2 * math.floor((if lively then LIVELY_PAD else CARD_PAD) * scale)
+		local fixed = pads -- what the card is tall besides its words and picture
+		local button = nice
+		if button then
+			fixed += button.Size.Y.Offset + rowGap
+		elseif EquipNow.on() then
+			fixed += equipTall + rowGap
+		end
+		local widest, tall = 0, 0
+		local heights: { [TextLabel]: number } = {}
+		local texts: { [TextLabel]: string } = {}
+		local whole: { [TextLabel]: boolean } = {} -- every line fits its room, so no line may break again
+		-- the rows for words that draw `added` px taller than their TextSize
+		local function plan(added: number)
+			local most = wide
+			if big then
+				local grown = (title.TextSize + added) / title.TextSize
+				most = math.floor(math.min(view.X * STEADY_WIDEST, wide * grown))
+			end
+			widest = math.floor(STEADY_LEAST * scale)
+			tall = fixed
+			for _, label in rows do
+				local size = PopSteadyRules.measureSize(label.TextSize, added)
+				local function measure(line: string): number
+					local box = Vector2.new(10000, 10000)
+					return TextService:GetTextSize(line, size, Kit.FONT, box).X
+				end
+				local lines = PopSteadyRules.lines(label.Text, most, measure)
+				whole[label] = true
+				for _, line in lines do
+					local long = math.ceil(measure(line))
+					whole[label] = whole[label] and long <= most
+					widest = math.max(widest, math.min(most, long))
+				end
+				texts[label] = table.concat(lines, "\n")
+				heights[label] =
+					math.ceil(math.max(1, #lines) * (label.TextSize + added) * PopSteadyRules.LINE)
+				tall += heights[label] + rowGap
+			end
+		end
+		local screenRoom = view.Y - 2 * STEADY_EDGE
+		plan(if TextRoom.holds(stack) then 0 else Comfort.textAdded(1))
+		-- the picture gives way when the card would not fit the screen
+		local fitted = PopSteadyRules.pictureSide(side, tall + side * share, screenRoom, share)
+		if tall + fitted * share > screenRoom then
+			-- a long prize at Roblox's biggest text ran off a phone: its words stay at their normal size there
+			TextRoom.hold(stack)
+			plan(if TextRoom.holds(stack) then 0 else Comfort.textAdded(1))
+			fitted = PopSteadyRules.pictureSide(side, tall + side * share, screenRoom, share)
+		end
+		side = fitted
+		holder.Size = UDim2.fromOffset(side, side)
+		if room then
+			room.Size = UDim2.fromOffset(math.floor(side * share), math.floor(side * share))
+		end
+		local across = if big then math.max(widest, math.floor(side * share)) else wide
+		for _, label in rows do
+			label.Text = texts[label]
+			label.TextWrapped = not whole[label] -- bigger text does not shrink with the card: it broke lines as it grew
+			label.AutomaticSize = Enum.AutomaticSize.None
+			label.Size = UDim2.fromOffset(across, heights[label])
+			if TextRoom.holds(stack) then
+				-- held from the first frame: TextRoom's own look comes a moment later, and the words would shrink then
+				label.TextSize = Kit.keepText(label.TextSize, 1)
+				label:SetAttribute(TextRoom.KEPT, true)
+			end
+		end
+		local word = rarityWord
+		if word then
+			-- the word lands inside a row of its own: scaled in the list, it blew the whole card up
+			local slot = Instance.new("Frame")
+			slot.Name = "RarityRow"
+			slot.BackgroundTransparency = 1
+			slot.Size = UDim2.fromOffset(across, heights[word])
+			slot.LayoutOrder = word.LayoutOrder
+			slot.ZIndex = word.ZIndex
+			slot.Parent = stack
+			word.AnchorPoint = Vector2.new(0.5, 0.5)
+			word.Position = UDim2.fromScale(0.5, 0.5)
+			word.Parent = slot
+		end
+		local hint = hintLabel
+		if hint then
+			footRest = heights[hint]
+			local made = Instance.new("Frame")
+			made.Name = "Foot"
+			made.BackgroundTransparency = 1
+			made.Size = UDim2.fromOffset(across, footRest)
+			made.LayoutOrder = 4
+			made.ZIndex = 53
+			made.Parent = stack
+			hint.AnchorPoint = Vector2.new(0.5, 1)
+			hint.Position = UDim2.fromScale(0.5, 1)
+			hint.Parent = made
+			foot = made
+		end
+	end
+
 	back.Parent = host
 	if fresh and rolled then
-		CrateReveal.wordOnly(rarityWord, reduced)
+		CrateReveal.wordOnly(rarityWord, reduced, steady)
 	elseif fresh then
 		CrateReveal.play(holder, rarityWord, rarity, rim, reduced, function(frame: GuiObject)
 			local kind = RewardPop.openedKind
 			local own = kind ~= nil and LiveFlags.isOn(ToastRules.RIGHT_FLAG)
 			local drawn = Icons.draw(if own then CrateRules.icon(kind) else "Crate", frame)
 			drawn.ZIndex = 4
-		end)
+		end, steady)
 	end
 
 	local stopBurst: (() -> ())? = nil
@@ -486,7 +655,25 @@ function RewardPop.show(
 			subText = subText,
 			hint = hintLabel,
 			sound = sound,
+			steady = steady,
 		})
+	end
+
+	-- (popSteady) the foot's room for an Equip now button, `k` open; `openedAt` while it still opens
+	local openedAt: number? = nil
+	local shown = false -- true once the pop up is drawn whole: a button after that is late
+	local equipGrow: UIScale? = nil
+	local function openFoot(k: number)
+		local frame, own = foot, equipGrow
+		if frame and own then
+			frame.Size = UDim2.new(
+				frame.Size.X.Scale,
+				frame.Size.X.Offset,
+				0,
+				footRest + math.floor(k * (equipTall + rowGap) + 0.5)
+			)
+			own.Scale = k
+		end
 	end
 
 	local spin: RBXScriptConnection? = nil
@@ -496,18 +683,30 @@ function RewardPop.show(
 		if lively then
 			-- (rewardBurst) RewardBurst moves everything until it settles; then only the slow turn
 			if not reduced and t >= RewardBurst.SETTLED then
-				rays.Rotation = RewardBurst.raysTurn(t)
+				rays.Rotation = if steady
+					then PopSteadyRules.raysTurn(t)
+					else RewardBurst.raysTurn(t)
 			end
 		elseif not reduced then
 			rays.Rotation = (t * TURN) % 360
 			if rolled then
 				local u = math.clamp(t / SOFT_SECONDS, 0, 1)
 				grow.Scale = SOFT_FROM + (1 - SOFT_FROM) * (1 - (1 - u) * (1 - u))
+			elseif steady then
+				grow.Scale = PopSteadyRules.cardScale(t)
 			else
 				grow.Scale = if Pop.done(t) then 1 else Pop.scale(t)
 			end
 		end
 		back.BackgroundTransparency = 1 - (1 - DIM) * math.min(t / RewardPop.FADE, 1)
+		local from = openedAt
+		if from then
+			local k = PopSteadyRules.open(os.clock() - from)
+			openFoot(k)
+			if k >= 1 then
+				openedAt = nil
+			end
+		end
 	end)
 	-- (issue 4031) a newer pop takes this one's layer away without closing it: the turn on every frame goes
 	-- with the layer, or each such pop left a frame handler running for the rest of the session
@@ -545,13 +744,23 @@ function RewardPop.show(
 			return
 		end
 		equipLooks = looks
-		local tall = math.max(EQUIP_MIN.Y, math.floor(EQUIP.Y * scale))
-		local button = EquipNow.button(stack, looks, {
+		local button = EquipNow.button(foot or stack, looks, {
 			wide = math.max(EQUIP_MIN.X, math.floor(EQUIP.X * scale)),
-			tall = tall,
+			tall = equipTall,
 			text = math.max(EQUIP_TEXT_MIN, math.floor(EQUIP_TEXT * scale)),
-			picture = math.floor(tall * 0.72),
+			picture = math.floor(equipTall * 0.72),
 		})
+		if foot then
+			-- (popSteady) there as the pop up shows, or its room opens smoothly
+			button.AnchorPoint = Vector2.new(0.5, 0)
+			button.Position = UDim2.fromScale(0.5, 0)
+			local own = Instance.new("UIScale")
+			own.Parent = button
+			equipGrow = own
+			local late = shown and not reduced
+			openFoot(if late then 0 else 1)
+			openedAt = if late then os.clock() else nil
+		end
 		button.LayoutOrder = 4
 		button.ZIndex = 53
 		for _, d in button:GetDescendants() do
@@ -576,6 +785,7 @@ function RewardPop.show(
 	end
 	if card == nil and EquipNow.on() then
 		addEquip()
+		shown = true
 		stopEquipWatch = EquipNow.watch(function()
 			if os.clock() - began <= EquipNowRules.LATE then
 				addEquip()
