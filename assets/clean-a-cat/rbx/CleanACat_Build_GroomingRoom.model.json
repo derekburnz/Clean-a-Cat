@@ -159,11 +159,11 @@
      1.225
     ],
     "Color": [
-     0.949,
-     0.7569,
-     0.3059
+     0.502,
+     0.4392,
+     0.2588
     ],
-    "Material": "Metal",
+    "Material": "Neon",
     "Anchored": true,
     "CanCollide": false,
     "CanTouch": false,
@@ -209,11 +209,11 @@
      1.075
     ],
     "Color": [
-     0.949,
-     0.7569,
-     0.3059
+     0.502,
+     0.4392,
+     0.2588
     ],
-    "Material": "Metal",
+    "Material": "Neon",
     "Anchored": true,
     "CanCollide": false,
     "CanTouch": false,
@@ -259,11 +259,11 @@
      0.28
     ],
     "Color": [
-     0.949,
-     0.7569,
-     0.3059
+     0.502,
+     0.4392,
+     0.2588
     ],
-    "Material": "Metal",
+    "Material": "Neon",
     "Anchored": true,
     "CanCollide": false,
     "CanTouch": false,
@@ -653,11 +653,11 @@
      2.645
     ],
     "Color": [
-     0.949,
-     0.7569,
-     0.3059
+     0.502,
+     0.4392,
+     0.2588
     ],
-    "Material": "Metal",
+    "Material": "Neon",
     "Anchored": true,
     "CanCollide": false,
     "CanTouch": false,
@@ -935,11 +935,11 @@
        0.14
       ],
       "Color": [
-       0.949,
-       0.7569,
-       0.3059
+       0.502,
+       0.4392,
+       0.2588
       ],
-      "Material": "Metal",
+      "Material": "Neon",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -1034,11 +1034,11 @@
        0.14
       ],
       "Color": [
-       0.949,
-       0.7569,
-       0.3059
+       0.502,
+       0.4392,
+       0.2588
       ],
-      "Material": "Metal",
+      "Material": "Neon",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -1433,18 +1433,17 @@
        2.3
       ],
       "Color": [
-       0.8118,
-       0.9137,
-       0.8902
+       0.6588,
+       0.8471,
+       0.9412
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
-      "CastShadow": false,
+      "CastShadow": true,
       "TopSurface": "Smooth",
       "BottomSurface": "Smooth",
-      "Transparency": 0.6,
       "Shape": "Cylinder"
      }
     },

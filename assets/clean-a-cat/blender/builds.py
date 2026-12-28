@@ -860,7 +860,8 @@ def build_grooming_room(mat):
     mz = 3.45
     face = Matrix.Rotation(math.pi / 2, 3, "X")
     b.cyl((0, w - 0.05, mz), 1.15, 0.1, "gold_mid", segments=16, bevel=False, rot=face, scale=(1, 1.3, 1))
-    d.cyl((0, w - 0.11, mz), 1.0, 0.04, "glass", segments=16, bevel=False, rot=face, scale=(1, 1.3, 1))
+    # its pale face, never see-through (#4916): the gold plate behind clear glass made the whole mirror look gold
+    d.cyl((0, w - 0.11, mz), 1.0, 0.04, "pastel_sky", segments=16, bevel=False, rot=face, scale=(1, 1.3, 1))
     for i in range(12):
         a = 2 * math.pi * (i + 0.5) / 12
         g.sphere((1.12 * math.sin(a), w - 0.13, mz + 1.46 * math.cos(a)), 0.1, "lamp_warm", segments=6, rings=4)

@@ -14,6 +14,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BuilderGoneRules = require(Shared:WaitForChild("BuilderGoneRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local Products = require(Shared:WaitForChild("Products"))
@@ -159,9 +160,14 @@ function StarterController.Start()
 	end)
 	ReplicatedStorage:GetAttributeChangedSignal(Products.PRICE_PREFIX .. StarterRules.PRODUCT)
 		:Connect(refresh)
-	-- both packs' passes (starterBuilder): a card's price follows whichever pack is offered
+	-- every pack's passes (starterBuilder, builderGone): a card's price follows whichever pack is offered
 	for _, list in
-		{ StarterRules.CONTENTS, StarterRules.BUILDER_CONTENTS, StarterRules.TRIPLE_CONTENTS }
+		{
+			StarterRules.CONTENTS,
+			StarterRules.BUILDER_CONTENTS,
+			StarterRules.TRIPLE_CONTENTS,
+			{ BuilderGoneRules.HELPER },
+		}
 	do
 		for _, key in list do
 			ReplicatedStorage:GetAttributeChangedSignal(Passes.PRICE_PREFIX .. key):Connect(refresh)
@@ -174,6 +180,8 @@ function StarterController.Start()
 			StarterViewRules.NO_CLOCK_FLAG,
 			StarterRules.BUILDER_FLAG,
 			StarterRules.TRIPLE_FLAG, -- starterTriple: 3x Coins in the pack, the plain worth line
+			BuilderGoneRules.FLAG, -- builderGone: the Extra Worker in the pack
+			BuilderGoneRules.NEEDS,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)

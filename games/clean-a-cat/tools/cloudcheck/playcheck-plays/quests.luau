@@ -11,6 +11,7 @@ local Play = {
 }
 
 function Play.run()
+	RS:SetAttribute("LiveFlag_questTen", false) -- the list before the ten (the play ten has them)
 	local GuideRules = shared("GuideRules")
 	local BASE = GuideRules.VARIETY_BASE
 	local bots = 0

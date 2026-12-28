@@ -5,7 +5,7 @@ Issue 2475, switch `allPasses` (off). Derek, 2026-12-09: "a pass that gives all 
 ## What it is
 One Roblox game pass, "Every Pass". Owning it counts as owning every game pass in `shared/Passes` that is made on that experience. A pass added to `Passes.KEYS` later is covered the moment its id is made: no rejoin, nothing to claim, no change to this pass.
 
-Included: 2x, 3x and 4x Coins (it pays 4x once 4x is made; the rungs never stack), Second Builder, Golden Sponge, Extra Worker, 2nd pet slot, and every new game pass.
+Included: 2x, 3x and 4x Coins (it pays 4x once 4x is made; the rungs never stack), Second Builder, Golden Sponge, Extra Worker, 2nd pet slot, and every new game pass. With switches `builderGone` and `buildInstant` (issue 4735) the Second Builder is out of the list, the pictures and the saving: 772 one by one at regular prices, saves 373.
 
 Not included, and the card says "every pass", never "everything": developer products (Starter Pack, CatPass paid track, crates, finish now, Thank You, supplies) and anything bought with Robux more than once. A future paid pass that should not be in it would break the promise, so the rule is: every new game pass joins it. Anything that must stay out is made a developer product instead.
 
@@ -20,7 +20,7 @@ Recommend **599 Robux**.
 Why 599: it sits under the two big passes together (Second Builder plus Extra Worker is 548, plus the sponge is 647), so a player who wants two or three big passes finds it the better buy, and it is still over half the full total, so single passes keep selling. It clears the Starter Pack (299) by a wide step, so the pack stays the first buy. Each future pass makes it a better deal for existing owners and new buyers. Derek sets the real price in Creator Hub; the card reads it back from Roblox, so any price he picks shows correctly.
 
 ## The saving shown is honest
-- "One by one" is the sum of Roblox's own current prices of the passes this player does not own yet and could buy one by one today (a coin rung counts only while its ladder switch sells it). Never the design's numbers, never a made up "was" price. While the launch sale is on, each pass counts at its regular price (SaleRules.REGULAR_PASSES, the price it goes back to after the sale) and the tag says "vs regular prices" (issue 2858, Derek 2026-12-10: "show the offsale total savings for the every pass").
+- "One by one" is the sum of Roblox's own current prices of the passes this player does not own yet and could buy one by one today (a coin rung counts only while its ladder switch sells it). Never the design's numbers, never a made up "was" price. While the launch sale is on, each pass counts at its regular price (SaleRules.REGULAR_PASSES, the price it goes back to after the sale) and the info card behind the "i" says so (issue 2858, Derek 2026-12-10: "show the offsale total savings for the every pass"). The tag itself is only "Save 373 (45%)": with "vs regular prices" after it, it was cut off on phones and computers (issue 4615).
 - The saving is that sum minus Every Pass's price, in Robux and percent, percent rounded down.
 - When it saves nothing for this player (they own most passes already) the card is not drawn and the server refuses the prompt. Ownership changes the number, so a player who owns 2x Coins and Second Builder sees 636 one by one and saves 37.
 - A price Roblox has not given yet hides the card: no guessed number.

@@ -11,7 +11,7 @@ return function()
 
 	-- what dev runs: every goal switch on, guideSmall aside
 	local function on(flag: string): boolean
-		return flag ~= GuideRules.SMALL_FLAG
+		return flag ~= GuideRules.SMALL_FLAG and flag ~= "questTen" -- (questTen) the older lists
 	end
 	local function without(off: string): (string) -> boolean
 		return function(flag: string): boolean

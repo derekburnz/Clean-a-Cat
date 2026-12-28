@@ -36,7 +36,7 @@ The Studio MCP serves Roblox's own skills through `list_roblox_skills` and `get_
 - **Speed check, once per milestone:** `rbx-perf-profiling` on a full street (switch `streetLoadTest` in the dev place). Record the average, median, 95th percentile and worst CPU frame time, and the biggest work items. Flag any of our own scripts in the top items.
 - **Scene check, once per milestone:** `rbx-scene-analysis` on a full street. Record triangles and draw calls at the worst view, instance counts, script memory, and anything unparented in our code (a leak). The skill's reference for 60 fps on most devices is about 800,000 triangles and 600 draw calls. The game's speed budget is `docs/playtests/speed-budget.md` (test phone: iPhone 12); check every report against it and add its "Speed" line. Until the iPhone 12 run gives real numbers, flag a rise of 25 percent or more since the last milestone, or a worst view over 200,000 triangles or 150 draw calls. On 2026-11-24 the worst view was about 186,000 triangles and 106 draw calls.
 
-All three run on the PC, so the numbers are the PC's, not a phone's. Say so in the report. The owner's real phone run is the final gate.
+All three run on the PC, so the numbers are the PC's, not a phone's. Say so in the report. Speed on a real phone stays unproven: write that down, and do not ask the owner to run it.
 
 Rules for every Studio test:
 - Use an unsaved dev copy built from main. Never the real place window, and never save the test place.
@@ -136,4 +136,4 @@ Derek, 2026-12-03: "update qa skills file to list all the common issues we have 
 **Sound**
 - Every important action has one soft sound and no doubles (1449, 1547, 1548). Window and wash screens play no shop sounds (1268).
 
-**How to check:** the dev-state UI gate (`prepush.sh` runs it; report at `/tmp/uigate-devstate/index.html`) covers fit, contrast and tap size at the phone sizes. Motion, the world and the first minute need eyes on dev or Studio, never Derek's. Studio check: run it in your own Remote Control session on the PC. Ask the thread using Studio first, one at a time. Sync-Agent only matches the Studio copy.
+**How to check:** the dev-state UI gate (`prepush.sh --screens` runs it; report at `/tmp/uigate-devstate/index.html`) covers fit, contrast and tap size at the phone sizes. Motion, the world and the first minute need eyes on dev or Studio, never Derek's. Studio check: run it in your own Remote Control session on the PC. Ask the thread using Studio first, one at a time. Sync-Agent only matches the Studio copy.

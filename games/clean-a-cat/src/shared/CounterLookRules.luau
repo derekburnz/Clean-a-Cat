@@ -48,10 +48,11 @@ function CounterLookRules.skipped(name: string): boolean
 		or string.match(name, "^CleanACat_Area_SpaCounterWall_Decor$") ~= nil
 end
 
--- The colour a counter piece of `color` and `material` takes under `look`, or nil to keep its own (metal, glass).
+-- The colour a counter piece of `color` and `material` takes under `look`, or nil to keep its own (metal, lit gold, glass).
 function CounterLookRules.colorFor(look: Look, color: Color3, material: Enum.Material): Color3?
 	if
 		material == Enum.Material.Metal
+		or material == Enum.Material.Neon -- its gold, lit since issue 4873
 		or material == Enum.Material.Glass
 		or material == Enum.Material.DiamondPlate
 	then

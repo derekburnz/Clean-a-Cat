@@ -28,6 +28,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AllPassesRules = require(Shared:WaitForChild("AllPassesRules"))
+local BuilderGoneRules = require(Shared:WaitForChild("BuilderGoneRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local OwnerModeRules = require(Shared:WaitForChild("OwnerModeRules"))
@@ -50,6 +51,7 @@ local SAVE_WAIT = 15 -- seconds a completed purchase waits for the player's save
 local PassService = {}
 
 PassService.changed = Signal.new() :: Signal.Signal<Player, string>
+PassService.checked = Signal.new() :: Signal.Signal<Player> -- once a join: Roblox was asked about every pass
 
 -- Passes Roblox said the player owns this session, also before the save loads (or if it never writes).
 local ownedNow: { [Player]: { [string]: boolean } } = {}
@@ -206,7 +208,7 @@ end
 -- would otherwise not count for the whole visit.
 local RETRY_SECONDS = { 10, 20, 40, 80 }
 
-local function check(player: Player, save: SaveSchema.Save)
+local function ask(player: Player, save: SaveSchema.Save)
 	local failed = checkOnce(player, save)
 	for _, seconds in RETRY_SECONDS do
 		if not failed or not LiveFlags.isOn("passRetry") then
@@ -217,6 +219,13 @@ local function check(player: Player, save: SaveSchema.Save)
 			return
 		end
 		failed = checkOnce(player, save)
+	end
+end
+
+local function check(player: Player, save: SaveSchema.Save)
+	ask(player, save)
+	if player.Parent == Players then
+		PassService.checked:Fire(player)
 	end
 end
 
@@ -281,6 +290,9 @@ local function onFinished(player: Player, passId: number, bought: boolean)
 	local now = ownedNow[player]
 	local save = DataService.get(player)
 	local had = (now ~= nil and now[key] == true) or (save ~= nil and save.passes[key] == true)
+	if save ~= nil and not had then
+		BuilderGoneRules.boughtNow(save.passes, key, LiveFlags.isOn)
+	end
 	give(player, key)
 	if save ~= nil and not had then
 		-- (topSupporters, issue 2351) a new pass at the price this server read from Roblox; counted once, as it

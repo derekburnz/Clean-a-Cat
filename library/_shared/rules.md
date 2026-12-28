@@ -179,7 +179,7 @@ One short, fresh thread per small issue. The coordinator starts it with a brief 
 
 **Look work is always clean**
 - Every model, store-art, UI, vfx, animation or look-design issue has its `Look skills` field filled. Its thread uses exactly those skills and tools before it calls the work done. Review-QA fails a look PR that did not.
-- When the field is empty or "none", the issue goes back to the triager (Sync-Agent) before a thread starts.
+- When the field is empty, "none" or names a skill that does not exist, the thread fills it from `library/_shared/skills.md` and fixes the issue body before any look work starts.
 - Which skills for which look (the Blender package, the UI skills): `library/_shared/skills.md`, Look issues.
 
 ## 9. General traps

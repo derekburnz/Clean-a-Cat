@@ -8,6 +8,9 @@
 --     Spectate row's Off) sends RequestSpectate(nil) and gives the camera back to the owner's own character.
 --   Play time (switch ownerSpectateTime, issue 4714): the server answers each RequestSpectate with SpectateTime, the
 --     watched player's seconds in all and this visit; it is counted on here and shown above the bar, "..." until then.
+--   Wash (switch ownerSpectateWash, issue 4754): while the watched player washes a cat, Spa/WashWatch puts that wash on
+--     the owner's screen. The other side of it, a player's device that sends its wash while the owner watches it
+--     (Spa/WashShare), is started here for everyone and waits for the server's word.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -20,6 +23,8 @@ local Remotes = require(Shared:WaitForChild("Remotes"))
 local SettingsCard = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Settings"))
 local SpectateBar = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("SpectateBar"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
+local WashShare = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("WashShare"))
+local WashWatch = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("WashWatch"))
 
 local SpectateController = {}
 
@@ -32,6 +37,7 @@ local timeHeard = false
 local ASK_AGAIN = 3 -- seconds without an answer before asking again (a fast Next, Next can pass the rate limit)
 local askedAt = 0
 local nextLook = 0
+local scrub: any = nil -- ScrubController
 
 local function others(): { number }
 	local ids: { number } = {}
@@ -56,6 +62,9 @@ local function backToMe()
 end
 
 local function aim()
+	if WashWatch.showing() then
+		return -- the camera is in the watched player's wash
+	end
 	local camera = Workspace.CurrentCamera
 	local who = target
 	local character = if who then who.Character else nil
@@ -109,6 +118,7 @@ local function stop(tellServer: boolean)
 	end
 	target = nil
 	times = nil
+	WashWatch.follow(nil)
 	SpectateBar.show(nil)
 	SpectateBar.time(nil)
 	backToMe()
@@ -120,6 +130,7 @@ end
 local function watch(who: Player)
 	target = who
 	times = nil
+	WashWatch.follow(who)
 	hearTime()
 	askedAt = os.clock()
 	Remotes.event(OwnerModeRules.SPECTATE_REMOTE):FireServer(who.UserId)
@@ -147,9 +158,15 @@ local function stepTo(direction: number)
 	end
 end
 
-function SpectateController.Init(_controllers: { [string]: any }) end
+function SpectateController.Init(controllers: { [string]: any })
+	scrub = controllers.ScrubController
+end
 
 function SpectateController.Start()
+	if scrub then
+		WashShare.start(scrub)
+		WashWatch.start(scrub)
+	end
 	SpectateBar.setHandlers(function()
 		stepTo(-1)
 	end, function()

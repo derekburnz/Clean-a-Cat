@@ -17,9 +17,11 @@
 --
 -- While the launch sale is on (issue 2858, Derek 2026-12-10: "we can leave it at 399 we will have more passes later
 -- and off sale it would save more so show the offsale total savings for the every pass"), each counted pass is
--- valued at its regular price (SaleRules.REGULAR_PASSES, the price it goes back to when the sale ends), and the tag
--- says so: "Save 672 (60%) vs regular prices". Roblox's own price must still be known, so an unpriced pass still
--- hides the card. Off the sale, Roblox's price is the regular price and the words stay "Save X (Y%)".
+-- valued at its regular price (SaleRules.REGULAR_PASSES, the price it goes back to when the sale ends). The tag is
+-- "Save 672 (60%)" on the sale and off it: with "vs regular prices" after it (until issue 4615) it ran under the price
+-- button on a phone and over the card's edge on a computer. The card's "i" says regular prices are counted
+-- (PassInfoRules). Roblox's own price must still be known, so an unpriced pass still hides the card.
+local BuilderGoneRules = require(script.Parent:WaitForChild("BuilderGoneRules"))
 local Products = require(script.Parent:WaitForChild("Products"))
 local SaleRules = require(script.Parent:WaitForChild("SaleRules"))
 
@@ -67,8 +69,12 @@ local RUNG_NEEDS = table.freeze({
 	QuadCoins = table.freeze({ "coinLadder", "quadCoins" }),
 }) :: { [string]: { string } }
 
--- Whether pass `key` can be bought one by one today, by the ladder's path if it is a rung.
+-- Whether pass `key` can be bought one by one today, by the ladder's path if it is a rung. (builderGone, issue 4735)
+-- The Second Builder can't, so it is never part of the saving.
 function AllPassesRules.sellable(key: string, isOn: (flag: string) -> boolean): boolean
+	if BuilderGoneRules.gone(key, isOn) then
+		return false
+	end
 	local needs: { string }? = RUNG_NEEDS[key]
 	if needs == nil then
 		return true
@@ -87,7 +93,7 @@ export type Value = {
 	price: number, -- Every Pass's Robux
 	saves: number, -- each - price
 	percent: number, -- saves as a percent of each, rounded down to a multiple of 5 (0 under 5)
-	regular: boolean, -- true when each is summed at regular prices (launch sale on), so the words say so
+	regular: boolean, -- true when each is summed at regular prices (launch sale on), so the "each" words say so
 }
 
 -- What Every Pass is worth to one player, or nil when the card must not show: no price for it yet, a price missing
@@ -175,14 +181,12 @@ function AllPassesRules.card(
 	return { price = price, each = value.each, save = save, owned = false }
 end
 
--- The card's two lines, in plain words: what it costs one by one, and what is saved; at regular prices while the
--- launch sale is on, and the words say so. A percent under 5 is left out.
+-- The card's two lines, in plain words: what it costs one by one (at regular prices while the launch sale is on), and
+-- what is saved, short enough for the tag on every card (issue 4615). A percent under 5 is left out.
 function AllPassesRules.words(value: Value): (string, string)
 	local percent = if value.percent > 0 then ` ({value.percent}%)` else ""
-	if value.regular then
-		return `{value.each} at regular prices`, `Save {value.saves}{percent} vs regular prices`
-	end
-	return `{value.each} one by one`, `Save {value.saves}{percent}`
+	local each = if value.regular then "at regular prices" else "one by one"
+	return `{value.each} {each}`, `Save {value.saves}{percent}`
 end
 
 return table.freeze(AllPassesRules)

@@ -7,10 +7,10 @@
 -- carries its struck regular price (launchSale); both redraw when their switch changes.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AllPassesRules = require(Shared:WaitForChild("AllPassesRules"))
+local BuilderGoneRules = require(Shared:WaitForChild("BuilderGoneRules"))
 local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
@@ -70,12 +70,12 @@ end
 
 -- (passTabRests, issue 4804) whether the Shop shows the CatPass now, by the server's clock: a device's own can be wrong
 local function passShown(): boolean
-	return StoreTabRules.passShown(LiveFlags.isOn, Workspace:GetServerTimeNow())
+	return StoreTabRules.passShown(LiveFlags.isOn, CatPassRules.now())
 end
 
 -- (shopLook) the season's paid track in Robux, when Roblox's price is known
 local function catPassPrice(): number?
-	local season = CatPassRules.seasonAt(os.time())
+	local season = CatPassRules.seasonAt(CatPassRules.now())
 	local raw = if season then productPrice(season.product) else nil
 	return if type(raw) == "number" and raw > 0 then math.floor(raw) else nil
 end
@@ -139,7 +139,7 @@ end
 
 -- (passTabRests) the CatPass tab goes and comes in a game that is open when a season ends or starts
 local function followSeason()
-	local left = CatPassRules.untilChange(Workspace:GetServerTimeNow())
+	local left = CatPassRules.untilChange(CatPassRules.now())
 	if left then
 		task.delay(left + 1, function()
 			refreshStore()
@@ -292,7 +292,15 @@ function ShopController.Start()
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refreshStore)
 	end
-	for _, flag in { Passes.LADDER_FLAG, Passes.WAIT_FLAG, SaleRules.FLAG } do
+	for _, flag in
+		{
+			Passes.LADDER_FLAG,
+			Passes.WAIT_FLAG,
+			SaleRules.FLAG,
+			BuilderGoneRules.FLAG, -- (builderGone, issue 4735) the Second Builder's card and its part of Every Pass go
+			BuilderGoneRules.NEEDS,
+		}
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refresh)
 	end

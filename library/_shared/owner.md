@@ -21,7 +21,7 @@ Derek owns the game (GitHub `derekburnz`, Eastern time). His other dated calls a
 - Little kids play: every UI, reward and action must work from pictures alone (2026-12-03).
 - Cats: round cheeks, no bars beside the eyes, nothing small standing out past a cat's outline, bows on the head's top corner.
 - Calm screens: no menu opens by itself, no pop-ups over play, detail behind a tap.
-- He wants the board clear: close issues and PRs as soon as their work merges.
+- He wants the board clear: close an issue as soon as its work is merged and checked (2026-12-25).
 
 Every call by area, with its date: the [preferences pages](../vault/README.md#preferences). A PR that goes against one is sent back by Review-QA.
 

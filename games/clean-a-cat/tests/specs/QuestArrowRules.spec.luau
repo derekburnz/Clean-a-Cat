@@ -9,7 +9,7 @@ return function()
 	-- live's guide switches; `without` turns one off
 	local function switches(without: string?): (string) -> boolean
 		return function(flag: string): boolean
-			return flag ~= without and flag ~= GuideRules.SMALL_FLAG
+			return flag ~= without and flag ~= GuideRules.SMALL_FLAG and flag ~= "questTen"
 		end
 	end
 	local on = switches(nil)

@@ -49,6 +49,44 @@ local function show(player: Player, save: SaveSchema.Save?)
 	end
 end
 
+-- Puts pack `key` in the save and on: true when it was not there yet. No yield, no words and no purchase counted: the
+-- caller does those (the receipt's grant below, and BuilderGoneService's swap, issue 4735).
+function LooksPackService.give(player: Player, save: SaveSchema.Save, key: string): boolean
+	local entry = LooksPackRules.packOf(key)
+	if entry == nil then
+		return false
+	end
+	local data = save :: any
+	local packs, isNew = LooksPackRules.add(data.packs, key, LiveFlags.isOn(SaveKeep.PAID_FLAG))
+	data.packs = packs
+	show(player, save)
+	if not isNew then
+		return false
+	end
+	-- the first outfit and the spa look go on while nothing of their kind is on, after the caller returns
+	task.defer(function()
+		if player.Parent ~= Players then
+			return
+		end
+		local outfit = entry.outfits[1]
+		if outfit then
+			PassWearService.gotten(player, PassWearRules.OUTFIT, outfit)
+		end
+		local theme = entry.themes[1]
+		if theme then
+			PassWearService.gotten(player, PassWearRules.THEME, theme)
+		end
+		-- (accessoryPacks) and its face and back pieces, each in its own slot
+		local accessories: { [string]: { string } } = { face = entry.faces, back = entry.backs }
+		for kind, list in accessories do
+			if list[1] then
+				PassWearService.gotten(player, kind, list[1])
+			end
+		end
+	end)
+	return true
+end
+
 -- Checks before it changes anything and does not yield (PurchaseService.register).
 local function grant(key: string)
 	return function(player: Player, save: SaveSchema.Save, receipt: { [string]: any }): boolean
@@ -56,34 +94,9 @@ local function grant(key: string)
 		if entry == nil then
 			return false
 		end
-		local data = save :: any
-		local packs, isNew = LooksPackRules.add(data.packs, key, LiveFlags.isOn(SaveKeep.PAID_FLAG))
-		data.packs = packs
-		show(player, save)
-		if not isNew then
+		if not LooksPackService.give(player, save, key) then
 			return true -- a repeat: already given
 		end
-		-- the first outfit and the spa look go on while nothing of their kind is on, after this grant returns
-		task.defer(function()
-			if player.Parent ~= Players then
-				return
-			end
-			local outfit = entry.outfits[1]
-			if outfit then
-				PassWearService.gotten(player, PassWearRules.OUTFIT, outfit)
-			end
-			local theme = entry.themes[1]
-			if theme then
-				PassWearService.gotten(player, PassWearRules.THEME, theme)
-			end
-			-- (accessoryPacks) and its face and back pieces, each in its own slot
-			local accessories: { [string]: { string } } = { face = entry.faces, back = entry.backs }
-			for kind, list in accessories do
-				if list[1] then
-					PassWearService.gotten(player, kind, list[1])
-				end
-			end
-		end)
 		Telemetry.event(player, "looks_pack", 1, { key })
 		if not OwnerTestRules.isTest(tostring(receipt.PurchaseId)) then
 			NetService.notice(player, `{entry.name} is yours. Thank you!`, "info")

@@ -945,9 +945,12 @@ local function refreshAll()
 	end
 end
 
+local quiet = false -- (quietly) the caller tells the player about the helper itself
+
 -- Lou comes with his pass (issue 518): bought, found on join or the passes switch turned on, he is hired with his
 -- station the same moment, once, and then works exactly like Jo and Sam. He stays in the save as any hire.
 local function onPass(player: Player, key: string)
+	local say = not quiet
 	local save = DataService.get(player)
 	local info = WorkerRules.WORKERS[key]
 	if save == nil or info == nil or not info.pass then
@@ -959,7 +962,7 @@ local function onPass(player: Player, key: string)
 	showWorkers(player, save)
 	WorkerService.refresh(player)
 	PetService.show(player)
-	if isOn() then
+	if say and isOn() then
 		-- Always sent, also with quietNotices on: the pass can be found on join or when the passes switch goes on,
 		-- with nothing on screen to show for it
 		NetService.notice(
@@ -973,6 +976,20 @@ local function onPass(player: Player, key: string)
 		Telemetry.sessionSeconds(player) // 60,
 		{ string.lower(key) }
 	)
+end
+
+-- Runs `give`, which grants passes: a helper who comes with one is hired as ever, without a line of his own, because
+-- the caller's own line names him (the Starter Pack and the Second Builder's swap, issue 4735). `give` must not yield.
+function WorkerService.quietly(give: () -> ())
+	quiet = true
+	local ok, err = pcall(function(): unknown
+		give()
+		return nil
+	end)
+	quiet = false
+	if not ok then
+		error(err, 0)
+	end
 end
 
 function WorkerService.Init(_services: { [string]: any })
