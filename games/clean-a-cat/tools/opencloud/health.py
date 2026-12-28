@@ -761,7 +761,12 @@ def read_players(api, now, since, days, say, place=""):
         )
 
     def bounced_by(second, by):
-        return lambda: standing_out(*lost_by("since", second, by))
+        def work():
+            """Who loses more now, and who did in the days before too: an update cannot be the cause of those."""
+            now_, old = standing_out(*lost_by("since", second, by)), standing_out(*lost_by("before", second, by))
+            return now_ if now_ == NO_DATA else f"{now_}; before: {old.removeprefix(f'{LOOK}: ').removeprefix(f'{OK}: ')}"
+
+        return work
 
     def step_lost(start, end, levels):
         """A stretch of playtime_v3 and the devices it loses more on."""
@@ -827,6 +832,21 @@ def read_players(api, now, since, days, say, place=""):
                 if worse.startswith(LOOK):
                     told.append(f"{safe(shown)} {worse.removeprefix(f'{LOOK}: ')}")
             return f"{LOOK}: " + "; ".join(told) if told else f"{OK}: no step stands out on one system"
+
+        return work
+
+    def level_by(metric, by, worst, look, bad):
+        """A word for each kind, the middle of its days: ok, look or bad past the same edges as the plain health read."""
+
+        def work():
+            words = {OK: [], LOOK: [], BAD: []}
+            for name, values in daily("since", metric, by).items():
+                if values:
+                    value = middle(values)
+                    value = 100 * value if "Percentage" in metric and max(values) <= 1 else value
+                    words[level_word(value, worst, look, bad)].append(called(name))
+            told = [f"{word}: {', '.join(sorted(names))}" for word in (BAD, LOOK, OK) if (names := words[word])]
+            return "; ".join(told) if told else NO_DATA
 
         return work
 
@@ -953,6 +973,9 @@ def read_players(api, now, since, days, say, place=""):
         check(f"{words} by system", crashes(metric, "OperatingSystem"))
         check(f"{words} by kind of device", crashes(metric, "Platform"))
         check(f"{words} by version, the days before too", crashes(metric, "PlaceVersion", "all"))
+    for words, metric, worst, look, bad in LEVELS[:3]:
+        check(f"{words}, by system", level_by(metric, "OperatingSystem", worst, look, bad))
+        check(f"{words}, by kind of device", level_by(metric, "Platform", worst, look, bad))
     say("### How far new players get (funnels, the same day)")
     check("In the game but never moved", step_lost(JOINED, MOVED, LOADING))
     check("Moved but gone within half a minute of play", step_lost(MOVED, HALF_MINUTE_STEP, ONE_STEP))
@@ -1209,6 +1232,9 @@ def selftest():
     ROBLOX = {
         "TotalSessionsEndedInBucket": still_there,
         "AverageSessionLengthMinutes": lambda cut, *_: {"US": 6.13, "BR": 2.17, "FR": 1.93} if cut else {None: 5.77},
+        "ClientFpsP50": lambda *_: {"iOS": 57.3, "Android": 23.9},
+        "ClientFpsP10": lambda *_: {"iOS": 57.3, "Android": 23.9},
+        "ClientMemoryUsagePercentageP90": lambda *_: {"iOS": 0.613, "Android": 0.877},
         "DailyActiveUsers": lambda *_: {"US": 613, "BR": 211, "FR": 3},
     }
 
@@ -1351,8 +1377,9 @@ def selftest():
     assert "- played_3m: half have wash_first_cats, most have" in text, text
     assert f"- played_10m: {NO_DATA}" in text, text
     assert "New players gone in the first half minute: bad; more than before" in text, text
-    assert "first half minute by age: look: more on Phone\n" in text, text
+    assert "first half minute by age: look: more on Phone; before: more on Phone\n" in text, text
     assert "Crashes on devices by system: look: more on iOS" in text and "Out of memory by system: ok: none" in text, text
+    assert "typical, by system: bad: Android; ok: iOS" in text and "tenth, by system: look: Android; ok: iOS" in text, text
     assert "Crashes on devices by version, the days before too: look: more on v118" in text, text
     assert "Short visits by country: look: short for BR; most players: US, BR" in text, text
     assert "Tabs seen in a visit, most often: Only Featured, then Featured-Codes, then one with no name" in text, text
