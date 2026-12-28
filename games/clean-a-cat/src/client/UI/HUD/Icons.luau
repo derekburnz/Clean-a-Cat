@@ -227,6 +227,8 @@ Icons.IMAGES = {
 	ShopToolBrushL3 = "rbxassetid://119963452604796",
 	ShopToolClipperL2 = "rbxassetid://109612737890813",
 	ShopToolClipperL3 = "rbxassetid://80035627078187",
+	ShopToolDryerL2 = "rbxassetid://83727962702681", -- the two faster dryers, issue 4729, group owned
+	ShopToolDryerL3 = "rbxassetid://86747675359522",
 	ShopToolShowerL2 = "rbxassetid://84532522864003", -- (issue 2934) redrawn, group owned
 	ShopToolShowerL3 = "rbxassetid://87716928199999",
 	ShopBowSilk = "rbxassetid://121705774267123", -- stood up, tails hanging (issue 2720); was 95988167326795
@@ -903,6 +905,8 @@ local STAND_INS: { [string]: StandIn } = {
 		round = true,
 		bare = true,
 	},
+	ShopToolDryerL2 = { glyph = "💨", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- issue 4729
+	ShopToolDryerL3 = { glyph = "💨", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	ShopToolShowerL2 = {
 		glyph = "🚿",
 		fill = Color3.fromHex("FFFFFF"),
