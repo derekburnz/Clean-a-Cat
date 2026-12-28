@@ -19,6 +19,9 @@ Remotes.ClientToServer = {
 	-- saved for the owner; the passes and free Finish now follow it at the next join
 	"RequestSpectate", -- (userId: number?)  4 a second (burst 6); switch ownerSpectate on, the owner, a whole number that
 	-- is another player here, or nil to stop: the owner's avatar is hidden while it is a player, shown again at nil
+	"ReportWash", -- (wash: WashWatchRules.pack's list, or false: no wash on the screen)  12 a second (burst 15); switch
+	-- ownerSpectateWash on, and only from a player the owner is spectating: every value checked (WashWatchRules.read),
+	-- handed to the owner alone; it changes nothing in the game (issue 4754)
 	-- Spa loop (SpaService, behind scrubPrototype). catId must be the player's current cat; order and timing are
 	-- SpaRules' checks on the server. seq numbers the client's reports; the server echoes it in CatStage.
 	"RequestCat", -- ()  1 a second; resends the current dirty cat or hands out a new one
@@ -367,6 +370,10 @@ Remotes.ServerToClient = {
 	-- to that player alone, when the save loads and after each purchase (switch supporterAmounts, issue 4712)
 	"SpectateTime", -- (userId: number, total: number, visit: number)  to the game's owner alone, after an accepted
 	-- RequestSpectate: the seconds that player has played in all and this visit (switch ownerSpectateTime, issue 4714)
+	"WashWatched", -- (watched: boolean)  to a player the game's owner starts or stops spectating, to them alone: their
+	-- device sends ReportWash meanwhile (switch ownerSpectateWash, issue 4754)
+	"SpectateWash", -- (userId: number, wash: WashWatchRules.pack's list, or false)  to the game's owner alone: the wash on
+	-- the screen of the player he spectates, checked and built anew by the server (switch ownerSpectateWash, issue 4754)
 	"JoinSent", -- ()  once, after everything the server sends when the save loads: the loading screen may leave (switch
 	-- loadWhole, LoadWholeRules; sent with the switch off too, it changes nothing)
 }

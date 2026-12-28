@@ -60,6 +60,9 @@ local listeners: { () -> () } = {} -- WashView.onChanged: the view came up, went
 type Cover = (swap: () -> (), glideAt: number?) -> ()
 local transition: Cover? = nil
 local entering = false -- a way in is waiting for its cover
+-- (ownerSpectateWash, issue 4754) while the view is lent to another player's wash (WashView.lend): what this player's
+-- own wash asked to have framed meanwhile, put back at the end
+local lent: { spot: CFrame?, cat: Model? }? = nil
 local gliding: WashCamera.Handle? = nil -- (washGlide) the way in's camera, easing before the room's swap
 local homeLook: Vector3? = nil -- (washGlide) where the player's camera looked when the view came up
 local homeFrame: CFrame? = nil -- (calmCamera) the player's camera when the view came up: where the way out ends
@@ -475,6 +478,9 @@ local function glideIn(): number
 end
 
 local function apply()
+	if lent then
+		return -- another player's wash is on the screen: this one waits for WashView.takeBack
+	end
 	local want = next(held) ~= nil
 	releaseTurn += 1 -- any release still waiting is called off; it is set again below if it is still wanted
 	if want == (wash ~= nil) then
@@ -538,7 +544,7 @@ function WashView.set(reason: string, on: boolean, onDone: (() -> ())?)
 	else
 		held[reason] = nil
 	end
-	if onDone ~= nil and not on and next(held) == nil and wash ~= nil then
+	if onDone ~= nil and not on and next(held) == nil and wash ~= nil and lent == nil then
 		releaseTurn += 1
 		release(onDone)
 		return
@@ -567,6 +573,11 @@ end
 -- (switch viewSteady, issue 4011) Framed again on the view the camera already holds or heads for (the next cat is
 -- framed like the last one, or the wash ended and the spot is empty), the camera is not moved at all.
 function WashView.frame(where: CFrame?, cat: Model?)
+	local guest = lent
+	if guest then
+		guest.spot, guest.cat = where, cat
+		return
+	end
 	local was = spot or SpaLayout.tubSpot()
 	local now = where or SpaLayout.tubSpot()
 	spot = where
@@ -608,6 +619,9 @@ end
 -- (switch viewSteady, issue 4011) A close-up taken again that is the same view as the one held (the cat moved a hair
 -- and stood again) leaves the camera where it is: no ease starts over under the player's taps.
 function WashView.closeUp(target: Vector3?, shot: CFrame?)
+	if lent then
+		return
+	end
 	local own = if target then shot else nil
 	if target == close and own == closeShot then
 		return
@@ -652,6 +666,60 @@ function WashView.shot(): CFrame?
 	return shotFor(spot or SpaLayout.tubSpot(), framed)
 end
 
+-- (switch ownerSpectateWash, issue 4754) Lends the view to another player's wash (Spa/WashWatch): it comes up at once,
+-- with no cover and no glide, on `where` and `cat`, seen from `shot`; asked again it moves to another spot, with the
+-- room. False, with nothing done, while this player's own wash holds the view or is on its way in.
+function WashView.lend(where: CFrame, cat: Model, shot: CFrame): boolean
+	local guest = lent
+	if guest == nil and (wash ~= nil or entering or gliding ~= nil or next(held) ~= nil) then
+		return false
+	end
+	lent = guest or { spot = spot, cat = framed }
+	spot, framed = where, cat
+	if wash == nil then
+		releaseTurn += 1
+		ControlHold.set(HOLD_REASON, true)
+		wash = WashCamera.enter(shot, nil, true)
+		hideCharacter(true)
+	end
+	changed()
+	return true
+end
+
+-- Puts the lent view's camera at `shot`, this frame. The caller does the smoothing.
+function WashView.lentShot(shot: CFrame)
+	local view = wash
+	if view and lent then
+		view.moveTo(shot)
+	end
+end
+
+-- Is the view up for another player's wash?
+function WashView.lentNow(): boolean
+	return lent ~= nil
+end
+
+-- Ends the lending at once: the camera goes back to whoever has it (SpectateController), and a wash of this player's
+-- own that asked for the view meanwhile gets it.
+function WashView.takeBack()
+	local guest = lent
+	if guest == nil then
+		return
+	end
+	lent = nil
+	spot, framed = guest.spot, guest.cat
+	local view = wash
+	wash = nil
+	aimed = nil
+	if view then
+		view.destroy()
+		hideCharacter(false)
+		ControlHold.set(HOLD_REASON, false)
+		changed()
+	end
+	apply()
+end
+
 -- fn() runs (spawned) each time the view comes up, goes down, or is framed on another spot while up. Read
 -- WashView.active() and WashView.framing() in it. WashScreenController (switch washScreen) builds its room from it.
 function WashView.onChanged(fn: () -> ())
@@ -674,6 +742,11 @@ player.CharacterAdded:Connect(function()
 	turnHome = nil
 	entering = false
 	table.clear(held)
+	local guest = lent
+	lent = nil
+	if guest then
+		spot, framed = guest.spot, guest.cat
+	end
 	local glided = gliding
 	gliding = nil
 	if glided then
