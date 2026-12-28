@@ -1140,7 +1140,6 @@ function plays.town()
 			if other and other ~= bot and not other.gone and other:slot() then
 				bot:near(SpaLayout.tubSpot(other.player).Position)
 				bot:up("RequestFriendWash")
-				bot:up("LikeSpa", other:slot())
 			end
 		end,
 		function(bot) -- a cat into the arms or the tub, and left there

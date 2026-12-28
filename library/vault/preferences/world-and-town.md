@@ -51,4 +51,5 @@ One call per line, with its date. His exact words: [history](../history/world-an
 - More patterned wallpapers and sign skins, not only solid colours. (2026-12-12)
 - **Wallpaper and ceiling decorations are two picks:** a wallpaper never hangs its own set over the one in the roof spot. (2026-12-22, issue 3924, switch `roofSplit`)
 - **No teleport button in town:** nothing pops up to take the player home when they are far from their spa; the map keeps its own trip home. How many players leave while away from their spa is counted. (2026-12-27, issue 4763, switches `homeGone`, `leaveWhere`; replaces the Spa button of 2026-12-21 and 2026-12-22, issues 3767, 3885, 4005)
+- **No like posts at the spas:** no heart sign at a spa's gate and no mention of liking a spa. The ask to like the game itself stays. (2026-12-27, issue 4738)
 - **The names over the town stands step away while a menu is open.** (2026-12-22, issue 4005, switch `teleportSpa`)
