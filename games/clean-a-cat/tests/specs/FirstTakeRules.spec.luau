@@ -59,6 +59,26 @@ return function()
 			expect(Rules.fits(gone, screen, {})).to.equal(false)
 		end)
 
+		it("slides under the event clock on a phone, with takeUnderClock", function()
+			-- the Studio look on issue 4725: iphone_13, the front cat under "Speedy Day" as seen from the tub
+			local screen, size = Vector2.new(749, 390), 84
+			local clock = { min = Vector2.new(314, 0), max = Vector2.new(436, 64) }
+			local tip = Vector2.new(379, 150)
+			expect(Rules.place(tip, size, screen, { clock }, false)).to.equal(nil)
+			local box = Rules.place(tip, size, screen, { clock }, true) :: Rules.Box
+			expect(box).to.be.ok()
+			expect(Rules.fits(box, screen, { clock })).to.equal(true)
+			local own = Rules.arrowBox(tip, size)
+			expect(box.max.Y - box.min.Y).to.equal(own.max.Y - own.min.Y)
+			expect(box.min.Y - own.min.Y <= size * Rules.SLIDE).to.equal(true)
+			-- its own spot when that is clear, and none when the slide would take it too far or onto a button
+			expect(Rules.place(tip, size, screen, {}, true).min.Y).to.equal(own.min.Y)
+			local deep = { min = Vector2.new(314, 0), max = Vector2.new(436, 110) }
+			expect(Rules.place(tip, size, screen, { deep }, true)).to.equal(nil)
+			local button = { min = Vector2.new(340, 150), max = Vector2.new(400, 190) }
+			expect(Rules.place(tip, size, screen, { clock, button }, true)).to.equal(nil)
+		end)
+
 		it("fits only whole on the screen and off the HUD", function()
 			local screen = Vector2.new(700, 330)
 			local box = { min = Vector2.new(300, 50), max = Vector2.new(380, 140) }
