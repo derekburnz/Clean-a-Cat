@@ -31,6 +31,9 @@ Drafts for the other wash steps (#123): rinse, pick out burrs, towel dry, trim n
   CleanACat_Tool_ClipperGolden its level 3 (#2916): the loop trimmer in gold with a lit sparkle star on the rivet
   CleanACat_Tool_Dryer     a hand dryer: a bubblegum barrel, a cream nozzle, a darker pink grip. Attachment `Air`
                            at the nozzle's mouth, its +Y (Roblox) along the air
+  CleanACat_Tool_DryerTurbo    its level 2 (#4729): a longer lilac barrel with a mint band and a wide flared nozzle.
+                           Same grip and `Air`
+  CleanACat_Tool_DryerGolden   its level 3 (#4729): the turbo dryer in gold with a lit star on each side of the barrel
   CleanACat_Tool_Shampoo   a pump bottle: lilac, a cream label with a pink paw, a white pump
   CleanACat_Tool_Sprayer   the helpers' foam and rinse sprayer (2026-11-30, Derek: "give them like foam gun/water rinser
                            to rinse so that they don't need to touch them"): a pink pistol grip with a cream trigger, a
@@ -472,20 +475,52 @@ def clipper_tier_rbx_extras(name):
     return {"attachments": [(name, "Tip", tip), (name, "Grip", grip)]}
 
 
-def build_dryer(mat):
-    """The blow dry step. Held by the grip, pivot at its middle; the barrel points forward."""
+DRYERS = {
+    # name: (grip, switch, barrel, band round the barrel, nozzle, the flare's lip); None: the plain level 1 dryer
+    "CleanACat_Tool_Dryer": None,
+    "CleanACat_Tool_DryerTurbo": ("spa_mint", "spa_cream", "pastel_lilac", "spa_mint", "spa_cream", "spa_mint"),
+    "CleanACat_Tool_DryerGolden": ("gold_light", "spa_cream", "gold_mid", "gold_light", "gold_light", "gold_mid"),
+}
+DRYER_SHINE = ("CleanACat_Tool_DryerGolden",)
+
+
+def build_dryer(mat, name="CleanACat_Tool_Dryer"):
+    """The blow dry step. Held by the grip, pivot at its middle; the barrel points forward. #4729: two upgrades in the
+    sponge's pattern, a longer lilac dryer whose nozzle flares wide, then the same in gold. Same grip and `Air`."""
     b = Builder()
-    b.box((0, 0.03, 0), (0.24, 0.28, 0.66), "bow_pink", rot=(math.radians(-10), "X"))        # the grip
-    b.box((0, -0.115, 0.08), (0.1, 0.05, 0.16), "spa_cream", bevel=False, rot=(math.radians(-10), "X"))   # the switch
-    b.cyl((0, -0.08, DRYER_Z), 0.32, 0.8, "spa_bubblegum", segments=12, rot=_ALONG_Y)        # the barrel
-    b.cyl((0, 0.34, DRYER_Z), 0.26, 0.08, "metal", segments=12, rot=_ALONG_Y, bevel=False)   # the grille at the back
-    b.cyl((0, -0.66, DRYER_Z), 0.27, 0.4, "spa_cream", segments=12, rot=_ALONG_Y, radius2=0.22)   # the nozzle
-    return [b.finalize("CleanACat_Tool_Dryer", mat)]
+    look = DRYERS[name]
+    lean = (math.radians(-10), "X")
+    if look is None:
+        b.box((0, 0.03, 0), (0.24, 0.28, 0.66), "bow_pink", rot=lean)                            # the grip
+        b.box((0, -0.115, 0.08), (0.1, 0.05, 0.16), "spa_cream", bevel=False, rot=lean)          # the switch
+        b.cyl((0, -0.08, DRYER_Z), 0.32, 0.8, "spa_bubblegum", segments=12, rot=_ALONG_Y)        # the barrel
+        b.cyl((0, 0.34, DRYER_Z), 0.26, 0.08, "metal", segments=12, rot=_ALONG_Y, bevel=False)   # the grille at the back
+        b.cyl((0, -0.66, DRYER_Z), 0.27, 0.4, "spa_cream", segments=12, rot=_ALONG_Y, radius2=0.22)   # the nozzle
+        return [b.finalize(name, mat)]
+    grip, switch, barrel, band, nozzle, lip = look
+    b.box((0, 0.03, 0), (0.24, 0.28, 0.66), grip, bevel=False, rot=lean)
+    b.box((0, -0.115, 0.08), (0.1, 0.05, 0.16), switch, bevel=False, rot=lean)
+    b.cyl((0, 0.02, DRYER_Z), 0.35, 0.92, barrel, segments=12, rot=_ALONG_Y, bevel=False)        # a longer barrel
+    b.cyl((0, 0.28, DRYER_Z), 0.38, 0.12, band, segments=12, rot=_ALONG_Y, bevel=False)          # the band round it
+    b.cyl((0, 0.5, DRYER_Z), 0.27, 0.08, "metal", segments=12, rot=_ALONG_Y, bevel=False)        # the grille
+    b.cyl((0, -0.6, DRYER_Z), 0.24, 0.36, nozzle, segments=12, rot=_ALONG_Y, radius2=0.37, bevel=False)   # the flare
+    b.cyl((0, -0.79, DRYER_Z), 0.41, 0.1, lip, segments=12, rot=_ALONG_Y, bevel=False)           # its lip
+    b.cyl((0, -0.785, DRYER_Z), 0.3, 0.16, "metal", segments=12, rot=_ALONG_Y, bevel=False)        # the open mouth
+    b.box((0, -0.83, DRYER_Z), (0.56, 0.1, 0.05), nozzle, bevel=False)                           # its guard, a cross
+    b.box((0, -0.825, DRYER_Z), (0.05, 0.1, 0.56), nozzle, bevel=False)
+    objs = [b.finalize(name, mat)]
+    if name in DRYER_SHINE:        # level 3's small shine: a lit star each side of the barrel, sunk in it
+        g = Builder()
+        for sx in (1, -1):
+            g.star((sx * 0.345, -0.08, DRYER_Z), 0.2, 0.09, 0.06, "sparkle", rot=(math.radians(90 * sx), "Y"),
+                   light=True)
+        objs.append(g.finalize(name + "_Glow", mat))
+    return objs
 
 
-def dryer_rbx_extras():
+def dryer_rbx_extras(name="CleanACat_Tool_Dryer"):
     at = Matrix.Translation((0, DRYER_MOUTH, DRYER_Z)) @ Matrix.Rotation(math.radians(90), 4, "X")   # +Z toward -Y
-    return {"attachments": [("CleanACat_Tool_Dryer", "Air", at)]}
+    return {"attachments": [(name, "Air", at)]}
 
 
 def build_shampoo(mat):
@@ -585,14 +620,16 @@ for _n in SHOWERS:
 ASSETS.update({"CleanACat_Tool_Comb": (build_comb, 500),
                "CleanACat_Tool_Tweezers": (build_tweezers, 400), "CleanACat_Tool_Towel": (build_towel, 700),
                "CleanACat_Tool_Clipper": (build_clipper, 650), "CleanACat_Tool_ClipperSoft": (build_clipper_soft, 650),
-               "CleanACat_Tool_Dryer": (build_dryer, 400),
                "CleanACat_Tool_Shampoo": (build_shampoo, 400), "CleanACat_Tool_SoapBar": (build_soap_bar, 500),
                "CleanACat_Tool_Sprayer": (build_sprayer, 500),
                "CleanACat_Tool_Perfume": (build_perfume, 500)})
-EXTRAS = {"CleanACat_Tool_Dryer": dryer_rbx_extras, "CleanACat_Tool_Perfume": perfume_rbx_extras, "CleanACat_Tool_Sprayer": sprayer_rbx_extras,
+EXTRAS = {"CleanACat_Tool_Perfume": perfume_rbx_extras, "CleanACat_Tool_Sprayer": sprayer_rbx_extras,
           "CleanACat_Tool_Clipper": clipper_rbx_extras, "CleanACat_Tool_ClipperSoft": clipper_soft_rbx_extras}
 for _n in SHOWERS:
     EXTRAS[_n] = (lambda n=_n: shower_rbx_extras(n))
+for _n in DRYERS:
+    ASSETS[_n] = (lambda mat, n=_n: build_dryer(mat, n), 400)
+    EXTRAS[_n] = (lambda n=_n: dryer_rbx_extras(n))
 for _n in CLIPPER_TIERS:
     ASSETS[_n] = (lambda mat, n=_n: build_clipper_tier(mat, n), 650)      # the trimmer's budget (level 1)
     EXTRAS[_n] = (lambda n=_n: clipper_tier_rbx_extras(n))

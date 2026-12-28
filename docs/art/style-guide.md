@@ -184,6 +184,9 @@ Upgrades follow the sponge's pattern: tier 2 is a step up in shape and colour th
 | Brush (ProBrush, BrushL3) | `CleanACat_Tool_Brush` | `CleanACat_Tool_BrushFluffy` | `CleanACat_Tool_BrushGolden`, its star now lit | ProBrush, BrushL3 |
 | Shower (ShowerL2, ShowerL3) | `CleanACat_Tool_Shower` | `CleanACat_Tool_ShowerRain` | `CleanACat_Tool_ShowerGolden` with a lit gem on the collar (a star would pass its 400 triangles) | ShowerL2, ShowerL3 |
 | Nail Clipper (ClipperL2, ClipperL3) | `CleanACat_Tool_ClipperSoft` | `CleanACat_Tool_ClipperLoop`: lilac handles ending in open finger loops, a bubblegum trim band, pink button | `CleanACat_Tool_ClipperGolden`: the loop trimmer in gold, a lit star on the rivet in place of the button | ClipperL2, ClipperL3 |
+| Blow Dryer (DryerL2, DryerL3; #4729, switch `dryerLevels`) | `CleanACat_Tool_Dryer` | `CleanACat_Tool_DryerTurbo`: a longer lilac barrel with a mint band, a mint grip and a wide flared nozzle with an open, crossed mouth | `CleanACat_Tool_DryerGolden`: the turbo dryer in gold, a lit star on each side of the barrel | DryerL2, DryerL3 |
+
+The dryer levels keep the dryer's grip and its `Air` attachment at the mouth. Sheet of every tool's levels: `docs/concepts/clean-a-cat/2026-12-27-dryer-levels-4729.png`.
 
 The clipper levels keep the trimmer's contract (`Tip`, `Grip`, child Models `<Name>_JawTop` and `<Name>_JawBottom` pivoted on the rivet, `Handle` nearest the hole) and its 650 triangle budget. Sheet: `docs/concepts/clean-a-cat/2026-12-11-tool-levels-2916.png` (`library/areas/model/tools/toollevels_sheet.py`).
 
@@ -753,6 +756,8 @@ One model per tier at each tub's own CFrame (the claw-foot tub's pivot and turn)
 - **Days left picture.** `CleanACat_Icon_Hud_Calendar.png`: a wall calendar with a sky square for today, no words, so the days left read as a picture and a number.
 
 - **CatPass spa themes (#1883).** `CleanACat_Theme_Mint` (free track), `CleanACat_Theme_Peach` and `CleanACat_Theme_Lilac` (paid track): one model each the game parents to the plot at `SpotWallpaper`, the room's middle on the floor, so a theme fits every plot, the walk-in one included. Each hangs a rail under the ceiling (the only part that collides, as the Chandelier's plate is), two bunting lines with triangle flags, five lit paper lanterns and a cloth banner high on each side wall with a scalloped edge and a paw. Nothing comes near the floor, the tubs, the counter or anything lower on the walls, so a theme swaps with one model out and one in. Attributes `Theme`, `ThemeId` and `Paid`. Told apart by colour alone, never by words: Mint is mint on cream with sky lanterns, Peach apricot on cream with butter, Lilac lilac on pearl with velvet. Pictures: `CleanACat_UI_Shop_Theme<Name>.png`, drawn from a posy of the theme (one banner, one lantern, a short bunting line), since the theme itself is as wide as the room.
+
+- **CatPass season 2, Starry Nights (#4803, 2026-12-28).** Moon, stars, clouds and a rainbow, soft colours with gold; nothing of a holiday. Outfits `MoonCollar` (Neck), `NightCap`, `ShootingStar`, `StargazerHat` (Head), `StarShades` (Face) and `RainbowCloud` (Back); themes `Moonbeam` (butter), `Rainbow` (sky) and `StarryNight` (violet); the Epic pet `Snooze`, a sleepy lilac kitten with a moon on a cloud and cloud wings. Each carries the attribute `Season` 2. A star never sits inside a crescent's arms, where the two read as a flag: stars hang under the moon or stand apart. Which level gives what: `docs/design/clean-a-cat/features/catpass.md`.
 
 ## The bigger Cat Hotel and the Uncommon leaf (2026-12-07)
 

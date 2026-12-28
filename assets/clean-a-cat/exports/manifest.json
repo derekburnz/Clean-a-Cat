@@ -146403,6 +146403,101 @@
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Tool_Dryer.png"
  },
  {
+  "name": "CleanACat_Tool_DryerGolden",
+  "category": "Tool",
+  "module": "tools",
+  "objects": [
+   "CleanACat_Tool_DryerGolden",
+   "CleanACat_Tool_DryerGolden_Glow"
+  ],
+  "triangles": 392,
+  "budget": 400,
+  "parts": 24,
+  "size_studs": {
+   "x": 0.82,
+   "y": 1.42,
+   "z": 1.28
+  },
+  "size_roblox": [
+   0.82,
+   1.28,
+   1.42
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "back to back": 1,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "392/400 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "276 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.35 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.17",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Tool_DryerGolden.png"
+ },
+ {
+  "name": "CleanACat_Tool_DryerTurbo",
+  "category": "Tool",
+  "module": "tools",
+  "objects": [
+   "CleanACat_Tool_DryerTurbo"
+  ],
+  "triangles": 312,
+  "budget": 400,
+  "parts": 12,
+  "size_studs": {
+   "x": 0.82,
+   "y": 1.42,
+   "z": 1.28
+  },
+  "size_roblox": [
+   0.82,
+   1.28,
+   1.42
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "back to back": 1,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "312/400 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "216 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.35 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.17",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Tool_DryerTurbo.png"
+ },
+ {
   "name": "CleanACat_Tool_Perfume",
   "category": "Tool",
   "module": "tools",
@@ -148544,11 +148639,11 @@
   "size_studs": {
    "x": 1.25,
    "y": 0.82,
-   "z": 0.85
+   "z": 0.81
   },
   "size_roblox": [
    1.25,
-   0.85,
+   0.81,
    0.82
   ],
   "pivot": "base center (floor contact)",
@@ -148569,7 +148664,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "304 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.25 (want 0)",
+    "pivot": "floor at z=-0.21 (want 0)",
     "centered": "footprint center x=0.22 y=0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
