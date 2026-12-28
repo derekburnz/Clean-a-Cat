@@ -58,6 +58,7 @@ local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local OnboardingV4Rules = require(Shared:WaitForChild("OnboardingV4Rules"))
 local ShampooGoalRules = require(Shared:WaitForChild("ShampooGoalRules"))
+local ShopTrackRules = require(Shared:WaitForChild("ShopTrackRules"))
 local StarterRules = require(Shared:WaitForChild("StarterRules"))
 local SudsRules = require(Shared:WaitForChild("SudsRules"))
 local SupplyRules = require(Shared:WaitForChild("SupplyRules"))
@@ -108,6 +109,7 @@ local devices: { [Player]: string } = {} -- the device each client said it plays
 local function deviceOf(player: Player): string
 	return devices[player] or "unknown"
 end
+FunnelService.deviceOf = deviceOf -- (shopFunnelV2) field 1 of shop_v2, sent by ShopTrackService
 
 -- (issue 2153) the launch funnel tabs: one try per cat (wash_v1) or per Shop visit (shop_v1); a try is its session id
 -- (a random GUID: the user id is never in it) and the last step it logged.
@@ -216,8 +218,11 @@ end
 
 -- A Shop report from the client ("opened", "tab" or "info"), or a purchase step; a visit starts at "opened".
 local function shopStep(player: Player, name: string)
-	if not LiveFlags.isOn(TelemetryRules.SHOP_FLAG) then
-		return
+	if
+		not LiveFlags.isOn(TelemetryRules.SHOP_FLAG)
+		or LiveFlags.isOn(ShopTrackRules.FUNNEL_FLAG)
+	then
+		return -- (shopFunnelV2, issue 4711) shop_v2 takes its place: a visit here never ends, so it counts any prompt
 	end
 	local step = table.find(TelemetryRules.SHOP_STEPS, name)
 	if step == nil then

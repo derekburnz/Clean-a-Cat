@@ -391,8 +391,8 @@ end
 function methods.LogCustomEvent(_, player, name, value, fields)
 	note(name, value, player, fields)
 end
-function methods.LogFunnelStepEvent(_, _player, funnel, _session, step)
-	note(`{funnel}:{step}`)
+function methods.LogFunnelStepEvent(_, player, funnel, session, step)
+	note(`{funnel}:{step}`, session, player)
 end
 function methods.LogOnboardingFunnelStepEvent(_, _player, step)
 	note(`onboarding:{step}`)
@@ -400,6 +400,8 @@ end
 function methods.LogEconomyEvent(_, _player, _flow, _currency, amount, _balance, _kind, sku)
 	note(`economy:{sku}`, amount)
 end
+function methods.PromptProductPurchase() end
+function methods.PromptGamePassPurchase() end
 function methods.GetProductInfoAsync()
 	return { PriceInRobux = 99, IsForSale = true }
 end

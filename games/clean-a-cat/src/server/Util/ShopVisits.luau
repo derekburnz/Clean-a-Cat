@@ -79,7 +79,7 @@ function ShopVisits.new<K>(
 			ShopTrackRules.hide(visit, os.clock())
 		elseif what == "done" then
 			finish(who)
-		else
+		elseif what == "tap" then
 			local item = Guard.oneOf(rawKey, ShopTrackRules.ITEMS)
 			local how = Guard.oneOf(rawHow, ShopTrackRules.HOWS)
 			local tap = if item and how then ShopTrackRules.tap(visit, item, how) else nil

@@ -54,7 +54,7 @@ Four more tabs, each behind its own switch (off by default, on in dev by itself)
 | Tab | Switch | Runs | Steps in order | Fields | How to read it |
 |---|---|---|---|---|---|
 | `wash_v1` | `washFunnel` | once per customer cat (the kitten's wash is `onboarding_v2`) | 1 picked, 2 in_tub, 3 scrubbed, 4 paid | 1 device, 2 first_session or later_session | A drop at in_tub is the carry; at scrubbed is the wash itself; at paid is the photo and recap. Read first_session apart from later_session. |
-| `shop_v1` | `shopFunnel` | once per Shop visit (opened to bought) | 1 shop_opened, 2 tab_viewed, 3 item_info, 4 prompt_shown, 5 bought | 1 device | The drop after item_info is price or doubt; after prompt_shown is the Roblox prompt (cancelled). The Starter Pack's own prompt is not counted here. |
+| `shop_v1` | `shopFunnel` | once per Shop visit (opened to bought) | 1 shop_opened, 2 tab_viewed, 3 item_info, 4 prompt_shown, 5 bought | 1 device | The drop after item_info is price or doubt; after prompt_shown is the Roblox prompt (cancelled). The Starter Pack's own prompt is not counted here. **prompt_shown reads too high** (issue 4711), see shop_v2 below. |
 | `starter_v1` | `starterFunnel` | once per save | 1 ad_seen, 2 pack_opened, 3 prompt_shown, 4 bought | 1 device | ad_seen to pack_opened is the button, pack_opened to prompt_shown the window and its price. Only saves that saw the button after the switch went on are in it. |
 | `group_v1` | `groupAsk` | once per save | 1 shown, 2 tapped, 3 joined | none | shown to tapped is the tile, tapped to joined Roblox's own prompt. 3 comes only when the server itself saw the player in the group. `health.yml` says in words whether real joins arrive. |
 | `return_v1` | `returnFunnel` | once per brand new save | 1 first_session, 2 day_2, 3 checkin_day_2, 4 day_3, 5 day_7 | 1 device | Day steps are exact UTC days after the first join (days 1, 2 and 6); a day with no visit is not a step. Compare with the Retention page. Only saves created after the switch went on are in it. |
@@ -123,7 +123,7 @@ Steps 26 to 85, bold the goals: 26 first_quest_paid, 27 helpers_opened, 28 hire_
 
 `playtime_v3`: one run per brand new save, field 1 the device: joined, moved, then 30 s, 1, 2, 3, 4, 5, 10, 15 and 30 minutes, 1, 2, 3, 6 and 12 hours of play, every session counted. A player who never moves stays at joined.
 
-**When players leave: `visit_v1`** (switch `visitFunnel`, issue 4532; Derek, 2026-12-25: "make a funnel for time checking when players leave"). One run per visit, new and returning players alike. Rules in `VisitFunnelRules`, sent by `VisitFunnelService`. With it and the group tile's `group_v1` (switch `groupAsk`) the game sends all ten funnels Roblox takes a day: `onboarding_v3` (or `onboarding_v4`, switch `onboardingV4`), `playtime_v3`, `visit_v1`, `wash_v4`, `goals_v2` (or `goals_v3`), `shop_v1`, `starter_v1`, `return_v2`, `event_v1`, `group_v1`. No room for another until one stops; `event_v1` does when Winter Bells ends.
+**When players leave: `visit_v1`** (switch `visitFunnel`, issue 4532; Derek, 2026-12-25: "make a funnel for time checking when players leave"). One run per visit, new and returning players alike. Rules in `VisitFunnelRules`, sent by `VisitFunnelService`. With it and the group tile's `group_v1` (switch `groupAsk`) the game sends all ten funnels Roblox takes a day: `onboarding_v3` (or `onboarding_v4`, switch `onboardingV4`), `playtime_v3`, `visit_v1`, `wash_v4`, `goals_v2` (or `goals_v3`), `shop_v1` (or `shop_v2`, switch `shopFunnelV2`), `starter_v1`, `return_v2`, `event_v1`, `group_v1`. No room for another until one stops; `event_v1` does when Winter Bells ends.
 - Steps: joined, stayed_1m to stayed_10m one minute at a time, stayed_15m, stayed_20m, stayed_30m, stayed_1h. The drop before a step is the visits that ended in that stretch: a drop at stayed_4m is players who left between minutes 3 and 4.
 - Fields: 1 the device, 2 `first_session` or `later_session`, 3 the ad campaign's word (`adWord`). Read `first_session` alone for the ads: later visits are longer.
 - `playtime_v3` adds up all the visits of a new save; `visit_v1` starts at zero each time. Use `visit_v1` for when they leave, `playtime_v3` for how much they play in all.
@@ -202,6 +202,24 @@ Its steps, checked against the goals players get on 2026-12-25 (issue 4533; `Sha
 - Live: `leaveWhere` on: not yet. `homeGone` on: not yet, one full day after it. Write both minutes here.
 
 **Ad campaigns apart** (switch `adWord`, issue 4363): put one word, `spa`, `cats` or `style`, as launch data on the campaign (Ads Manager > Advanced options, only while it is made). It is then custom field 2 of `onboarding_v3` and `playtime_v3` and custom field 1 of `goals_v2` and `goals_v3`: the word, `other` (not on our list) or `none`. A save keeps the word of its first join. The word shows in the link and players can share it, so read it as "mostly this campaign". Saves that began before the switch have no value. A campaign with another theme needs its word added to `AdWordRules.WORDS`, and that build live, before it starts.
+
+## The Shop funnel: shop_v2 in shop_v1's place (switch shopFunnelV2, issue 4711)
+Derek, 2026-12-26: "maybe its not tracking properly". `shop_v1`'s `prompt_shown` reads too high: its visit never ended when the Shop closed, so every later prompt in the game (the x2 coins button, the Cat Pass, Finish now, Second Builder, crates, the event machine) counted as the Shop's. Roblox also counts a skipped step as done, so its `tab_viewed` and `item_info` held players who did neither. Its `bought` step was right in the code. Do not compare the two funnels.
+
+One run a Shop visit, field 1 the device. Rules in `ShopTrackRules`, the visit in `Util/ShopFunnel`, from the same reports as `shop_visit` below.
+
+| # | Step | When |
+|---|---|---|
+| 1 | shop_opened | the Shop shows |
+| 2 | item_tapped | the first card tapped: its price, its own window or its "i" |
+| 3 | prompt_shown | Roblox's prompt opened for something asked for in this visit |
+| 4 | bought | that prompt went through, also when the Shop was closed meanwhile |
+
+- A visit ends when no window is open. The Starter Pack, the Cat Pass and the crate window opened from the Shop belong to it; any other window (Build from the tab row) does not, until the Shop shows again.
+- shop_opened to item_tapped is nothing they wanted, item_tapped to prompt_shown is price or doubt, prompt_shown to bought is a cancelled prompt.
+- The Starter Pack counts here when its prompt was asked for from the Shop, and in `starter_v1` always.
+- `purchase_step` has a third field with the switch on: `shop` or `other`, where that prompt was asked for. Filter field 2 on `cancelled` and break down by field 3 for where prompts are cancelled. A buy whose prompt was not seen in that session (Roblox sent the receipt at the next join) reads `other`.
+- Which tabs and which items: `shop_tab` and `shop_tap` below.
 
 ## Which Shop tabs players view: shop_visit, shop_tab, shop_tap (switch shopTrack, issue 4610)
 Derek, 2026-12-25: "see when people open up store, which tabs they view ... and which ones did they click on". Custom events, because all ten daily funnels are used and tabs have no order. Rules in `ShopTrackRules`. Where: Creator Hub, Analytics, Custom events, pick the event, then Breakdown by a custom field. About a day late.

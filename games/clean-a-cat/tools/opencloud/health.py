@@ -55,6 +55,9 @@ WASHES = ("wash_v3", "wash_v4")
 # goals_v2's open_more_crates. A player is in the one that ran as they met their first quest. goals_v2 counts a quest when it
 # is claimed, goals_v3 when it is finished (issue 4612), so only goals_v2 can show a wash paid and the quest not counted.
 GOALS = ("goals_v2", "goals_v3")
+# The Shop funnel under both names: shop_v2 runs while the switch shopFunnelV2 is on (issue 4711). shop_v1's prompt_shown
+# reads too high: it also counted prompts from outside the Shop.
+SHOPS = ("shop_v1", "shop_v2")
 # The onboarding funnel under both names. The first 25 steps are the same (OnboardingV4Rules).
 RECAP_STEP, PAID_STEP, HIRED_STEP = "25", "26", "29"  # onboarding_v4's own numbers (OnboardingV4Rules)
 ONBOARDINGS = ("onboarding_v3", "onboarding_v4")
@@ -66,7 +69,7 @@ FUNNELS = [
     ("visit_v1",),
     WASHES,
     ("return_v2",),
-    ("shop_v1",),
+    SHOPS,
     ("starter_v1",),
     ("event_v1",),
 ]
@@ -727,7 +730,8 @@ def read_players(api, now, since, days, say):
     check("Play time after ten minutes", path("playtime_v3", first=9))
     for name in WASHES:
         check(f"Washes in later sessions, step by step ({name})", path(name, CustomField1=["later_session"]))
-    check("Shop visits (shop_v1)", path("shop_v1"))
+    for name in SHOPS:
+        check(f"Shop visits ({name})", path(name))
     check("Starter Pack (starter_v1)", path("starter_v1"))
     check("Group joins (group_v1)", lambda: group_word({step: (name, n) for step, name, n in funnel("since", "group_v1")}))
     check("Winter Bells (event_v1)", path("event_v1"))
@@ -833,7 +837,7 @@ def selftest():
         for names in FUNNELS:
             for name in names:
                 text = text.replace(name, "")
-        for names in ("group_v1", "shop_v1", "starter_v1", "event_v1", "return_v2", "day_2", "onboarding_v3", "onboarding_v4"):
+        for names in ("group_v1", *SHOPS, "starter_v1", "event_v1", "return_v2", "day_2", "onboarding_v3", "onboarding_v4"):
             text = text.replace(names, "")
         for known in ("last 3 hours", "v118", "HTTP 401", *PACE):
             text = text.replace(known, "")
