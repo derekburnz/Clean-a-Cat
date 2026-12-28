@@ -2,10 +2,11 @@
 
 The one list of posts, reels and videos Derek sends (since 2026-12-23, issue 4065). A new link gets a row with "to read" the same day. When it is read, put its notes in `<date>/` and link them here. How to read one: `../research.md` section 5.
 
-**Waiting: none** (checked 2026-12-25).
+**Waiting: none** (checked 2026-12-27).
 
 | Link | Read | Notes |
 |---|---|---|
+| [DhYrO7lnhvV](https://www.instagram.com/p/DhYrO7lnhvV/) researchingai, ten fast growing Claude skills | 2026-12-27 | [notes](2026-12-27/researchingai-ten-skills-notes.md) |
 | [DhXvWvvBpy9](https://www.instagram.com/reel/DhXvWvvBpy9/) hyperworkai, the same twelve tips again, plus retiring old switches | 2026-12-25 | [notes](2026-12-25/hyperworkai-boris-cherny-setup-notes.md) |
 | [DeOWWyHCofX](https://www.instagram.com/reel/DeOWWyHCofX/) artofthepossible.ai, agents that check their own work | 2026-12-25 | [notes](2026-12-25/artofthepossible-verification-notes.md) |
 | [Dg6JCnTiw3O](https://www.instagram.com/reel/Dg6JCnTiw3O/) cristiancruz, one map file, tested | 2026-12-25 | [notes](2026-12-25/cristiancruz-feature-map-notes.md) |
