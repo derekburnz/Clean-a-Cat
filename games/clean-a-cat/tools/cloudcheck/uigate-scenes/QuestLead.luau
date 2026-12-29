@@ -5,12 +5,20 @@
 --                     None with a cat in the arms, none with the switch off, and no window opens by itself
 --   QuestLeadTub      no arrow while the Second Tub costs more than the player has, then Build, then its row
 --   QuestLeadDaily    arrow on the HUD's way to the daily gift, then on Claim of today's card
+-- On the HUD the arrow is near its full size, off every other button and off the button itself (with no such place it stays
+-- away), and the button is lit as
+-- Helpers is on "Hire Jo" (UI/HireSpot): with the dim until its window was opened, then with the ring alone.
 local h = ...
 
 local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
 local SHARED = "ReplicatedStorage.Shared."
 local CarryRules = h.UIShim.require(SHARED .. "CarryRules")
 local FloorTrail = h.UIShim.require(CLIENT .. "Spa.FloorTrail")
+local ArrowRoom = h.UIShim.require(CLIENT .. "UI.ArrowRoom")
+local HireSpot = h.UIShim.require(CLIENT .. "UI.HireSpot")
+local Hints = h.UIShim.require(CLIENT .. "UI.Hints")
+local Kit = h.UIShim.require(CLIENT .. "UI.Kit")
+local Spot = h.UIShim.require(CLIENT .. "Controllers.HireSpotController")
 local GuideArrow = h.UIShim.require(CLIENT .. "UI.GuideArrow")
 local Guide = h.UIShim.require(CLIENT .. "Controllers.GuideController")
 local BuildViewRules = h.UIShim.require(SHARED .. "BuildViewRules")
@@ -93,6 +101,9 @@ local FLAGS = {
 	"tabArrow",
 	"shopOnly", -- Supplies is a tab of Build
 	"arrowHold",
+	"arrowClear",
+	"hintsToggle",
+	"hireSpot",
 	"questLead",
 }
 
@@ -109,6 +120,8 @@ local function start()
 	end
 	h.hud(true)
 	h.UI.closeAll()
+	h.UI.hideBubble()
+	Hints.set(true)
 	GuideArrow.point(nil)
 	FloorTrail.hide()
 	h.UI.setCoins(COINS)
@@ -131,8 +144,11 @@ end
 
 local function look()
 	Guide.check()
-	h.UIShim.advance(0.4)
+	Spot.check()
+	h.UIShim.advance(0.7)
 	Guide.check()
+	Spot.check()
+	h.UIShim.advance(0.4)
 end
 
 local function supplies(held)
@@ -183,12 +199,36 @@ local function arrive(id)
 	on(id)
 end
 
-local function onHud(window, what)
+-- the HUD's `button` is lit, and the arrow is near its full size on no button and no words, or away where it has no room
+local function clearly(button, dimmed, what)
+	check(HireSpot.isShown(), `{what}: the button is not lit`)
+	local dark = HireSpot.dark() < 1
+	check(dark == dimmed, `{what}: the screen is {if dark then "" else "not "}dimmed`)
+	local arrow = player.PlayerGui.CleanACat_GuideArrow.Arrow
+	if not arrow.Visible then
+		return
+	end
+	local full = 64 * Kit.screenScale()
+	local size = arrow.AbsoluteSize.X
+	check(size >= full * 0.74, `{what}: the arrow is {size} px, its full size is {full}`)
+	local middle = arrow.AbsolutePosition + arrow.AbsoluteSize / 2
+	local half = Vector2.one * size * 0.33 -- the arrow's own body, whichever way it is turned
+	local zones, own = ArrowRoom.around(button)
+	table.insert(zones, own)
+	for _, zone in zones do
+		local wide = math.min(middle.X + half.X, zone.max.X) - math.max(middle.X - half.X, zone.min.X)
+		local tall = math.min(middle.Y + half.Y, zone.max.Y) - math.max(middle.Y - half.Y, zone.min.Y)
+		check(wide <= 1 or tall <= 1, `{what}: the arrow lies on a button or on words`)
+	end
+end
+
+local function onHud(window, what, dimmed)
 	local button = h.UI.sideButton(window)
 	check(button and button.Visible, `no {window} button on the HUD`)
 	local arrow = lit()
 	check(arrow == button, `{what}: the arrow is on {arrow and arrow.Name}, not on {window}`)
 	check(not h.UI.anyWindowOpen(), `{what}: a window opened by itself`)
+	clearly(button, dimmed ~= false, what)
 end
 
 local function inWindow(window, name)
@@ -214,12 +254,16 @@ return {
 				onHud("Build", "Use Bubble Shampoo")
 				player:SetAttribute(CarryRules.ATTRIBUTE, CarryRules.ARMS)
 				check(lit() == nil, "an arrow on the HUD with a cat in the arms")
+				check(not HireSpot.isShown(), "a lit button with a cat in the arms")
 				player:SetAttribute(CarryRules.ATTRIBUTE, nil)
 				onHud("Build", "the cat put down")
 				h.UI.open("Build")
 				local tab = lit()
 				local Tabs = h.UIShim.require(CLIENT .. "UI.WindowTabs")
 				check(tab and tab == Tabs.button("Supplies"), "in Build the arrow is not on the Supplies tab")
+				check(not HireSpot.isShown(), "the light stayed with a window open")
+				h.UI.closeAll()
+				onHud("Build", "Build closed again", false)
 				h.UI.open("Supplies")
 				inWindow("Supplies", "Buy")
 				supplies(10)
@@ -229,7 +273,14 @@ return {
 				h.UI.closeAll()
 				supplies(0)
 				arrive("shampooUse")
+				-- a new player has no Quests button yet, so the arrow has room at Build's corner
+				local quests = h.UI.sideButton("Quests")
+				if quests then
+					quests.Visible = false
+				end
+				arrive("shampooUse")
 				onHud("Build", "drawn")
+				check(player.PlayerGui.CleanACat_GuideArrow.Arrow.Visible, "no arrow at Build for a new player")
 			end,
 		},
 		{
@@ -263,10 +314,14 @@ return {
 				local arrow = lit()
 				check(arrow, "no arrow on the way to the daily gift")
 				check(not h.UI.anyWindowOpen(), "the daily gift opened by itself")
+				clearly(arrow, true, "Claim a Daily gift")
 				h.UI.open("Checkin")
 				inWindow("Checkin", "Claim")
 				h.UI.closeAll()
+				arrive("shampooUse")
 				look()
+				arrive("checkin")
+				clearly(lit(), true, "drawn")
 			end,
 		},
 	},
@@ -276,6 +331,7 @@ return {
 		end
 		Guide.refresh()
 		look()
+		HireSpot.hide()
 		GuideArrow.point(nil)
 		FloorTrail.hide()
 		h.UI.setCheckin(nil, 0, true)

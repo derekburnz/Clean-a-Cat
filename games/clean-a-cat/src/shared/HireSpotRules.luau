@@ -7,6 +7,8 @@
 --   * Hints are on (Settings)
 --   * the player has not opened Helpers since this quest came up in this visit; a rejoin shows it again
 -- and once they have held for SETTLE seconds. The first that fails takes it away at once.
+-- (switch questLead, issue 5112) The Main Quests that lead by themselves (QuestLeadRules) light the HUD button their arrow
+-- is on the same way; once its window was opened the dim stays away and only the gold ring comes back.
 -- Pure, so tests/specs/HireSpotRules.spec.luau covers it; HireSpotController asks it and UI/HireSpot draws it.
 local HireSpotRules = {}
 
@@ -18,6 +20,7 @@ HireSpotRules.SETTLE = 0.6 -- seconds of calm before it shows
 export type Facts = {
 	on: boolean, -- the switch
 	step: string?, -- the guide's step now; nil until the save loads
+	leads: boolean?, -- (questLead) the step is one that leads by itself
 	ready: boolean, -- the step waits for its pay
 	opened: boolean, -- Helpers was opened since the step came up
 	pointed: boolean, -- the guide's arrow is on the Helpers button
@@ -39,9 +42,8 @@ end
 
 function HireSpotRules.due(facts: Facts): boolean
 	return facts.on
-		and facts.step == HireSpotRules.STEP
+		and (facts.leads == true or (facts.step == HireSpotRules.STEP and not facts.opened))
 		and not facts.ready
-		and not facts.opened
 		and facts.pointed
 		and facts.hints
 		and not facts.carrying

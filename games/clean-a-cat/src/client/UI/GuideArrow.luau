@@ -33,9 +33,11 @@ local ArrowClearRules = require(Shared:WaitForChild("ArrowClearRules"))
 local ArrowGateRules = require(Shared:WaitForChild("ArrowGateRules"))
 local ArrowHoldRules = require(Shared:WaitForChild("ArrowHoldRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local QuestLeadRules = require(Shared:WaitForChild("QuestLeadRules"))
 
 local ArrowRoom = require(script.Parent:WaitForChild("ArrowRoom"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
+local HireSpot = require(script.Parent:WaitForChild("HireSpot"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 
@@ -56,6 +58,7 @@ local stays: ((now: number) -> boolean)? = nil -- (arrowGate) whether the arrow 
 local stepping: RBXScriptConnection? = nil
 
 local pick: ArrowRoom.Pick? = nil -- (arrowClear) the side picked for the target
+local resting = false -- (questLead) no clear place beside a lit button: its gold ring points instead
 
 local function build(): Parts?
 	if parts then
@@ -123,8 +126,16 @@ end
 local function placeClear(p: Parts, lit: GuiObject, scale: number, wave: number)
 	local origin = ArrowRoom.origin(p.layer)
 	local size = { box = SIZE * scale, gap = ArrowClearRules.GAP * scale, nudge = NUDGE * scale }
-	local kept = ArrowRoom.pick(lit, origin, p.layer.AbsoluteSize, { size }, pick)
+	-- (questLead) a goal's arrow may stand on a corner of a button walled in on every side; with no clear corner
+	-- either it stays away while that button is lit (UI/HireSpot), never on a picture
+	local corners = heldBy == "goal" and LiveFlags.isOn(QuestLeadRules.FLAG)
+	local kept = ArrowRoom.pick(lit, origin, p.layer.AbsoluteSize, { size }, pick, nil, corners)
 	pick = kept
+	resting = corners and not kept.clear and HireSpot.isShown()
+	if resting then
+		p.holder.Visible = false
+		return
+	end
 	local spot, drawn = ArrowRoom.spot(kept, lit, origin, wave)
 	if spot == nil then
 		p.holder.Visible = false
@@ -139,6 +150,7 @@ local function placeClear(p: Parts, lit: GuiObject, scale: number, wave: number)
 end
 
 local function draw()
+	resting = false
 	local p, lit = parts, target
 	if p == nil then
 		return
@@ -187,7 +199,7 @@ local function place()
 	end
 	draw()
 	local p = parts
-	ArrowRoom.take("guide", p ~= nil and target ~= nil and p.holder.Visible)
+	ArrowRoom.take("guide", p ~= nil and target ~= nil and (p.holder.Visible or resting))
 end
 
 -- (readyArrow, issue 3356) the button the arrow points at now, or nil. A second caller checks it is still its own
