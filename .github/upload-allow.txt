@@ -966,3 +966,4 @@ e7a24f100b804bef0c0e57e261009913540dc682b64dfcfff0168bdfc02730b7  assets/clean-a
 732d59c379fa4cd61d622ad02cdbd91dc288ef29e731633c983f8c806eb24102  assets/clean-a-cat/ui/icons/shop/CleanACat_UI_Shop_RoofRainbow.png
 a2b681e41e45341e9aafa9a196bdd36dff9558c6b67e221db21f50d00ee72d4a  assets/clean-a-cat/ui/icons/shop/CleanACat_UI_Shop_RoofStarryNight.png
 d18220469f3825041f590686de362818c809c75c571b38815e93293136472224  assets/clean-a-cat/ui/icons/shop/CleanACat_UI_ShopCard_ExtraWorker.png
+5010b7507081f145f653f88755479121270e4daa276130fd4aeb3301ce20505d  assets/clean-a-cat/ui/icons/hud/CleanACat_Icon_Hud_Trophy.png

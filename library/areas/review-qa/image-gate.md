@@ -102,3 +102,7 @@ detail-4-cats-waiting-at-the-counter 72331ad4ea9e, detail-5-pets-from-crates 280
 ## 2026-12-29: the Extra Worker's Shop picture, drawn again (issue 5175)
 - `CleanACat_UI_ShopCard_ExtraWorker.png` at 23db8749: PASS at full size, 96, 48 and 24 px and as a silhouette; sum d1822046 matches the file. A dressed bust in long sleeves, hair low at the side, no hands, no blush, only the "+1" badge.
 - Still to do: its thread uploads it once the line is on main, then the new id in `Icons.luau`.
+
+## 2026-12-29: the Achievements tab's trophy (issue 5174)
+- `CleanACat_Icon_Hud_Trophy.png` on branch claude/project-thread-ny21hc: PASS at full size, 96, 48 and 24 px and as a silhouette; sum 5010b750 matches the file. A wide gold cup with two handles and a white star on a pink base; it reads as a cup at 24 px.
+- Still to do: its thread uploads it once the line is on main, then the id in `Icons.luau`.
