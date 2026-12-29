@@ -21,10 +21,10 @@ local DryPatchRules = {}
 DryPatchRules.FLAG = "dryPatches"
 
 DryPatchRules.SIDES = 4 -- 1 his front, 2 his right, 3 his back, 4 his left
-DryPatchRules.REACH = 0.85 -- studs round the press that the air dries quickly
-DryPatchRules.SPOT_SECONDS = 0.35 -- a patch right under the air is dry in this
+DryPatchRules.REACH = 1.05 -- studs round the press that the air dries quickly
+DryPatchRules.SPOT_SECONDS = 0.28 -- a patch right under the air is dry in this
 DryPatchRules.EDGE = 0.35 -- the air's strength at the edge of its reach, as a share of its middle
-DryPatchRules.LINGER_SECONDS = 4.5 -- a patch of the side in view that the air does not reach
+DryPatchRules.LINGER_SECONDS = 4 -- a patch of the side in view that the air does not reach
 DryPatchRules.LEFT = 0.12 -- a side with this share of its damp left is dry
 
 -- The patches: squares of CELL studs or less, side by side over each coat block's faces, a hair off the fur. With gaps

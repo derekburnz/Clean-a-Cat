@@ -10,6 +10,7 @@
 --   * he rests with a dry side in hand while another is damp, was not shown from all four sides, or faces away after
 --   * staying on one spot is not at least 1.7 times as slow as sweeping, or the best dryer is no quicker
 --   * a damp patch, or the dot, is left over once he is dry
+--   * a whole wash, mud to dry coat, with the longer wash (washThorough) on too, is not over in time
 -- and when a new save's first cats, or the switch off, do not get the old dry of 3.5 seconds with no patches.
 -- Nothing is drawn; the scenes show no window. One size: a dry is the same work at each.
 local h = ...
@@ -171,15 +172,8 @@ function HANDS.fumble(hand)
 	end
 end
 
-local catId = 5186000
-local function toDry(kind, long)
-	catId += 1
-	UIShim.fire(Remotes.event("CatReady").OnClientEvent, catId, kind, {}, {}, nil, 5, 4, false, long)
-	advance(4)
-	local cat = catModel()
-	if cat == nil then
-		fail(`{kind}: no cat in the tub`)
-	end
+-- the camera before his face; returns the way he faces
+local function frameOn(cat)
 	local box, size = cat:GetBoundingBox()
 	local camera = workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Scriptable
@@ -189,6 +183,19 @@ local function toDry(kind, long)
 		box.Position + front * (size.Magnitude * 1.3 + 2) + Vector3.new(0, 1, 0),
 		box.Position
 	)
+	return front
+end
+
+local catId = 5186000
+local function toDry(kind, long)
+	catId += 1
+	UIShim.fire(Remotes.event("CatReady").OnClientEvent, catId, kind, {}, {}, nil, 5, 4, false, long)
+	advance(4)
+	local cat = catModel()
+	if cat == nil then
+		fail(`{kind}: no cat in the tub`)
+	end
+	local front = frameOn(cat)
 	for turn = 1, 400 do
 		if select(2, ScrubController.meter()) == "dry" then
 			return cat, front
@@ -318,6 +325,77 @@ local function devices(use)
 	dry(use, "Stardust", PAD, "aim", 20, true)
 end
 
+-- The wash's other switches, for one wash from the mud to the dry coat with the longer wash (washThorough, issue 5160).
+local WASH = {
+	"washPace", "starterSlow", "scrubFeel", "scrubGrit", "scrubFair", "scrubSpot", "scrubReach", "scrubWear",
+	"scrubTurn", "mudTurnNow", "mudSight", "turnWait", "turnClean", "turnSure", "meterFresh", "washTrim", "washFinal",
+	"barsNeverStick", "brushParts", "washSides", "brushTurn", "foamSplit", "foamStep", "latherFoam", "foamTurn",
+	"rinseSlow", "rinseLocal", "foamTidy", "rinseNow", "rinseSnap", "shakeQuick", "brushHold", "firstLoud", "dirtLevels",
+	"washThorough",
+}
+
+-- One cat from the mud to dry: a sweeping finger that presses again at each new step, and dries as hand `name`.
+local function whole(use, kind, name, most)
+	catId += 1
+	UIShim.fire(Remotes.event("CatReady").OnClientEvent, catId, kind, {}, {}, nil, 5, 4, true, true)
+	advance(4)
+	local cat = catModel()
+	frameOn(cat)
+	local hand = pointer(TOUCH)
+	use(hand)
+	local go = HANDS.sweep(hand)
+	local took, last, spent, damp = {}, nil, 0, 0
+	while true do
+		local _, step = ScrubController.meter()
+		if last == "dry" and step ~= "dry" then
+			break
+		end
+		if step ~= last then
+			hand.up()
+			local x1, y1, x2, y2 = rect(cat)
+			hand.down((x1 + x2) / 2, (y1 + y2) / 2)
+			last = step
+			if step == "dry" then
+				go = HANDS[name](hand)
+			end
+		end
+		if step == "dry" then
+			damp = math.max(damp, tiles())
+		end
+		took[step or "between"] = (took[step or "between"] or 0) + FRAME
+		spent += FRAME
+		if spent > most then
+			fail(`whole wash of {kind}, {name}: still at {step} {ScrubController.meter()} after {most} s`)
+		end
+		go()
+		advance()
+	end
+	hand.up()
+	if damp < 20 then
+		fail(`whole wash of {kind}, {name}: no damp patches in its dry`)
+	end
+	advance(30)
+	if tiles() > 0 then
+		fail(`whole wash of {kind}, {name}: damp patches left on a dry cat`)
+	end
+	local words = ""
+	for step, seconds in took do
+		words ..= `{step} {math.floor(seconds * 10 + 0.5) / 10} s, `
+	end
+	print(`dryPatches: whole wash of {kind}, {name}: {words}in all {spent} s`)
+	return spent
+end
+
+local function wholeWash(use)
+	for _, flag in WASH do
+		h.flag(flag, true)
+	end
+	own({})
+	whole(use, "Mittens", "sweep", 40)
+	whole(use, "Jade", "sweep", 40)
+	whole(use, "Sooty", "hold", 80)
+end
+
 local function rest(use)
 	own({})
 	local sweep = dry(use, "Cotton", TOUCH, "sweep", 20)
@@ -399,10 +477,13 @@ return {
 		{ "DryPatchesFinish", staged(starter) },
 		{ "DryPatchesDevices", staged(devices) },
 		{ "DryPatchesRest", staged(rest) },
+		{ "DryPatchesWhole", staged(wholeWash) },
 	},
 	close = function()
-		for _, name in FLAGS do
-			h.flag(name, false)
+		for _, list in { FLAGS, WASH } do
+			for _, name in list do
+				h.flag(name, false)
+			end
 		end
 	end,
 }
