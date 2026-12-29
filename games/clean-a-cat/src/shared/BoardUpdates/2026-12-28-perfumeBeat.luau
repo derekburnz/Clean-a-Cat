@@ -5,4 +5,5 @@ return {
 	name = "Perfume rhythm game",
 	date = "2026-12-28",
 	flag = "perfumeBeat",
+	line = "Tap each circle as its ring closes for bonus coins.",
 }
