@@ -210,7 +210,29 @@ function Play.run()
 			task.wait(1.2)
 		end
 		if Steps.WINDOWS[step.id] then
-			opened(step.id)
+			if step.build then
+				-- the window opens before the server's once a second look has seen the coins: counted all the same
+				local logged = bot:save().funnel
+				for _, which in Steps.STEPS do
+					if which.quest == index and which.kind == "coins" then
+						logged[`quest_steps_v1:did_{which.name}`] = nil
+					end
+				end
+				bot:up("ReportStep", Steps.REPORT, step.id)
+				local seen = false
+				for _, which in Steps.STEPS do
+					seen = seen
+						or which.quest == index
+							and which.kind == "window"
+							and logged[`quest_steps_v1:did_{which.name}`] == true
+				end
+				if not seen then
+					fail("the ten", "Build opened before the look at the coins is lost", step.id)
+				end
+				task.wait(1.2)
+			else
+				opened(step.id)
+			end
 		end
 		DO[step.id]()
 		for _ = 1, 60 do

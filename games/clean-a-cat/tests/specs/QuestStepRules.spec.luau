@@ -53,16 +53,17 @@ return function()
 
 		it("has the window Go opens for every quest but the wash", function()
 			for place, quest in TEN do
-				local window = QuestStepRules.WINDOWS[quest.id]
+				local windows = QuestStepRules.WINDOWS[quest.id]
 				local has = false
 				for _, which in STEPS do
 					has = has or (which.quest == place and which.kind == "window")
 				end
-				expect(has).to.equal(window ~= nil)
+				expect(has).to.equal(windows ~= nil)
 				if quest.id == "wash1" then
-					expect(window).to.equal(nil)
+					expect(windows).to.equal(nil)
 				elseif quest.id ~= "visitStall" then -- the Market is walked to
-					expect(GuideViewRules.go(quest.id, on).window).to.equal(window)
+					local go = GuideViewRules.go(quest.id, on).window
+					expect(table.find(windows, go) ~= nil).to.equal(true)
 				end
 			end
 		end)
@@ -140,6 +141,20 @@ return function()
 			local shampoo = upTo("q3_shown")
 			QuestStepRules.rememberKind(shampoo, 3, "window")
 			expect(send(shampoo, 3)).to.equal("q3_supplies_opened")
+		end)
+
+		it("counts both crate windows, and a build only with its price", function()
+			expect(table.concat(QuestStepRules.WINDOWS.crate1, ",")).to.equal("CrateShelf,Crate")
+			local BuildRules = require(Shared:WaitForChild("BuildRules")) :: any
+			for place, quest in TEN do
+				if quest.build then
+					local price = BuildRules.item(quest.build, on).price or 0
+					expect(QuestStepRules.enough(place, price, on)).to.equal(true)
+					expect(QuestStepRules.enough(place, price - 1, on)).to.equal(false)
+				else
+					expect(QuestStepRules.enough(place, 0, on)).to.equal(true)
+				end
+			end
 		end)
 
 		it("ends with the final scene", function()

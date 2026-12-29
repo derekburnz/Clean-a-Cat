@@ -6,7 +6,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local BuildRules = require(Shared:WaitForChild("BuildRules"))
 local GoalFunnelRules = require(Shared:WaitForChild("GoalFunnelRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -65,8 +64,7 @@ local function look(player: Player, save: SaveSchema.Save, place: number)
 			QuestStepRules.remember(logged, place, "final_scene_seen")
 		end
 	elseif quest.build then
-		local item = BuildRules.item(quest.build, LiveFlags.isOn)
-		if item and save.coins >= (item.price or 0) then
+		if QuestStepRules.enough(place, save.coins, LiveFlags.isOn) then
 			QuestStepRules.rememberKind(logged, place, "coins")
 		end
 	elseif quest.id == ShampooGoalRules.USE_STEP then
@@ -129,6 +127,7 @@ function QuestStepService.window(player: Player, rawId: unknown)
 	local save, place = inFunnel(player)
 	local quest: GuideRules.Step? = if place then GuideRules.TEN[place] else nil
 	if save and place and quest and quest.id == rawId then
+		look(player, save, place) -- the coins may have come since the last tick
 		QuestStepRules.rememberKind(save.funnel, place, "window")
 	end
 end

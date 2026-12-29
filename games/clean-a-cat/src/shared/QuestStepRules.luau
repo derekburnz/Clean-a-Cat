@@ -11,6 +11,7 @@
 -- not find the menu" stay apart.
 -- Pure, so tests/specs/QuestStepRules.spec.luau covers it. A list that live has sent is never edited: a change is
 -- quest_steps_v2.
+local BuildRules = require(script.Parent:WaitForChild("BuildRules"))
 local GuideRules = require(script.Parent:WaitForChild("GuideRules"))
 local TelemetryRules = require(script.Parent:WaitForChild("TelemetryRules"))
 
@@ -78,18 +79,19 @@ QuestStepRules.STEPS = table.freeze({
 	step(11, "mark", "final_scene_seen"), -- 45 "Create the best Spa!" (questFinale)
 }) :: { Step }
 
--- The window each quest is done in (UI.open's names), by the quest's id. wash1 has none.
+-- The windows each quest is done in (UI.open's names), by the quest's id. wash1 has none. A crate opens from CrateShelf,
+-- the Pets window's crates row (crateShelf), or from Crate, the older window that its odds button still opens.
 QuestStepRules.WINDOWS = table.freeze({
-	hireJo = "Helpers",
-	shampooUse = "Supplies",
-	secondTub = "Build",
-	checkin = "Checkin",
-	crate1 = "Crate",
-	petJo = "Pets",
-	visitStall = "Stall",
-	spaTier2 = "Build",
-	hotel = "Build",
-}) :: { [string]: string }
+	hireJo = { "Helpers" },
+	shampooUse = { "Supplies" },
+	secondTub = { "Build" },
+	checkin = { "Checkin" },
+	crate1 = { "CrateShelf", "Crate" },
+	petJo = { "Pets" },
+	visitStall = { "Stall" },
+	spaTier2 = { "Build" },
+	hotel = { "Build" },
+}) :: { [string]: { string } }
 
 -- What the game calls a wash moment (FunnelService's momentV3): its step.
 QuestStepRules.WASH = table.freeze({
@@ -117,6 +119,21 @@ end
 function QuestStepRules.place(at: number): number?
 	local _, base = GuideRules.listAt(at)
 	return if base == GuideRules.TEN_BASE then math.min(at - base, #GuideRules.TEN + 1) else nil
+end
+
+-- Whether `coins` pay for the build of the quest at `place`; true for a quest that is no build. The server and the
+-- device both ask, so the device reports a Build window the server will take.
+function QuestStepRules.enough(
+	place: number,
+	coins: number,
+	isOn: (flag: string) -> boolean
+): boolean
+	local quest: GuideRules.Step? = GuideRules.TEN[place]
+	if quest == nil or quest.build == nil then
+		return true
+	end
+	local item = BuildRules.item(quest.build, isOn)
+	return item ~= nil and coins >= (item.price or 0)
 end
 
 -- Whether the save is in the funnel now and not through it. Only one on its first quest, with the card up (`shown`),
