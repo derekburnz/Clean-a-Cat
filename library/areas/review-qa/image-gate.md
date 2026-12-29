@@ -118,3 +118,7 @@ detail-4-cats-waiting-at-the-counter 72331ad4ea9e, detail-5-pets-from-crates 280
 ## 2026-12-29: PR 5242, 12 wallpaper tiles (issue 5199)
 - At 9da5b130: Theme and Roof for Hearts, Clouds, Daisies, Checkers, Fish and RainbowStripes, all 12 PASS at full size, 96, 48 and 24 px and as silhouettes; the sums match the files.
 - Still to do: the upload once PR 5242 and the lines are on main, then the ids in `Icons.luau`.
+
+## 2026-12-29: 7 Cat Pass pictures of season 2 (issue 5177)
+- On branch claude/project-thread-ms5rww at 712cbb3f: the Snooze portrait and six previews (Rainbow, RainbowCloud, Snooze, StarShades, StargazerHat, StarryNight), all 7 PASS at full size, 96, 48 and 24 px and the portrait as a silhouette; the sums match the files. The 11 of season 1 are the same files as before.
+- Still to do: its thread uploads all 18, then the ids.
