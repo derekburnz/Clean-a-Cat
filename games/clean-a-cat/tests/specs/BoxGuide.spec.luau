@@ -19,6 +19,30 @@ return function()
 		end)
 	end)
 
+	-- (boxGuideFind, issue 5064) by its ClickDetector, never by a name: the gate scene BoxGuideFar plays the real one
+	describe("BoxGuideController.landedBox", function()
+		local function piece(landed: boolean): any
+			return {
+				FindFirstChildWhichIsA = function(_, class: string): any
+					return if landed and class == "ClickDetector" then {} else nil
+				end,
+			}
+		end
+		local function scene(pieces: { any }): any
+			return {
+				GetChildren = function(): { any }
+					return pieces
+				end,
+			}
+		end
+		it("is the piece that can be clicked, and nothing before the box has landed", function()
+			local truck, box = piece(false), piece(true)
+			expect(BoxGuide.landedBox(scene({ truck, box }))).to.equal(box)
+			expect(BoxGuide.landedBox(scene({ truck, piece(false) }))).to.equal(nil)
+			expect(BoxGuide.landedBox(nil)).to.equal(nil)
+		end)
+	end)
+
 	describe("PillPointerController", function()
 		local Pointer =
 			require(Client:WaitForChild("Controllers"):WaitForChild("PillPointerController")) :: any

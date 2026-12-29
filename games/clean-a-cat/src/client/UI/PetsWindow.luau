@@ -333,12 +333,6 @@ local function list(parent: Instance, horizontal: boolean, gap: number): UIListL
 	return layout
 end
 
-local function screenWidth(scale: number): number
-	local camera = Workspace.CurrentCamera
-	local width = if camera then camera.ViewportSize.X else 1280
-	return width / scale
-end
-
 local function screenHeight(scale: number): number
 	local camera = Workspace.CurrentCamera
 	local height = if camera then camera.ViewportSize.Y else 720
@@ -1532,7 +1526,7 @@ function PetsWindow.redraw()
 	end
 	local scale, short = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
-	local width = math.min(Window.wide(s.width, p.window), screenWidth(scale) - SCREEN_MARGIN)
+	local width = math.min(Window.wide(s.width, p.window), Kit.screenWidth(scale) - SCREEN_MARGIN)
 	-- (roomFill) what the card holds is drawn again: its room is not read until Window.filled
 	Window.fillPause(p.window)
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)

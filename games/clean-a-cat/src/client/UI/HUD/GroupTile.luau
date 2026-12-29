@@ -100,6 +100,7 @@ local function word(name: string, parent: Instance, size: number, colour: Color3
 	return label
 end
 
+-- Not Kit.tapSize: this card's least tap is TAP, 46 px, and it is worked out at the scale the card is drawn at (#4800).
 local function tapSize(least: number, scale: number): number
 	return math.max(least, math.ceil(TAP / scale))
 end
