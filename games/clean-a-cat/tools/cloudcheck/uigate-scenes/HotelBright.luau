@@ -92,11 +92,27 @@ return {
 			"HotelBrightOff",
 			function()
 				open()
+				local gui = game:GetService("Players").LocalPlayer
+					:FindFirstChildOfClass("PlayerGui")
+				local cards = gui.HUD.Root.Hotel:FindFirstChild("RoomCards", true)
+				local rims = {}
+				for _, card in cards:GetDescendants() do
+					if card:FindFirstChild("BrightFace") then
+						rims[card] = card:FindFirstChildOfClass("UIStroke").Color:ToHex()
+					end
+				end
+				assert(next(rims), "hotelBright: no strong card to take back")
 				storage:SetAttribute("LiveFlag_hotelBright", false)
 				h.UI.closeAll()
 				h.UI.open("Hotel")
 				h.UIShim.advance(0.3)
 				check(false)
+				for card, rim in rims do
+					local edge = card.Parent and card:FindFirstChildOfClass("UIStroke")
+					if edge and edge.Color:ToHex() == rim then
+						error(`hotelBright: {card.Name} keeps its strong rim`)
+					end
+				end
 				storage:SetAttribute(
 					"LiveFlag_hotelBright",
 					storage:GetAttribute("UIGatePin_hotelBright") == true
