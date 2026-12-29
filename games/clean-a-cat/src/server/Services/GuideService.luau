@@ -13,9 +13,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
+local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 local ClaimWaitRules = require(Shared:WaitForChild("ClaimWaitRules"))
 local CosmeticCrateRules = require(Shared:WaitForChild("CosmeticCrateRules"))
 local FirstLoudRules = require(Shared:WaitForChild("FirstLoudRules"))
+local FirstWallRules = require(Shared:WaitForChild("FirstWallRules"))
 local GoalAutoRules = require(Shared:WaitForChild("GoalAutoRules"))
 local GoalFunnelRules = require(Shared:WaitForChild("GoalFunnelRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
@@ -186,7 +188,9 @@ local function pay(player: Player, save: SaveSchema.Save, step: GuideRules.Step,
 	Telemetry.event(player, "guide_done", 1, { step.id })
 	-- (switch cosmeticCrates, issue 4743) two quests bring a Cosmetic Crate too; the goal card says only the coins, so
 	-- the crate gets a notice of its own
+	-- (firstWalls, issue 5200) "Open a crate" one with a wallpaper in it
 	local looks = CosmeticCrateRules.MAIN_QUESTS[step.id]
+		or FirstWallRules.questCrates(step.id, CatPassRules.clean((save :: any).catPass).wear)
 	if looks and LiveFlags.isOn(CosmeticCrateRules.FLAG) then
 		local CosmeticCrateService =
 			require(script.Parent:WaitForChild("CosmeticCrateService")) :: any

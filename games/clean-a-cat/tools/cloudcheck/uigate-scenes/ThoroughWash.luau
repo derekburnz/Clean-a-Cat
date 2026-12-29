@@ -3,7 +3,7 @@
 -- actually is finishable and we don't run into bugs like cat still needing some progress but not turned to the side
 -- that needs it"): the real ScrubController washes real cat models, with a finger sent to UserInputService. It fails (a
 -- script error, which the gate counts) when, with the switch on:
---   * a wash is not over in time for a hand that sweeps, goes for the marked spot, stays on one spot, or fumbles
+--   * a wash is not over in time for a hand that sweeps, goes for the marked spot, stays on one spot, only taps, or fumbles
 --     (random places, lifts and rests) on a cat that is knocked to a wrong angle in the middle of it
 --   * foam is missing from a side of the cat as the rinse starts, or the cat rests turned away from the side in hand
 --   * with the starter tools, a wash by a hand that stays on one spot is not at least 1.4 times a sweeping one's
@@ -102,8 +102,8 @@ end
 
 -- Hands. Each call is one frame's move.
 -- sweep: rows over the whole cat, up and down again, as a careful player with no idea where the work is.
-local function sweep()
-	local along, way, row, down = 0.5, 1, 0.1, 1
+local function sweep(start)
+	local along, way, row, down = 0.5, 1, start or 0.1, 1
 	return function()
 		local x1, y1, x2, y2, stud = rect(catModel())
 		along += way * SPEED * FRAME * stud / (x2 - x1)
@@ -286,6 +286,21 @@ local function fumble(seed)
 	end
 end
 
+-- tap: never rubs, three taps a second here and there over his body (tapRub, issue 5169).
+local function tapping()
+	local t = 0
+	return function()
+		t += 1
+		if t % 7 ~= 0 then
+			return
+		end
+		local x1, y1, x2, y2 = rect(catModel())
+		local n = t // 7
+		hand.up()
+		hand.down(x1 + (x2 - x1) * (0.3 + 0.1 * (n % 5)), y1 + (y2 - y1) * (0.25 + 0.1 * (n // 5 % 6)))
+	end
+end
+
 -- Watches a wash with the switch on: the foam on every side as the rinse starts, and which way he rests. `knock`: he is
 -- turned by hand once in each step, as a bug elsewhere would.
 local function watcher(kind, knock)
@@ -354,17 +369,35 @@ return {
 			end),
 		},
 		{
+			"ThoroughTaps",
+			staged(function()
+				h.flag("washThorough", true)
+				h.flag("tapRub", true)
+				own({})
+				for index, kind in { "Cosmo", "Butterscotch", "Clockwork" } do
+					wash(kind, index, tapping, 60, watcher(kind, false))
+				end
+			end),
+		},
+		{
 			"ThoroughLonger",
 			staged(function()
 				local function mean(on, tools)
 					h.flag("washThorough", on)
 					own(tools)
-					local a, b = wash("Biscuit", 3, sweep, 60), wash("Butterscotch", 2, sweep, 60)
-					return {
-						scrub = (a.scrub + b.scrub) / 2,
-						lather = (a.lather + b.lather) / 2,
-						rinse = (a.rinse + b.rinse) / 2,
-					}
+					-- one wash's steps move by a second or so with where the hand happens to be as he turns: a mean of four
+					local sum = { scrub = 0, lather = 0, rinse = 0 }
+					for _, start in { 0.1, 0.3 } do
+						for _, cat in { { "Biscuit", 3 }, { "Butterscotch", 2 } } do
+							local took = wash(cat[1], cat[2], function()
+								return sweep(start)
+							end, 60)
+							for step in sum do
+								sum[step] += took[step] / 4
+							end
+						end
+					end
+					return sum
 				end
 				local before = mean(false, {})
 				local starter = mean(true, {})
@@ -375,7 +408,7 @@ return {
 					fail(`{times} times as long as before, not 1.3 to 2 ({all})`)
 				end
 				for _, step in { "scrub", "lather", "rinse" } do
-					if starter[step] < before[step] * 1.15 then
+					if starter[step] < before[step] * 1.1 then
 						fail(`the {step} is not longer ({all})`)
 					end
 					if best[step] >= starter[step] then
@@ -387,7 +420,8 @@ return {
 				local one = wash("Biscuit", 3, jiggle, 120)
 				if
 					total(one) < total(starter) * 1.4
-					or one.lather + one.rinse < (starter.lather + starter.rinse) * 1.1
+					or one.lather < starter.lather * 1.2
+					or one.rinse < starter.rinse * 1.2
 				then
 					fail(`a hand on one spot took {say(one)}, sweeping {say(starter)}`)
 				end

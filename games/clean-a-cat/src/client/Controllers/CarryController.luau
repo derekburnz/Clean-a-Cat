@@ -462,20 +462,13 @@ type GoCat = { place: number, at: Vector3, ready: boolean } -- GoCatRules.Cat
 
 -- (switch counterLine) The cats on the counter of the player's own plot, each with its place.
 local function counterCats(): { [Model]: number }
-	local found: { [Model]: number } = {}
 	local slot = SpaLayout.slotOf(player)
 	local plot = if slot then SpaLayout.plotModel(slot) else nil
 	local folder = if plot then plot:FindFirstChild(CUSTOMERS_FOLDER) else nil
 	if folder == nil then
-		return found
+		return {}
 	end
-	for _, item in folder:GetDescendants() do
-		local place = item:GetAttribute(CounterRules.PLACE_ATTRIBUTE)
-		if item:IsA("Model") and item.Name == CounterRules.CAT_NAME and type(place) == "number" then
-			found[item :: Model] = place
-		end
-	end
-	return found
+	return CounterRules.catsIn(folder, LiveFlags.isOn("photoMove"))
 end
 
 -- (switch tipTake, issue 1017) Whether the next cat waits on Suds's tip after a recap card: the cats on the counter

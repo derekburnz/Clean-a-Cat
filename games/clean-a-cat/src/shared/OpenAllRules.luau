@@ -11,6 +11,7 @@ local ClaimAllRules = require(script.Parent:WaitForChild("ClaimAllRules"))
 local CosmeticCrateRules = require(script.Parent:WaitForChild("CosmeticCrateRules"))
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local DecorCrateRules = require(script.Parent:WaitForChild("DecorCrateRules"))
+local FirstWallRules = require(script.Parent:WaitForChild("FirstWallRules"))
 
 local OpenAllRules = {}
 
@@ -102,7 +103,7 @@ function OpenAllRules.read(raw: unknown): Haul?
 	local looks: { string } = {}
 	if type(from.looks) == "table" then
 		for _, id in from.looks do
-			if CosmeticCrateRules.lookOf(id) then
+			if CosmeticCrateRules.lookOf(id) or FirstWallRules.isWall(id) then
 				table.insert(looks, id)
 			end
 		end

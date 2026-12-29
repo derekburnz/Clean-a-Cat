@@ -159,6 +159,18 @@ return function()
 		end)
 	end)
 
+	describe("BigPrint.alive with photoMove (issue 5192)", function()
+		it("moves in every frame it is up, never past full size", function()
+			local lastSize, lastTilt = BigPrint.alive(0, OUT)
+			for i = 1, 25 do -- 30 frames a second
+				local size, tilt = BigPrint.alive(math.min(i / 30, OUT), OUT)
+				expect(size > lastSize and tilt > lastTilt).to.equal(true)
+				expect(size <= 1 and math.abs(tilt) <= math.abs(BigPrint.TILT)).to.equal(true)
+				lastSize, lastTilt = size, tilt
+			end
+		end)
+	end)
+
 	describe("BigPrint.kindOf", function()
 		it("reads the cat from the mascot mark, the model's note or its asset name", function()
 			expect(BigPrint.kindOf("CleanACat_Cat_Biscuit_Clean_Sit", true, nil)).to.equal("Suds")
