@@ -1,0 +1,1 @@
+- `crewNoLine` (issue 5190): needs `crewPlay`. Pets back from an expedition leave the hotel's room instead of standing in a line at the wall until Collect. Looks only, no save change. Live with the push that carries it.
