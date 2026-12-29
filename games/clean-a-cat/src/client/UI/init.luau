@@ -2374,7 +2374,7 @@ function UI.onPetCrateOpen(fn: (kind: string) -> ())
 end
 
 -- (questTabs, issue 1519) Shows the Quests window's tab "today" or "week" (questPassAwards: also "awards" or "pass").
-function UI.questTab(key: "today" | "week" | "awards" | "pass")
+function UI.questTab(key: "today" | "week" | "awards" | "titles" | "pass")
 	QuestBook.pickTab(key)
 end
 

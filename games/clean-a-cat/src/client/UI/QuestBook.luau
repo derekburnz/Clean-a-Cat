@@ -666,6 +666,7 @@ local function tabPill(
 		then "TabToday"
 		elseif key == "week" then "TabWeek"
 		elseif key == "awards" then "TabAwards"
+		elseif key == "titles" then "TabTitles"
 		else "TabPass"
 	pill.LayoutOrder = order
 	pill.AutoButtonColor = true
@@ -736,17 +737,15 @@ end
 -- (questPassAwards, issue 2215) the Awards and Pass pills: a picture before the word, so they read from the picture
 -- alone, and a red dot with the count while stars or pass rewards wait.
 local function extraPill(parent: Frame, key: Tab, order: number, scale: number)
-	local isAwards = key == "awards"
 	local accent, picture, label = QuestTabs.awardsPill()
-	local pill = tabPill(
-		parent,
-		key,
-		if isAwards then label else QuestTabsViewRules.PASS,
-		if isAwards then accent else QuestTabs.PASS_ACCENT,
-		order,
-		scale
-	)
-	pillPic(pill, if isAwards then picture else PawLess.icon("quests"), scale)
+	if key == "titles" then
+		accent, picture, label = QuestTabs.TITLES_ACCENT, "Crown", QuestTabsViewRules.TITLES
+	elseif key == "pass" then
+		accent, picture, label =
+			QuestTabs.PASS_ACCENT, PawLess.icon("quests"), QuestTabsViewRules.PASS
+	end
+	local pill = tabPill(parent, key, label, accent, order, scale)
+	pillPic(pill, picture, scale)
 	local waiting = QuestTabs.waiting(key)
 	if waiting > 0 then
 		local d = frame("Dot", pill)
@@ -786,7 +785,7 @@ local function tabRow(
 	list(tabs, true, 10).VerticalAlignment = Enum.VerticalAlignment.Center
 	drawPills(tabs)
 	for index, key in shownTabs do
-		if key == "awards" or key == "pass" then
+		if key ~= "today" and key ~= "week" then
 			extraPill(tabs, key, 2 + index, scale)
 		end
 	end
@@ -848,10 +847,11 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 		#weekly > 0,
 		QuestTabs.hasAwards(),
 		QuestTabs.hasPass(),
-		LiveFlags.isOn(QuestTabsViewRules.PASS_BUTTON) -- (passButton) the pass has its own button instead
+		LiveFlags.isOn(QuestTabsViewRules.PASS_BUTTON), -- (passButton) the pass has its own button instead
+		QuestTabs.hasTitles()
 	)
 	tab = QuestTabsViewRules.pick(shownTabs, tab)
-	local other = tab == "awards" or tab == "pass"
+	local other = tab ~= "today" and tab ~= "week"
 	clear(p.today)
 	clear(p.week)
 	p.week.Visible = false
@@ -924,7 +924,7 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 	note.Text = if tab == "today"
 		then QuestViewRules.TODAY_NOTE
 		elseif tab == "awards" then QuestTabsViewRules.AWARDS_NOTE
-		elseif tab == "pass" then ""
+		elseif tab == "pass" or tab == "titles" then ""
 		else QuestViewRules.weekLeft(os.time())
 	note.TextColor3 = if tab == "today"
 		then TODAY_ACCENT:Lerp(Kit.INK, 0.5)
@@ -995,7 +995,7 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 	cardsPad.Parent = cards
 	list(cards, false, s.rowGap)
 	local function contentOf(key: Tab): number
-		if key == "awards" or key == "pass" then
+		if key ~= "today" and key ~= "week" then
 			return QuestTabs.height(key, s)
 		end
 		local shown = if key == "today" then #daily else #weekly
@@ -1105,7 +1105,8 @@ local function redrawCards(p: Parts, scale: number, short: boolean)
 		#weekly > 0 and not two,
 		QuestTabs.hasAwards(),
 		QuestTabs.hasPass(),
-		LiveFlags.isOn(QuestTabsViewRules.PASS_BUTTON)
+		LiveFlags.isOn(QuestTabsViewRules.PASS_BUTTON),
+		QuestTabs.hasTitles()
 	)
 	tab = QuestTabsViewRules.pick(shownTabs, tab)
 	local columns = two and tab == "today"
@@ -1115,6 +1116,14 @@ local function redrawCards(p: Parts, scale: number, short: boolean)
 		`{colW}|{scale}|{short}|{screenHeight(scale)}|{Comfort.textAdded()}|{#daily}|{#weekly}`
 	local keep = columns and QuestCards.look(p.today) == look
 	QuestCards.fresh(dayEnds, keep)
+	-- (titlesTab) a title worn far down the list is drawn again in the same place, not from the top
+	local was = p.today:FindFirstChild("Cards")
+	local stay = if was
+			and was:IsA("ScrollingFrame")
+			and was:GetAttribute("Tab") == "titles"
+			and not justOpened
+		then was.CanvasPosition
+		else nil
 	for _, child in p.today:GetChildren() do
 		if child:IsA("GuiObject") and not (keep and child.Name == "Columns") then
 			child:Destroy()
@@ -1161,7 +1170,8 @@ local function redrawCards(p: Parts, scale: number, short: boolean)
 	end
 	local noteInRow = short and rowAll == nil and rowW - pillsW >= NOTE_LEAST
 	local noteH = if noteInRow then 0 else s.count + 6 + s.rowGap
-	if not columns then
+	local noted = not columns and tab ~= "titles" -- (titlesTab) its top card says it, so its list takes the room
+	if noted then
 		local note = words("Resets", if noteInRow then tabs else p.today, s.count)
 		note.LayoutOrder = if noteInRow then 80 else -1
 		note.FontFace = Kit.BODY_FACE
@@ -1208,7 +1218,7 @@ local function redrawCards(p: Parts, scale: number, short: boolean)
 		if #weekly > 0 then QuestCards.height(#weekly + 1, c) else 0
 	)
 	local most = longest + (if two then QuestCards.headHeight(c) else noteH)
-	local over = if columns then QuestCards.headHeight(c) else noteH
+	local over = if columns then QuestCards.headHeight(c) elseif noted then noteH else 0
 	local high = math.max(c.card + 6, math.floor(math.min(most, room)) - over)
 	local weekList: ScrollingFrame? = nil
 	local scroll: ScrollingFrame
@@ -1267,6 +1277,10 @@ local function redrawCards(p: Parts, scale: number, short: boolean)
 		end
 	elseif tab ~= "week" then
 		QuestTabs.draw(tab, scroll, s)
+		scroll:SetAttribute("Tab", tab)
+		if stay and tab == "titles" then
+			scroll.CanvasPosition = stay
+		end
 	end
 	if weekList then
 		local done, total = QuestViewRules.crateCount(weekly, crateTaken)
