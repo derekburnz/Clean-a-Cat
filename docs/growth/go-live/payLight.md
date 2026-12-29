@@ -1,0 +1,1 @@
+- `payLight` (issue 5192): needs nothing else. Client only, no save, remote or price change, and nothing looks different. A wash's pay no longer redraws the shut Supplies window or lays the side buttons out again while the photo is on the screen. May go live with the push that carries it.

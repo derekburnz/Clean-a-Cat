@@ -6,7 +6,9 @@
 -- card; the Shop's own Buy sends RequestPass, where the server checks everything again before Roblox's prompt. Nothing
 -- opens by itself. With boostBuyNow (issue 4135) the tap sends RequestPass(key) itself, the remote the Shop's Buy
 -- sends, and no Shop opens: Roblox's prompt comes up at once. With boostBack (issue 4181) it notes when the
--- tutorial's mark arrived, so a player who comes back with the tutorial done does not wait 3 minutes again.
+-- tutorial's mark arrived, so a player who comes back with the tutorial done does not wait 3 minutes again. With
+-- boostSooner (issue 5144) it counts the paid hand washes (PhotoPaid) and shows at the second. The offers left of it
+-- step aside when it comes, so it waits while a finger is on one of them.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -28,6 +30,9 @@ local started = os.clock()
 local shownKey: string? = nil
 local readyAt: number? = nil -- (boostBack) the session second the tutorial's mark was first seen
 
+local washes = 0 -- (boostSooner) customers' cats washed by hand and paid for on this visit
+local PRESSED_AGAIN = 0.5 -- seconds until it looks again after a press on an offer beside it
+
 local function price(key: string): unknown
 	return ReplicatedStorage:GetAttribute(Passes.PRICE_PREFIX .. key)
 end
@@ -36,13 +41,27 @@ local function owns(key: string): boolean
 	return player:GetAttribute(Passes.ATTRIBUTE_PREFIX .. key) == true
 end
 
-local function refresh()
-	local ready = player:GetAttribute(CoinBoostViewRules.READY_ATTRIBUTE) == true
+local refresh: () -> ()
+function refresh()
+	local ready = CoinBoostViewRules.ready(
+		LiveFlags.isOn,
+		player:GetAttribute(CoinBoostViewRules.READY_ATTRIBUTE) == true,
+		washes
+	)
 	local played = os.clock() - started
 	if ready and readyAt == nil then
 		readyAt = played
 	end
 	local boost = CoinBoostViewRules.boost(price, owns, LiveFlags.isOn, ready, played, readyAt)
+	if
+		boost
+		and shownKey == nil
+		and LiveFlags.isOn(CoinBoostViewRules.SOON_FLAG)
+		and UI.offerPressed()
+	then
+		task.delay(PRESSED_AGAIN, refresh)
+		return
+	end
 	shownKey = if boost then boost.key else nil
 	UI.setCoinBoost(boost)
 end
@@ -68,6 +87,7 @@ function CoinBoostController.Start()
 			CoinBoostViewRules.FLAG,
 			CoinBoostViewRules.BUY_FLAG,
 			CoinBoostViewRules.BACK_FLAG,
+			CoinBoostViewRules.SOON_FLAG,
 			CoinOfferRules.FLAG,
 			Passes.FLAG,
 			Passes.LADDER_FLAG,
@@ -84,6 +104,12 @@ function CoinBoostController.Start()
 		player:GetAttributeChangedSignal(Passes.ATTRIBUTE_PREFIX .. key):Connect(refresh)
 	end
 	player:GetAttributeChangedSignal(CoinBoostViewRules.READY_ATTRIBUTE):Connect(refresh)
+	Remotes.event("PhotoPaid").OnClientEvent:Connect(function(_catId: number, coins: number)
+		if coins > 0 and washes < CoinBoostViewRules.SOON_WASHES then -- the opening's kitten pays nothing
+			washes += 1
+			refresh()
+		end
+	end)
 	-- the first minutes pass with nothing to show; look again once they have
 	task.delay(CoinBoostViewRules.HIDE_SECONDS + 1, refresh)
 	local saleLeft = SaleRules.untilEnd()

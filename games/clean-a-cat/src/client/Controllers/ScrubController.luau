@@ -4780,6 +4780,7 @@ local function onPointer(input: InputObject)
 	local previous = lastHit or point
 	local travel = (point - previous).Magnitude
 	lastHit = point
+	ScrubController.tap.moved += travel -- (tapRub)
 	if travel <= 0 then
 		return
 	end
@@ -5961,6 +5962,53 @@ local function buildVisit(folder: Folder): Visit
 	}
 end
 
+-- (switch tapRub, issue 5169) The press `input` is about to be let go: one that hardly moved on the cat was a tap, and in
+-- the scrub, the foam and the brush it counts as a short rub where it landed (TapRubRules). Before, only a drag did
+-- anything there, so a player who taps sat in front of a bar that never moved. Called before the press is dropped.
+-- Fields, with the require inside: this file is near Luau's 200 locals.
+ScrubController.tap = { moved = 0, at = -math.huge }
+function ScrubController.tapped(v: Visit?, input: InputObject)
+	local Tap = require(Shared:WaitForChild("TapRubRules"))
+	local cat = if v then v.cat else nil
+	local keep = ScrubController.tap
+	local now = os.clock()
+	if
+		v == nil
+		or cat == nil
+		or v.shaking ~= nil
+		or v.steppedOut
+		or not Tap.counts(LiveFlags.isOn(Tap.FLAG), keep.moved, now - keep.at)
+		or ScrubController.picking(v) ~= nil
+	then
+		return
+	end
+	local scrub = v.stage == "dirty" and v.step == nil
+	local lather = v.step == "smell" and v.lather and not v.rinsing
+	local brush = LaterStepRules.canBrush(v.stage, v.step, #v.later, v.brushLast)
+	if not (scrub or lather or brush) then
+		return
+	end
+	local ray = pointerRay(input)
+	local hit = if ray then cast(ray, v.catParams) else nil
+	if hit == nil then
+		return
+	end
+	keep.at = now
+	if v.held ~= nil and not scrub then
+		v.held = nil -- the last step's full bar goes at this step's first work, as it does for a rub
+	end
+	if scrub then
+		Moments.ScrubMove:Fire(cat.model, hit.Position, hit.Normal, Tap.TRAVEL / Tap.GAP)
+		rubAt(v, cat, hit.Position, Tap.TRAVEL, hit.Instance)
+	elseif lather then
+		latherAt(v, cat, hit.Position, hit.Normal, Tap.TRAVEL)
+	else
+		lastHit = hit.Position
+		brushAt(v, cat, Tap.TRAVEL, hit.Instance)
+	end
+	turnSide() -- (washSides) taps bring his other sides round too
+end
+
 local function enable()
 	if enabled then
 		return
@@ -6170,6 +6218,7 @@ local function enable()
 		end
 		ScrubController.note(if onCat then "on" else "beside")
 		ScrubController.final.press += 1 -- (washFinal) a new press: it may brush
+		ScrubController.tap.moved = 0 -- (tapRub) and it has rubbed nothing yet
 		activeInput = input
 		holdCamera(input.UserInputType == Enum.UserInputType.Touch)
 		holdControls(input.UserInputType == Enum.UserInputType.Touch)
@@ -6213,6 +6262,7 @@ local function enable()
 			ScrubController.final.clawPress = nil -- (brushHold)
 		end
 		if input == activeInput then
+			ScrubController.tapped(visit, input) -- (tapRub, issue 5169) a tap counts as a short rub
 			ScrubController.strokeEnded(visit) -- (washTrim, issue 3192) a brush swipe that ends counts
 			local dropped = visit
 			local droppedCat = if dropped then dropped.cat else nil

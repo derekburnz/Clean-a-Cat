@@ -442,9 +442,11 @@ return function()
 					.. CosmeticsViewRules.SHOP_GROUP.key
 				expect(on[#on].kind).to.equal(shopKind)
 				expect(on[#on].icon).to.equal(CosmeticsViewRules.SHOP_ICON)
-				expect(#CosmeticsViewRules.tilesOf(tiles, shopKind, true)).to.equal(
-					#PatternLookRules.IDS
-				)
+				local sold = 0
+				for _, id in PatternLookRules.IDS do
+					sold += if PatternLookRules.sold(id) then 1 else 0 -- (moreWalls) off here
+				end
+				expect(#CosmeticsViewRules.tilesOf(tiles, shopKind, true)).to.equal(sold)
 				for _, tab in spaTabs(false) do
 					expect(tab.kind).never.to.equal(shopKind)
 				end

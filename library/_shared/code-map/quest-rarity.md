@@ -1,0 +1,1 @@
+- Quests by rarity (issue 5172, switch `questRarity`): the order `shared/QuestCardViewRules.luau` (`byRarity`, spec `tests/specs/QuestCardViewRules.spec.luau`), used by `client/UI/QuestBook.luau` (redrawCards); gate scene `tools/cloudcheck/uigate-scenes/QuestRarity.luau`.

@@ -90,6 +90,33 @@ function ArrowClearRules.shared(min: Vector2, max: Vector2, zone: Zone): number
 	return if wide > 0 and tall > 0 then wide * tall else 0
 end
 
+-- Whether a box `half` px to each side of `p` keeps `gap` px off every zone, its middle between `least` and `most`.
+function ArrowClearRules.isClear(
+	p: Vector2,
+	half: Vector2,
+	zones: { Zone },
+	least: Vector2,
+	most: Vector2,
+	gap: number
+): boolean
+	if p.X < least.X or p.X > most.X or p.Y < least.Y or p.Y > most.Y then
+		return false
+	end
+	local room = half + Vector2.new(gap, gap)
+	for _, zone in zones do
+		-- a hair of slack: a spot worked out from a zone's own edge does not count as on it
+		if
+			p.X + room.X > zone.min.X + 0.01
+			and p.X - room.X < zone.max.X - 0.01
+			and p.Y + room.Y > zone.min.Y + 0.01
+			and p.Y - room.Y < zone.max.Y - 0.01
+		then
+			return false
+		end
+	end
+	return true
+end
+
 -- The middle of a box `half` px to each side, wanted at `at`, moved the least way that keeps it `gap` px off every
 -- zone with its middle between `least` and `most`. nil when no such spot is found.
 function ArrowClearRules.clearOf(
@@ -102,21 +129,7 @@ function ArrowClearRules.clearOf(
 ): Vector2?
 	local room = half + Vector2.new(gap, gap)
 	local function clear(p: Vector2): boolean
-		if p.X < least.X or p.X > most.X or p.Y < least.Y or p.Y > most.Y then
-			return false
-		end
-		for _, zone in zones do
-			-- a hair of slack: a spot worked out from a zone's own edge does not count as on it
-			if
-				p.X + room.X > zone.min.X + 0.01
-				and p.X - room.X < zone.max.X - 0.01
-				and p.Y + room.Y > zone.min.Y + 0.01
-				and p.Y - room.Y < zone.max.Y - 0.01
-			then
-				return false
-			end
-		end
-		return true
+		return ArrowClearRules.isClear(p, half, zones, least, most, gap)
 	end
 	if clear(at) then
 		return at
