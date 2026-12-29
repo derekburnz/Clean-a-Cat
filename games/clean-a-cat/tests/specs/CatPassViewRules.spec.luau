@@ -45,7 +45,14 @@ return function()
 			expect(columns[2].reached).to.equal(true)
 			expect(columns[3].reached).to.equal(false)
 			expect(CatPassViewRules.waiting(columns)).to.equal(1)
-			expect(CatPassViewRules.claimAll(columns)).to.equal(false)
+			local one, two = function(_: string): boolean
+				return true
+			end, function(_: string): boolean
+				return false
+			end
+			expect(CatPassViewRules.claimAll(columns, two)).to.equal(false)
+			expect(CatPassViewRules.claimAll(columns, one)).to.equal(true)
+			expect(CatPassViewRules.claimAll({}, one)).to.equal(false)
 		end)
 
 		it("keeps the paid track shut with a lock until it is bought", function()
@@ -57,7 +64,9 @@ return function()
 			expect(owned[1].paid.state).to.equal(CatPassViewRules.WAITS)
 			expect(owned[3].paid.state).to.equal(CatPassViewRules.AHEAD)
 			expect(CatPassViewRules.waiting(owned)).to.equal(4)
-			expect(CatPassViewRules.claimAll(owned)).to.equal(true)
+			expect(CatPassViewRules.claimAll(owned, function(_: string): boolean
+				return false
+			end)).to.equal(true)
 		end)
 
 		it("sends Claim all's claims lowest level first, free before paid", function()

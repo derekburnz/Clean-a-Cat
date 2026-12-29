@@ -66,6 +66,36 @@ return function()
 			end
 		)
 
+		it("gives the spot to the pack when the offer was passed over (5143)", function()
+			local far = { played = 165, passed = true }
+			expect(GroupAskRules.due(state(far))).to.equal(false)
+			expect(GroupAskRules.packReady(true, state(far), true)).to.equal(true)
+			expect(GroupAskRules.packReady(true, state(far), false)).to.equal(false)
+			expect(GroupAskRules.packReady(true, state({ played = 100, passed = true }), true)).to.equal(
+				false
+			)
+			-- only for a pack still to come, with every switch it needs
+			expect(GroupAskRules.passes(without(), false)).to.equal(true)
+			expect(GroupAskRules.passes(without(), true)).to.equal(false)
+			for _, flag in { "packAfterGift", "starterPack", "starterTwenty", "groupAsk" } do
+				expect(GroupAskRules.passes(without(flag), false)).to.equal(false)
+			end
+		end)
+
+		it("counts only the seconds on screen, and tells at two minutes, then again", function()
+			local count, tell = 0, false
+			for _ = 1, 119 do
+				count, tell = GroupAskRules.ignored(count, true, 1)
+				expect(tell).to.equal(false)
+			end
+			count, tell = GroupAskRules.ignored(count, false, 60)
+			expect(count).to.equal(119)
+			expect(tell).to.equal(false)
+			count, tell = GroupAskRules.ignored(count, true, 1)
+			expect(tell).to.equal(true)
+			expect(count).to.equal(110)
+		end)
+
 		it("never asks a member the server found", function()
 			expect(GroupAskRules.due(state({ played = 9999, member = true }))).to.equal(false)
 			expect(GroupAskRules.due(state({ played = 9999, member = false }))).to.equal(true)
@@ -123,8 +153,8 @@ return function()
 			end
 		end)
 
-		it("takes four reports and nothing else", function()
-			for _, good in { "shown", "open", "join", "no" } do
+		it("takes five reports and nothing else", function()
+			for _, good in { "shown", "open", "join", "no", "ignored" } do
 				expect(GroupAskRules.cleanReport(good)).to.equal(good)
 			end
 			for _, bad in { "joined", true, 1, {} } :: { any } do
