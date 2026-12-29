@@ -43,19 +43,20 @@ local function rings()
 	screen.Name = "SpecialRuby"
 	screen.Parent = gui()
 	h.UI.specialRuby = screen
+	local wide = math.min(140, workspace.CurrentCamera.ViewportSize.X / 6 - 3)
 	for i, cat in CATS do
 		local spot = Instance.new("Frame")
 		spot.Name = cat[2]
 		spot.BackgroundColor3 = Kit.CREAM
-		spot.Size = UDim2.fromOffset(100, 150)
+		spot.Size = UDim2.fromOffset(wide, 150)
 		spot.AnchorPoint = Vector2.new(0.5, 0.5)
-		spot.Position = UDim2.new(0.5, (i - 3.5) * 104, 0.55, 0)
+		spot.Position = UDim2.new(0.5, (i - 3.5) * (wide + 2), 0.55, 0)
 		spot.Parent = screen
 		local face = RarityTag.drawFace(spot, cat[1], cat[2], 1, 72, 5)
-		face.Position = UDim2.fromOffset(14, 12)
+		face.Position = UDim2.new(0.5, -36, 0, 12)
 		local gem = RarityTag.drawGem(spot, cat[2], 28, 2)
-		gem.Position = UDim2.fromOffset(90, 88)
-		local pill = Kit.rarityChip(spot, cat[2], 28, 1, 96)
+		gem.Position = UDim2.new(0.5, 40, 0, 88)
+		local pill = Kit.rarityChip(spot, cat[2], 28, 1, wide - 4)
 		pill.AnchorPoint = Vector2.new(0.5, 1)
 		pill.Position = UDim2.new(0.5, 0, 1, -10)
 	end
