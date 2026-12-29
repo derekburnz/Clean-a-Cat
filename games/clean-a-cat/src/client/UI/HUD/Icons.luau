@@ -314,13 +314,14 @@ Icons.IMAGES = {
 	OutfitCozyCape = "rbxassetid://97178023636134",
 	-- (packPreview, issue 3899) each looks pack in the game, from assets/clean-a-cat/ui/icons/packs (UI/PackPreview).
 	-- The two spa pictures were drawn again with the one-door back wall (issue 3971).
-	PreviewPet_StylishPack = "rbxassetid://123706920692126",
+	-- The PreviewPet_ pictures are close-ups for the Shop (issue 5178, assets/clean-a-cat/blender/pack_closeups.py).
+	PreviewPet_StylishPack = "rbxassetid://97481648097671",
 	PreviewSpa_StylishPack = "rbxassetid://125764840448463",
 	PreviewPet_RoyalPack = "rbxassetid://80432876053257",
 	PreviewSpa_RoyalPack = "rbxassetid://105986616035012",
-	PreviewPet_AdventurePack = "rbxassetid://86040047632069",
+	PreviewPet_AdventurePack = "rbxassetid://82451129444367",
 	PreviewBack_AdventurePack = "rbxassetid://94591028863666",
-	PreviewPet_DreamyPack = "rbxassetid://121044577750383",
+	PreviewPet_DreamyPack = "rbxassetid://71004141930160",
 	PreviewBack_DreamyPack = "rbxassetid://115752690109417",
 	BellsCozyCape = "rbxassetid://97178023636134",
 	-- (christmasEvent, issue 2051) Winter Bells: the HUD bell and the Christmas shop's pictures (Model-Agent's PR for
