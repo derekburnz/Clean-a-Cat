@@ -203,8 +203,8 @@ def read(api, place, now, days, version, files, say):
         if kind_of(message) == "asset refused" or "asset" in said(message):
             ids = re.findall(r"[0-9]{9,17}", message)
             ours = [i for i in ids if i in OUR_IDS]
-            words = [w for w in "sound animation mesh image texture decal video font http 401 403 404 409 429 500 503 permission authorized approved denied timeout timed type mismatch archived moderated".split() if re.search(rf"\b{w}\b", message, re.I)]
-            say(f"- ASSET first seen v{first if isinstance(first, int) else '?'}: {'ours ' + ','.join(ours) if ours else 'an id not in our files' if ids else 'no id'}; {' '.join(words)}; {often(counts.get(str(one.get('id')), 1))}")
+            words = [w for w in "sound animation mesh image texture decal video font http 401 403 404 409 429 500 503 permission authorized approved denied timeout timed type mismatch archived moderated failed load unable download data asset id rbxassetid content provider request request-failed http invalid empty url temp file not found format unsupported decode stream unknown error reason code user is authorized to access place experience universe creator owner preload soundid blank".split() if re.search(rf"\b{w}\b", message, re.I)]
+            say(f"- ASSET first seen v{first if isinstance(first, int) else '?'}: {'ours ' + ','.join(ours) if ours else 'an id not in our files' if ids else 'no id'}; {' '.join(sorted(words, key=lambda w: message.lower().find(w)))}; {often(counts.get(str(one.get('id')), 1))}")
         into = new if isinstance(first, int) and first >= version else old
         into[key] = into.get(key, 0) + counts.get(str(one.get("id")), 1)
 
@@ -357,7 +357,7 @@ def leaks(text, files):
     found = []
     for one in text.split("\n"):
         a = asset.fullmatch(one)
-        if a and set((a["ids"] or "").split(",")) - {""} <= OUR_IDS and set(a["words"].split()) <= set("sound animation mesh image texture decal video font http 401 403 404 409 429 500 503 permission authorized approved denied timeout timed type mismatch archived moderated".split()):
+        if a and set((a["ids"] or "").split(",")) - {""} <= OUR_IDS and set(a["words"].split()) <= set("sound animation mesh image texture decal video font http 401 403 404 409 429 500 503 permission authorized approved denied timeout timed type mismatch archived moderated failed load unable download data asset id rbxassetid content provider request request-failed http invalid empty url temp file not found format unsupported decode stream unknown error reason code user is authorized to access place experience universe creator owner preload soundid blank".split()):
             continue
         fits = line.fullmatch(one)
         inside = fits and fits["inside"] or WORDS[0]
