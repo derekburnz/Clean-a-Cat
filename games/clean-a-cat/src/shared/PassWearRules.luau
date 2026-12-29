@@ -180,11 +180,6 @@ local names: { [string]: string } = {
 	Tiara = "Tiara",
 	PearlCollar = "Pearl collar",
 	Royal = "Royal spa",
-	-- (patternLooks) PatternLookRules.LOOKS names
-	CandyStripes = "Candy stripes",
-	PicnicPlaid = "Picnic plaid",
-	Diamonds = "Diamond wallpaper",
-	PawPrints = "Paw print wallpaper",
 	-- (petAccessories) the accessories
 	SnowGoggles = "Snow goggles",
 	CozyCape = "Cozy cape",
@@ -201,6 +196,9 @@ for _, season in CatPassRules.SEASONS do
 			names[look.item] = look.text -- the reward's own words, so a tile and its level never disagree
 		end
 	end
+end
+for _, entry in PatternLookRules.LOOKS do
+	names[entry.id] = entry.name -- (patternLooks)
 end
 for _, entry in RoofLookRules.ROOFS do
 	names[entry.id] = entry.name -- (roofSplit)

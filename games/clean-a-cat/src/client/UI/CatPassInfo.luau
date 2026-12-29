@@ -14,6 +14,7 @@ local CatPassInfoViewRules = require(Shared:WaitForChild("CatPassInfoViewRules")
 local CatPassKeepRules = require(Shared:WaitForChild("CatPassKeepRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
+local CatPassBright = require(script.Parent:WaitForChild("CatPassBright"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -36,6 +37,7 @@ export type Parts = {
 
 export type Look = {
 	shown: boolean,
+	bright: boolean, -- (passBright) a dark strip under the white words
 	paidOn: boolean,
 	levels: number,
 	height: number, -- design px of the picture row
@@ -58,7 +60,7 @@ local function frame(name: string, parent: Instance): Frame
 end
 
 -- A small ink chevron pointing right, from two bars: an arrow without a glyph.
-local function arrow(parent: Instance, order: number, side: number)
+local function arrow(parent: Instance, order: number, side: number, color: Color3)
 	local holder = frame("Arrow", parent)
 	holder.LayoutOrder = order
 	holder.Size = UDim2.fromOffset(math.floor(side * 0.5), side)
@@ -67,7 +69,7 @@ local function arrow(parent: Instance, order: number, side: number)
 	for i, turn in { 45, -45 } do
 		local bar = frame(`Bar{i}`, holder)
 		bar.BackgroundTransparency = 0
-		bar.BackgroundColor3 = Kit.INK_SOFT
+		bar.BackgroundColor3 = color
 		bar.AnchorPoint = Vector2.new(0.5, 0.5)
 		bar.Size = UDim2.fromOffset(length, thick)
 		bar.Rotation = turn
@@ -204,6 +206,8 @@ function CatPassInfo.apply(parts: Parts, look: Look)
 	if not look.shown then
 		return
 	end
+	parts.frame.BackgroundColor3 = if look.bright then CatPassBright.NIGHT.top else STRIP_FILL
+	parts.line.TextColor3 = if look.bright then Kit.WHITE else Kit.INK_SOFT
 	local steps = CatPassInfoViewRules.steps(look.paidOn)
 	-- (passSteady, issue 3762) the row is built again only when what it shows changes: built on every draw, its
 	-- pictures came in again on every frame of the window's open
@@ -214,6 +218,7 @@ function CatPassInfo.apply(parts: Parts, look: Look)
 		tostring(look.gap),
 		string.format("%.3f", grow), -- the player's text size, or the strip's width, changed with the window open
 		tostring(held),
+		tostring(look.bright),
 	}
 	for _, step in steps do
 		table.insert(keyParts, `{step.icon}:{step.words}:{step.paid}`)
@@ -235,7 +240,12 @@ function CatPassInfo.apply(parts: Parts, look: Look)
 			drawStep(step, parts.row, order, look, grow, held)
 			if step.arrow then
 				order += 1
-				arrow(parts.row, order, look.height)
+				arrow(
+					parts.row,
+					order,
+					look.height,
+					if look.bright then Kit.WHITE else Kit.INK_SOFT
+				)
 			end
 		end
 	end

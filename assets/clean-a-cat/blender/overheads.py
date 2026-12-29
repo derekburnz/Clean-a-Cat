@@ -19,6 +19,15 @@ star hangs over the room's middle. The eight looks below changed nothing overhea
   CleanACat_Theme_DiamondsOverhead            gold cords with gold beads and big lilac, sky and gold diamonds
   CleanACat_Theme_PawPrintsOverhead           pink cords with paw print rounds and little sky fish
 
+And the six wallpapers of issue 5199 (switch moreWalls):
+
+  CleanACat_Theme_HeartsOverhead              pink and white bunting and big hearts
+  CleanACat_Theme_CloudsOverhead              white cords with blue drops, white clouds and little suns
+  CleanACat_Theme_DaisiesOverhead             leafy vines with big daisies
+  CleanACat_Theme_CheckersOverhead            purple and white bunting and checkered blocks
+  CleanACat_Theme_FishOverhead                teal cords with bubbles and round fish
+  CleanACat_Theme_RainbowStripesOverhead      rainbow bunting and striped paper lanterns
+
 Every one hangs from the walk-in room's ceiling beams over the wash floor (the beams across the room 8, 17 and 25
 studs back from the plot's middle: what a player sees from the counter), built in the walk-in plot's frame so the
 game puts it at the plot's pivot like the look itself (`xmas.py` looks do the same). Along each beam a cord swags
@@ -481,6 +490,150 @@ class PawPrints(Look):
             self.d.box((c.x + 0.34, c.y, c.z + 0.08), (0.12, 0.22, 0.12), "fur_black", bevel=False)
 
 
+# -- the six of issue 5199 (switch moreWalls) ----------------------------------------------------------------------
+
+
+class Hearts(Look):
+    cord = "spa_bubblegum"
+    t = 0.08
+    beads_per_swag = 1
+
+    def bead(self, at, i):
+        _flag(self.d, at, ("rarity_mythic", "offwhite", "bow_pink")[(self.k * 5 + i) % 3], thick=0.06 + 0.004 * (i % 2))
+
+    def drop(self, top, i):
+        """A heart: a block on its point and a round on each upper side, each a little thicker so no faces meet."""
+        foot = self.hang_cord(top, 0.55 + 0.4 * (i % 2))
+        s = 0.92
+        sw = "rarity_mythic" if i % 2 == 0 else "bow_pink"
+        c = Vector((foot.x, foot.y, foot.z - s * 0.62))            # the cord ends in the dip between the rounds
+        self.d.box((c.x, c.y, c.z), (s, 0.24, s), sw, bevel=False, rot=Matrix.Rotation(math.pi / 4, 3, "Y"))
+        for j, side in enumerate((1, -1)):
+            k = s * 0.354
+            _disc(self.d, Vector((c.x + side * k, c.y, c.z + k)), s / 2, 0.26 + 0.02 * j, sw, segments=14)
+
+
+class Clouds(Look):
+    cord = "offwhite"
+    t = 0.07
+    beads_per_swag = 1
+
+    def bead(self, at, i):
+        if i % 2:
+            _disc(self.d, Vector((at.x, at.y, at.z - 0.2)), 0.2, 0.12, "water" if self.k % 2 else "spa_sky", segments=10)
+
+    def drop(self, top, i):
+        if i % 2 == 0:
+            # a white cloud: a flat foot and three rounds
+            foot = self.hang_cord(top, 0.4 + 0.35 * (i % 4 == 2))
+            c = Vector((foot.x, foot.y, foot.z - 0.95))
+            self.d.box((c.x, c.y, c.z - 0.02), (1.5, 0.3, 0.62), "foam", bevel=False)
+            _disc(self.d, Vector((c.x - 0.75, c.y, c.z)), 0.34, 0.34, "foam", segments=12)
+            _disc(self.d, Vector((c.x + 0.75, c.y, c.z + 0.05)), 0.4, 0.34, "foam", segments=12)
+            _disc(self.d, Vector((c.x + 0.04, c.y, c.z + 0.34)), 0.6, 0.4, "foam", segments=14)
+        else:
+            # a little sun: a round with eight rays through it
+            foot = self.hang_cord(top, 0.6)
+            r = 0.5
+            c = Vector((foot.x, foot.y, foot.z - r - 0.16))
+            for j in range(4):
+                self.d.box((c.x, c.y, c.z), (2 * r + 0.44, 0.1 + 0.008 * j, 0.16), "paw_neighbourhood", bevel=False,
+                           rot=Matrix.Rotation(math.radians(45 * j), 3, "Y"))
+            _disc(self.d, c, r, 0.24, GOLD, segments=14)
+
+
+class Daisies(Look):
+    cord = "leaf_green"
+    t = 0.1
+    beads_per_swag = 1
+
+    def cord_piece(self, i):
+        return "leaf_green" if i % 2 == 0 else "leaf_dark"
+
+    def bead(self, at, i):
+        """A leaf on the vine, left and right in turn."""
+        way = 1 if i % 2 else -1
+        self.d.box((at.x + way * 0.12, at.y, at.z - 0.12), (0.44, 0.07 + 0.006 * (i % 2), 0.2), "leaf_green", bevel=False,
+                   rot=Matrix.Rotation(way * math.radians(38), 3, "Y"))
+
+    def drop(self, top, i):
+        """A daisy facing the counter: five white petals and an orange middle through them."""
+        foot = self.hang_cord(top, 0.4 + 0.4 * (i % 2))
+        out, r = 0.52, 0.31
+        c = Vector((foot.x, foot.y, foot.z - out - r + 0.04))
+        for j in range(5):
+            a = math.radians(72 * j)
+            _disc(self.d, Vector((c.x + out * math.sin(a), c.y, c.z + out * math.cos(a))), r, 0.14 + 0.012 * j, "milk",
+                  segments=8)
+        _disc(self.d, c, 0.3, 0.3, "paw_neighbourhood", segments=12)
+
+
+class Checkers(Look):
+    cord = "aurora_violet"
+    t = 0.08
+    beads_per_swag = 1
+
+    def bead(self, at, i):
+        _flag(self.d, at, "velvet_lilac" if (self.k + i) % 2 else "offwhite", thick=0.06 + 0.004 * (i % 2))
+
+    def drop(self, top, i):
+        """A checkered block: eight cubes, purple and white in turn on every side."""
+        foot = self.hang_cord(top, 0.5 + 0.4 * (i % 2))
+        s = 0.56
+        c = Vector((foot.x, foot.y, foot.z - s + 0.03))
+        for x in (0, 1):
+            for y in (0, 1):
+                for z in (0, 1):
+                    self.d.box((c.x + (x - 0.5) * s, c.y + (y - 0.5) * s, c.z + (z - 0.5) * s), (s, s, s),
+                               "velvet_lilac" if (x + y + z) % 2 else "offwhite", bevel=False)
+
+
+class Fish(Look):
+    cord = "sign_teal"
+    t = 0.08
+    beads_per_swag = 1
+    COATS = (("paw_neighbourhood", "eye_copper"), (GOLD, "paw_neighbourhood"), ("neon_pink", "rarity_mythic"))
+
+    def bead(self, at, i):
+        if i % 2:                                   # a bubble at every other joint
+            r = 0.2 if self.k % 2 else 0.15
+            _disc(self.d, Vector((at.x, at.y, at.z - r + 0.02)), r, 0.12, "bubble", segments=10)
+
+    def drop(self, top, i):
+        """A fish hung by its back: a round body, a tail of two triangles, a white stripe and an eye through it."""
+        body, fin = self.COATS[i % len(self.COATS)]
+        foot = self.hang_cord(top, 0.45 + 0.4 * (i % 2))
+        r = 0.56
+        way = 1 if i % 2 else -1
+        c = Vector((foot.x, foot.y, foot.z - r + 0.04))
+        _disc(self.d, c, r, 0.26, body, segments=14)
+        chain = [(-way * 0.62, 0.46), (-way * 0.62, -0.46)]
+        self.d.fan((c.x - way * (r - 0.12), c.y, c.z), (0.0, 0.0), chain if way > 0 else chain[::-1], 0.18, fin, rot=STAND)
+        self.d.box((c.x - way * 0.06, c.y, c.z), (0.18, 0.29, 0.94), "offwhite", bevel=False)
+        self.d.box((c.x + way * 0.28, c.y, c.z + 0.12), (0.13, 0.32, 0.13), "pants_navy", bevel=False)
+
+
+class RainbowStripes(Look):
+    cord = "offwhite"
+    t = 0.08
+    beads_per_swag = 1
+    BOW = ("neon_pink", "paw_neighbourhood", GOLD, "leaf_green", "water", "aurora_violet")
+
+    def bead(self, at, i):
+        _flag(self.d, at, self.BOW[(self.k * 4 + (i if i < STEPS // 2 else i - 1) - 1) % 6], thick=0.06 + 0.004 * (i % 2))
+
+    def drop(self, top, i):
+        """A paper lantern of five rainbow bands, white cap and foot."""
+        foot = self.hang_cord(top, 0.4 + 0.35 * (i % 2))
+        z = foot.z + 0.03
+        self.d.box((foot.x, foot.y, z - 0.08), (0.42, 0.42, 0.16), "offwhite", bevel=False)
+        z -= 0.16
+        for j, rr in enumerate((0.46, 0.6, 0.66, 0.6, 0.46)):
+            self.d.cyl((foot.x, foot.y, z - 0.13), rr, 0.28, self.BOW[(i + j) % 6], segments=12, bevel=False)
+            z -= 0.26
+        self.d.box((foot.x, foot.y, z - 0.06), (0.36, 0.36, 0.16), "offwhite", bevel=False)
+
+
 LOOKS = {
     "Wreath": Wreath,
     "LitTree": LitTree,
@@ -490,6 +643,12 @@ LOOKS = {
     "PicnicPlaid": PicnicPlaid,
     "Diamonds": Diamonds,
     "PawPrints": PawPrints,
+    "Hearts": Hearts,
+    "Clouds": Clouds,
+    "Daisies": Daisies,
+    "Checkers": Checkers,
+    "Fish": Fish,
+    "RainbowStripes": RainbowStripes,
 }
 
 
