@@ -421,7 +421,6 @@ local Bright = {
 	} :: { [string]: BrightRow.Face },
 	TAB_ON = BrightRow.YELLOW.bottom,
 	TAB = BrightRow.BLUE.bottom,
-	PLATE = 4, -- design px of white around the coin pass offer, so its dark words stay readable
 }
 function Bright.on(): boolean
 	return LiveFlags.isOn(Bright.FLAG)
@@ -438,16 +437,7 @@ function Bright.row(row: BuildViewRules.Row, card: Frame)
 	if edge and card.Name == lit then
 		(edge :: UIStroke).Color = LIT_GOLD
 	end
-	local found = card:FindFirstChild("MomentOffer")
-	if found and found:IsA("GuiObject") then
-		local offer = found :: GuiObject
-		offer.BackgroundTransparency = 0
-		offer.BackgroundColor3 = Kit.WHITE
-		Kit.corner(offer, UDim.new(0, 8))
-		local around = Kit.stroke(offer, Bright.PLATE)
-		around.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		around.Color = Kit.WHITE
-	end
+	BrightRow.plateUnder(card:FindFirstChild("MomentOffer"))
 end
 
 local FINISH_BADGE = 0.62 -- the tick's white badge, of the button's height

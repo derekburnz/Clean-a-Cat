@@ -8,6 +8,8 @@
 --   BrightRow.of(colour)             the face of any colour: lighter at the top, a darker rim (a rarity's)
 --   BrightRow.track(name, parent)    a progress bar: a dark track with a bright "Fill" for UI/RoundFill
 --   BrightRow.words(parent)          the words that stand straight on a strong face: white with a dark outline
+--   BrightRow.plateUnder(gui)        white under a piece with dark words of its own (the coin pass offer), nil is fine
+--   BrightRow.plain(row)             takes the strong look off again: a menu that keeps its rows, its switch now off
 --   BrightRow.PLATE_SIDE             the plate's room at each end, in design px
 local Kit = require(script.Parent:WaitForChild("Kit"))
 
@@ -32,6 +34,8 @@ BrightRow.FILL = Color3.fromHex("5FDD8C")
 
 BrightRow.PLATE_SIDE = 8
 
+local INK = "BrightInk" -- the outline's name on a word `words` made white
+local UNDER = 4 -- design px of white around a piece on its own plate
 local TINT = "BrightFace" -- the gradient's name, so a second paint changes it and adds none
 
 function BrightRow.paint(row: GuiObject, look: Face)
@@ -64,11 +68,42 @@ function BrightRow.words(parent: Instance)
 		if child:IsA("TextLabel") then
 			(child :: TextLabel).TextColor3 = Kit.WHITE
 			if child:FindFirstChildOfClass("UIStroke") == nil then
-				Kit.stroke(child, if child.TextSize < 24 then 2 else 3)
+				Kit.stroke(child, if child.TextSize < 24 then 2 else 3).Name = INK
 			end
 			BrightRow.words(child) -- a line of pictures and digits stands in a label of its own
 		elseif child:IsA("Frame") and child.BackgroundTransparency >= 1 then
 			BrightRow.words(child)
+		end
+	end
+end
+
+function BrightRow.plateUnder(gui: Instance?)
+	if gui == nil or not gui:IsA("GuiObject") or gui:FindFirstChild(INK) then
+		return
+	end
+	local piece = gui :: GuiObject
+	piece.BackgroundTransparency = 0
+	piece.BackgroundColor3 = Kit.WHITE
+	Kit.corner(piece, UDim.new(0, 8))
+	local around = Kit.stroke(piece, UNDER)
+	around.Name = INK
+	around.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	around.Color = Kit.WHITE
+end
+
+function BrightRow.plain(row: GuiObject)
+	local tint = row:FindFirstChild(TINT)
+	if tint == nil then
+		return
+	end
+	tint:Destroy()
+	for _, item in row:GetDescendants() do
+		if item.Name == INK then
+			local word = item.Parent
+			if word and word:IsA("TextLabel") then
+				(word :: TextLabel).TextColor3 = Kit.INK
+			end
+			item:Destroy()
 		end
 	end
 end
