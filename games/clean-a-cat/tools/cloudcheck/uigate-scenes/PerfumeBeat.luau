@@ -10,6 +10,7 @@
 -- nothing to pay. PerfumeBeatHoldOff (computer): with the switch off the press and hold still does the step.
 -- PerfumeQuickPlayed, PerfumeQuickOff, PerfumeQuickTip (switch perfumeQuick, issue 5193): the first circle is up as the
 -- step starts, with the switch off it is not, and the pointer tip still shows a new player the tap.
+-- PerfumeJetPlayed, PerfumeJetOff (switch perfumeJet, issue 5213): every tap shoots a jet at its circle.
 -- PerfumeBeatCircles, PerfumeBeatHit, PerfumeBeatPad, PerfumeBeatStill: the circles over the real wash HUD on every
 -- size. They fail when a circle is under 44 px, off the safe area, or over the task list, the wash bar or a button.
 local h = ...
@@ -24,6 +25,7 @@ local PerfumeBeat = UIShim.require(CLIENT .. "Spa.PerfumeBeat")
 local BeatCircles = UIShim.require(CLIENT .. "UI.HUD.BeatCircles")
 local WashPops = UIShim.require(CLIENT .. "Effects.WashPops")
 local Rules = UIShim.require("ReplicatedStorage.Shared.PerfumeBeatRules")
+local JetRules = UIShim.require("ReplicatedStorage.Shared.PerfumeJetRules")
 local LiveFlags = UIShim.require("ReplicatedStorage.Shared.LiveFlags")
 local Remotes = UIShim.require("ReplicatedStorage.Shared.Remotes")
 
@@ -431,6 +433,59 @@ local function quick(on)
 	end
 end
 
+-- (perfumeJet, issue 5213) Each tap shoots one jet from the bottle to the circle that was tapped, and none with the
+-- switch off. The five taps still count in full.
+local function jets(on)
+	return function(kind, sent)
+		h.flag(JetRules.FLAG, on)
+		local PerfumeJet = UIShim.require(CLIENT .. "Effects.PerfumeJet")
+		local Effects = UIShim.require(CLIENT .. "Effects")
+		local shots, bursts, wanted = {}, 0, {}
+		local realFire, realBurst, realPress = PerfumeJet.fire, Effects.burstFrom, PerfumeBeat.press
+		rawset(PerfumeJet, "fire", function(from, to)
+			table.insert(shots, { from = from, to = to })
+			return realFire(from, to)
+		end)
+		rawset(Effects, "burstFrom", function(name, frame, speed)
+			if name == PerfumeJet.PRESET then
+				bursts += 1
+				local shot = shots[#shots]
+				local way = shot.to - shot.from
+				if frame.UpVector:Dot(way.Unit) < 0.99 then
+					fail("a jet does not blow at its circle")
+				end
+				if math.abs(speed * JetRules.FLIGHT - way.Magnitude) > 0.05 then
+					fail(
+						`a jet of {speed} studs a second does not end at its circle, {way.Magnitude} off`
+					)
+				end
+			end
+			return realBurst(name, frame, speed)
+		end)
+		rawset(PerfumeBeat, "press", function(at)
+			table.insert(wanted, (PerfumeBeat.target()))
+			return realPress(at)
+		end)
+		local ok, why = pcall(played, kind, sent)
+		rawset(PerfumeJet, "fire", realFire)
+		rawset(Effects, "burstFrom", realBurst)
+		rawset(PerfumeBeat, "press", realPress)
+		h.flag(JetRules.FLAG, false)
+		if not ok then
+			error(why, 0)
+		end
+		local want = if on then Rules.COUNT else 0
+		if #shots ~= want or bursts ~= want then
+			fail(`{#shots} jets and {bursts} bursts for {#wanted} taps, not {want}`)
+		end
+		for index, shot in shots do
+			if (shot.to - wanted[index]).Magnitude > 0.05 then
+				fail(`jet {index} went to another circle than the one tapped`)
+			end
+		end
+	end
+end
+
 -- The circles over the HUD -------------------------------------------------------------------------------------------
 
 local stand: Model? = nil
@@ -631,6 +686,11 @@ return {
 				end)
 			end),
 		},
+		{
+			"PerfumeJetPlayed",
+			staged(true, { [1280] = MOUSE, [1366] = PAD, [844] = TOUCH }, jets(true)),
+		},
+		{ "PerfumeJetOff", staged(true, { [1280] = MOUSE }, jets(false)) },
 		{ "PerfumeBeatHeld", staged(true, { [1280] = MOUSE }, held) },
 		{ "PerfumeBeatHoldOff", staged(false, { [1280] = MOUSE }, holdOff) },
 		{ "PerfumeBeatCircles", drawn(2.9, 0) },

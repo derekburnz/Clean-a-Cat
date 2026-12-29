@@ -53,20 +53,23 @@ return function()
 			expect(first < 8.5).to.equal(true)
 		end)
 
-		it("(perfumeQuick) shows the first circle at once, and plays the same from there", function()
-			local known = Rules.newRun(false, true)
-			expect(Rules.open(known, 1, 0)).to.equal(true)
-			expect(Rules.open(Rules.newRun(false, false), 1, 0)).to.equal(false)
-			-- met for the first time: a moment for the pointer tip, still sooner than before
-			local met = Rules.newRun(true, true)
-			expect(met.lead > known.lead).to.equal(true)
-			expect(Rules.open(met, 1, 0.5)).to.equal(true)
-			local perfect, _, seconds = run({ 0, 0, 0, 0, 0 }, false, true)
-			expect(perfect).to.equal(Rules.COUNT)
-			expect(select(3, run({ 0, 0, 0, 0, 0 })) - seconds > 1).to.equal(true)
-			-- and it ends soon after the last hit
-			expect(seconds - Rules.moment(Rules.COUNT, known.lead) < 0.35).to.equal(true)
-		end)
+		it(
+			"(perfumeQuick) shows the first circle at once, and plays the same from there",
+			function()
+				local known = Rules.newRun(false, true)
+				expect(Rules.open(known, 1, 0)).to.equal(true)
+				expect(Rules.open(Rules.newRun(false, false), 1, 0)).to.equal(false)
+				-- met for the first time: a moment for the pointer tip, still sooner than before
+				local met = Rules.newRun(true, true)
+				expect(met.lead > known.lead).to.equal(true)
+				expect(Rules.open(met, 1, 0.5)).to.equal(true)
+				local perfect, _, seconds = run({ 0, 0, 0, 0, 0 }, false, true)
+				expect(perfect).to.equal(Rules.COUNT)
+				expect(select(3, run({ 0, 0, 0, 0, 0 })) - seconds > 1).to.equal(true)
+				-- and it ends soon after the last hit
+				expect(seconds - Rules.moment(Rules.COUNT, known.lead) < 0.35).to.equal(true)
+			end
+		)
 
 		it("counts each circle once, however often it is pressed", function()
 			local perfect, good = run({ 0, 0.2, -0.3, 0.1, 0 })

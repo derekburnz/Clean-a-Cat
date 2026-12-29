@@ -54,3 +54,4 @@ The calls are in [preferences/wash-loop.md](../preferences/wash-loop.md). This p
 | The Buy bubble shampoo quest leads to the Shop | 2026-12-25 | 4700 | "just give the first one for like 10 coins so they always have enough (but only first one) and then instead of closing menu after purchase just has you click use for next step after before it closes menu" |
 | On phones the wash camera is close to the cat | 2026-12-25 | 4629 | "The minigame on mobile makes the cats feel a little too zoomed out and hard to see." / "make sure whatever you change for zoom level still shows everything needed for minigame" |
 | The perfume starts fast | 2026-12-29 | 5193 | "make the perfume minigame start faster when player hits that task" / "perfume step stays a bit too long after hitting 100" |
+| The perfume bottle sprays with every tap | 2026-12-29 | 5213 | "make perfume actually shoot out with each perfume circle click" |

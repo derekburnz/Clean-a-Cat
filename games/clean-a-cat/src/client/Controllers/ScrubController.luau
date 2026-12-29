@@ -210,7 +210,7 @@ type Visit = {
 	sides: { [string]: number }, -- (washSides) how many of each step's turns have run
 	slow: boolean, -- (starterSlow) the server says this cat's hand steps are the slower starter ones
 	spritz: number?, -- (rareSteps) seconds of perfume held on this cat; nil for a cat that does not get the step
-	spray: { began: number, puffs: number, box: CFrame, size: Vector3 }?, -- (sprayFirst) the bottle waiting by itself
+	spray: { began: number, puffs: number, box: CFrame, size: Vector3, shots: number? }?, -- (sprayFirst) the bottle waiting by itself
 	beat: boolean?, -- (perfumeBeat, issue 4730) this cat's perfume is played as circles to tap (Spa/PerfumeBeat)
 	dry: number?, -- (dryHold, issue 3327) seconds blown dry in the player's own dry step; nil outside it
 	dryAt: number?, -- (dryHold) os.clock() the dry step began
@@ -2867,7 +2867,25 @@ function ScrubController.sprayWait(v: Visit?, pressed: boolean)
 		true
 	) + Vector3.new(0, rules.bob(t, still), 0)
 	-- (perfumeBeat) the bottle points at the next circle, and puffs only on a hit
-	local circle = if v.beat then ScrubController.beats().target() else nil
+	local circle: Vector3? = if v.beat then ScrubController.beats().target() else nil
+	-- (switch perfumeJet, issue 5213; Derek: "make perfume actually shoot out with each perfume circle click") each tap
+	-- turns it to that circle, knocks it back and shoots a jet of mist there
+	local Jet = require(Shared:WaitForChild("PerfumeJetRules"))
+	if v.beat and LiveFlags.isOn(Jet.FLAG) then
+		local spot, ago, shots = ScrubController.beats().shot()
+		if spot and Jet.holds(ago) then
+			circle = spot
+			local way = spot - at
+			if shots > (spray.shots or 0) then
+				spray.shots = shots
+				local effects = script.Parent.Parent:WaitForChild("Effects")
+				require(effects:WaitForChild("PerfumeJet")).fire(at, spot)
+			end
+			if way.Magnitude > 1e-3 then
+				at -= way.Unit * Jet.kick(ago, still)
+			end
+		end
+	end
 	local pose = rules.pose(at, circle or middle)
 	local resting = ToolOnCat.rest(
 		ToolOnCat.modelFor(v.stage, v.step, ownsUpgrade),
