@@ -4,7 +4,7 @@ return function()
 		game:GetService("StarterPlayer"):WaitForChild("StarterPlayerScripts"):WaitForChild("Client")
 	local HelperTubLabel = require(Client:WaitForChild("Spa"):WaitForChild("HelperTubLabel")) :: any
 
-	describe("HelperTubLabel (helperTubLabel, #1335)", function()
+	describe("HelperTubLabel (#1335)", function()
 		it("says Helper tub with a helper hired, and asks for a hire with none", function()
 			expect(HelperTubLabel.textFor(true)).to.equal("Helper tub")
 			expect(HelperTubLabel.textFor(false)).to.equal("Hire a helper to wash here")
