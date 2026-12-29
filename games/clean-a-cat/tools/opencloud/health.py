@@ -1244,10 +1244,10 @@ def read_players(api, now, since, days, say, place="", tally=None):
                 told = {words: against(part, whole, *old[label][:2]) for words, old in olds.items() if label in old}
                 if any(word.startswith(("more", "fewer")) for word in told.values()):
                     say(f"- DEEP {name} lost before {safe(label)}: " + "; ".join(f"{word} ({words})" for words, word in told.items()))
-        for back in range(1, 13):  # one hour at a time, against the three days before
+        for back in (0, 1, 3, 5, 7, 9):  # the newest part hour, then two hours at a time
             end = now_span[1].replace(minute=0, second=0, microsecond=0) - (back - 1) * hour
-            spans[f"h{back}"] = (end - hour, end)
-            told = []
+            spans[f"h{back}"] = (end - hour, now) if back == 0 else (end - 2 * hour, end)
+            told = [f"{there} {against(*pairs(f'h{back}', name, only).get(there, (0, 0))[:2], *pairs('before', name, only).get(there, (0, 0))[:2])}" for name, only, there in (("goals_v4", {}, "wash_first_cats"), ("goals_v4", {}, "hire_jo"), ("goals_v4", {}, "use_bubble_shampoo"), ("onboarding_v4", {}, "helpers_opened"), ("onboarding_v4", {}, "shampoo_readied"))]
             for name, only, start_at, end_at in (("onboarding_v4", {}, "joined", "spa_opened"), ("onboarding_v4", {}, "spa_opened", "first_coins"), ("wash_v4", {"CustomField1": ["first_session"]}, "picked", "scrubbed"), ("wash_v4", {"CustomField1": ["first_session"]}, "scrubbed", "paid"), ("playtime_v3", {}, "joined", "played_5m")):
                 got = {}
                 for when in (f"h{back}", "before"):
