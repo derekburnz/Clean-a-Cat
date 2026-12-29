@@ -29,6 +29,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+local StarterRules = require(Shared:WaitForChild("StarterRules"))
 
 local CheckinService = require(script.Parent:WaitForChild("CheckinService"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
@@ -237,7 +238,10 @@ local function show(player: Player)
 	local save = DataService.get(player)
 	local active = on() and save ~= nil
 	local played = Telemetry.played(player) or (if save then save.playSeconds else 0)
-	setAttribute(player, GiftRules.LIT_ATTRIBUTE, active and GiftRules.lit(played))
+	local lit = GiftRules.lit(played)
+		or save ~= nil
+			and GroupAskRules.lights(LiveFlags.isOn, StarterRules.twentyStarted(save)) -- (packAfterGift)
+	setAttribute(player, GiftRules.LIT_ATTRIBUTE, active and lit)
 	setAttribute(
 		player,
 		GiftRules.FAVOURITE_ATTRIBUTE,

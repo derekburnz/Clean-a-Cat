@@ -904,7 +904,9 @@ type Drawn = {
 	gridH: number,
 	cols: number,
 	tidy: boolean, -- (gapTidy) the Spa decor looks sit at the top, grown
-	few: boolean, -- (gapTidy) and are so few that their size is this tab's own
+	few: boolean, -- (gapTidy) and are drawn at a size that is this tab's own
+	-- (gapTidy, issue 5199) how much larger that many looks are drawn in this window's room
+	many: (count: number) -> number,
 }
 
 -- (looksSwap) the room fill as the drawing reads it (0 with its switches off)
@@ -1091,13 +1093,22 @@ draw = function(view: View, keep: boolean?)
 		else all
 	-- (gapTidy) four looks as two rows of two wide cards in the grid's room, fewer as one row of larger ones (one row
 	-- at the usual size left half of the grid blank)
+	-- (issue 5199) more than four: rows of larger looks where the usual ones leave a band empty under them
 	local ownS: Sizes? = nil
 	local wide = false
+	local many = function(_count: number): number
+		return 1
+	end
 	if tidy and easy and LiveFlags.isOn(CLEAR_FLAG) then
 		local cardW = math.max(width, w.card.Size.X.Offset) - 2 * s.pad - 10
 		local gridRoom = gridH + math.max(0, RoomFill.spare(w) - took) - 12
 		local wideH = GapTidyRules.wideHeight(#shown, gridRoom, s.gap)
-		local grow = GapTidyRules.fewGrow(#shown, cardW, gridRoom, s.tile.X, s.tile.Y, s.gap)
+		many = function(count: number): number
+			return GapTidyRules.manyGrow(count, cardW, gridRoom, s.tile.X, s.tile.Y, s.gap)
+		end
+		local grow = if #shown > GapTidyRules.WIDE_COUNT
+			then many(#shown)
+			else GapTidyRules.fewGrow(#shown, cardW, gridRoom, s.tile.X, s.tile.Y, s.gap)
 		if wideH then
 			local big: Sizes = table.clone(s)
 			big.tile = Vector2.new(math.floor((cardW - s.gap) / 2), wideH)
@@ -1162,7 +1173,8 @@ draw = function(view: View, keep: boolean?)
 			need = need,
 			gridH = gridH,
 			cols = cols,
-			few = tidy and #shown <= GapTidyRules.WIDE_COUNT,
+			few = tidy and (#shown <= GapTidyRules.WIDE_COUNT or ownS ~= nil),
+			many = many,
 			tidy = tidy,
 		}
 	end
@@ -1207,8 +1219,13 @@ swap = function(view: View, kind: string)
 	local shown: { CosmeticsViewRules.Tile } = if d.easy and not onlyOwned(view)
 		then CosmeticsViewRules.filter(all, view.filter)
 		else all
-	-- (gapTidy) a tab of few looks is a drawing of its own
-	if d.note or #shown == 0 or d.few or (d.tidy and #shown <= GapTidyRules.WIDE_COUNT) then
+	-- (gapTidy) a tab of few looks, or of larger ones, is a drawing of its own
+	if
+		d.note
+		or #shown == 0
+		or d.few
+		or (d.tidy and (#shown <= GapTidyRules.WIDE_COUNT or d.many(#shown) > 1))
+	then
 		draw(view)
 		return
 	end

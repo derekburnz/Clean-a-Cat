@@ -507,6 +507,8 @@ const profiles = sizeNames
 const wanted = profiles.filter(
   (profile, i) => (!args.profile || args.profile === profile.name) && profiles.findIndex((p) => p.name === profile.name) === i,
 );
+// (issue 5244) a misspelt --profile built nothing and passed
+if (wanted.length === 0) throw new Error(`UI gate --profile: no size named ${args.profile}`);
 if (sizeNames && args.shard && !args.save) {
   const shard = parseShard(args.shard);
   const odd = wanted.filter((profile) => partsOf(profile) !== shard.n);

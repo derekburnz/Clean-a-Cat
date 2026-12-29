@@ -133,6 +133,12 @@ function GroupAskRules.passes(isOn: IsOn, started: boolean): boolean
 		and not started
 end
 
+-- (packAfterGift) Whether the gift's tab in Rewards is there before GiftRules.LIGHT_AT of play: once the pack has the
+-- spot (`started`), the tab is the gift's way in, so there is no time when neither shows.
+function GroupAskRules.lights(isOn: IsOn, started: boolean): boolean
+	return started and GroupAskRules.on(isOn) and isOn(GroupAskRules.PASS_FLAG)
+end
+
 -- (packAfterGift) The device's count of seconds the offer was on the screen, one look later, and whether to tell the
 -- server now. A tap sets the count back to 0; a hidden offer (a wash, an open window or card) holds it.
 function GroupAskRules.ignored(count: number, shown: boolean, passed: number): (number, boolean)

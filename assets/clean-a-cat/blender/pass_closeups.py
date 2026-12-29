@@ -8,7 +8,7 @@ flat green or magenta ground: it is cut out here (shop_cutout.cut_out) and set o
 with its room: it is only cropped and its colours lifted.
 
   ui/icons/pass/CleanACat_UI_PassPreview_<Item>.png   384 x 256, opaque (shared/PassPitchRules.PICS)
-  ui/icons/pass/CleanACat_UI_PassPet_<Pet>.png        512 x 512, the pet alone, see-through (the CatPass menu)
+  ui/icons/pass/CleanACat_UI_PassPet_<Pet>.png        512 x 512, the pet alone, see-through (shared/PassPitchRules.PETS)
 
 The game crops a picture to its card, down to 1.9 wide to 1 high: what matters stays clear of the top ninth.
 """

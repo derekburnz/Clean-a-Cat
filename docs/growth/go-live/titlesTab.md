@@ -1,0 +1,1 @@
+- `titlesTab` (issue 5220): needs `questPassAwards` and `achievementTitles`; looks best with `achieveLook` (5174). The Quests window gets a Titles tab, and the titles leave the foot of the Achievements tab. Client only, no save or remote change. Off is the rollback. May go live with the push that carries it.

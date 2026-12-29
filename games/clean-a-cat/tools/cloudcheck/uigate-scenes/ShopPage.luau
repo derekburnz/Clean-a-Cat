@@ -629,7 +629,19 @@ return {
 					fail(`the ring starts on {at.Name}, a Robux buy`)
 				end
 				if at:IsDescendantOf(list) then
-					whole(at, list, `the ring's first button, {at.Name},`)
+					-- in view as the ring's own rule has it, by its middle: where a button is cut at the page's foot (a Fire
+					-- tablet), Roblox moves the page those few px, which the gate does not
+					local rules = h.UIShim.require("ReplicatedStorage.Shared.GamepadNavViewRules")
+					local l, t, r, b = box(at)
+					local pl, pt, pr, pb = box(list)
+					if
+						rules.far(
+							{ x = l, y = t, w = r - l, h = b - t },
+							{ x = pl, y = pt, w = pr - pl, h = pb - pt }
+						)
+					then
+						fail(`the ring's first button, {at.Name}, is out of view`)
+					end
 				end
 				for _, info in list:GetDescendants() do
 					local spot = info.Name == "Info" and info:FindFirstAncestor("Spot")

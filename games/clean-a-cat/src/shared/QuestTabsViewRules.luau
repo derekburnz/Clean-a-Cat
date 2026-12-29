@@ -11,7 +11,9 @@
 -- tests/specs/QuestTabsViewRules.spec.luau covers it.
 local CatPassRules = require(script.Parent:WaitForChild("CatPassRules"))
 local CatPassViewRules = require(script.Parent:WaitForChild("CatPassViewRules"))
+local PerkRules = require(script.Parent:WaitForChild("PerkRules"))
 local QuestCardViewRules = require(script.Parent:WaitForChild("QuestCardViewRules"))
+local TitleRules = require(script.Parent:WaitForChild("TitleRules"))
 
 local QuestTabsViewRules = {}
 
@@ -32,7 +34,11 @@ QuestTabsViewRules.MAX_STARS = 10 -- a track never draws more stars than this
 -- round is the one that also gives a crate
 QuestTabsViewRules.ROUND = 5
 
-export type Tab = "today" | "week" | "awards" | "pass"
+-- (switch titlesTab, issue 5220) the titles leave the foot of the Achievements tab for a tab of their own
+QuestTabsViewRules.TITLES_FLAG = "titlesTab"
+QuestTabsViewRules.TAKE_OFF = "Take off"
+
+export type Tab = "today" | "week" | "awards" | "titles" | "pass"
 
 -- (achieveLook) A card's colour: each track keeps its own, one its picture stands out on; "done" and "locked" are states.
 export type Face = "blue" | "red" | "pink" | "gold" | "teal" | "done" | "locked"
@@ -57,6 +63,7 @@ export type Track = {
 	target: number, -- the next star's target (the last one once all are won)
 	start: number, -- where the bar starts: the last star's target (0 for the first)
 	stars: number, -- stars won
+	won: number, -- every star claimed, over all rounds of five (a title asks for the third, fifth or seventh)
 	tiers: number, -- stars in the track
 	reward: string?, -- what the next star gives, in a few words ("200 coins")
 	coins: number, -- the coins in it, 0 for none
@@ -91,7 +98,8 @@ function QuestTabsViewRules.tabs(
 	weekly: boolean,
 	awards: boolean,
 	pass: boolean,
-	ownButton: boolean?
+	ownButton: boolean?,
+	titles: boolean? -- (titlesTab) the server sent titles and they have their own tab
 ): { Tab }
 	local out: { Tab } = { "today" }
 	if weekly then
@@ -99,6 +107,9 @@ function QuestTabsViewRules.tabs(
 	end
 	if on and awards then
 		out[#out + 1] = "awards" :: Tab
+	end
+	if on and titles then
+		out[#out + 1] = "titles" :: Tab
 	end
 	if on and pass and not ownButton then
 		out[#out + 1] = "pass" :: Tab
@@ -151,6 +162,7 @@ local function fromRow(item: { [any]: any }): Track?
 		target = target,
 		start = math.min(count(item.from), target - 1),
 		stars = if done then QuestTabsViewRules.ROUND else claimed % QuestTabsViewRules.ROUND,
+		won = claimed,
 		tiers = QuestTabsViewRules.ROUND,
 		reward = reward,
 		coins = coins,
@@ -204,6 +216,7 @@ function QuestTabsViewRules.clean(raw: unknown): Awards
 						target = math.max(1, count(item.target)),
 						start = 0,
 						stars = math.min(count(item.stars), tiers),
+						won = math.min(count(item.stars), tiers),
 						tiers = tiers,
 						reward = text(item.reward),
 						coins = count(item.coins),
@@ -310,6 +323,96 @@ function QuestTabsViewRules.titleLine(title: Title): string
 		return title.bonus or ""
 	end
 	return if title.from then `From {title.from}` else "Win more stars"
+end
+
+-- (titlesTab) One title as its tab draws it, and the achievement that gives it with its three titles.
+export type TitleTile = {
+	id: string,
+	name: string,
+	owned: boolean,
+	worn: boolean,
+	bonus: string, -- what it gives while worn: "+3%"
+	stars: string, -- the stars won of those it asks for: "1/3"
+	rank: number, -- 1 bronze, 2 silver, 3 gold
+}
+export type TitleGroup = {
+	id: string, -- the track's
+	name: string, -- "Wash cats"
+	icon: string,
+	perk: string, -- what its titles add to: "Faster wash"
+	perkIcon: string,
+	tiles: { TitleTile },
+}
+
+local function percent(share: number): string
+	return `+{math.floor(share * 100 + 0.5)}%`
+end
+
+-- The titles by achievement, in the order the server sends the tracks. A title this build does not know is left out.
+function QuestTabsViewRules.titleGroups(awards: Awards): { TitleGroup }
+	local out: { TitleGroup } = {}
+	for _, track in awards.tracks do
+		local group: TitleGroup? = nil
+		for _, title in awards.titles do
+			local rule = TitleRules.get(title.id)
+			if rule and rule.track == track.id then
+				local words = PerkRules.SAY[rule.perk] or ""
+				local into: TitleGroup = group
+					or {
+						id = track.id,
+						name = track.name,
+						icon = track.icon,
+						perk = string.upper(string.sub(words, 1, 1)) .. string.sub(words, 2),
+						perkIcon = TitleRules.PERK_ICON[rule.perk] or "Star",
+						tiles = {},
+					}
+				group = into
+				table.insert(into.tiles, {
+					id = title.id,
+					name = title.name,
+					owned = title.owned,
+					worn = title.worn,
+					bonus = percent(TitleRules.wornShare(rule)),
+					stars = `{math.min(track.won, rule.tier)}/{rule.tier}`,
+					rank = #into.tiles + 1,
+				})
+			end
+		end
+		if group then
+			table.insert(out, group)
+		end
+	end
+	return out
+end
+
+export type Wearing = {
+	name: string?, -- the worn title, nil for none
+	line: string, -- what it gives, or how to get or wear one
+	owned: number,
+	total: number,
+}
+
+-- The card at the top of the Titles tab.
+function QuestTabsViewRules.wearing(groups: { TitleGroup }): Wearing
+	local out: Wearing = { name = nil, line = "", owned = 0, total = 0 }
+	for _, group in groups do
+		for _, tile in group.tiles do
+			out.total += 1
+			if tile.owned then
+				out.owned += 1
+			end
+			if tile.worn then
+				out.name = tile.name
+				out.line = `{tile.bonus} {string.lower(group.perk)}, on your spa sign`
+			end
+		end
+	end
+	if out.name == nil then
+		out.line = if out.owned > 0
+			then "Tap a title to wear it"
+			else "Win 3 stars in an achievement to get one"
+	end
+	return out
 end
 
 -- How many stars wait for a Claim (the Awards tab's red dot).
