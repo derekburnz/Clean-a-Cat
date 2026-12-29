@@ -37,7 +37,6 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local CatMotion = require(script.Parent:WaitForChild("CatMotion"))
-local CleanSparkle = require(script.Parent:WaitForChild("CleanSparkle"))
 local Effects = require(script.Parent)
 
 local CatWalkOut = {}
@@ -245,7 +244,7 @@ local function legsOf(copy: Model): { Leg }
 	return legs
 end
 
--- For Effects/CounterCrate's walk out of the crate (switch crateTrot, issue 1522): the same legs.
+-- For Effects/CounterCrate's walk out of the crate (issue 1522): the same legs.
 CatWalkOut.legs = legsOf
 
 -- Writes `legs` under the copy's frame `cf`, `walked` seconds into a trot. `size` is the copy's scale now over its
@@ -383,9 +382,7 @@ function CatWalkOut.play(cat: Model, to: CFrame, arrive: (() -> ())?)
 	doneAt =
 		math.max(doneAt, began + (if still then fadeFor else CatWalkOut.HOP_SECONDS + walkSeconds))
 	if poof and not calm then
-		if not CleanSparkle.play(box, size, CleanSparkle.FAR) then
-			Effects.burst(CatWalkOut.POOF, box.Position)
-		end
+		Effects.burst(CatWalkOut.POOF, box.Position)
 	end
 
 	local connection: RBXScriptConnection? = nil

@@ -24,10 +24,38 @@ return {
 				h.UI.showPauseSummary(true)
 			end,
 		},
+		{
+			"PauseSummaryLong", -- (issue 4861) the longest rows: the helpers' and the last gift's words, a long quest
+			function()
+				h.flag("pauseSummary", true)
+				h.flag("helperAway", true)
+				h.flag("workers", true)
+				local Rules = h.UIShim.require("ReplicatedStorage.Shared.PauseSummaryRules")
+				local rows = Rules.rows({
+					windowCats = 0,
+					helperLevels = { 10, 10, 10 },
+					checkin = true,
+					ready = nil,
+					days = 6,
+					plus = true,
+					week = 12,
+					quests = {
+						{ id = "wash5", text = "Wash 2 cats at dirt level 3 or 4", goal = 25, progress = 12, done = false },
+					},
+				}, function()
+					return true
+				end)
+				assert(rows[1].key == "helpers", "no helpers row")
+				h.UI.setPauseSummary("+128,400", rows)
+				h.UI.showPauseSummary(true)
+			end,
+		},
 	},
 	close = function()
 		h.UI.showPauseSummary(false)
 		h.UI.setPauseSummary(nil, {})
 		h.flag("pauseSummary", false)
+		h.flag("helperAway", false)
+		h.flag("workers", false)
 	end,
 }

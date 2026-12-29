@@ -1020,6 +1020,14 @@ local GLYPH = {
 	Arial = 0.5,
 	BuilderSans = 0.5,
 }
+-- (issue 4861) The game's two fonts as Roblox draws them, for TextScaled labels: a TextSize is the height of the font's
+-- whole line, not its em, and each letter is rounded to whole pixels. They give the widths measured in Studio (issues
+-- 4512 and 4861: four lines of words at 12 to 60 px) to within about 1%. The table above, used for every other label
+-- and for GetTextSize, is about 15% wider for FredokaOne and 30% for Nunito.
+local DRAWN = {
+	FredokaOne = { avg = 0.62, ascii = FREDOKA_ONE, share = 0.82, each = 0.5 },
+	Nunito = { avg = 0.6, ascii = NUNITO_BOLD, share = 0.735, each = 0.4 },
+}
 local function familyName(self)
 	local face = rawProp(self, "FontFace")
 	local family = face and face.Family or ""
@@ -1066,6 +1074,9 @@ local function lineWidth(line, size, font)
 			width += em
 		end
 	end
+	if type(font) == "table" and font.share then
+		return width * font.share * size + font.each * #(string.gsub(line, "%s", ""))
+	end
 	return width * size
 end
 
@@ -1100,6 +1111,11 @@ local function wrapText(text, size, em, maxWidth)
 	return lines, widest, rows
 end
 
+local function glyphsOf(self)
+	local family = familyName(self)
+	return rawProp(self, "TextScaled") and DRAWN[family] or GLYPH[family] or 0.5
+end
+
 local function textConstraint(self)
 	return firstChildOf(self, "UITextSizeConstraint")
 end
@@ -1107,7 +1123,7 @@ end
 -- the size text renders at, in screen pixels, in a box of w x h (screen pixels) under scale k
 local function renderedTextSize(self, w, h, k)
 	local text = plainText(self)
-	local em = GLYPH[familyName(self)] or 0.5
+	local em = glyphsOf(self)
 	local constraint = textConstraint(self)
 	if rawProp(self, "TextScaled") then
 		-- TextScaled sizes the text to the box as drawn on screen, and a UITextSizeConstraint's sizes are screen
@@ -1157,7 +1173,7 @@ local function textExtent(self, size, maxWidth)
 	if text == "" then
 		return 0, 0
 	end
-	local em = GLYPH[familyName(self)] or 0.5
+	local em = glyphsOf(self)
 	local lines, widest, rows = wrapText(text, size, em, maxWidth)
 	return widest, lines * size * (rawProp(self, "LineHeight") or 1), rows
 end
@@ -1800,6 +1816,22 @@ InstanceMT.__newindex = function(self, key, value)
 		-- Roblox keeps Font and FontFace as one setting: writing Font sets FontFace. Before #262 the shim kept them
 		-- apart, so every label set through Font measured as the default SourceSansPro, a sixth narrower than Fredoka.
 		s.props.FontFace = Font.fromEnum(value)
+	elseif key == "TextScaled" and value == true then
+		-- (issue 4861, measured in Studio) TextScaled only works on wrapped text, and Roblox keeps the two together:
+		-- turning TextScaled on turns TextWrapped on, and turning TextWrapped off turns TextScaled off. Before, the
+		-- gate drew a label with TextScaled on and then TextWrapped off shrunk and whole, where Roblox draws it at its
+		-- TextSize and cuts it ("Legendary King...").
+		if s.props.TextWrapped ~= true then
+			self.TextWrapped = true
+		end
+	elseif key == "TextWrapped" and value == false and s.props.TextScaled then
+		self.TextScaled = false
+		-- for the cut check: words with a size limit of their own were meant to shrink, and now they do not. "sized" when
+		-- the script gave them a TextSize before; without one they stand at the default, whatever their limit says
+		s.unshrunk = if (s.props.TextSize or 14) == 14 then "unsized" else "sized"
+	end
+	if key == "TextScaled" and value == true or key == "TextSize" and s.unshrunk == "unsized" and value ~= 14 then
+		s.unshrunk = nil
 	end
 	if recording and old ~= value then
 		local perInstance = recording[self]
@@ -2870,7 +2902,7 @@ function UIShim.snapshot()
 						if wraps or #rows > 1 then
 							-- where the text sits and its lines (wrapped, or broken by its own new lines), for the pictures
 							table.insert(fields, '"ty":' .. jsonString(enumName(rawProp(child, "TextYAlignment"))))
-							if #rows > 1 and not rawProp(child, "TextScaled") then
+							if #rows > 1 then
 								local quoted = {}
 								for _, row in rows do
 									table.insert(quoted, jsonString(row))
@@ -2879,8 +2911,21 @@ function UIShim.snapshot()
 							end
 						end
 						local truncate = enumName(rawProp(child, "TextTruncate"))
-						if truncate ~= nil and truncate ~= "None" then
+						local cuts = truncate ~= nil and truncate ~= "None"
+						if cuts then
 							table.insert(fields, '"trunc":true') -- Roblox ends it with "..." rather than spill
+						end
+						if rawProp(child, "TextScaled") then
+							table.insert(fields, '"ih":' .. num(ih)) -- and the height its lines have, for the same check
+						end
+						local unshrunk = state[child].unshrunk
+						if unshrunk and textConstraint(child) == nil then
+							unshrunk = nil
+						end
+						if unshrunk then
+							table.insert(fields, '"unshrunk":' .. jsonString(unshrunk))
+						end
+						if cuts or unshrunk or rawProp(child, "TextScaled") then
 							-- for the cut check: the room inside its padding, and its width at the unsnapped size
 							table.insert(fields, '"iw":' .. num(iw))
 							table.insert(fields, '"twx":' .. num(tw * (exact or size) / size))

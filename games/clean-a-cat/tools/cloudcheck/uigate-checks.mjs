@@ -392,6 +392,24 @@ export function checkScene(profile, scene) {
         add('cut', node, `text about ${px(node.twx)} px wide is cut off with "..." in a ${px(node.iw)} px box${label(node)}`);
       }
     }
+    // (issue 4861) a TextScaled label shrinks to its box as far as its UITextSizeConstraint's floor. Where even that
+    // is too big, Roblox leaves out the line that does not fit and draws no "...": "Legendary King" for a "Legendary
+    // King pet" (measured in Studio).
+    if (node.text !== undefined && node.scaled && node.iw !== undefined) {
+      const exact = node.font === 'FredokaOne' || node.font === 'Nunito'; // ui-shim's DRAWN: measured widths
+      const wide = exact ? node.twx > node.iw + 0.5 : node.twx > node.iw + 4 && node.twx > node.iw * 1.15;
+      // one line taller than its box is still drawn whole (measured too); of more lines, the last is left out
+      const tall = node.th > node.ts * 1.5 && (exact ? node.th > node.ih + 0.5 : node.th > node.ih + 4 && node.th > node.ih * 1.15);
+      if (wide || tall) {
+        add('cut', node, `at its smallest size (${px(node.ts)} px) the text needs ${px(node.twx)} x ${px(node.th)} px and has ${px(node.iw)} x ${px(node.ih)}, so words are left out${label(node)}`);
+      }
+    }
+    // (issue 4861) a script that turns TextWrapped off on words that shrink turns the shrinking off: the free pet sign's
+    // "Claim", meant to be up to 64 px, stood at Roblox's 14. Fine where the script gave the words a size and they fit.
+    if (node.text !== undefined && node.unshrunk && !node.trunc && (node.unshrunk === 'unsized' || node.twx > node.iw + 4)) {
+      const why = node.unshrunk === 'unsized' ? 'it has no TextSize of its own' : `about ${px(node.twx)} px wide in a ${px(node.iw)} px box`;
+      add('cut', node, `TextWrapped = false turned its TextScaled off, and ${why}${label(node)}`);
+    }
     // Cut off outlines: a Border stroke draws outside
     // its box, so a card flush with the edge of the list or grid that clips it loses that side of its outline. Only
     // an edge whose box is inside the clip counts, and only while the list's row it sits in is all in view; a row
