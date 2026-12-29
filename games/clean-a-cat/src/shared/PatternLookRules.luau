@@ -15,11 +15,17 @@
 -- Owned looks are kept in the save's catPass.wear under OWN_KEY as one letter each (CODES), as SignDecorRules keeps
 -- its trims, so there is no new save field and an old server keeps the letters as they are (CatPassRules picks keeps
 -- any short text). With the switch off a bought look is kept but not shown.
+-- (moreWalls, issue 5199; Derek 2026-12-29: "make more wall paper options") Six more, each with a colour of its own so
+-- no two read alike: Hearts, Clouds, Daisies, Checkers, Fish and Rainbow stripes. A look with a `flag` is sold only while
+-- that switch is on (`sold`); one a player has stays theirs to wear.
 -- Pure, so tests/specs/PatternLookRules.spec.luau covers it.
+
+local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 
 local PatternLookRules = {}
 
 PatternLookRules.FLAG = "patternLooks"
+PatternLookRules.MORE_FLAG = "moreWalls"
 PatternLookRules.REMOTE = "RequestPatternLook" -- client to server: (id: one of IDS) buy it with coins and put it on
 PatternLookRules.OWN_KEY = "patOwn" -- in catPass.wear: the codes of the looks bought, in IDS order
 PatternLookRules.SIGN_ATTRIBUTE = "SpaSignPattern" -- Player attribute: the worn look's SIGNS key, nil for none
@@ -31,18 +37,26 @@ export type Look = {
 	name: string, -- the tile's name (PassWearRules.NAMES)
 	price: number, -- coins
 	code: string, -- one letter in OWN_KEY
+	flag: string?, -- the switch that sells it, besides FLAG
 }
 
-local function look(id: string, name: string, price: number, code: string): Look
-	return table.freeze({ id = id, name = name, price = price, code = code }) :: Look
+local function look(id: string, name: string, price: number, code: string, flag: string?): Look
+	return table.freeze({ id = id, name = name, price = price, code = code, flag = flag }) :: any
 end
+local MORE = PatternLookRules.MORE_FLAG
 
 -- In the Looks window's order: cheapest first, so the first one is a near goal.
 PatternLookRules.LOOKS = table.freeze({
 	look("CandyStripes", "Candy stripes", 1000, "S"),
 	look("PicnicPlaid", "Picnic plaid", 1500, "P"),
+	look("Hearts", "Heart wallpaper", 1500, "H", MORE),
+	look("Clouds", "Cloud wallpaper", 2000, "L", MORE),
+	look("Daisies", "Daisy wallpaper", 2000, "Y", MORE),
 	look("Diamonds", "Diamond wallpaper", 2500, "D"),
+	look("Checkers", "Grape checkers", 3000, "C", MORE),
 	look("PawPrints", "Paw print wallpaper", 4000, "W"),
+	look("Fish", "Fish wallpaper", 5000, "F", MORE),
+	look("RainbowStripes", "Rainbow stripes", 6000, "R", MORE),
 }) :: { Look }
 
 local ids: { string } = {}
@@ -54,7 +68,8 @@ end
 PatternLookRules.IDS = table.freeze(ids) :: { string }
 
 -- What the sign rim shows for a worn look: its paper (the rim's ground), its ink (the pattern) and the pattern's kind
--- (SignPattern draws "stripes", "plaid", "diamonds", "paws" or "bubbles"). The Bubble wallpaper's sign skin too.
+-- (SignPattern draws "stripes", "plaid", "diamonds", "paws", "bubbles" or one of moreWalls' six). The Bubble
+-- wallpaper's sign skin too.
 export type Sign = { kind: string, paper: Color3, ink: Color3, ink2: Color3 }
 local function rgb(r: number, g: number, b: number): Color3
 	return Color3.fromRGB(r, g, b)
@@ -84,6 +99,43 @@ PatternLookRules.SIGNS = table.freeze({
 		ink = rgb(232, 118, 152),
 		ink2 = rgb(232, 118, 152),
 	}),
+	-- (moreWalls, issue 5199)
+	Hearts = table.freeze({
+		kind = "hearts",
+		paper = rgb(255, 224, 232),
+		ink = rgb(232, 72, 108),
+		ink2 = rgb(255, 140, 170),
+	}),
+	Clouds = table.freeze({
+		kind = "clouds",
+		paper = rgb(134, 200, 246),
+		ink = rgb(255, 255, 255),
+		ink2 = rgb(255, 255, 255),
+	}),
+	Daisies = table.freeze({
+		kind = "daisies",
+		paper = rgb(255, 206, 110),
+		ink = rgb(255, 255, 255),
+		ink2 = rgb(244, 140, 60),
+	}),
+	Checkers = table.freeze({
+		kind = "checks",
+		paper = rgb(255, 249, 242),
+		ink = rgb(150, 112, 214),
+		ink2 = rgb(150, 112, 214),
+	}),
+	Fish = table.freeze({
+		kind = "fish",
+		paper = rgb(98, 206, 200),
+		ink = rgb(255, 138, 92),
+		ink2 = rgb(255, 206, 110),
+	}),
+	RainbowStripes = table.freeze({
+		kind = "rainbow",
+		paper = rgb(255, 249, 242),
+		ink = rgb(244, 104, 118),
+		ink2 = rgb(94, 176, 240),
+	}),
 	BubbleWallpaper = table.freeze({
 		kind = "bubbles",
 		paper = rgb(194, 227, 244),
@@ -91,6 +143,16 @@ PatternLookRules.SIGNS = table.freeze({
 		ink2 = rgb(255, 249, 242),
 	}),
 }) :: { [string]: Sign }
+
+-- (moreWalls) Rainbow stripes' colours in turn, on the walls (WallPatternRules) and round the sign.
+PatternLookRules.RAINBOW = table.freeze({
+	rgb(244, 104, 118),
+	rgb(255, 166, 92),
+	rgb(255, 206, 110),
+	rgb(120, 206, 140),
+	rgb(94, 176, 240),
+	rgb(168, 134, 226),
+}) :: { Color3 }
 
 -- (frontLooks, issue 3033; Derek 2026-12-13: "show the sign outside (style changing also)") The solid wall looks'
 -- sign skins: the look's wall colour round the name plate with a row of marquee dots in its trim colour ("dots"),
@@ -166,6 +228,15 @@ function PatternLookRules.get(id: unknown): Look?
 		return nil
 	end
 	return byId[id]
+end
+
+-- Whether look `id` is for sale: a look with a switch of its own only while that is on. `isOn` is for tests.
+function PatternLookRules.sold(id: unknown, isOn: ((flag: string) -> boolean)?): boolean
+	local entry = PatternLookRules.get(id)
+	if entry == nil then
+		return false
+	end
+	return entry.flag == nil or (isOn or LiveFlags.isOn)(entry.flag)
 end
 
 -- The sign skin of the worn look `item`, or nil (a solid colour look, nothing worn, or anything else).
