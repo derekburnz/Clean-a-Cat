@@ -40,6 +40,11 @@ function HireSpotRules.washing(stage: string?, leaving: boolean): boolean
 	return stage ~= nil and stage ~= "waiting"
 end
 
+-- (questLead) Whether the button a quest's arrow is on gets the light in calm moments, so the arrow need not lie on it.
+function HireSpotRules.comes(on: boolean, leads: boolean, hints: boolean): boolean
+	return on and leads and hints
+end
+
 function HireSpotRules.due(facts: Facts): boolean
 	return facts.on
 		and (facts.leads == true or (facts.step == HireSpotRules.STEP and not facts.opened))

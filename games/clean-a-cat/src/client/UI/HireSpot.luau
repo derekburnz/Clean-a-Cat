@@ -7,6 +7,7 @@
 --                           only the ring (questLead)
 --   HireSpot.hide()
 --   HireSpot.isShown()
+--   HireSpot.expect(button), HireSpot.expected()   (questLead) the button that is lit in calm moments, now or soon
 --   HireSpot.dark()         how see-through its dim is now, or was if it went a moment ago; 1 with none (UI/WindowDim)
 --
 -- Not UI/Spotlight (tutorialDim): that one counts as busy (UI.busy), brings its own arrow and words, and lies under the
@@ -64,6 +65,7 @@ type Reach = {
 local parts: Parts? = nil
 local target: GuiObject? = nil
 local reach: Reach? = nil -- read again every ArrowRoom.EVERY seconds
+local coming: GuiObject? = nil
 local bare = false -- only the ring, no dim
 local shownAt = 0
 local stepping: RBXScriptConnection? = nil
@@ -292,6 +294,14 @@ local function place()
 		p.pulseLine.Thickness = line
 		p.pulseLine.Transparency = 1 - come * (1 - wave) * 0.7
 	end
+end
+
+function HireSpot.expect(button: GuiObject?)
+	coming = button
+end
+
+function HireSpot.expected(): GuiObject?
+	return coming
 end
 
 function HireSpot.isShown(): boolean

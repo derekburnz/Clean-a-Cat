@@ -142,10 +142,37 @@ local function on(id)
 	check(false, `no quest {id}`)
 end
 
+-- the HUD's arrow is near its full size, on no button and no words, or not drawn
+local function stands(button, what)
+	local gui = player.PlayerGui:FindFirstChild("CleanACat_GuideArrow")
+	local arrow = gui and gui.Arrow
+	if arrow == nil or not arrow.Visible then
+		return
+	end
+	local full = 64 * Kit.screenScale()
+	local size = arrow.AbsoluteSize.X
+	check(size >= full * 0.74, `{what}: the arrow is {size} px, its full size is {full}`)
+	local middle = arrow.AbsolutePosition + arrow.AbsoluteSize / 2
+	local half = Vector2.one * size * 0.33 -- the arrow's own body, whichever way it is turned
+	local zones, own = ArrowRoom.around(button)
+	table.insert(zones, own)
+	for _, zone in zones do
+		local wide = math.min(middle.X + half.X, zone.max.X) - math.max(middle.X - half.X, zone.min.X)
+		local tall = math.min(middle.Y + half.Y, zone.max.Y) - math.max(middle.Y - half.Y, zone.min.Y)
+		check(wide <= 1 or tall <= 1, `{what}: the arrow lies on a button or on words`)
+	end
+end
+
 local function look()
 	Guide.check()
 	Spot.check()
-	h.UIShim.advance(0.7)
+	for tenth = 1, 7 do -- also before the light comes
+		h.UIShim.advance(0.1)
+		local button = GuideArrow.pointed()
+		if button and not h.UI.anyWindowOpen() then
+			stands(button, `{tenth} tenths of a second in`)
+		end
+	end
 	Guide.check()
 	Spot.check()
 	h.UIShim.advance(0.4)
@@ -199,27 +226,12 @@ local function arrive(id)
 	on(id)
 end
 
--- the HUD's `button` is lit, and the arrow is near its full size on no button and no words, or away where it has no room
+-- the HUD's `button` is lit, and the arrow stands well
 local function clearly(button, dimmed, what)
 	check(HireSpot.isShown(), `{what}: the button is not lit`)
 	local dark = HireSpot.dark() < 1
 	check(dark == dimmed, `{what}: the screen is {if dark then "" else "not "}dimmed`)
-	local arrow = player.PlayerGui.CleanACat_GuideArrow.Arrow
-	if not arrow.Visible then
-		return
-	end
-	local full = 64 * Kit.screenScale()
-	local size = arrow.AbsoluteSize.X
-	check(size >= full * 0.74, `{what}: the arrow is {size} px, its full size is {full}`)
-	local middle = arrow.AbsolutePosition + arrow.AbsoluteSize / 2
-	local half = Vector2.one * size * 0.33 -- the arrow's own body, whichever way it is turned
-	local zones, own = ArrowRoom.around(button)
-	table.insert(zones, own)
-	for _, zone in zones do
-		local wide = math.min(middle.X + half.X, zone.max.X) - math.max(middle.X - half.X, zone.min.X)
-		local tall = math.min(middle.Y + half.Y, zone.max.Y) - math.max(middle.Y - half.Y, zone.min.Y)
-		check(wide <= 1 or tall <= 1, `{what}: the arrow lies on a button or on words`)
-	end
+	stands(button, what)
 end
 
 local function onHud(window, what, dimmed)

@@ -127,11 +127,11 @@ local function placeClear(p: Parts, lit: GuiObject, scale: number, wave: number)
 	local origin = ArrowRoom.origin(p.layer)
 	local size = { box = SIZE * scale, gap = ArrowClearRules.GAP * scale, nudge = NUDGE * scale }
 	-- (questLead) a goal's arrow may stand on a corner of a button walled in on every side; with no clear corner
-	-- either it stays away while that button is lit (UI/HireSpot), never on a picture
+	-- either it stays away from a button that is lit in calm moments (UI/HireSpot), also before the light comes
 	local corners = heldBy == "goal" and LiveFlags.isOn(QuestLeadRules.FLAG)
 	local kept = ArrowRoom.pick(lit, origin, p.layer.AbsoluteSize, { size }, pick, nil, corners)
 	pick = kept
-	resting = corners and not kept.clear and HireSpot.isShown()
+	resting = corners and not kept.clear and HireSpot.expected() == lit
 	if resting then
 		p.holder.Visible = false
 		return
