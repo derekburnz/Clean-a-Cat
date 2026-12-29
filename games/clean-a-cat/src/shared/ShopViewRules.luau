@@ -26,6 +26,7 @@ export type Card = {
 	price: number,
 	owned: boolean,
 	was: number?, -- launchSale: the regular price, struck through; nil when not on sale
+	off: string?, -- the sale's percent words, from the store price (ownPrice)
 	locked: boolean?, -- coinSideBySide: 3x Coins before 2x is owned: greyed, no Buy, points to the 2x card
 }
 
@@ -151,11 +152,13 @@ local function whole(raw: unknown): number?
 	return math.floor(raw)
 end
 
--- The cards in shop order. `price(key)` reads the price attribute, `owns(key)` the player's pass attribute.
+-- The cards in shop order. `price(key)` reads the price attribute, `owns(key)` the player's pass attribute. (ownPrice)
+-- `store(key)` reads the price the sale is about, where `price` is the player's own.
 function ShopViewRules.cards(
 	price: (key: string) -> unknown,
 	owns: (key: string) -> boolean,
-	isOn: ((flag: string) -> boolean)?
+	isOn: ((flag: string) -> boolean)?,
+	store: ((key: string) -> unknown)?
 ): { Card }
 	local out: { Card } = {}
 	local flags: (flag: string) -> boolean = isOn
@@ -167,6 +170,11 @@ function ShopViewRules.cards(
 		local robux = whole(price(key))
 		if info and robux and Passes.shown(key, owns, flags) then
 			local look: Look = LOOK[key] or { icon = "Star", badge = nil, short = nil }
+			local full = whole(if store then store(key) else nil) or robux
+			local was = SaleRules.was(SaleRules.REGULAR_PASSES, key, full, flags)
+			if was ~= nil and robux >= was then
+				was = nil
+			end
 			table.insert(out, {
 				key = key,
 				name = info.name,
@@ -177,7 +185,8 @@ function ShopViewRules.cards(
 				badge = look.badge,
 				price = robux,
 				owned = owns(key),
-				was = SaleRules.was(SaleRules.REGULAR_PASSES, key, robux, flags),
+				was = was,
+				off = SaleRules.offWords(was, full),
 				locked = if Passes.locked(key, owns, flags) then true else nil,
 			})
 		end

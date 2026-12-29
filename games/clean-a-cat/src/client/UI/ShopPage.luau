@@ -882,6 +882,7 @@ local function newPage(grid: Frame, ctx: Ctx, high: number, size: string): Page
 		since = {},
 	}
 	scroll:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+		ShopMotion.moved()
 		check(p)
 	end)
 	scroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
