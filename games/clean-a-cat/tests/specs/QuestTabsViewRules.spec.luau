@@ -318,4 +318,125 @@ return function()
 			expect(#QuestTabsViewRules.readyFirst({})).to.equal(0)
 		end)
 	end)
+	describe("titlesTab (issue 5220)", function()
+		local TitleRules = require(Shared.TitleRules)
+		local isOn = function()
+			return true
+		end
+		local function awards(washStars: number, worn: string?)
+			local entries = {}
+			for _, t in TitleRules.TITLES do
+				table.insert(entries, {
+					key = t.key,
+					name = t.name,
+					owned = t.track == "wash" and washStars >= t.tier,
+					worn = t.key == worn,
+				})
+			end
+			return QuestTabsViewRules.clean({
+				rows = {
+					{
+						key = "wash",
+						text = "Wash cats",
+						icon = "Sponge",
+						tier = washStars,
+						target = 9,
+					},
+					{ key = "crates", text = "Open crates", icon = "Crate", tier = 1, target = 9 },
+				},
+				titleEntries = entries,
+			})
+		end
+
+		it("puts Titles after the achievements, only when they have their own tab", function()
+			local tabs = QuestTabsViewRules.tabs(true, true, true, true, true, true)
+			expect(#tabs).to.equal(4)
+			expect(tabs[3]).to.equal("awards")
+			expect(tabs[4]).to.equal("titles")
+			expect(#QuestTabsViewRules.tabs(true, true, true, true, true)).to.equal(3)
+			expect(#QuestTabsViewRules.tabs(false, true, true, true, true, true)).to.equal(2)
+		end)
+
+		it("groups the titles under their achievement with stars past a round of five", function()
+			local groups = QuestTabsViewRules.titleGroups(awards(6, "wash3"))
+			expect(#groups).to.equal(2)
+			local wash = groups[1]
+			expect(wash.name).to.equal("Wash cats")
+			expect(wash.perk).to.equal("Faster wash")
+			expect(#wash.tiles).to.equal(3)
+			expect(wash.tiles[1].stars).to.equal("3/3")
+			expect(wash.tiles[3].stars).to.equal("6/7")
+			expect(wash.tiles[3].bonus).to.equal("+8%")
+			expect(wash.tiles[1].worn).to.equal(true)
+			expect(wash.tiles[2].owned).to.equal(true)
+			expect(groups[2].tiles[1].stars).to.equal("1/3")
+		end)
+
+		it("says what is worn, or how to get or wear one", function()
+			local on =
+				QuestTabsViewRules.wearing(QuestTabsViewRules.titleGroups(awards(6, "wash3")))
+			expect(on.name).to.equal("Suds Helper")
+			expect(on.line).to.equal("+3% faster wash, on your spa sign")
+			expect(on.owned).to.equal(2)
+			expect(on.total).to.equal(6)
+			local off = QuestTabsViewRules.wearing(QuestTabsViewRules.titleGroups(awards(6)))
+			expect(off.name).to.equal(nil)
+			expect(off.line).to.equal("Tap a title to wear it")
+			local none = QuestTabsViewRules.wearing(QuestTabsViewRules.titleGroups(awards(0)))
+			expect(none.owned).to.equal(0)
+			expect(none.line).never.to.equal(off.line)
+		end)
+
+		it("gives every title a place", function()
+			local AchievementRules = require(Shared.AchievementRules)
+			local rows = {}
+			for _, t in AchievementRules.TRACKS do
+				table.insert(rows, { key = t.key, text = t.key, tier = 0, target = 9 })
+			end
+			local entries = TitleRules.entries(AchievementRules.clean(nil), nil, isOn)
+			local groups = QuestTabsViewRules.titleGroups(
+				QuestTabsViewRules.clean({ rows = rows, titleEntries = entries })
+			)
+			expect(QuestTabsViewRules.wearing(groups).total).to.equal(#TitleRules.TITLES)
+		end)
+	end)
+	describe("achieveLook (issue 5174)", function()
+		it("keeps the prize's coins and crate for their pictures", function()
+			local awards = QuestTabsViewRules.clean({
+				rows = {
+					{
+						key = "coins",
+						text = "Earn coins",
+						tier = 4,
+						count = 80197,
+						target = 250000,
+						from = 75000,
+						coins = 500,
+						crate = true,
+						crateKind = "goldBubble",
+					},
+					{
+						key = "wash",
+						text = "Wash cats",
+						target = 10,
+						coins = 100,
+						crateKind = "normal",
+					},
+				},
+			})
+			local first, second = awards.tracks[1], awards.tracks[2]
+			expect(first.coins).to.equal(500)
+			expect(first.crate).to.equal("goldBubble")
+			expect(second.crate).to.equal(nil) -- no crate in this star
+			expect(QuestTabsViewRules.countShort(first)).to.equal("80,197 / 250,000")
+		end)
+
+		it("gives every track a card colour that is not a state", function()
+			local AchievementRules = require(Shared.AchievementRules)
+			for _, t in AchievementRules.TRACKS do
+				local face = QuestTabsViewRules.face(t.key)
+				expect(face ~= "done" and face ~= "locked").to.equal(true)
+			end
+		end)
+	end)
 end

@@ -1,6 +1,6 @@
 # Playbook: store copy and event cards
 
-Text players read before they join: the title, the description, update lines, event cards, pass names and group posts. Growth drafts it and the owner approves it. Nothing is edited in Creator Hub until the thing it describes is live and the owner has said so.
+Text players read before they join: the title, the description, update lines, event cards, pass names and group posts. Growth drafts it and the owner approves it, except group posts, which are ours since 2026-12-29. Nothing is edited in Creator Hub until the thing it describes is live and the owner has said so.
 
 ## The description
 - **First line:** what you do in the game, in the player's words, matching the first minute. This line shows in the most places.

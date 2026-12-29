@@ -1,0 +1,1 @@
+2026-12-29: (issue 5143, switch `packAfterGift`) Once the Starter Pack has taken the group gift's spot, the gift's tab in Rewards shows at once. Before, that tab waited for 7:00 of play, and a gift ignored from 2:45 on left at about 4:50, so for two minutes only the stand in town still offered it. Found in the Studio look with a new save. Template: no

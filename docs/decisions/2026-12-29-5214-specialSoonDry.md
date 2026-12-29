@@ -1,0 +1,1 @@
+2026-12-29: (issue 5214, switch `specialSoon`) The new save's first special comes at dirt level 1, not the 2 of the entry `2026-12-29-5214-specialSoon.md`. The blow dry goes by the dirt level on the player's device (`DirtStepRules.DRY_FROM` is 2), not by the needs the server sends, so level 2 still had it: seen in Studio on two saves. Template: no

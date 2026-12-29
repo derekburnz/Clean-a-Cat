@@ -132,7 +132,7 @@ end, function()
 	rest()
 	index(false)
 	rest()
-end, 210)
+end, 341) -- (indexBright, issue 5180) the stamped card, its tab and its legend pill have outlined words now: the cap was 210
 case("IndexTabTaps", function()
 	Scenes.open("IndexTabsPets")
 end, function()
@@ -140,7 +140,7 @@ end, function()
 	rest()
 	ui().showIndexTab("Cats", "Common", nil)
 	rest()
-end, 50)
+end, 15) -- (indexBright, issue 5180) both looks of a tab are kept: the cap was 50
 
 -- Build: opened and closed (it keeps its drawing, switch buildKeep, issue 4286: 752 before); a build's next second and coins while it is open
 case("BuildOpen", function()
@@ -210,7 +210,7 @@ windows("WindowsA", {
 	{ "Stall", "MarketRoom", 10 }, -- (marketKeep, issue 4288) keeps its cards: it built 553 an open
 	{ "Settings", "Settings", 40 },
 	{ "Feedback", "Feedback", 10 },
-	{ "Helpers", "Helpers", 160 },
+	{ "Helpers", "Helpers", 10 }, -- (helperBright, issue 5179) keeps its rows: it built 208 an open
 	{ "Cosmetics", "LooksEasyOutfits", 35 },
 	{ "TownMap", "TownMapAllPins", 130 },
 })
@@ -222,11 +222,11 @@ windows("WindowsB", {
 	{ "CatPass", "CatPassInfo", 10 },
 })
 windows("WindowsC", {
-	{ "Queue", "Queue", 275 },
+	{ "Queue", "Queue", 10 }, -- (queueBright, issue 5207) keeps its cards: it built 249 an open
 	{ "Checkin", "Checkin", 10 }, -- (dailyCards, issue 4749) keeps its cards while nothing changed: 230 before
 	{ "Starter", "Starter", 175 },
-	{ "Supplies", "Supplies", 120 },
-	{ "Expeditions", "Hotel", 180 },
+	{ "Supplies", "Supplies", 49 }, -- (supplyBright, issue 5203) keeps its odds: it built 105 an open
+	{ "Expeditions", "Hotel", 10 }, -- (tripBright, issue 5208) keeps its drawing: it built 161 an open
 	{ "GroupGift", "GroupGiftCard", 130 }, -- (groupGift, issue 4748) keeps its pieces
 })
 
@@ -278,6 +278,10 @@ do
 		end
 		rest()
 	end, 5)
+	-- a setup that waits for something that never comes, so nothing after it runs (issue 5128)
+	case("SelfTestWait", function()
+		game:GetService("ReplicatedStorage"):WaitForChild("NeverThere")
+	end, rest)
 	-- an endless tween on a piece that is then destroyed, never cancelled
 	case("SelfTestTween", nil, function()
 		local frame = Instance.new("Frame")

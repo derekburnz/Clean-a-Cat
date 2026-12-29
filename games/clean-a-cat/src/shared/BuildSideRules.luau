@@ -79,6 +79,26 @@ function BuildSideRules.mode(room: number, count: number): string
 	return if room >= BuildSideRules.TILES_ROW then "tiles" else "none"
 end
 
+-- (spaRarer, issue 5218) How the rarer cats the level brings show in the bar, and the room they leave the checklist:
+-- "full" (words, faces and chances) or "faces" (the faces alone) under it, else "none". `full` and `faces` are their
+-- heights. The checklist comes first: it never loses its row of pictures to them (`must`: boxes still to tick).
+function BuildSideRules.rarer(
+	room: number,
+	count: number,
+	must: boolean,
+	full: number,
+	faces: number
+): (string, number)
+	local keeps = if must and count > 0 then BuildSideRules.TILES_ROW else 0
+	if room - full >= keeps then
+		return "full", room - full
+	end
+	if room - faces >= keeps then
+		return "faces", room - faces
+	end
+	return "none", room
+end
+
 -- A picture's side in the one row of pictures: `count` of them, 6 px apart, share `wide` design px.
 function BuildSideRules.tile(wide: number, count: number): number
 	local each = math.floor((wide - 6 * math.max(count - 1, 0)) / math.max(count, 1))

@@ -14,6 +14,7 @@ end
 
 function Play.run()
 	local StarterRules, GroupAskRules = shared("StarterRules"), shared("GroupAskRules")
+	local GiftRules = shared("GiftRules")
 	RS:SetAttribute("LiveFlag_starterAlways", false) -- dev only: with it an offer that is over runs again
 	local function expect(ok, what, ...)
 		count("checks")
@@ -33,12 +34,16 @@ function Play.run()
 		expect(not (gift(bot) and pack(bot)), "both offers have the spot")
 	end
 
-	saved(1301, {})
+	saved(1301, { playSeconds = 170 }) -- under GiftRules.LIGHT_AT, when the tab comes by itself, to the end of the first visit
 	local bot = join("Ignores", 1301)
 	task.wait(60)
 	expect(gift(bot), "the group offer never came")
 	ignore(bot) -- a device that says so too early
 	expect(gift(bot) and pack(bot) == nil, "the pack started before two minutes")
+	expect(
+		bot:attr(GiftRules.LIT_ATTRIBUTE) ~= true,
+		"the gift's tab in Rewards came with the offer still there"
+	)
 	task.wait(70)
 	ignore(bot)
 	local at = pack(bot)
@@ -46,6 +51,11 @@ function Play.run()
 	expect(not gift(bot), "the gift kept the spot")
 	expect(bot:save().asks[GroupAskRules.NO_KEY] ~= true, "the gift was saved as declined")
 	expect(bot:save().giftClaimed ~= true, "the gift was lost")
+	task.wait(5) -- GiftService looks every 5 seconds
+	expect(
+		bot:attr(GiftRules.LIT_ATTRIBUTE) == true,
+		"the gift has no tab in Rewards once it left the spot"
+	)
 	task.wait(20)
 	ignore(bot)
 	expect(pack(bot) == at, "the clock started again")

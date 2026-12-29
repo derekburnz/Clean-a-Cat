@@ -25,7 +25,7 @@ Add a line when a script is written, before it is filmed. Search this table befo
 | 2026-12-23 | [guess-the-word](guess-the-word/script.md) | A guess, with before and after under it | Guess the word under this mud. | Not used (Derek: "mid") |
 | 2026-12-23 | [pink-cat-close-up](pink-cat-close-up/script.md) | Before and after, finished cat first | pov: you found the cat washing game on Roblox | Posted 2026-12-26, YouTube 2026-12-27 |
 | 2026-12-23 | [ember-heater](ember-heater/script.md) | Cold open, with a reveal | My whole spa froze. | Posted 2026-12-28, not on YouTube |
-| 2026-12-23 | [comet-space-cat](comet-space-cat/script.md) | Cold open, with a reveal | A star just fell through my roof! | Queued in Buffer, 2026-12-29 |
+| 2026-12-23 | [comet-space-cat](comet-space-cat/script.md) | Cold open, with a reveal | A star just fell through my roof! | Posted 2026-12-29, not on YouTube |
 | 2026-12-29 | [storm-cat](storm-cat/script.md) | Cold open, with a reveal in the middle | Do not touch this muddy cat! | Queued in Buffer, 2026-12-31, not on YouTube |
 | 2026-12-29 | [five-baths](five-baths/script.md) | A count (5 baths in 1 day), with a reveal | I washed this cat five times today. | Queued in Buffer, 2027-01-02, not on YouTube |
 | 2026-12-29 | [jade-statue](jade-statue/script.md) | Cold open, with a reveal in the middle | My garden statue just ate my sandwich! | Queued in Buffer, 2027-01-04, not on YouTube |

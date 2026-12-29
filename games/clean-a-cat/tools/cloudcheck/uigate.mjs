@@ -34,7 +34,7 @@
 //   fonts    more than two font families on screen
 //   jitter   a property that flips between two or three values every few frames once the scene has settled
 //            (rows that shake back and forth)
-//   error    a script error or warning while the scene built
+//   error    a script error or warning while the scene built, or a scene that still waits when the gate looks
 //   tiles    two HUD tiles, both in the left column or the bottom right corner, whose drawn edges (outline, key cap,
 //            dot, glow) come closer than their outline; any other pair is 'tilesnear', a warning
 // Warnings only (in the report, never a fail): 'wordsonly' (issue 4242), a button that shows words and no picture
@@ -172,7 +172,10 @@ async function runProfile(profile, shard = parseShard(args.shard)) {
   // (issue 4946) What only the server makes in the game goes with the file that stood in for it: see SAVE_SERVER.
   const saveServer = lua.load(SAVE_SERVER, { name: 'uigate-save-server', environment: env }).call()[0];
   const fn = (name) => ui.rawGet(name);
-  const run = (f, settle) => fn('run').call(f, settle);
+  const run = (f, settle) => String(fn('run').call(f, settle)[0]);
+  // (issue 5128) a wait that never ends passed as green, with every check after it unrun: it is an error of the scene
+  const stuck = (at) =>
+    at === '' ? [] : [{ kind: 'error', text: `never finished: it still waits, so nothing after this line ran\n${at}` }];
   const takeErrors = () => {
     const raw = String(fn('takeErrors').call()[0]);
     if (raw === '') return [];
@@ -223,10 +226,10 @@ async function runProfile(profile, shard = parseShard(args.shard)) {
   // client finds them replicated on join. Without it LiveFlags.waitForRead held UI/Preload's join batch for its 8 s
   // wait, past the window watch's join snapshot, and every icon read as cold
   lua.load('game:GetService("ReplicatedStorage"):SetAttribute("LiveFlagsRead", true)', { name: 'uigate-read', environment: env }).call();
-  run(scenes.rawGet('setup'), 3);
+  const setupStuck = stuck(run(scenes.rawGet('setup'), 3));
   run(scenes.rawGet('close'), 0.6); // a window the login opens by itself (a Daily Treat that is due)
   const hudJitter = watch();
-  const hud = { scene: 'HUD', nodes: snapshot(), errors: takeErrors(), jitter: hudJitter };
+  const hud = { scene: 'HUD', nodes: snapshot(), errors: [...setupStuck, ...takeErrors()], jitter: hudJitter };
   // --shard k/n: a contiguous slice of the sorted scene list, in its own fresh state after the same setup. Only the
   // first shard keeps the HUD scene, so the merged run reads exactly like one full run. A later shard hands its HUD
   // over marked `carry`: the check reads it to know what the HUD already showed (a finding is listed once, in the
@@ -267,11 +270,11 @@ async function runProfile(profile, shard = parseShard(args.shard)) {
     const open = lua.load('local open, name = ... return function() return open(name) end').call(scenes.rawGet('open'), name)[0];
     // (issue 3594) each window the scene shows, counted on its first frame and half a second on (ui-shim windowWatch)
     fn('windowWatch').call(true);
-    run(open, 1.5);
+    const sceneStuck = stuck(run(open, 1.5));
     const loads = readLoads(String(fn('windowWatch').call(false)[0]));
     const jitter = watch();
     const touchControls = fn('touchControls').call()[0] !== false;
-    results.push({ scene: name, nodes: snapshot(), errors: takeErrors(), jitter, touchControls, loads });
+    results.push({ scene: name, nodes: snapshot(), errors: [...sceneStuck, ...takeErrors()], jitter, touchControls, loads });
     if (args.shortClose && name === lastPicked) break; // nothing is drawn after it, so nothing needs putting back
     ui.rawSet('closingFile', file); // longFrames: this file's own close keeps its short frames
     run(scenes.rawGet('close'), 0.6);
@@ -504,6 +507,8 @@ const profiles = sizeNames
 const wanted = profiles.filter(
   (profile, i) => (!args.profile || args.profile === profile.name) && profiles.findIndex((p) => p.name === profile.name) === i,
 );
+// (issue 5244) a misspelt --profile built nothing and passed
+if (wanted.length === 0) throw new Error(`UI gate --profile: no size named ${args.profile}`);
 if (sizeNames && args.shard && !args.save) {
   const shard = parseShard(args.shard);
   const odd = wanted.filter((profile) => partsOf(profile) !== shard.n);

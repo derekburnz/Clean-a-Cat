@@ -1,0 +1,1 @@
+- `washShow` (issue 5237): others see the cat a player washes, with its mud, foam and a small bar over the tub, and their arms move. Needs `guestTubs`, or the cat sits over a bare mat. No upload or save change; one new remote, so it does nothing on a server without this code. May go on with the next live push, once two players have seen each other wash on dev or in Studio.
