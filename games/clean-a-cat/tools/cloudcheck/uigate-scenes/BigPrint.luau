@@ -8,6 +8,8 @@
 -- printBack, issue 3901) is the first with the print popped from the middle of the camera's back. The last (switch
 -- printGone, issue 3500) opens the recap card and steps the print to the card's moment: it fails when any of the
 -- print still draws over the recap.
+-- BigPrintMoves (switch photoMove, issue 5192) steps the print at 30 frames a second: it fails when the photo stands
+-- still for a frame while it is up.
 -- The layer is PhotoFx's own (CleanACat_Fx_PhotoFlash); the world is a model of the game's, as in WashHints.
 local h = ...
 
@@ -171,6 +173,26 @@ return {
 					)
 				end
 				shown.step(OUT + BigPrint.FLY * 0.3, OUT) -- the picture the gate keeps: mid flight
+			end,
+		},
+		{
+			"BigPrintMoves",
+			function()
+				local _, top = frame(true)
+				local g = layer()
+				shown = BigPrint.show(g, top, false, true, true)
+				local photo = g:FindFirstChild("BigPrint"):FindFirstChild("Photo")
+				local grow = photo:FindFirstChildOfClass("UIScale")
+				local out = 0.95 -- PhotoBeatRules.MOVE_SECONDS
+				local size, tilt = -1, -1
+				for i = 0, math.floor((out - BigPrint.GONE_BY) * 30) do
+					shown.step(i / 30, out)
+					if photo.Rotation == tilt or grow.Scale == size then
+						error(string.format("photoMove: the photo stands still at %.2f s", i / 30))
+					end
+					size, tilt = grow.Scale, photo.Rotation
+				end
+				shown.step(out * 0.6, out) -- the picture the gate keeps
 			end,
 		},
 		{

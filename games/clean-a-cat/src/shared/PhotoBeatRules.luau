@@ -17,23 +17,39 @@
 -- print going, the cat leaving, the wipe, the card) follows the print's end, so it all moves together.
 -- (switch printBack, issue 3901; Derek, 2026-12-22: "the camera photo is supposed to print out back not top") The
 -- upright print slides straight out of the camera's back, its face still to the player; the big print pops from there
--- too. Pure; Effects/PhotoFx, ScrubController and SpaRules use it; a spec covers it.
+-- too.
+-- (switch photoMove, issue 5192; Derek, 2026-12-29: "sometime after camera shot the picture gets stuck there on screen
+-- for a bit and lags") With cardSooner the print takes MOVE_SECONDS, and the big print grows and sways a little the
+-- whole time it is up (BigPrint.alive), so it never stands still like a frozen screen. Pure; Effects/PhotoFx, ScrubController and SpaRules use it; a spec covers it.
 local PhotoBeatRules = {}
 
 PhotoBeatRules.FLAG = "photoBeat"
 PhotoBeatRules.PRINT_SECONDS = 1.4 -- washFinal's was 0.84
 PhotoBeatRules.SOONER_FLAG = "cardSooner"
 PhotoBeatRules.SOONER_SECONDS = 1.1 -- between washFinal's 0.84, which read as over at once, and PRINT_SECONDS
+PhotoBeatRules.MOVE_FLAG = "photoMove"
+PhotoBeatRules.MOVE_SECONDS = 0.95 -- still over 0.84, which read as over at once
 PhotoBeatRules.BACK_FLAG = "printBack"
 PhotoBeatRules.BACK_OUT = 0.9 -- of the card's width ends out of the back; the rest stays in the slot
 PhotoBeatRules.TUTORIAL_VISIT_SECONDS = 5
 PhotoBeatRules.HINT_STAGE = "photo" -- the show-how hint's stage once the camera is tapped: no hint has it
 
 -- The print's seconds: PRINT_SECONDS with the switch `on`, else `old`; with `sooner` (cardSooner) never over
--- SOONER_SECONDS.
-function PhotoBeatRules.printSeconds(on: boolean, old: number, sooner: boolean?): number
+-- SOONER_SECONDS, and with `move` (photoMove) as well never over MOVE_SECONDS.
+function PhotoBeatRules.printSeconds(
+	on: boolean,
+	old: number,
+	sooner: boolean?,
+	move: boolean?
+): number
 	local print = if on then PhotoBeatRules.PRINT_SECONDS else old
-	return if sooner then math.min(print, PhotoBeatRules.SOONER_SECONDS) else print
+	if not sooner then
+		return print
+	end
+	return math.min(
+		print,
+		if move then PhotoBeatRules.MOVE_SECONDS else PhotoBeatRules.SOONER_SECONDS
+	)
 end
 
 -- (printBack) Studs from the camera's back face to the middle of a print `wide` studs across, `share` (0 to 1) of the

@@ -85,6 +85,7 @@ local loopQuick = false
 local final = false
 local beat = false -- (switch photoBeat, issue 3736) read at each tap too
 local sooner = false -- (switch cardSooner, issue 3901) read at each tap too
+local move = false -- (switch photoMove, issue 5192) read at each tap too
 
 local function finalRules(): any
 	return require(
@@ -110,7 +111,7 @@ function PhotoFx.tickSeconds(): number
 	-- (switch photoBeat, issue 3736) a longer print, so the big print is seen before the recap card
 	return require(
 		game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("PhotoBeatRules")
-	).printSeconds(beat, was, sooner) -- (cardSooner) a little shorter, so the card comes sooner
+	).printSeconds(beat, was, sooner, move) -- (cardSooner, photoMove) shorter, so the card comes sooner
 end
 
 function PhotoFx.done(): number
@@ -174,6 +175,7 @@ local function play(source: Model, still: boolean, sameBack: () -> boolean)
 	final = LiveFlags.isOn(finalRules().FLAG) == true
 	beat = LiveFlags.isOn("photoBeat") == true
 	sooner = LiveFlags.isOn("cardSooner") == true
+	move = LiveFlags.isOn("photoMove") == true
 	local blinks, _, flashAt, printAt = lead()
 	local done = PhotoFx.done()
 	local tickOut = PhotoFx.tickSeconds()
@@ -385,7 +387,8 @@ local function play(source: Model, still: boolean, sameBack: () -> boolean)
 					gui,
 					if seen then Vector2.new(point.X, point.Y) else Vector2.new(-1, -1),
 					still,
-					bigGone
+					bigGone,
+					move
 				)
 			end
 			big.step(t - printAt, tickOut)
