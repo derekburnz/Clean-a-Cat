@@ -1,0 +1,1 @@
+- Pets window in the Daily page's bright look (petBright, issue 5170): `client/UI/PetBright.luau` (the colours, rays, bonus plate, bars, crates row, free places), called from `client/UI/PetsWindow.luau` (`drawTile`, `drawSlot`, `emptySlot`, `evenInside`, `redraw`); switch file `shared/LiveFlagSwitches/petBright.luau`, gate scenes `tools/cloudcheck/uigate-scenes/PetBright.luau`.

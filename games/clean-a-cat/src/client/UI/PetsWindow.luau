@@ -56,6 +56,7 @@ local FuseCheer = require(script.Parent:WaitForChild("FuseCheer"))
 local HelperFace = require(script.Parent:WaitForChild("HelperFace"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local PetBright = require(script.Parent:WaitForChild("PetBright"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local Window = require(script.Parent:WaitForChild("Window"))
@@ -743,6 +744,9 @@ local function drawTile(
 		Kit.corner(zzz, UDim.new(0, 10))
 		Kit.stroke(zzz, 2).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	end
+	if PetBright.on() then
+		PetBright.tile(tile, group.rarity, group.canFuse)
+	end
 	return tile
 end
 
@@ -893,6 +897,9 @@ local function drawSlot(
 				Kit.plusBadge(box)
 			end
 		end
+		if slot == picked and not row.locked and PetBright.on() then
+			PetBright.box(boxEdge)
+		end
 		return box
 	end
 	local slot2 = if row.locked then nil else row.slot2 -- a locked helper shows one box, so its line has room
@@ -1006,6 +1013,9 @@ local function drawSlot(
 		end
 		d.Size = UDim2.new(1, 0, 0, lineH)
 	end
+	if PetBright.on() then
+		PetBright.slot(card, row.locked, mineNow)
+	end
 	local mine = if row.helper then `{t.Text}'s` else "your"
 	if not row.locked then
 		-- made before the boxes, so a box's own tap (a later sibling's child) sits over it
@@ -1069,6 +1079,9 @@ local function emptySlot(scroll: ScrollingFrame, index: number, corner: number):
 	Kit.corner(card, UDim.new(0, corner))
 	local edge = Kit.stroke(card, 2)
 	edge.Color = EMPTY_EDGE
+	if PetBright.on() then
+		PetBright.empty(card, edge)
+	end
 	local paw = frame("Paw", card)
 	paw.AnchorPoint = Vector2.new(0.5, 0.5)
 	paw.Position = UDim2.fromScale(0.5, 0.5)
@@ -1251,6 +1264,7 @@ local function evenInside(tile: GuiObject, cellW: number, extra: number)
 	local grow = math.floor(math.clamp(cellW - 2 * FIT_SIDE - basePic, 0, math.max(extra, 0)))
 	pic.Size = UDim2.fromOffset(basePic + grow, basePic + grow)
 	pad.PaddingTop = UDim.new(0, basePad + math.floor(math.max(extra - grow, 0) / 2))
+	PetBright.aim(tile)
 end
 
 -- (petEven, issue 4146; Derek 2026-12-23: "make them all same size of box") Every box of the list one size, filled or
@@ -1811,6 +1825,8 @@ function PetsWindow.redraw()
 	local cratesH = math.max(CRATES_H, math.ceil(44 / scale) + 10) -- Look inside stays a 44 real px tap
 	p.crates.Size = UDim2.new(1, -2 * CRATES_INSET, 0, cratesH)
 	p.cratesLine.TextSize = s.say
+	PetBright.crates(p.crates, p.cratesLine, PetBright.on())
+	PetBright.words(p.leftTitle, PetBright.on(), Kit.INK)
 	p.cratesLine.Text = CrateViewRules.cratesLine(crateCount)
 	-- (decorRow) a Decor or Cosmetic Crate holds no pet, so the empty list does not say it does
 	p.empty.Text = if crateKind == DecorCrateRules.KIND
@@ -1901,6 +1917,7 @@ function PetsWindow.redraw()
 			tostring(LiveFlags.isOn(FUSE_SOFT_FLAG)),
 			tostring(LiveFlags.isOn(FuseAllRules.FLAG)),
 			tostring(LiveFlags.isOn(Kit.CHIP_FIT_FLAG)),
+			tostring(PetBright.on()),
 			tostring(evenOn), -- (petEven) a tile grown for its even box is drawn again once the switch goes off
 		}
 		local ctx = table.concat(parts, ",")

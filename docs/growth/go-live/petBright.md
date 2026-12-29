@@ -1,0 +1,1 @@
+- `petBright` (issue 5170) the Pets window in bright cards like the Daily page. Needs petsWindow on. May go live with the push that carries it, once the window is seen on dev. Off again: the white cards come back.
