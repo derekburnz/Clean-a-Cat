@@ -23,6 +23,7 @@ WashTidyRules.PICTURES = table.freeze({
 	"Brush",
 	"Smell",
 	"SupplySoap",
+	"SupplyShampoo",
 	"Claws",
 	"Bow",
 	"Perfume",

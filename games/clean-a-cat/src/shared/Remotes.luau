@@ -68,6 +68,8 @@ Remotes.ClientToServer = {
 	-- Crates and pets (PetService, behind pets). Every pet id must be one of the player's own.
 	"RequestClaimIndex", -- (key: a milestone key such as "Common.half" or "Index.all")  2 a second; switches catIndex and
 	-- indexMilestones on, save loaded, the save's own stamps reach it and it is not claimed: pays it once (IndexService)
+	"RequestBedCat", -- (cat: a CatRules name or "Suds")  2 a second (burst 3); switch bedCat on, save loaded, the Main
+	-- Quests done, the save's own Index has the cat washed: it sits on the spa's bed and gives its bonus (BedCatService)
 	"RequestGuideClaim", -- ()  4 a second (burst 6); switches guideQuest and guideClaim on, save loaded, the save's own
 	-- current guide step is done (GuideRules.ready): pays its coins once and the next step starts (GuideService)
 	"ReportQuestFinale", -- ()  1 a second (burst 2); switch questFinale on, save loaded, the save's final scene is due: it
@@ -125,8 +127,9 @@ Remotes.ClientToServer = {
 	"RequestWearTitle", -- (key: a TitleRules title key, or "" for none)  2 a second (burst 4); switches achievements and
 	-- achievementTitles on, save loaded, the card open, the title owned (its tier claimed): wears it, or none
 	-- Game passes (PassService, behind passes).
-	"RequestPass", -- (key: one of Passes.KEYS)  1 a second; switch on, save loaded, the pass created and priced, not
-	-- owned yet: opens Roblox's purchase prompt for it (the only way one opens)
+	"RequestPass", -- (key: one of Passes.KEYS, place: one of MomentOfferRules.PLACES or nil)  1 a second; switch on, save
+	-- loaded, the pass created and priced, not owned yet: opens Roblox's purchase prompt for it (the only way one
+	-- opens). The place is only for purchase_step (momentOffer)
 	-- Robux crates (CrateShopService, behind crateShop and pets).
 	"RequestBuyCrate", -- (key: one of CrateRules.SHOP_KEYS)  1 a second; switches on, save loaded, this player's
 	-- PolicyService info allows paid random items, the product created and priced: opens Roblox's purchase prompt

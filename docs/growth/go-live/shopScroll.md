@@ -1,0 +1,1 @@
+- `shopScroll` (the Shop's first scroll is smooth: its pictures are kept ready and no card changes size while the page moves, issue 5176): client only, needs `shopPage`, changes no price, look or save. May go live with the next live push once the first scroll was measured in Studio with it off and on.

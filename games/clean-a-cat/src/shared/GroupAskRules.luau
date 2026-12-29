@@ -17,6 +17,9 @@
 -- (groupGift, issue 4748; Derek 2026-12-27) The tile is an open gift with FREE under it and its tap opens the reward card
 -- (GroupGiftRules, UI/GroupGiftCard), whose Claim is the Join. The join's 2x coins then run 10 minutes, its own time
 -- (GroupAskRules.boostSeconds), and a player the server already found in the group is not asked.
+-- (packAfterGift, issue 5143) An offer that stood on the screen for PASS_SECONDS with no tap is passed over for this
+-- visit: it leaves the spot and the Starter Pack's 20 minutes start. Nothing is saved as declined: the gift stays in
+-- Rewards and at the stand, and the offer may come back on a later visit once the pack's minutes are over.
 -- Pure, so tests/specs/GroupAskRules.spec.luau covers it.
 local CheckinRules = require(script.Parent:WaitForChild("CheckinRules"))
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
@@ -37,6 +40,10 @@ GroupAskRules.FROM_PLACE = 2 -- or this goal of the guide's list: the first one 
 GroupAskRules.BOOST_SECONDS = CheckinRules.LUCKY_SECONDS
 GroupAskRules.GIFT_FLAG = "groupGift"
 GroupAskRules.GIFT_BOOST_SECONDS = 10 * 60 -- (groupGift) Derek: "2x coins for 10 minutes would be good"
+GroupAskRules.PASS_FLAG = "packAfterGift"
+GroupAskRules.PASS_SECONDS = 2 * 60 -- (packAfterGift) on the screen with no tap: the offer is passed over
+GroupAskRules.PASS_AGAIN = 10 -- seconds until the device says so again, if the offer still stands
+GroupAskRules.PASS_SLACK = 5 -- the server's own count may be this much behind the device's
 GroupAskRules.LOOKS = table.freeze({ 5, 15, 35, 65, 95 }) :: { number } -- seconds after a join the server looks again
 GroupAskRules.JOINED = "joined" -- VerifyGroup's argument when the prompt said the player is in the group
 GroupAskRules.THANKS = "Thanks for joining! Your gift is on its way"
@@ -100,6 +107,7 @@ export type State = {
 	declined: boolean,
 	waiting: boolean, -- joined, the gift on its way
 	member: boolean?, -- (groupGift) the server found them in the group: not asked to join
+	passed: boolean?, -- (packAfterGift) ignored for PASS_SECONDS on this visit
 	packRuns: boolean?, -- (starterTwenty) the Starter Pack's 20 minutes run: the spot is the pack's until they end
 }
 
@@ -112,11 +120,31 @@ function GroupAskRules.due(state: State): boolean
 	if state.claimed or state.declined or state.waiting or state.member or state.packRuns then
 		return false
 	end
-	return GroupAskRules.from(state)
+	return not state.passed and GroupAskRules.from(state)
+end
+
+-- (packAfterGift) Whether an ignored offer gives its spot to the pack: only while the pack's 20 minutes are still to
+-- come (`started`), or the gift would leave for nothing.
+function GroupAskRules.passes(isOn: IsOn, started: boolean): boolean
+	return GroupAskRules.on(isOn)
+		and isOn(GroupAskRules.PASS_FLAG)
+		and isOn(StarterRules.FLAG)
+		and isOn(StarterRules.TWENTY_FLAG)
+		and not started
+end
+
+-- (packAfterGift) The device's count of seconds the offer was on the screen, one look later, and whether to tell the
+-- server now. A tap sets the count back to 0; a hidden offer (a wash, an open window or card) holds it.
+function GroupAskRules.ignored(count: number, shown: boolean, passed: number): (number, boolean)
+	local now = if shown then count + passed else count
+	if now >= GroupAskRules.PASS_SECONDS then
+		return GroupAskRules.PASS_SECONDS - GroupAskRules.PASS_AGAIN, true
+	end
+	return now, false
 end
 
 -- (starterTwenty, issue 4746) Whether the Starter Pack's 20 minutes may start: the group offer was answered (its X, a
--- join, or the server found a member, who is never asked). `asks` is GroupAskRules.on: with no group offer in the game
+-- join, or the server found a member, who is never asked) or passed over (packAfterGift). `asks` is GroupAskRules.on: with no group offer in the game
 -- the pack waits for nothing. `settled` (CalmRules) holds it back only for a player who answered nothing by hand.
 function GroupAskRules.packReady(asks: boolean, state: State, settled: boolean): boolean
 	if not GroupAskRules.from(state) then
@@ -126,17 +154,17 @@ function GroupAskRules.packReady(asks: boolean, state: State, settled: boolean):
 		if state.claimed or state.declined or state.waiting then
 			return true
 		end
-		if not state.member then
+		if not state.member and not state.passed then
 			return false
 		end
 	end
 	return settled
 end
 
-export type Report = "shown" | "open" | "join" | "no" -- open: (groupGift) the gift was tapped
+export type Report = "shown" | "open" | "join" | "no" | "ignored" -- open: (groupGift) the gift was tapped
 
 function GroupAskRules.cleanReport(raw: unknown): Report?
-	if raw == "shown" or raw == "open" or raw == "join" or raw == "no" then
+	if raw == "shown" or raw == "open" or raw == "join" or raw == "no" or raw == "ignored" then
 		return raw :: Report
 	end
 	return nil
