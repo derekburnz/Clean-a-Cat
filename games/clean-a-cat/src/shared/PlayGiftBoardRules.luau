@@ -146,8 +146,8 @@ function PlayGiftBoardRules.words(index: number): Words
 		local known = if #reward.supplies == 1
 			then CheckinViewRules.SUPPLY_WORDS[reward.supplies[1].item]
 			else nil
-		local things = if known then { known[2] } else { "supplies", "items" }
-		local title = {}
+		local things: { string } = if known then { known[2] } else { "supplies", "items" }
+		local title: { string } = {}
 		for _, thing in things do
 			table.insert(title, `{count} {thing}`)
 		end
