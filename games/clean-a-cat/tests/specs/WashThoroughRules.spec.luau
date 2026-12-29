@@ -42,6 +42,8 @@ return function()
 				expect(list[1] > list[2] and list[2] > list[3]).to.equal(true)
 			end
 			expect(Rules.SCRUB_TIMES[1]).to.equal(1.5)
+			expect(Rules.rinseReach(1) < Rules.rinseReach(1.3)).to.equal(true)
+			expect(Rules.rinseReach(9)).to.equal(Rules.RINSE_FAR)
 			expect(Rules.timesOf(Rules.SCRUB_TIMES, 9)).to.equal(Rules.SCRUB_TIMES[3])
 		end)
 

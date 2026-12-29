@@ -3213,10 +3213,11 @@ end
 -- (washThorough) A side is done: the next one comes round. False when it was the last.
 function ScrubController.thoroughSide(v: Visit): boolean
 	local Rules = require(Shared:WaitForChild("WashThoroughRules"))
-	if not Rules.sideDone(v.work) then
+	local work = v.work :: any
+	if not Rules.sideDone(work) then
 		return true
 	end
-	if not Rules.next(v.work) then
+	if not Rules.next(work) then
 		return false
 	end
 	ScrubController.thoroughTick(v) -- he turns now, not a frame later
@@ -3247,14 +3248,14 @@ function ScrubController.thoroughRinse(v: Visit, cat: Cat, point: Vector3, norma
 			* ScrubController.dayHand()
 			* ScrubController.toolTimes("rinseTimes")
 		)
-	local work = v.work
+	local work = v.work :: any
 	local side = work.side
 	local worked = Rules.work(
 		work,
 		cat.model:GetPivot():PointToObjectSpace(point),
 		water,
 		need,
-		Rules.RINSE_REACH,
+		Rules.rinseReach(ScrubController.toolTimes("rinseTimes")),
 		Rules.RINSE_MISS,
 		water
 	)
@@ -3264,7 +3265,7 @@ function ScrubController.thoroughRinse(v: Visit, cat: Cat, point: Vector3, norma
 	work.at = os.clock()
 	for _, index in worked do
 		local spot = work.sides[side][index]
-		local puff = (v.workPuffs or {})[`{side}_{index}`]
+		local puff: Model? = (v.workPuffs or {})[`{side}_{index}`]
 		if puff and puff.Parent and not v.popped[puff] then
 			local own = soakScale[puff] or puff:GetScale()
 			soakScale[puff] = own
@@ -3531,7 +3532,7 @@ function ScrubController.thoroughLather(v: Visit, cat: Cat, point: Vector3, trav
 		return
 	end
 	local Rules = require(Shared:WaitForChild("WashThoroughRules"))
-	local work = v.work
+	local work = v.work :: any
 	local side = work.side
 	local pivot = cat.model:GetPivot()
 	local now = os.clock()
