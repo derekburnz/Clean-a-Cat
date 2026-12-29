@@ -23,14 +23,14 @@ local OpenAllRules = require(Shared:WaitForChild("OpenAllRules"))
 local PatternLookRules = require(Shared:WaitForChild("PatternLookRules"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
-local UIFolder = script.Parent.Parent:WaitForChild("UI")
-local Arrow = require(UIFolder:WaitForChild("GuideArrow"))
-local CrateShelf = require(UIFolder:WaitForChild("CrateShelf"))
-local Hints = require(UIFolder:WaitForChild("Hints"))
-local PetRoll = require(UIFolder:WaitForChild("PetRoll"))
-local PetsWindow = require(UIFolder:WaitForChild("PetsWindow"))
-local UI = require(UIFolder)
-local WindowTabs = require(UIFolder:WaitForChild("WindowTabs"))
+local Client = script.Parent.Parent
+local Arrow = require(Client:WaitForChild("UI"):WaitForChild("GuideArrow"))
+local CrateShelf = require(Client:WaitForChild("UI"):WaitForChild("CrateShelf"))
+local Hints = require(Client:WaitForChild("UI"):WaitForChild("Hints"))
+local PetRoll = require(Client:WaitForChild("UI"):WaitForChild("PetRoll"))
+local PetsWindow = require(Client:WaitForChild("UI"):WaitForChild("PetsWindow"))
+local UI = require(Client:WaitForChild("UI"))
+local WindowTabs = require(Client:WaitForChild("UI"):WaitForChild("WindowTabs"))
 
 local FirstWallController = {}
 
