@@ -150,6 +150,22 @@ function Play.run()
 	end
 	bot:leave()
 
+	-- a wallpaper bought with coins: the crate shows its usual list at once, as it opens to it
+	saved(1105, { coins = 5000, cosmeticCrates = 1 })
+	bot = join("Wall1105", 1105)
+	task.wait(1)
+	if not First.marked(owned(bot)) then
+		fail("a held crate does not show the wallpapers")
+	end
+	bot:up(Pattern.REMOTE, "CandyStripes")
+	task.wait(1)
+	if #walls(bot) ~= 1 or First.marked(owned(bot)) then
+		fail("the crate still shows the wallpapers after one was bought", #walls(bot))
+	else
+		count("bought")
+	end
+	bot:leave()
+
 	-- none for a player who has one, nor with the switch off
 	local wear = {}
 	Pattern.give(wear, "CandyStripes")
@@ -177,6 +193,7 @@ function Play.run()
 			["usual crates"] = 1,
 			rejoins = 1,
 			["open all"] = 1,
+			bought = 1,
 			["no crate"] = 2,
 		}
 	do
