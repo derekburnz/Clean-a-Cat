@@ -19,6 +19,7 @@ holds more than Roblox does; that needs TALLY_KEY (scope universe-datastores.obj
 import http.client
 import json
 import os
+import random
 import re
 import sys
 import time
@@ -179,27 +180,33 @@ def send(method, url, key, body=None):
         raise ApiError("no answer") from None
 
 
+BUSY = ("HTTP 429", "HTTP 500", "HTTP 502", "HTTP 503", "HTTP 504", "no answer")
+
+
 class Api:
     def __init__(self, universe, key, call=send, wait=time.sleep):
         self.universe, self.key, self.call, self.wait = universe, key, call, wait
 
-    def ask(self, body):
-        """One query, with two more tries for a busy server, polled until it is done. Its list of series."""
-        url = f"{BASE}v1/universes/{self.universe}/metrics"
-        for attempt in range(3):
+    def patient(self, method, url, body=None):
+        """One call, tried again when the server is busy. Reads that run at once share one limit (HTTP 429), so those waits
+        are longer, more of them, and never the same for two reads."""
+        for attempt in range(6):
             try:
-                reply = self.call("POST", url, self.key, body)
-                break
+                return self.call(method, url, self.key, body)
             except ApiError as error:
-                busy = ("HTTP 429", "HTTP 500", "HTTP 503", "HTTP 504", "no answer")
-                if attempt == 2 or not str(error).startswith(busy):
+                many = str(error).startswith("HTTP 429")
+                if attempt >= (5 if many else 2) or not str(error).startswith(BUSY):
                     raise
-                self.wait((20 if str(error).startswith("HTTP 429") else 5) * (attempt + 1))
+                self.wait(15 * (attempt + 1) + random.uniform(0, 15) if many else 5 * (attempt + 1))
+
+    def ask(self, body):
+        """One query, polled until it is done. Its list of series."""
+        reply = self.patient("POST", f"{BASE}v1/universes/{self.universe}/metrics", body)
         for tries in range(20):
             if reply.get("done"):
                 break
             self.wait(min(tries + 1, 3))
-            reply = self.call("GET", BASE + str(reply.get("path", "")).lstrip("/"), self.key)
+            reply = self.patient("GET", BASE + str(reply.get("path", "")).lstrip("/"))
         if not reply.get("done"):
             raise ApiError("still running")
         if reply.get("error"):
@@ -1665,6 +1672,30 @@ def selftest():
     listed = re.search(r"local events: [^=]*= \{(.*?)\n\}", source, re.S).group(1)
     assert sorted(re.findall(r"^\t(\w+) = \{", listed, re.M)) == sorted(TALLIED), listed
     assert f'EventTallyRules.STORE = "{Tally.STORE}"' in source
+
+    # a busy Roblox, while asking and while waiting for the answer (issue 5118)
+    def busy_api(*answers):
+        left, waits = list(answers), []
+
+        def call(method, url, key, body=None):
+            one = left.pop(0)
+            if isinstance(one, str):
+                raise ApiError(one)
+            return one
+
+        return Api("1", secret, call, waits.append), left, waits
+
+    many, later, done = "HTTP 429", {"path": "x"}, {"done": True, "response": {"values": [7]}}
+    api, left, waits = busy_api(many, many, later, many, many, many, many, many, done)
+    assert api.ask({}) == [7] and not left and sum(waits) < 420, waits
+    for answers in ((many,) * 6, ("HTTP 503",) * 3, (many, many, many, "HTTP 503"), ("HTTP 403",), (later, "HTTP 403")):
+        api, left, _ = busy_api(*answers)
+        try:
+            api.ask({})
+        except ApiError as error:
+            assert str(error) == answers[-1] and not left, (answers, error)
+        else:
+            raise AssertionError(answers)
 
     def store(rows, busy=0, fail=None):
         left = [busy]
