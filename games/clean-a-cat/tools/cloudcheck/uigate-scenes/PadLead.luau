@@ -7,12 +7,15 @@
 --                  never goes to a Robux buy
 --   PadStart       (switch padStart, issue 5127) Helpers with Jo hired starts on a button that does something, not Rename
 --   PadSticks      the right stick moves the wash hand with the switch on and not with it off
+-- What a switch's off state shows is only looked at where the gate can turn it off (not in dev's switch state).
 -- Each fails (a script error, which the gate counts) on a miss.
 local h = ...
 
 local GuiService = game:GetService("GuiService")
 local UIS = game:GetService("UserInputService")
 local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
+local LiveFlags = h.UIShim.require("ReplicatedStorage.Shared.LiveFlags")
+local ArrowGateRules = h.UIShim.require("ReplicatedStorage.Shared.ArrowGateRules")
 local GuideArrow = h.UIShim.require(CLIENT .. "UI.GuideArrow")
 local PadMenu = h.UIShim.require(CLIENT .. "UI.PadMenu")
 local PadCursor = h.UIShim.require(CLIENT .. "Spa.PadCursor")
@@ -21,6 +24,16 @@ local function check(ok, what)
 	if not ok then
 		error(`padLead: {what}`, 0)
 	end
+end
+
+local function point(button)
+	GuideArrow.point(
+		button,
+		nil,
+		ArrowGateRules.during(function()
+			return true
+		end)
+	)
 end
 
 local function gamepad(on)
@@ -90,7 +103,7 @@ return {
 					"with no arrow the press is not on Shop"
 				)
 				PadMenu.press()
-				GuideArrow.point(button)
+				point(button)
 				h.UIShim.advance(0.5)
 				local shown = tag()
 				check(
@@ -118,7 +131,10 @@ return {
 			"PadLeadOff",
 			function()
 				start(false)
-				GuideArrow.point(helpers())
+				if LiveFlags.isOn("padLead") then
+					return
+				end
+				point(helpers())
 				h.UIShim.advance(0.5)
 				check(tag() == nil, "a picture shows with the switch off")
 				PadMenu.press()
@@ -155,7 +171,7 @@ return {
 				end
 				check(lit and other, "Settings has too few buttons for this scene")
 				lit:SetAttribute("RobuxBuy", true)
-				GuideArrow.point(lit)
+				point(lit)
 				h.UIShim.advance(0.6)
 				check(GuiService.SelectedObject ~= lit, "the ring went to a Robux buy")
 				lit:SetAttribute("RobuxBuy", nil)
@@ -189,7 +205,7 @@ return {
 					return at and at.Name
 				end
 				check(
-					begins(false) == "Rename",
+					begins(false) == "Rename" or LiveFlags.isOn("padStart"),
 					"Helpers no longer starts on Rename with padStart off"
 				)
 				local name = begins(true)
@@ -216,7 +232,11 @@ return {
 					PadCursor.tick(0.1, true, cat)
 					return (PadCursor.point() - from).X
 				end
-				check(moved(false) == 0, "the right stick moves the hand with padSticks off")
+				local still = moved(false)
+				check(
+					still == 0 or LiveFlags.isOn("padSticks"),
+					"the right stick moves the hand with padSticks off"
+				)
 				check(moved(true) > 10, "the right stick does not move the wash hand")
 				h.UIShim.fire(UIS.InputEnded, {
 					UserInputType = Enum.UserInputType.Gamepad1,
