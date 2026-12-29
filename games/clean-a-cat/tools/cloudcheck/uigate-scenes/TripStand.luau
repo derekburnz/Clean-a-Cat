@@ -275,7 +275,7 @@ return {
 				UIShim.advance(4)
 				arrowOnly()
 				-- (issue 4761, seen in Studio) a reward pop up left open: the arrow waits behind it and keeps its time
-				h.UI.toast(QuestFinaleRules.prize(), "info", QuestFinaleRules.icon())
+				h.UI.toast("The Gold bow is yours!", "info")
 				UIShim.advance(1)
 				if not h.UI.popShown() then
 					error("TripStand scene: the reward pop up did not open", 0)
