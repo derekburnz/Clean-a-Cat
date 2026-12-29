@@ -44,7 +44,7 @@ on:
       system:
         description: "With since: one system's new players against the others, by minutes and by steps"
         type: choice
-        options: [all, iOS, Android, Windows, OSX, Xbox, PlayStation]
+        options: [all, iOS, Android, Windows, OSX, Xbox, PlayStation, console]
         default: all
       probe:
         description: "Not a health read: ask the performance metrics in several shapes and say which Roblox takes (for a line that is refused)"
