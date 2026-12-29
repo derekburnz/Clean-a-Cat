@@ -2,6 +2,7 @@
 -- HireSpotController (switch hireSpot, issues 4708 and 4709): reads the facts HireSpotRules asks for five times a second
 -- and shows or hides the lit Helpers button (UI/HireSpot). A window that opens and a cat picked up take it away in the
 -- same frame. (switch questLead, issue 5112) Main Quests 3 to 5 light the HUD button their arrow is on the same way.
+-- (switch hireAgain, issue 5187) After Helpers was closed without hiring Jo, one more wash brings the light back.
 -- It opens nothing and presses nothing for the player. With the switch off: no work and no light.
 --   HireSpotController.ahead()       (groupGiftClear, issue 4981) the light is still to come this visit, or shows now
 --   HireSpotController.onAhead(fn)   fn() when that changed
@@ -83,6 +84,11 @@ local function look()
 		button = if UI.anyWindowOpen() then nil else Arrow.pointed()
 		last = button or last
 	end
+	local washing = UI.washing()
+		or (scrub ~= nil and HireSpotRules.washing(scrub.stage(), scrub.leaving()))
+	if opened and HireSpotRules.forgets(id, washing, LiveFlags.isOn) then
+		opened = false -- (hireAgain) the light is back once this wash is over
+	end
 	local now = os.clock()
 	since = HireSpotRules.track(
 		since,
@@ -95,8 +101,7 @@ local function look()
 			pointed = button ~= nil and Arrow.pointed() == button,
 			hints = Hints.shown(),
 			carrying = player:GetAttribute(CarryRules.ATTRIBUTE) == CarryRules.ARMS,
-			washing = UI.washing()
-				or (scrub ~= nil and HireSpotRules.washing(scrub.stage(), scrub.leaving())),
+			washing = washing,
 			busy = UI.busy() or UI.bubbleShown() or LoadingScreen.up(),
 		}),
 		now

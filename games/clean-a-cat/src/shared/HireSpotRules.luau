@@ -9,10 +9,12 @@
 -- and once they have held for SETTLE seconds. The first that fails takes it away at once.
 -- (switch questLead, issue 5112) The Main Quests that lead by themselves (QuestLeadRules) light the HUD button their arrow
 -- is on the same way; once its window was opened the dim stays away and only the gold ring comes back.
+-- (switch hireAgain, issue 5187) Helpers opened and closed without a hire: one more wash and the light may come again.
 -- Pure, so tests/specs/HireSpotRules.spec.luau covers it; HireSpotController asks it and UI/HireSpot draws it.
 local HireSpotRules = {}
 
 HireSpotRules.FLAG = "hireSpot"
+HireSpotRules.AGAIN_FLAG = "hireAgain" -- (issue 5187) the light comes back after one more wash; one arrow with a cat in the arms
 HireSpotRules.STEP = "hireJo" -- the GuideRules step it is for
 HireSpotRules.WINDOW = "Helpers"
 HireSpotRules.SETTLE = 0.6 -- seconds of calm before it shows
@@ -43,6 +45,15 @@ end
 -- (questLead) Whether the button a quest's arrow is on gets the light in calm moments, so the arrow need not lie on it.
 function HireSpotRules.comes(on: boolean, leads: boolean, hints: boolean): boolean
 	return on and leads and hints
+end
+
+-- (hireAgain) Whether "Helpers was opened" is forgotten now: a wash is under way and Jo is still not hired.
+function HireSpotRules.forgets(
+	step: string?,
+	washing: boolean,
+	isOn: (flag: string) -> boolean
+): boolean
+	return washing and step == HireSpotRules.STEP and isOn(HireSpotRules.AGAIN_FLAG)
 end
 
 function HireSpotRules.due(facts: Facts): boolean

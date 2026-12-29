@@ -75,14 +75,18 @@ return function()
 		it("rests only with a cat in the arms, on a quest it leads", function()
 			expect(QuestLeadRules.rests("secondTub", CarryRules.ARMS, on)).to.equal(true)
 			expect(QuestLeadRules.rests("secondTub", nil, on)).to.equal(false)
-			expect(QuestLeadRules.rests("hireJo", CarryRules.ARMS, on)).to.equal(false)
-			expect(
-				QuestLeadRules.rests(
-					"secondTub",
-					CarryRules.ARMS,
-					without(QuestLeadRules.FLAG)
-				)
-			).to.equal(false)
+			expect(QuestLeadRules.rests("wash1", CarryRules.ARMS, on)).to.equal(false)
+			expect(QuestLeadRules.rests("secondTub", CarryRules.ARMS, without(QuestLeadRules.FLAG))).to.equal(
+				false
+			)
+		end)
+
+		it("rests on Hire Jo too with a cat in the arms (hireAgain, issue 5187)", function()
+			expect(QuestLeadRules.rests("hireJo", CarryRules.ARMS, on)).to.equal(true)
+			expect(QuestLeadRules.rests("hireJo", nil, on)).to.equal(false)
+			expect(QuestLeadRules.rests("hireJo", CarryRules.ARMS, without("hireAgain"))).to.equal(
+				false
+			)
 		end)
 	end)
 end
