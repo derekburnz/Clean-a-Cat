@@ -1823,7 +1823,10 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 	end
 	SpaRarerService.paid(player, kind)
 	player:SetAttribute(BOARD_LIT, true)
-	player:SetAttribute(CatRules.TIER_ATTRIBUTE, SpaRarerRules.tier(save.stars, save.stations, LiveFlags.isOn))
+	player:SetAttribute(
+		CatRules.TIER_ATTRIBUTE,
+		SpaRarerRules.tier(save.stars, save.stations, LiveFlags.isOn)
+	)
 	if LiveFlags.isOn(RECAP_FLAG) then
 		-- The recap card shows the payment line by line (#224), so it replaces the toast.
 		-- the full card's FULL_BELOW_STARS counts old-size stars, so the first customers keep it with gradeStars
@@ -2617,7 +2620,10 @@ function SpaService.Start()
 			player:SetAttribute(BOARD_LIT, true)
 		end
 		-- The board shows the chances of the player's star tier, the same table their rolls use.
-		player:SetAttribute(CatRules.TIER_ATTRIBUTE, SpaRarerRules.tier(save.stars, save.stations, LiveFlags.isOn))
+		player:SetAttribute(
+			CatRules.TIER_ATTRIBUTE,
+			SpaRarerRules.tier(save.stars, save.stations, LiveFlags.isOn)
+		)
 		-- crates held, for the crates' HUD (issue 511); set here as special visitors are the first to give one
 		player:SetAttribute(
 			SpecialRules.CRATES_ATTRIBUTE,

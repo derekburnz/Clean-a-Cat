@@ -545,11 +545,7 @@ end
 
 -- The star tier (an index into TIERS) for a spa with `stars` stars; the thresholds times starScale(isOn). `level` is
 -- the Spa Level whose chances count (spaRarer: SpaRarerRules.tier gives it), 1 when nil.
-function CatRules.tierFor(
-	stars: number,
-	isOn: ((flag: string) -> boolean)?,
-	level: number?
-): number
+function CatRules.tierFor(stars: number, isOn: ((flag: string) -> boolean)?, level: number?): number
 	local tier = 1
 	local scale = CatRules.starScale(isOn)
 	for index, entry in CatRules.TIERS do

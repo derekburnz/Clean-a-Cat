@@ -45,29 +45,32 @@ return function()
 			end
 		end)
 
-		it("never lowers a rarer chance with more stars, sums to 100 and leaves Lucky Day room", function()
-			for _, tiers in { CatRules.LEVEL2_TIERS, CatRules.LEVEL3_TIERS } do
-				expect(#tiers).to.equal(#CatRules.TIERS)
-				for step, entry in tiers do
-					local total = 0
-					for _, rarity in CatRules.RARITIES do
-						total += entry.chances[rarity]
-					end
-					expect(math.abs(total - 100) < 1e-6).to.equal(true)
-					expect(entry.stars).to.equal(CatRules.TIERS[step].stars)
-					local share = 0
-					for _, rarity in RARER do
-						share += entry.chances[rarity]
-						if step > 1 then
-							expect(entry.chances[rarity] >= tiers[step - 1].chances[rarity]).to.equal(
-								true
-							)
+		it(
+			"never lowers a rarer chance with more stars, sums to 100 and leaves Lucky Day room",
+			function()
+				for _, tiers in { CatRules.LEVEL2_TIERS, CatRules.LEVEL3_TIERS } do
+					expect(#tiers).to.equal(#CatRules.TIERS)
+					for step, entry in tiers do
+						local total = 0
+						for _, rarity in CatRules.RARITIES do
+							total += entry.chances[rarity]
 						end
+						expect(math.abs(total - 100) < 1e-6).to.equal(true)
+						expect(entry.stars).to.equal(CatRules.TIERS[step].stars)
+						local share = 0
+						for _, rarity in RARER do
+							share += entry.chances[rarity]
+							if step > 1 then
+								expect(entry.chances[rarity] >= tiers[step - 1].chances[rarity]).to.equal(
+									true
+								)
+							end
+						end
+						expect(share < CatRules.RUSH_CAP).to.equal(true)
 					end
-					expect(share < CatRules.RUSH_CAP).to.equal(true)
 				end
 			end
-		end)
+		)
 
 		it("rolls what it shows", function()
 			for _, built in LEVELS do
@@ -139,7 +142,8 @@ return function()
 
 		it("names a Legendary in the game, at a level a Legendary is rolled at", function()
 			for _, variants in { false, true } do
-				local kind = Rules.kind(CatRules.rosterFor(true, true, variants).Legendary) :: string
+				local kind =
+					Rules.kind(CatRules.rosterFor(true, true, variants).Legendary) :: string
 				expect(CatRules.rarityOf(kind)).to.equal("Legendary")
 				expect(kind == Rules.KIND).to.equal(variants)
 			end

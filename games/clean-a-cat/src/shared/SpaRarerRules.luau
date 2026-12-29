@@ -47,11 +47,7 @@ function SpaRarerRules.level(stations: { [string]: boolean }, isOn: IsOn): numbe
 end
 
 -- The tier number (CatRules.TABLES) for a save with `stars` and `stations`.
-function SpaRarerRules.tier(
-	stars: number,
-	stations: { [string]: boolean },
-	isOn: IsOn
-): number
+function SpaRarerRules.tier(stars: number, stations: { [string]: boolean }, isOn: IsOn): number
 	return CatRules.tierFor(stars, isOn, SpaRarerRules.level(stations, isOn))
 end
 
@@ -97,7 +93,7 @@ function SpaRarerRules.kind(legends: { string }): string?
 end
 
 -- Whether a Cat Index has a washed Legendary.
-function SpaRarerRules.hasLegend(index: { [string]: { washed: boolean } }): boolean
+function SpaRarerRules.hasLegend(index: { [string]: any }): boolean
 	for name, entry in index do
 		if entry.washed and CatRules.rarityOf(name) == SpaRarerRules.RARITY then
 			return true

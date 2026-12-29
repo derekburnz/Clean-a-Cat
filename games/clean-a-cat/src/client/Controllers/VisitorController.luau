@@ -57,9 +57,13 @@ end
 local function onFigure(instance: Instance)
 	if
 		not instance:IsA("Model")
-		or not (isLegend(instance) or (instance:GetAttribute(SpecialRules.FIGURE_ATTRIBUTE) == true and LiveFlags.isOn(
-			SpecialRules.FLAG
-		)))
+		or not (
+			isLegend(instance)
+			or (
+				instance:GetAttribute(SpecialRules.FIGURE_ATTRIBUTE) == true
+				and LiveFlags.isOn(SpecialRules.FLAG)
+			)
+		)
 	then
 		return
 	end

@@ -129,7 +129,11 @@ local function check(built, level: number, coins: number)
 	end
 	inside(strip, card, "the cats")
 	local chances = CatRules.chancesAt(
-		Rules.tier(0, if level == 2 then { SpaTier2 = true } else { SpaTier2 = true, SpaTier3 = true }, isOn)
+		Rules.tier(
+			0,
+			if level == 2 then { SpaTier2 = true } else { SpaTier2 = true, SpaTier3 = true },
+			isOn
+		)
 	)
 	local seen = {}
 	for _, item in strip:GetChildren() do
@@ -143,7 +147,9 @@ local function check(built, level: number, coins: number)
 			error(`spaRarer: the {face.rarity} cat has no picture`)
 		end
 		if #seen > 0 and seen[index] ~= Rules.percent(chances[face.rarity]) then
-			error(`spaRarer: {face.rarity} shows {seen[index]}, the server rolls {chances[face.rarity]}`)
+			error(
+				`spaRarer: {face.rarity} shows {seen[index]}, the server rolls {chances[face.rarity]}`
+			)
 		end
 	end
 	-- nothing of the card under the cats
