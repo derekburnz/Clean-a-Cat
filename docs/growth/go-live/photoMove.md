@@ -1,0 +1,1 @@
+- `photoMove` (issue 5192): client only, no save, remote or price change. The photo after a wash moves the whole time it is up and leaves 0.15 s sooner, and the frame that opens the result card no longer reads every part of every waiting customer. The look needs `photoBeat`, `cardSooner` and `printGone`; the lighter frame needs nothing. May go live with the push that carries it.
