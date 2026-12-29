@@ -111,6 +111,8 @@ end
 local function gifts()
 	h.allButtons(true)
 	flags("windowFit", "giftBoard", "giftTop", "playGiftSteps", "claimAll")
+	-- dev has it on: its cards have no Pill and a scene file of their own (GiftBright)
+	game:GetService("ReplicatedStorage"):SetAttribute("LiveFlag_giftBright", false)
 	local ladder = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.PlayGiftLadder")
 	ladder.setShown(true)
 	ladder.set(638, 0)
