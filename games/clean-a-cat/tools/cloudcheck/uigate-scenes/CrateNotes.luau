@@ -233,6 +233,8 @@ return {
 				check(next((notes())), "no note after the wash")
 				check(pop() == nil, "a pop up came after the wash")
 				clear()
+				count("gift", 2) -- up again for the picture: the first note may be on its way out by now
+				h.UIShim.advance(0.5)
 			end,
 		},
 		{

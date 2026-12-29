@@ -1,0 +1,1 @@
+- Strong Cat Hotel colours (hotelBright, issue 5205): `client/UI/HotelRooms.luau` (`brighten`), `client/UI/BrightRow.luau`, switch `shared/LiveFlagSwitches/hotelBright.luau`, gate scene `uigate-scenes/HotelBright.luau`.
