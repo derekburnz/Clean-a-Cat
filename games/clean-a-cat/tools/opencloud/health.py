@@ -134,7 +134,7 @@ SHORT_VISITS = 0.6  # a country's visits are short under this share of everyone'
 # The custom events whose newest day is named: they stopped arriving once with nothing in the log to show it (issue 4686).
 ARRIVING = ("session_end", "step_time", "quit_point", "shop_visit")
 # The events our own store counts too (EventTallyRules.EVENTS; the self test holds the two together).
-TALLIED = ("session_end", "leave_where", "quit_point", "quit_when", "shop_visit", "shop_tab", "shop_tap", "step_time")
+TALLIED = ("session_end", "leave_where", "quit_point", "quit_when", "shop_visit", "shop_tab", "shop_tap", "purchase_step", "step_time")
 
 
 # What a refusal is about: these words are looked for in Roblox's answer and only they are printed, never its text.
