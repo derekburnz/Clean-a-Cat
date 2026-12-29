@@ -18,6 +18,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PassPanelRules = require(Shared:WaitForChild("PassPanelRules"))
 local PassPitchRules = require(Shared:WaitForChild("PassPitchRules"))
 
+local CatPassBright = require(script.Parent:WaitForChild("CatPassBright"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
@@ -27,6 +28,7 @@ local Window = require(script.Parent:WaitForChild("Window"))
 local PassPanel = {}
 
 local SKY_TOP, SKY_BOTTOM = Color3.fromHex("7CC4F2"), Color3.fromHex("BFE6FB")
+local SKY = { top = SKY_TOP, bottom = SKY_BOTTOM, rim = Kit.INK }
 local TITLE_GOLD = Color3.fromHex("FFE45C")
 local GOLD_TOP, GOLD_BOTTOM = Color3.fromHex("FFE24A"), Color3.fromHex("FFAE1A")
 local OWN_FILL, OWN_EDGE = Color3.fromHex("E9FBE3"), Color3.fromHex("3DBF3F")
@@ -35,6 +37,8 @@ local RAY_WIDE = 0.075 -- of the rays' circle
 local RAYS_ACROSS = 0.94 -- of the panel's width: a turned piece is not cut at the panel's edge, so it ends inside it
 local SLACK = 1.2 -- real phones draw words about 15% wider than measured (ui CONTEXT, issue 2483)
 local FRAMED_SHAPE = 1.3 -- a picture with its own background: its width over its height (drawn at 1.5, cropped)
+-- (passBright, issue 5182) design px the price button grows by, and its words
+local BUY_MORE = { full = 26, short = 12 }
 local PAD = 8 -- design px inside the panel's edge
 local OVERLAP = 5 -- design px the prize reaches behind the words over and under it
 
@@ -64,6 +68,7 @@ local SIZES = {
 
 export type Parts = {
 	panel: Frame,
+	edge: UIStroke,
 	title: TextLabel,
 	scene: Frame,
 	picture: ImageLabel,
@@ -90,6 +95,7 @@ export type Look = {
 	width: number,
 	below: number, -- design px kept clear under it
 	short: boolean,
+	bright: boolean, -- (passBright) the dark panel with the gold rim and the bigger button
 	price: string, -- "199 Robux"
 	buyWord: string, -- "Unlock Paid"
 	ownWord: string, -- "Paid unlocked"
@@ -149,13 +155,6 @@ local function frame(name: string, parent: Instance): Frame
 	return f
 end
 
-local function tint(parent: Instance, top: Color3, bottom: Color3)
-	local g = Instance.new("UIGradient")
-	g.Rotation = 90
-	g.Color = ColorSequence.new(top, bottom)
-	g.Parent = parent
-end
-
 local function edge(parent: Instance, thickness: number, color: Color3?): UIStroke
 	local s = Kit.stroke(parent, thickness)
 	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
@@ -196,9 +195,9 @@ function PassPanel.build(card: Frame, buy: () -> ()): Parts
 	panel.ZIndex = 2 -- over the window's body
 	panel.BackgroundTransparency = 0
 	panel.BackgroundColor3 = Kit.WHITE
-	tint(panel, SKY_TOP, SKY_BOTTOM)
+	CatPassBright.tint(panel, SKY)
 	Kit.corner(panel, UDim.new(0, 18))
-	edge(panel, 4)
+	local panelEdge = edge(panel, 4)
 
 	local scene = frame("Scene", panel)
 	local rays = frame("Rays", scene)
@@ -289,6 +288,7 @@ function PassPanel.build(card: Frame, buy: () -> ()): Parts
 
 	return {
 		panel = panel,
+		edge = panelEdge,
 		title = title,
 		scene = scene,
 		picture = picture,
@@ -314,6 +314,12 @@ function PassPanel.apply(p: Parts, look: Look)
 	local show = look.show
 	local room = look.width - 2 * PAD
 	p.panel.Visible = true
+	local face = if look.bright then CatPassBright.NIGHT else SKY
+	CatPassBright.tint(p.panel, face)
+	p.edge.Color = face.rim
+	p.line.TextColor3 = if look.bright then Kit.WHITE else Kit.INK
+	local more = if not look.bright then 0 elseif look.short then BUY_MORE.short else BUY_MORE.full
+	local buySize, priceSize = s.buy + math.floor(more / 6), s.price + math.floor(more / 4)
 	p.panel.Position = UDim2.fromOffset(look.x, look.y)
 	-- as tall as the card holds: every other piece hangs from its top or its foot
 	p.panel.Size = UDim2.new(0, look.width, 1, -(look.y + look.below))
@@ -325,7 +331,7 @@ function PassPanel.apply(p: Parts, look: Look)
 
 	-- the foot, from the bottom up: the button (or the owner's tick), the plain line, the prize's name and level
 	local foot = PAD
-	local buttonH = math.max(s.button, math.ceil(44 / Kit.screenScale()) + 1)
+	local buttonH = math.max(s.button + more, math.ceil(44 / Kit.screenScale()) + 1)
 	p.buy.Visible = not show.owned
 	p.own.Visible = show.owned
 	p.buy.Position = UDim2.new(0, PAD, 1, -foot)
@@ -335,14 +341,14 @@ function PassPanel.apply(p: Parts, look: Look)
 	p.crown.Size = UDim2.fromOffset(s.crown, s.crown)
 	local left = s.crown + 12
 	local wordRoom = room - left - 8
-	local wordH, priceH = math.ceil(s.buy * 1.25), math.ceil(s.price * 1.2)
+	local wordH, priceH = math.ceil(buySize * 1.25), math.ceil(priceSize * 1.2)
 	local top = math.floor((buttonH - wordH - priceH) / 2)
 	p.buyWord.Position = UDim2.fromOffset(left, top)
 	p.buyWord.Size = UDim2.fromOffset(wordRoom, wordH)
-	fit(p.buyWord, look.buyWord, s.buy, wordRoom - 6)
+	fit(p.buyWord, look.buyWord, buySize, wordRoom - 6)
 	p.price.Position = UDim2.fromOffset(left, top + wordH)
 	p.price.Size = UDim2.fromOffset(wordRoom, priceH)
-	fit(p.price, look.price, s.price, wordRoom - 6)
+	fit(p.price, look.price, priceSize, wordRoom - 6)
 
 	local ownH = math.floor(buttonH * 0.7)
 	p.own.Position = UDim2.new(0, PAD, 1, -foot)

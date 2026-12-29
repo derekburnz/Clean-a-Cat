@@ -5,6 +5,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatRules = require(Shared:WaitForChild("CatRules"))
 local DirtRules = require(Shared:WaitForChild("DirtRules"))
 local RecapRules = require(Shared:WaitForChild("RecapRules"))
+local SpaRules = require(Shared:WaitForChild("SpaRules"))
 local SpecialRules = require(Shared:WaitForChild("SpecialRules"))
 local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
 
@@ -72,18 +73,54 @@ return function()
 			expect(SpecialRules.dueAt(10, 0, false, always(0), false, 1, true, false)).to.equal(240)
 		end)
 
+		it("with specialSoon brings the first at 1:50, one soon after a join, then every 3 to 5", function()
+			local function due(played: number, joined: number, done: boolean, value: number, met: boolean?)
+				return SpecialRules.dueAt(played, joined, done, always(value), true, 1, true, met, true)
+			end
+			expect(due(10, 0, false, 0)).to.equal(110)
+			expect(due(500, 480, false, 0)).to.equal(510) -- never right at a join
+			expect(due(1000, 1000, true, 0, false) - 1000).to.equal(60)
+			expect(due(1000, 1000, true, 1, false) - 1000).to.equal(120)
+			expect(due(1000, 0, true, 0, true) - 1000).to.equal(180)
+			expect(due(1000, 0, true, 1, true) - 1000).to.equal(300)
+			-- the first one is in line by the time the counter's second place opens
+			expect(SpecialRules.SOON_FIRST_AT < SpaRules.TUTORIAL_TWO_AT).to.equal(true)
+		end)
+
+		it("with specialSoon makes only the first visitor's wash a short one", function()
+			local top = DirtRules.SPECIAL_LEVEL
+			expect(SpecialRules.dirtFor(true, true, top)).to.equal(2)
+			expect(SpecialRules.dirtFor(false, true, top)).to.equal(top)
+			expect(SpecialRules.dirtFor(true, false, top)).to.equal(top)
+		end)
+
+		it("with specialSoon keeps the sure crate for the second visitor's cat", function()
+			local cats = CatRules.specialsFor(true)
+			local index = { [cats[1]] = { washed = true, resident = false } }
+			expect(SpecialRules.washed({})).to.equal(0)
+			expect(SpecialRules.washed({ [CatRules.ROSTER.Epic[1]] = index[cats[1]] })).to.equal(0)
+			expect(SpecialRules.washed(index)).to.equal(1)
+			expect(SpecialRules.crateWaits(false, true, 1, true)).to.equal(true)
+			expect(SpecialRules.crateWaits(false, true, 2, true)).to.equal(false) -- the second, another cat
+			expect(SpecialRules.crateWaits(false, false, 1, true)).to.equal(false) -- the second, the same cat again
+			expect(SpecialRules.crateWaits(true, true, 1, true)).to.equal(false)
+			expect(SpecialRules.crateWaits(false, true, 1, false)).to.equal(false)
+		end)
+
 		it("gives many visits the number of visitors tuning.md says (issue 4703)", function()
 			local random = Random.new(4703)
 			local function next(): number
 				return random:NextNumber()
 			end
 			-- visitors met in a visit of `minutes`, each a minute at the spa, and the share of visits with none
-			local function visits(minutes: number, more: boolean): (number, number)
+			local function visits(minutes: number, more: boolean, sooner: boolean?): (number, number)
 				local met, none = 0, 0
 				for _ = 1, 4000 do
 					local now, here = 0, 0
 					while true do
-						now = SpecialRules.dueAt(now, 0, true, next, false, 1, more, here > 0)
+						now = SpecialRules.dueAt(
+							now, 0, true, next, false, 1, more, here > 0, sooner
+						)
 						if now > minutes * 60 then
 							break
 						end
@@ -106,6 +143,9 @@ return function()
 			expect(noneAfter).to.equal(0)
 			expect(near((visits(30, false)), 2.02)).to.equal(true)
 			expect(near((visits(30, true)), 4.05)).to.equal(true)
+			for minutes, want in { [5] = 1.00, [10] = 2.04, [20] = 4.11, [30] = 6.15 } do
+				expect(near((visits(minutes, true, true)), want)).to.equal(true)
+			end
 		end)
 
 		it("brings one soon while the goal asks for a visitor (specialGoal, issue 1940)", function()

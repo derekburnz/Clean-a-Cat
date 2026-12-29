@@ -28,6 +28,19 @@ ExpeditionBoardRules.BACK_FLAG = "crewBackWord"
 ExpeditionBoardRules.BACK_WORD = "Back! Tap Collect"
 ExpeditionBoardRules.BACK_SURE_WORD = "Collect your win!" -- a crew that cannot miss (firstSure)
 
+-- (switch tripFull, issue 5195) Every crew is out, back and uncollected ones too: an expedition card says so on a tap and
+-- the pick pets page stays shut.
+ExpeditionBoardRules.FULL_FLAG = "tripFull"
+ExpeditionBoardRules.FULL_WORD = "Full"
+
+function ExpeditionBoardRules.full(
+	view: ExpeditionViewRules.View,
+	isOn: (flag: string) -> boolean
+): boolean
+	return isOn(ExpeditionBoardRules.FULL_FLAG)
+		and ExpeditionRules.freeSlot({ wins = view.wins, crews = view.crews }) == nil
+end
+
 -- Each expedition's look: the picture (an approved Icons name), the card's colour, how many paws of difficulty and
 -- the difficulty word. `picture` is the theme's own art (issue 3622: a cat in the explorer hat in a garden, at a fish
 -- stall, on a roof under the moon, on a cloud island); `icon` is the stand-in drawn until its group upload lands.
