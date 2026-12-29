@@ -197,10 +197,8 @@ return {
 		side().setOffered("PlayGifts", false)
 		h.UI.closeAll()
 		h.UIShim.advance(1.5)
-		for _, key in KEYS do
-			h.flag(key, false)
-		end
-		h.flag("playGiftSteps", false)
+		-- no switch is put back here: the gate does that, and this close runs after other files' scenes too, where turning
+		-- textFloorTrue off left the next scene's menu past the screen's edge at the largest text (issue 5194)
 		h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.Window").forget()
 	end,
 }
