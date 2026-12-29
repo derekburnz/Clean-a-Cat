@@ -1,0 +1,1 @@
+- An ignored group gift gives its spot to the Starter Pack (packAfterGift, issue 5143): `src/shared/GroupAskRules.luau` (`passes`, `ignored`, `packReady`), `src/server/Services/GroupAskService.luau`, `src/client/Controllers/GroupAskController.luau` (counts the seconds on screen). Spec `tests/specs/GroupAskRules.spec.luau`, play `tools/cloudcheck/playcheck-plays/groupPassed.luau`.
