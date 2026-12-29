@@ -29,6 +29,9 @@ Add a line when a script is written, before it is filmed. Search this table befo
 | 2026-12-29 | [storm-cat](storm-cat/script.md) | Cold open, with a reveal in the middle | Do not touch this muddy cat! | Queued in Buffer, 2026-12-31, not on YouTube |
 | 2026-12-29 | [five-baths](five-baths/script.md) | A count (5 baths in 1 day), with a reveal | I washed this cat five times today. | Queued in Buffer, 2027-01-02, not on YouTube |
 | 2026-12-29 | [jade-statue](jade-statue/script.md) | Cold open, with a reveal in the middle | My garden statue just ate my sandwich! | Queued in Buffer, 2027-01-04, not on YouTube |
+| 2026-12-29 | [pharaoh-cat](pharaoh-cat/script.md) | Cold open, with a reveal in the middle | I dug up a cat in my garden! | Queued in Buffer, 2027-01-06, not on YouTube |
+| 2026-12-29 | [genie-cat](genie-cat/script.md) | Cold open, with three wishes that go wrong | This dusty cat came out of a lamp! | Queued in Buffer, 2027-01-08, not on YouTube |
+| 2026-12-29 | [wind-up-cat](wind-up-cat/script.md) | Cold open, with a reveal in the middle | I found this rusty cat in the trash! | Queued in Buffer, 2027-01-10, not on YouTube |
 
 The hook shapes of the eight December videos were named during the move, from the table in [instagram-posts](../playbooks/instagram-posts.md) section 2; only `guess-the-word` had its shape written down when it was made. Two share the opening idea of the dirtiest cat (`the-muddiest-cat`, `four-years-no-bath`): pick another for the next one.
 
