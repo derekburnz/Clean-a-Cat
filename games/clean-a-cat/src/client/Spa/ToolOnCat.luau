@@ -23,6 +23,7 @@
 --
 -- The tool lies on the fur with its front (-Z, the brush's head) pointing up the screen, so its grip points down
 -- toward the player's thumb. It glides to each new touch point instead of jumping between the cat's parts.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -34,6 +35,8 @@ local FaintCursor = require(script.Parent:WaitForChild("FaintCursor"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local PerfumeNearRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PerfumeNearRules"))
+local ShampooOnRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ShampooOnRules"))
 local WashScreenRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WashScreenRules"))
 local WashToolRules =
@@ -77,7 +80,7 @@ function ToolOnCat.modelFor(stage: string?, step: string?, owns: (string) -> boo
 	return WashToolRules.stepTool(stage, step, owns, LiveFlags.isOn, function(name: string): boolean
 		local assets = ReplicatedStorage:FindFirstChild("Assets")
 		return assets ~= nil and assets:FindFirstChild(name) ~= nil
-	end)
+	end, ShampooOnRules.wears(Players.LocalPlayer))
 end
 
 type Copy = {

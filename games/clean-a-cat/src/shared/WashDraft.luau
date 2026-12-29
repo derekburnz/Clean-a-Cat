@@ -4,6 +4,8 @@
 -- curve. Nothing here is decided until Derek picks the game: each value is a one line change, and CatRules,
 -- BuildRules, ToolRules and the wash read them from here. Each piece has its own switch, off by default.
 
+local ShampooOnRules = require(script.Parent:WaitForChild("ShampooOnRules"))
+
 local WashDraft = {}
 
 export type Station = {
@@ -91,8 +93,11 @@ function WashDraft.bathSay(isOn: (string) -> boolean): { bath: string, bathHint:
 end
 
 -- (foamSplit) The Bubble Bath's picture on the step bar, the tick list and the tool row: the soap bar while the foam
--- is its own step, else the smell it washes away.
-function WashDraft.bathIcon(isOn: (string) -> boolean): string
+-- is its own step, else the smell it washes away. `shampoo`: (shampooOn, issue 5159) Bubble Shampoo is on, its tub.
+function WashDraft.bathIcon(isOn: (string) -> boolean, shampoo: boolean?): string
+	if shampoo then
+		return ShampooOnRules.ICON
+	end
 	return if isOn(WashDraft.SPLIT_FLAG) then WashDraft.FOAM_ICON else "Smell"
 end
 
