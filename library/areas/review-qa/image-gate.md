@@ -122,3 +122,7 @@ detail-4-cats-waiting-at-the-counter 72331ad4ea9e, detail-5-pets-from-crates 280
 ## 2026-12-29: 7 Cat Pass pictures of season 2 (issue 5177)
 - On branch claude/project-thread-ms5rww at 712cbb3f: the Snooze portrait and six previews (Rainbow, RainbowCloud, Snooze, StarShades, StargazerHat, StarryNight), all 7 PASS at full size, 96, 48 and 24 px and the portrait as a silhouette; the sums match the files. The 11 of season 1 are the same files as before.
 - Still to do: its thread uploads all 18, then the ids.
+
+## 2026-12-29: Royal close-up and the pearl collar's new icon (issues 5178, 5248)
+
+PASS, both files of PR 5267 at 90e68994. Looked at full, 96, 48 and 24 px, the collar also as a black shape. The gold heart was two round balls before; now its point shows, also at 48 px. The close-up is the pet's head with the crown on orange rays. No hand, word, money sign or long rounded shape.
