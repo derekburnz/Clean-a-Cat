@@ -13,7 +13,7 @@ Derek owns the game (GitHub `derekburnz`, Eastern time). His other dated calls a
 
 ## What he does himself
 **He is asked only when something costs money** (2026-12-25: "pretty much never ask me to do anything unless costs money this should be fully autonomous running itself"). Tests and looks are ours since then; he plays when he likes and tells us what he sees. The rest of this list is what threads do not do for him, not a list to send him (`rules.md` section 1).
-- Uploads of store media and videos, store settings, prices in Creator Hub, keys and GitHub secrets, ad budgets, social post go-aheads.
+- Uploads of store media and videos, store settings, prices in Creator Hub, keys and GitHub secrets, ad budgets. Social posts are ours since 2026-12-29: `library/areas/growth/playbooks/buffer-posting.md`.
 - The go-ahead, in his own fresh words, for any server restart. Live pushes and live switches need none since 2026-12-25 ("live freeze is ended just don't force restart", `rules.md` section 5).
 - Pressing Allow on the PC for screen control.
 

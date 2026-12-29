@@ -40,6 +40,7 @@ One call per line, with its date. His exact words: [history](../history/game-and
 - **Videos show the cat as the game has it:** never add fluff or shapes to a cat model for a video. (2026-12-23, issue 4121)
 - **Cooler cats in story videos:** build each story round a different striking cat. A cat he names is an example of the look, not the one to use, and the pink and Rainbow cats are not repeated. (2026-12-23, issues 4126, 4132)
 - **Story video voice:** every voiced story uses the "adam clean" voice: Kokoro `am_adam` through [voice6.py](../../areas/growth/videos/engine/voice6.py) (`--voice am_adam --semis 3 --pace 1.17`, the script's default), with no compressor on the voice in the mix. Why and the samples he heard: [trend voice notes](../../areas/growth/trend-voice-2026-12-23.md). (2026-12-23, issue 4160)
+- **Social videos are hands off:** Claude plans, checks and schedules them itself, with no OK per video; money is still his call. Steps: [buffer-posting](../../areas/growth/playbooks/buffer-posting.md). (2026-12-29, issue 5126)
 - **No caps on bells buys:** players buy as many event items as their bells pay for. (2026-12-21, Snow Crate, issue 3751, switch `snowNoCap`)
 - **A free first taste:** one free Snow Globe roll the first time, with a red "!" on Open until it is used (2026-12-21, issue 3752, switch `globeGift`)
 - **Tub look upgrades are instant**, no timer or bar, and **construction never shows in the wash view** (2026-12-21, issue 3729, `tubNow`, `washNoSite`)
