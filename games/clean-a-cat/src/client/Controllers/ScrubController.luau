@@ -3210,10 +3210,11 @@ end
 -- (washThorough) A side is done: the next one comes round. False when it was the last.
 function ScrubController.thoroughSide(v: Visit): boolean
 	local Rules = require(Shared:WaitForChild("WashThoroughRules"))
-	if not Rules.sideDone(v.work) then
+	local work = v.work :: any
+	if not Rules.sideDone(work) then
 		return true
 	end
-	if not Rules.next(v.work) then
+	if not Rules.next(work) then
 		return false
 	end
 	ScrubController.thoroughTick(v) -- he turns now, not a frame later
@@ -3244,7 +3245,7 @@ function ScrubController.thoroughRinse(v: Visit, cat: Cat, point: Vector3, norma
 			* ScrubController.dayHand()
 			* ScrubController.toolTimes("rinseTimes")
 		)
-	local work = v.work
+	local work = v.work :: any
 	local side = work.side
 	local worked = Rules.work(
 		work,
@@ -3528,7 +3529,7 @@ function ScrubController.thoroughLather(v: Visit, cat: Cat, point: Vector3, trav
 		return
 	end
 	local Rules = require(Shared:WaitForChild("WashThoroughRules"))
-	local work = v.work
+	local work = v.work :: any
 	local side = work.side
 	local pivot = cat.model:GetPivot()
 	local now = os.clock()
