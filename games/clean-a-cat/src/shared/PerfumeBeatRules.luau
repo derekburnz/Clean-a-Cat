@@ -59,8 +59,15 @@ PerfumeBeatRules.WORDS =
 	table.freeze({ perfect = "Perfect!", good = "Good!", miss = "Miss" }) :: { [string]: string }
 
 export type Mark = "perfect" | "good" | "miss"
--- One playing of the step: when the first circle's moment is, how long the last word stays, what became of each, and when the last was settled.
-export type Run = { lead: number, tail: number, marks: { [number]: Mark }, settled: number, endsAt: number? }
+-- One playing of the step: when the first circle's moment is, how long the last word stays, what became of each,
+-- and when the last was settled.
+export type Run = {
+	lead: number,
+	tail: number,
+	marks: { [number]: Mark },
+	settled: number,
+	endsAt: number?,
+}
 
 -- Where the circles sit on the cat, as shares across and down his box on the screen: on his head, chest and flanks,
 -- over the tub's rim, each a good way from the one before it. Cat after cat takes the next set.
