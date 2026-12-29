@@ -113,6 +113,9 @@ def text_fits(one):
     """Only our own words, a version and how often in words."""
     shape = re.compile(r"- (?:TEXTS newest [0-9]+|TOTAL|TEXT v[0-9?None]+ (?:client|server|other) (?:error|warning|other): (?P<w>[a-z0-9' ]*))(?: \| (?:since [0-9]+|newest|last hour|older): (?:none|under 1 in 100? h|under 1 in 1 h|1 to 5 an h|over 5 an h))*")
     fits = shape.fullmatch(one)
+    clump = re.compile(r"- CLUMP (?:animation|sound|asset|all kinds together)(?: by (?:OperatingSystem|Platform))?: (?:in (?:one|two|a few|many) half hours, the top two hold (?:nearly all|most|some)|share a half hour|share none|mostly(?: (?:iOS|Android|Windows|OSX|PlayStation|Xbox|Phone|Tablet|Computer|Console|Desktop|unread))* ?)")
+    if clump.fullmatch(one):
+        return True
     return one == "- (a line of another shape, not shown)" or bool(fits) and set((fits["w"] or "").split()) <= set(TW.split())
 
 
@@ -253,6 +256,36 @@ def read(api, place, now, days, version, files, say):
             ok = set(TW.split())
             ws = [x for x in ws if x in ok][:14]
             tellt(f"- TEXT v{one.get('firstSeenPlaceVersion')} {low(one.get('logSource'), 'client', 'server')} {low(one.get('logSeverity'), 'error', 'warning')}: {' '.join(ws)} | since {version}: {rate(still.get(i, 0), np)} | newest: {rate(newest.get(i, 0), zp)} | last hour: {rate(last.get(i, 0), lp)} | older: {rate(was.get(i, 0), op)}")
+        group = {}
+        for o in details(api, place, hashes[:MOST], start, now):
+            m = str(o.get("message") or "").lower()
+            k = "animation" if "animation" in m else "sound" if "load sound" in m else "asset" if "asset" in m and "failed" in m else None
+            if k:
+                group.setdefault(k, []).append(str(o.get("id")))
+        only = [here, {"dimension": "PlaceVersion", "values": [str(v) for v in versions if v >= version], "operation": "In"}]
+        where_seen = {}
+        for k, ids in group.items():
+            got = api.ask({"metric": "ErrorCount", "granularity": "HalfHour", "breakdown": ["PlaceVersion"], "filter": only + [{"dimension": "MessageHash", "values": ids, "operation": "In"}], "startTime": stamp(start), "endTime": stamp(now)})
+            slots = {}
+            for g in got:
+                for pt in g.get("dataPoints") or []:
+                    if (pt.get("value") or 0) > 0:
+                        slots[pt["time"]] = slots.get(pt["time"], 0) + pt["value"]
+            where_seen[k] = set(slots)
+            top = sum(sorted(slots.values(), reverse=True)[:2])
+            share = top / sum(slots.values()) if slots else 0
+            few = "one" if len(slots) == 1 else "two" if len(slots) == 2 else "a few" if len(slots) < 6 else "many"
+            tellt(f"- CLUMP {k}: in {few} half hours, the top two hold {'nearly all' if share > .9 else 'most' if share > .6 else 'some'}")
+            for cut in ("OperatingSystem", "Platform"):
+                try:
+                    by = by_key(api.ask({"metric": "ErrorCount", "granularity": "None", "breakdown": [cut], "filter": only + [{"dimension": "MessageHash", "values": ids, "operation": "In"}], "startTime": stamp(start), "endTime": stamp(now)}))
+                    tt = sum(t for _, t in by.values()) or 1
+                    names = " ".join(n for n in sorted(by, key=lambda n: -by[n][1]) if by[n][1] / tt > .2 and n in ("iOS", "Android", "Windows", "OSX", "PlayStation", "Xbox", "Phone", "Tablet", "Computer", "Console", "Desktop"))
+                    tellt(f"- CLUMP {k} by {cut}: mostly {names}")
+                except ApiError:
+                    tellt(f"- CLUMP {k} by {cut}: mostly unread")
+        common = set.intersection(*where_seen.values()) if where_seen else set()
+        tellt(f"- CLUMP all kinds together: {'share a half hour' if common else 'share none'}")
         tot = lambda d: sum(d.values())
         tellt(f"- TOTAL | since {version}: {rate(tot(still), np)} | newest: {rate(tot(newest), zp)} | last hour: {rate(tot(last), lp)} | older: {rate(tot(was), op)}")
 
