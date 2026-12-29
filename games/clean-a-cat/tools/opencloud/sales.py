@@ -32,6 +32,26 @@ WHO = [
 FUNNELS = ("starter_v1", "shop_v2")
 
 
+OURS = re.compile(r"^\t([A-Z][A-Za-z]+[0-9]?) = [0-9]+,", re.M)  # the keys of shared/Passes.luau and shared/Products.luau
+
+
+def our_keys():
+    """Our own item keys (CatPass1, FinishTier2): a name with a digit shows only when it is one of these."""
+    shared = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src", "shared")
+    out = {"AllPasses"}
+    for name in ("Passes.luau", "Products.luau"):
+        with open(os.path.join(shared, name), encoding="utf-8") as file:
+            out.update(OURS.findall(file.read()))
+    return out
+
+
+KEYS = our_keys()
+
+
+def item(name):
+    return name if name in KEYS else "no place named" if name.endswith("NO_VALUE") else called(name)
+
+
 def part_word(value):
     return next(word for edge, word in PARTS if value < edge)
 
@@ -100,7 +120,7 @@ def read(api, now, days, say):
             found = steps(by, **only)
             if sum(found.values()) < FEW:
                 return NO_DATA
-            return ", then ".join(called(word) for word in sorted(found, key=lambda word: (-found[word], word))[:8])
+            return ", then ".join(item(word) for word in sorted(found, key=lambda word: (-found[word], word))[:8])
 
         return work
 
@@ -166,14 +186,14 @@ def selftest():
             elif by == "CustomField2":
                 values = [one(prompts, "prompt"), one(prompts - granted, "cancelled"), one(granted, "granted")]
             else:
-                values = [one(299, "StarterPack"), one(132, "DoubleCoins")]
+                values = [one(299, "StarterPack"), one(132, "CatPass1"), one(77, "Someone4177")]
             return {"done": True, "response": {"values": values}}
 
         out = []
         failed = read(Api("1", "k", call, lambda _: None), now, 7, out.append)
         assert failed == bad, (failed, out)
         text = "\n".join(out)
-        rest = re.sub(r"starter_v1|shop_v2|HTTP 403", "", text)
+        rest = re.sub(r"starter_v1|shop_v2|HTTP 403|CatPass1", "", text)
         assert not re.search(r"[0-9]", rest), f"a number got out: {text}"
         return text
 
@@ -182,7 +202,7 @@ def selftest():
     assert "Roblox has a sale and we counted none" in lines(paid=99)
     assert "we counted a sale and Roblox shows none yet" in lines(granted=1)
     text = lines()
-    assert "nearly all closed again, hardly any bought" in text and "StarterPack, then DoubleCoins" in text, text
+    assert "nearly all closed again, hardly any bought" in text and "StarterPack, then CatPass1, then one with no name" in text, text
     assert "NonSpender nearly all, Spender a few" in text and "some go on to prompt_shown" in text, text
     assert "Prompts that opened: " + NO_DATA in lines(prompts=3)
     assert lines(fail="HTTP 403", bad=9 + len(WHO)).count("could not be read (HTTP 403)") == 9 + len(WHO)
