@@ -1,6 +1,10 @@
 --!strict
 -- PreloadRules (switch firstPreload, issue 1183): which pictures UI/Preload fetches as the HUD starts, in what order,
 -- and which of them it keeps drawn through the opening so their first real draw is never blank.
+local CatPassRules = require(script.Parent:WaitForChild("CatPassRules"))
+local LooksPackRules = require(script.Parent:WaitForChild("LooksPackRules"))
+local PackPreviewRules = require(script.Parent:WaitForChild("PackPreviewRules"))
+local PassPitchRules = require(script.Parent:WaitForChild("PassPitchRules"))
 local StarterViewRules = require(script.Parent:WaitForChild("StarterViewRules"))
 
 local PreloadRules = {}
@@ -74,6 +78,35 @@ PreloadRules.SHOP_CARDS = {
 	"ShopCardPackAdventure",
 	"ShopCardPackDreamy",
 }
+-- (switch shopScroll, issue 5176; Derek 2026-12-29: "shop menu when scrolling is slightly laggy at start") the pictures
+-- further down the Shop's one page, which UI/Preload keeps drawn for the whole visit: Roblox made each one ready only as
+-- it first scrolled into view, and nothing had even fetched the CatPass card's. The SHOP_CARDS, the pet in each looks
+-- pack, and what the pass of the season at `now` shows. Empty ids and repeats are left out.
+PreloadRules.SCROLL_FLAG = "shopScroll"
+function PreloadRules.pageList(icons: { [string]: string }, now: number): { string }
+	local list: { string } = {}
+	local function add(id: string?)
+		if id and id ~= "" and not table.find(list, id) then
+			table.insert(list, id)
+		end
+	end
+	for _, name in PreloadRules.SHOP_CARDS do
+		add(icons[name])
+	end
+	for _, pack in LooksPackRules.PACKS do
+		local pics = PackPreviewRules.picsOf(pack.key)
+		if pics[1] then
+			add(icons[pics[1].icon])
+		end
+	end
+	local season = CatPassRules.seasonAt(now)
+	if season then
+		for _, card in PassPitchRules.cards(CatPassRules.rewards(season, CatPassRules.PAID)) do
+			add(card.picture)
+		end
+	end
+	return list
+end
 -- (switch hudDeclutter, issue 2713; Derek 2026-12-10: "the ui button icon ... takes too long to load sometimes") the
 -- HUD's own pictures: the round icon row, the quick menu and the coins. With `hud` they load right after the opening's
 -- portraits and stay warm with the opening's icons, so no HUD button pops in late.
