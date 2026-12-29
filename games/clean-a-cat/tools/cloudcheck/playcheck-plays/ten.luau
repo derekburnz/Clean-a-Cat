@@ -1,7 +1,7 @@
 --!nocheck
 -- ten (issue 4759): the ten step Main Quest. A new player opens the box, washes the first two cats and does each quest
 -- with the remote its button sends, on the coins they really have. Each must come up in its order, pay once and send
--- its funnel step. Then saves from every part of the old list join: they land on the right one of the ten and nothing
+-- its funnel step, and (questSteps, issue 5135) each step inside it. Then saves from every part of the old list join: they land on the right one of the ten and nothing
 -- is paid twice.
 local Play = {
 	issue = 4759,
@@ -9,6 +9,7 @@ local Play = {
 	seconds = 17,
 	selftest = {
 		{ off = { "questTen" }, want = { "the ten: the first quest" } },
+		{ off = { "questSteps" }, want = { "the ten: the steps inside the quests" } },
 	},
 }
 
@@ -53,13 +54,33 @@ function Play.run()
 		return table.concat(out, ","), old
 	end
 	Server.telemetry = {}
+	local Steps = shared("QuestStepRules")
+	local function inside() -- the steps of quest_steps_v1 sent, in order, and how many without the device
+		local out, blank = {}, 0
+		for _, entry in Server.telemetry do
+			local step = string.match(entry.name, "^quest_steps_v1:(%d+)$")
+			if step then
+				table.insert(out, step)
+				blank += if (entry.fields or {}).CustomField01 == "phone" then 0 else 1
+			end
+		end
+		return table.concat(out, ","), blank
+	end
 
 	-- a new player, from the box on
 	local bot = join("Tess", 901)
+	bot:up("ReportStep", "loaded", "phone")
+	local function opened(id) -- what the device reports with that quest's window open
+		bot:up("ReportStep", Steps.REPORT, id)
+		task.wait(1.2)
+	end
 	local function wash()
 		bot.paid = nil
 		task.wait(16)
 		bot:report("ReportScrubbed")
+		task.wait(0.6)
+		bot:up("ReportStep", "wash_v2", "foamed")
+		bot:up("ReportStep", "wash_v2", "rinsed")
 		for _ = 1, 30 do
 			bot:report("ReportBrushStroke")
 		end
@@ -182,6 +203,14 @@ function Play.run()
 			break
 		end
 		did("quest", step.id, bot:save().coins)
+		opened(if index < #TEN then TEN[index + 1].id else "wash1") -- not its turn: counts for nothing
+		if step.build then
+			save(price(step.build))
+			task.wait(1.2)
+		end
+		if Steps.WINDOWS[step.id] then
+			opened(step.id)
+		end
 		DO[step.id]()
 		for _ = 1, 60 do
 			if bot:attr("GuideAt") ~= BASE + index then
@@ -197,6 +226,20 @@ function Play.run()
 	local steps, old = funnel()
 	expect("the funnel", steps, "1,2,3,4,5,6,7,8,9,10,11")
 	expect("old funnels sent", old, 0)
+	bot:up("ReportQuestFinale")
+	task.wait(1.5)
+	local all = {}
+	for index, which in Steps.STEPS do
+		table.insert(all, tostring(index))
+		-- each detail was seen itself, not filled in by the quest; what the play does not do is named here
+		local own = which.kind ~= "shown" and which.kind ~= "goal"
+		if own and not bot:save().funnel[`quest_steps_v1:did_{which.name}`] then
+			fail("the ten", "a step inside a quest was never seen", which.name)
+		end
+	end
+	local got, blank = inside()
+	expect("the steps inside the quests", got, table.concat(all, ","))
+	expect("steps without the device", blank, 0)
 	bot:leave()
 	task.wait(5)
 	bot = join("Tess", 901)

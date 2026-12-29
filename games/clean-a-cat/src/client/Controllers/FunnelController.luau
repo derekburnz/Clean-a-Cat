@@ -20,9 +20,11 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local LeaveRules = require(Shared:WaitForChild("LeaveRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local OnboardingV4Rules = require(Shared:WaitForChild("OnboardingV4Rules"))
+local QuestStepRules = require(Shared:WaitForChild("QuestStepRules"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local StarterViewRules = require(Shared:WaitForChild("StarterViewRules"))
 local TelemetryRules = require(Shared:WaitForChild("TelemetryRules"))
@@ -232,6 +234,34 @@ local function reportPathWindows()
 	end)
 end
 
+-- (questSteps, issue 5135) The window of the quest on the card is open: as it opens, and when the quest comes up with it
+-- open already. More than once a quest, because the server takes it only once the coins are there.
+local QUEST_REPORT_GAP = 2 -- seconds, so opening and closing never crowds the other reports out
+local function reportQuestWindows()
+	local player = Players.LocalPlayer
+	local last = -math.huge
+	local function check()
+		if not LiveFlags.isOn(QuestStepRules.FLAG) then
+			return
+		end
+		local at = player:GetAttribute(GuideRules.AT_ATTRIBUTE)
+		local place = if type(at) == "number" then QuestStepRules.place(at) else nil
+		local quest: GuideRules.Step? = if place then GuideRules.TEN[place] else nil
+		local window = if quest then QuestStepRules.WINDOWS[quest.id] else nil
+		if
+			quest
+			and window
+			and UI.isOpen(window)
+			and os.clock() - last >= QUEST_REPORT_GAP
+		then
+			last = os.clock()
+			Remotes.event("ReportStep"):FireServer(QuestStepRules.REPORT, quest.id)
+		end
+	end
+	UI.onOpened(check)
+	player:GetAttributeChangedSignal(GuideRules.AT_ATTRIBUTE):Connect(check)
+end
+
 function FunnelController.Init(controllers: { [string]: any })
 	scrub = controllers.ScrubController
 	recap = controllers.RecapController
@@ -244,6 +274,7 @@ function FunnelController.Start()
 	reportWhere()
 	reportStarterInfo()
 	reportPathWindows()
+	reportQuestWindows()
 	UI.onShopUse(function(use: string)
 		Remotes.event("ReportStep"):FireServer("shop", use)
 	end)

@@ -123,7 +123,7 @@ Steps 26 to 85, bold the goals: 26 first_quest_paid, 27 helpers_opened, 28 hire_
 
 `playtime_v3`: one run per brand new save, field 1 the device: joined, moved, then 30 s, 1, 2, 3, 4, 5, 10, 15 and 30 minutes, 1, 2, 3, 6 and 12 hours of play, every session counted. A player who never moves stays at joined.
 
-**When players leave: `visit_v1`** (switch `visitFunnel`, issue 4532; Derek, 2026-12-25: "make a funnel for time checking when players leave"). One run per visit, new and returning players alike. Rules in `VisitFunnelRules`, sent by `VisitFunnelService`. With it and the group tile's `group_v1` (switch `groupAsk`) the game sends all ten funnels Roblox takes a day: `onboarding_v3` (or `onboarding_v4`, switch `onboardingV4`), `playtime_v3`, `visit_v1`, `wash_v4`, `goals_v2` (or `goals_v3`, or `goals_v4`, switch `questTen`), `shop_v1` (or `shop_v2`, switch `shopFunnelV2`), `starter_v1`, `return_v2`, `event_v1`, `group_v1`. No room for another until one stops; `event_v1` does when Winter Bells ends.
+**When players leave: `visit_v1`** (switch `visitFunnel`, issue 4532; Derek, 2026-12-25: "make a funnel for time checking when players leave"). One run per visit, new and returning players alike. Rules in `VisitFunnelRules`, sent by `VisitFunnelService`. With it and the group tile's `group_v1` (switch `groupAsk`) the game sends all ten funnels Roblox takes a day: `onboarding_v3` (or `onboarding_v4`, switch `onboardingV4`), `playtime_v3`, `visit_v1`, `wash_v4`, `goals_v2` (or `goals_v3`, or `goals_v4`, switch `questTen`), `shop_v1` (or `shop_v2`, switch `shopFunnelV2`), `starter_v1`, `return_v2`, `event_v1`, `group_v1`. No room for another until one stops: `event_v1` stops while `quest_steps_v1` (switch `questSteps`) is on.
 - Steps: joined, stayed_1m to stayed_10m one minute at a time, stayed_15m, stayed_20m, stayed_30m, stayed_1h. The drop before a step is the visits that ended in that stretch: a drop at stayed_4m is players who left between minutes 3 and 4.
 - Fields: 1 the device, 2 `first_session` or `later_session`, 3 the ad campaign's word (`adWord`). Read `first_session` alone for the ads: later visits are longer.
 - `playtime_v3` adds up all the visits of a new save; `visit_v1` starts at zero each time. Use `visit_v1` for when they leave, `playtime_v3` for how much they play in all.
@@ -213,6 +213,28 @@ Its steps, checked against the goals players get on 2026-12-25 (issue 4533; `Sha
 - Read the quests here, not in `onboarding_v4`: there a quest that left the list counts as done by itself, and so does everything after `cat_hotel`.
 - `health.yml` reads all three.
 - Live: `questTen` on since 2026-12-28 15:57 UTC, with `spaEarly`, `questBar`, `questFinale` and `marketLead` (servers of version 126). Read from 2026-12-29. Players still on version 125 servers after a new one show as past every quest in `onboarding_v4`.
+
+**quest_steps_v1** (switch `questSteps`, issue 5135; Derek, 2026-12-29: "make a new funnel that follows the 10 goals in detail") says where inside a quest players stop. It runs beside `goals_v4`, once per new save. Rules in `QuestStepRules`, sent by `QuestStepService`. Custom field 1 is the device, 2 the ad campaign's word.
+- Quest 1: 1 first_quest_shown, 2 q1_cat_taken, 3 q1_cat_in_tub, 4 q1_mud_off, 5 q1_foamed, 6 q1_rinsed, 7 q1_brushed, 8 q1_bow, 9 q1_photo, 10 **q1_done_wash_2_cats**.
+- Quest 2: 11 q2_shown, 12 q2_helpers_opened, 13 q2_hire_tapped, 14 **q2_done_hire_jo**.
+- Quest 3: 15 q3_shown, 16 q3_supplies_opened, 17 q3_has_shampoo, 18 **q3_done_use_shampoo**.
+- Quest 4: 19 q4_shown, 20 q4_enough_coins, 21 q4_build_opened, 22 q4_build_started, 23 **q4_done_second_tub**.
+- Quest 5: 24 q5_shown, 25 q5_daily_opened, 26 **q5_done_daily_gift**.
+- Quest 6: 27 q6_shown, 28 q6_crates_opened (the crate window), 29 **q6_done_open_a_crate**.
+- Quest 7: 30 q7_shown, 31 q7_pets_opened, 32 **q7_done_give_jo_a_pet**.
+- Quest 8: 33 q8_shown, 34 q8_out_in_town, 35 q8_at_the_market, 36 q8_market_opened, 37 **q8_done_market_gift**.
+- Quest 9: 38 q9_shown, 39 q9_enough_coins, 40 q9_build_opened, 41 q9_build_started, 42 **q9_done_spa_level_2**.
+- Quest 10: 43 q10_shown, 44 q10_enough_coins, 45 q10_build_opened, 46 q10_build_started, 47 **q10_done_cat_hotel**, then 48 final_scene_seen.
+- How to read a drop, by the step it comes before:
+  - `shown`: finished the quest before and left before it was paid and the next one came up.
+  - `enough_coins`: short of coins, or left while washing for them.
+  - `opened`: saw the quest (with the coins there) and never opened its menu, so the way to it is not clear.
+  - `hire_tapped`, `has_shampoo`, `build_started`: in the menu and did not find or press the button.
+  - `done`: pressed it and it did not finish, such as Hire with too few coins or shampoo bought and not used.
+- A bold step is never filled in. A step in between is filled in by the next one reached, so a player who gets there another way is no drop. A quest done before its turn counts all at once when its turn comes.
+- A menu counts only while its quest is on the card. With `buildInstant` on, `build_started` and `done` come together.
+- `event_v1` stops while it is on. Leave out the day it goes on: Roblox counts the ten funnels by the UTC day.
+- In words: `health.yml` with `since`, lines "Steps inside the ten quests".
 
 **claim_wait** (switch `claimWait`, issue 4486) says why a quest is not counted. One custom event a finished main quest: value the seconds it waited in that visit, field 1 the quest's id, field 2 `claimed` or `left`. Many `left` on `wash1` are players who quit with the first Claim in front of them; a high average on `claimed` is a Claim that is not seen.
 
