@@ -112,7 +112,7 @@ try {
     failed++;
     console.log(fail.text);
   }
-  const waited = /desktop ProbeWait error: never finished.*D_Wait\.luau"?\]?:13\b/.test(fail.text);
+  const waited = /desktop ProbeWait error: never finished.*D_Wait\.luau:12\b/.test(fail.text);
   console.log(`${waited ? 'ok  ' : 'FAIL'} a scene that waits for good fails the gate, by its line`);
   if (!waited) {
     failed++;

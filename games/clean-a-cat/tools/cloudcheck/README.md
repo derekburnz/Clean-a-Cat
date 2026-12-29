@@ -67,6 +67,11 @@ a size in dev's switch state, two for the others (`partsOf` in `uigate.mjs`, iss
 builds and checks some of them, which is what each machine of the `ui` job does; `--names --plan` prints which scenes
 each part holds, and `tools/check-sizes-test.sh` proves the machines build every scene of every size once.
 
+A scene must return within the 1.5 seconds the gate gives it (issue 5128). One that still waits then fails with
+`never finished` and the line it waits on: before, it passed and nothing after its wait was checked. Let time pass with
+`h.UIShim.advance(seconds)`, not `task.wait`. A controller's `Start` that may wait goes in a `task.spawn`, and the scene
+then fails by itself when it did not get to its end (`uigate-scenes/TripStand.luau` shows how).
+
 A scene file's `close` runs after every scene of the gate, not only its own, so a wait in one is paid over 1,200 times
 a size. After a scene of another file those waits run in frames of a second instead of 1/20 s (`longFrames`, issue
 4337): the same time passes and every due thread runs at its own moment, with a twentieth of the layout passes.
