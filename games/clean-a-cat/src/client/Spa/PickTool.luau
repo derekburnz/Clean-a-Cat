@@ -37,6 +37,7 @@ local BowTableRules = require(Shared:WaitForChild("BowTableRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PawLess = require(Shared:WaitForChild("PawLess"))
 local PickToolRules = require(Shared:WaitForChild("PickToolRules"))
+local ShampooOnRules = require(Shared:WaitForChild("ShampooOnRules"))
 local Signal = require(Shared:WaitForChild("Signal"))
 
 local BowTable = require(script.Parent:WaitForChild("BowTable"))
@@ -47,6 +48,11 @@ local Icons =
 local PadCursor = require(script.Parent:WaitForChild("PadCursor"))
 
 local PickTool = {}
+
+-- (shampooOn, issue 5159) Bubble Shampoo is on: the lather's picture is its tub
+local function shampoo(): boolean
+	return ShampooOnRules.wears(Players.LocalPlayer)
+end
 
 PickTool.FLAG = PickToolRules.FLAG
 -- (switch toolAuto, issue 1999; Derek, 2026-12-07: "certain things like the trimming claws should auto equip the
@@ -278,7 +284,7 @@ local function makeTool(state: State, step: string, spot: Attachment): Tool
 	else
 		-- no model in the place: the step's picture, so there is always something to tap
 		local gui, holder = board(box, "Picture", PickToolRules.TOOL_SIZE)
-		Icons.draw(PickToolRules.icon(step, LiveFlags.isOn) or PawLess.icon("tool"), holder)
+		Icons.draw(PickToolRules.icon(step, LiveFlags.isOn, shampoo()) or PawLess.icon("tool"), holder)
 		gui.Enabled = true
 	end
 
@@ -597,7 +603,7 @@ local function rowFor(state: State, now: number): PickToolRules.Row?
 	end
 	local icons: { string } = {}
 	for _, name in shown do
-		table.insert(icons, PickToolRules.icon(name, LiveFlags.isOn) or PawLess.icon("tool"))
+		table.insert(icons, PickToolRules.icon(name, LiveFlags.isOn, shampoo()) or PawLess.icon("tool"))
 	end
 	return {
 		icons = icons,
@@ -730,7 +736,7 @@ function choose(step: unknown)
 				for _, name in shown do
 					table.insert(
 						icons,
-						PickToolRules.icon(name, LiveFlags.isOn) or PawLess.icon("tool")
+						PickToolRules.icon(name, LiveFlags.isOn, shampoo()) or PawLess.icon("tool")
 					)
 				end
 				taken = { icons = icons, index = right, untilAt = now + PickToolRules.POP_SECONDS }
