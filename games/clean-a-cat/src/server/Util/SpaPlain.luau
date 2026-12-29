@@ -104,6 +104,11 @@ function SpaPlain.paint(plot: Model)
 	end
 end
 
+-- Lets go of `plot`, a copy that keeps its paint (FinaleShowService).
+function SpaPlain.forget(plot: Model)
+	painted[plot] = nil
+end
+
 -- Gives `plot` its own colours back. Safe to call for a plot that was never painted.
 function SpaPlain.clear(plot: Model)
 	local kept = painted[plot]

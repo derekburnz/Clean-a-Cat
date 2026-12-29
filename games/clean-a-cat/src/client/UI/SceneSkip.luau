@@ -6,8 +6,10 @@
 -- in the first READY_AFTER seconds (the second tap of a double tap on Build). On a gamepad it starts
 -- with B's picture (UI/PadKey) and B presses it, never A, which is jump.
 --
---   SceneSkip.show(onSkip) -> remove    draws it; onSkip() on a press, at most once. remove() takes it away; one shown
---                                       before is taken away first
+--   SceneSkip.show(onSkip, readyAfter?) -> remove    draws it; onSkip() on a press, at most once. remove() takes it away;
+--                                       one shown before is taken away first. With readyAfter (the final scene, issue
+--                                       5136) it is grey and fills up from the left for that many seconds, and only a
+--                                       full one can be pressed
 --   SceneSkip.isShown() -> boolean      while it shows the phone's thumbstick and jump button hide (UI.syncControls):
 --                                       the jump button's place is this corner
 --   SceneSkip.onShownChanged(fn)        fn() when that changes
@@ -17,6 +19,7 @@
 -- It decides nothing: BuildMoment.skipOn (both finish scenes) says what a skip ends.
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local TextService = game:GetService("TextService")
 local Workspace = game:GetService("Workspace")
 
@@ -35,6 +38,9 @@ SceneSkip.ACTION = "CleanACat_SceneSkip"
 -- in Studio, issue 4733); a B meant for that window comes in the same moment.
 SceneSkip.READY_AFTER = 0.6
 
+local FILLED = Color3.fromHex("F9AECA") -- the full part of a filling button
+local WAITING = Color3.fromHex("C9BEC2") -- the part of a filling button that is not full yet
+local DIM = 0.45 -- how see-through its word is until then
 local INK = Color3.fromHex("662E37")
 local PINK = Color3.fromHex("EC5F8D")
 local PINK_SOFT = Color3.fromHex("FFE3EC")
@@ -105,7 +111,7 @@ local function arrows(parent: Instance): Frame
 	return disc
 end
 
-function SceneSkip.show(onSkip: () -> ()): () -> ()
+function SceneSkip.show(onSkip: () -> (), readyAfter: number?): () -> ()
 	local before = remove
 	if before then
 		before()
@@ -147,7 +153,7 @@ function SceneSkip.show(onSkip: () -> ()): () -> ()
 	word.TextColor3 = INK
 	word.Active = false
 	word.Parent = button
-	arrows(button)
+	local disc = arrows(button)
 	local key = PadKey.new(SceneSkip.KEY, DISC + 4, "PadKey")
 	key.AnchorPoint = Vector2.new(0, 0.5)
 	key.Position = UDim2.new(0, RIGHT, 0.5, 0)
@@ -178,8 +184,9 @@ function SceneSkip.show(onSkip: () -> ()): () -> ()
 
 	local began = os.clock()
 	local pressed = false
+	local wait = readyAfter or SceneSkip.READY_AFTER
 	local function press()
-		if not pressed and os.clock() - began >= SceneSkip.READY_AFTER then
+		if not pressed and os.clock() - began >= wait then
 			pressed = true
 			onSkip()
 		end
@@ -194,6 +201,36 @@ function SceneSkip.show(onSkip: () -> ()): () -> ()
 		end),
 		Comfort.onInputChanged(place),
 	}
+	if readyAfter then
+		-- a hard edge between pink and grey, moved from its left end to its right one
+		local fill = Instance.new("UIGradient")
+		fill.Name = "Fill"
+		fill.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, FILLED),
+			ColorSequenceKeypoint.new(0.499, FILLED),
+			ColorSequenceKeypoint.new(0.501, WAITING),
+			ColorSequenceKeypoint.new(1, WAITING),
+		})
+		local function draw(share: number)
+			fill.Offset = Vector2.new(share - 0.5, 0)
+		end
+		draw(0)
+		fill.Parent = button
+		word.TextTransparency = DIM
+		disc.BackgroundColor3 = WAITING
+		local filling: RBXScriptConnection
+		filling = RunService.PreRender:Connect(function()
+			local share = math.min((os.clock() - began) / readyAfter, 1)
+			draw(share)
+			if share >= 1 then
+				filling:Disconnect()
+				fill:Destroy()
+				word.TextTransparency = 0
+				disc.BackgroundColor3 = PINK
+			end
+		end)
+		table.insert(hooks, filling)
+	end
 	local camera = Workspace.CurrentCamera
 	if camera then
 		table.insert(hooks, camera:GetPropertyChangedSignal("ViewportSize"):Connect(place))

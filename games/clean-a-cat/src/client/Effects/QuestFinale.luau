@@ -3,6 +3,12 @@
 -- complete all 10 quests then can show them a final cutscene and be like "Create the best Spa!", and then rest of game
 -- is whatever they want to do self guided".
 --
+-- With the switch finaleShow (issue 5136; Derek, 2026-12-29: "make the final cutscene better and faster ... a quick scene
+-- of the spa upgrading and going to tier 3") both shots are of a dream spa on a stage of its own (Effects/FinaleStage,
+-- made by the server's FinaleShowService): it goes up to Level 3 from the street, then the busy room comes with the
+-- words. The player's own spa is not touched. When the dream spa does not arrive the scene plays as below. Skip fills up
+-- for SKIP_AFTER seconds before it works.
+--
 --   front    FRONT seconds: the camera swings slowly along the street and closes in on the whole front of the spa
 --   room     ROOM seconds: a cut to the inside, high over the counter; it swings over the tub, the helpers, their cats
 --            and the builds. As it opens the big words pop in with confetti, a fanfare and a meow (UI/QuestFinaleCard)
@@ -19,7 +25,7 @@
 -- Camera, walking and the HUD always come back: at the end, on a skip, on a respawn and on an error. Client only and
 -- cosmetic: the crate came with the quest's pay (GuideService).
 --
---   QuestFinale.at(t, room, still) -> Beat       pure: the scene's state t seconds in; room: the inside has a swing
+--   QuestFinale.at(t, room, still, show) -> Beat       pure: the scene's state t seconds in; room: the inside has a swing
 --   QuestFinale.total(still) -> number           pure: seconds it takes
 --   QuestFinale.poseOf(swing, u) -> CFrame       pure: where the camera is, u (0 to 1) along
 --   QuestFinale.frontSwing(...) / roomSwing(...) -> Swing?   what play uses and the scene check judges
@@ -32,6 +38,10 @@ local Workspace = game:GetService("Workspace")
 local BuildMoment = require(script.Parent:WaitForChild("BuildMoment"))
 local BuildScene = require(script.Parent:WaitForChild("BuildScene"))
 local Effects = require(script.Parent)
+local FinaleShowRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("FinaleShowRules"))
+local FinaleStage = require(script.Parent:WaitForChild("FinaleStage"))
+local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local SceneView = require(script.Parent:WaitForChild("SceneView"))
 
 local QuestFinale = {}
@@ -40,6 +50,7 @@ QuestFinale.HOLD = "questFinale" -- ControlHold reason
 QuestFinale.FRONT = 2.4
 QuestFinale.ROOM = 3.8
 QuestFinale.STILL = 4.5 -- Reduced Motion: seconds the still picture stands
+QuestFinale.SKIP_AFTER = 3 -- (finaleShow) seconds before Skip works: "make them wait at least 3 seconds"
 QuestFinale.CHEER = "petReveal" -- Audio/Cues: the fanfare as the words come
 QuestFinale.MEOW = "meow"
 QuestFinale.MEOW_AT = 0.7 -- seconds after the words, with the crate
@@ -100,7 +111,21 @@ function QuestFinale.total(still: boolean?): number
 	return if still then QuestFinale.STILL else QuestFinale.FRONT + QuestFinale.ROOM
 end
 
-function QuestFinale.at(t: number, room: boolean, still: boolean?): Beat
+-- `show`: the dream spa plays (finaleShow), with its own two lengths.
+function QuestFinale.at(t: number, room: boolean, still: boolean?, show: boolean?): Beat
+	if show then
+		local street = if still then 0 else FinaleShowRules.STREET
+		local inside = if still then QuestFinale.STILL else FinaleShowRules.ROOM
+		local inRoom = t >= street
+		return {
+			shot = if inRoom then "room" else "front",
+			along = if still
+				then 0.5
+				else math.clamp(if inRoom then (t - street) / inside else t / street, 0, 1),
+			words = t - street,
+			done = t >= street + inside,
+		}
+	end
 	local total = QuestFinale.total(still)
 	if still then
 		return { shot = "front", along = 0.5, words = t, done = t >= total }
@@ -349,7 +374,12 @@ function QuestFinale.play(): boolean
 	then
 		return false
 	end
+	local showOn = LiveFlags.isOn(FinaleShowRules.FLAG)
+	if showOn and FinaleStage.coming() then
+		return false -- asked again in a moment
+	end
 	local still = Effects.reducedMotion()
+	local stage: FinaleStage.Stage? = if showOn then FinaleStage.open(still) else nil
 	local skip: { Instance } = {}
 	for _, other in Players:GetPlayers() do
 		if other.Character then
@@ -360,6 +390,9 @@ function QuestFinale.play(): boolean
 	-- an error in finding the shots must not stop the scene or its caller: the words then come over the player's own view
 	local front: Swing?, room: Swing? = nil, nil
 	local found, err = pcall(function()
+		if stage then
+			return
+		end
 		front, room = QuestFinale.shots(restore.from, camera.ViewportSize, camera.FieldOfView, skip)
 	end)
 	if not found then
@@ -402,6 +435,9 @@ function QuestFinale.play(): boolean
 			card.remove()
 		end
 		BuildScene.giveCamera(restore)
+		if stage then
+			stage.close()
+		end
 		controlHold(false)
 		BuildMoment.setBusy(false)
 		playing = false
@@ -414,18 +450,20 @@ function QuestFinale.play(): boolean
 	end
 	local function step()
 		local t = os.clock() - began
-		local beat = QuestFinale.at(t, both, still)
+		local beat = QuestFinale.at(t, both, still, stage ~= nil)
 		local cam = Workspace.CurrentCamera
 		if beat.done or cam == nil or BuildMoment.inWash() then
 			finish()
 			return
 		end
 		local swing = swings[beat.shot]
-		if swing then
+		if swing or stage then
 			if cam.CameraType ~= Enum.CameraType.Scriptable then
 				cam.CameraType = Enum.CameraType.Scriptable
 			end
-			cam.CFrame = QuestFinale.poseOf(swing, beat.along)
+			cam.CFrame = if stage
+				then stage.step(t, beat.shot, beat.along)
+				else QuestFinale.poseOf(swing :: Swing, beat.along)
 		end
 		card.step(beat.words)
 		if beat.words >= 0 and not cheered then
@@ -448,7 +486,8 @@ function QuestFinale.play(): boolean
 	end
 	safely(function()
 		card = uiModule("QuestFinaleCard").show(still)
-		stopSkip = uiModule("SceneSkip").show(finish)
+		stopSkip =
+			uiModule("SceneSkip").show(finish, if showOn then QuestFinale.SKIP_AFTER else nil)
 		respawn = Players.LocalPlayer.CharacterAdded:Connect(finish)
 		connection = RunService.PreRender:Connect(function()
 			safely(step)
