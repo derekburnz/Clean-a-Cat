@@ -5,6 +5,13 @@
 --                     None with a cat in the arms, none with the switch off, and no window opens by itself
 --   QuestLeadTub      no arrow while the Second Tub costs more than the player has, then Build, then its row
 --   QuestLeadDaily    arrow on the HUD's way to the daily gift, then on Claim of today's card
+-- (switch questLeadLate, issue 5167) Quests 6 to 10 too:
+--   QuestLeadCrate    none with no crate held, then the HUD's Pets, then the crate's own button in Pets
+--   QuestLeadPet      none with no pet to give, then the HUD's Pets, then a pet to tap for Jo's slot
+--   QuestLeadMarket   the floor arrow to the Market with no Go: none with the switch off, with a cat in the arms or on
+--                     another quest; it stays past Go's own 120 seconds and gives way to FREE in the open Market
+--   QuestLeadSpa      none while Spa Level 2 costs more than the player has, then Build, then its row
+--   QuestLeadHotel    the same for the Cat Hotel
 -- On the HUD the arrow is near its full size, off every other button and off the button itself (with no such place it stays
 -- away), and the button is lit as
 -- Helpers is on "Hire Jo" (UI/HireSpot): with the dim until its window was opened, then with the ring alone.
@@ -109,6 +116,33 @@ local FLAGS = {
 	"calmCards",
 	"leadCalm",
 }
+-- the scenes of quests 6 to 10 alone: Pets with a button of its own takes the room at Build's corner on a phone
+local LATE = {
+	"questLeadLate",
+	"petsLeft",
+	"hudDeclutter",
+	"noOldCrateArrow",
+	"crateMenu",
+	"crateGoal",
+	"crateWindow",
+	"crateShelf",
+	"crateTypes",
+	"crateKinds",
+	"crateOpenNow",
+	"shelfPages",
+	"tutorialTrail",
+	"trailLine",
+	"goalArrow",
+	"goalSlim",
+	"goGone",
+	"goTub",
+	"townStall",
+	"stallStock",
+	"stallTrim",
+	"marketRoom",
+	"marketFree",
+	"marketLead",
+}
 
 local function check(ok, what)
 	if not ok then
@@ -129,6 +163,13 @@ local function start()
 	FloorTrail.hide()
 	h.UI.setCoins(COINS)
 	player:SetAttribute(Wallet.ATTRIBUTE, COINS)
+end
+
+local function startLate()
+	start()
+	for _, name in LATE do
+		h.flag(name, true)
+	end
 end
 
 -- the quest `id` is the current one, not done
@@ -255,6 +296,69 @@ local function inWindow(window, name)
 	check(arrow:IsDescendantOf(h.UI.windowFrame(window)), `the arrow is outside {window}`)
 end
 
+local function money(coins)
+	COINS = coins
+	h.UI.setCoins(COINS)
+	player:SetAttribute(Wallet.ATTRIBUTE, COINS)
+end
+
+-- a build quest: no arrow while it costs too much, then the HUD's Build, then its own row
+local function build(id, row, built)
+	startLate()
+	money(1)
+	rows(built)
+	arrive(id)
+	local Build = h.UIShim.require(CLIENT .. "UI.BuildWindow")
+	if Build.rowShort("build", row) then -- dev may hold spaTiersFree on, where the level costs nothing
+		check(lit() == nil, `{id}: an arrow at a build the player cannot pay for`)
+	end
+	money(5000)
+	rows(built)
+	onHud("Build", id)
+	h.UI.open("Build")
+	local arrow = lit()
+	check(arrow and arrow == Build.buttonFor("build", row), `{id}: the arrow is not on its row`)
+	h.UI.closeAll()
+	look()
+	h.flag("questLeadLate", false)
+	arrive(id)
+	if not LiveFlags.isOn("questLeadLate") then -- dev's switch state holds it on
+		check(lit() == nil, `{id}: it leads with the switch off`)
+	end
+	h.flag("questLeadLate", true)
+	arrive(id)
+	onHud("Build", `{id} drawn`)
+	money(900)
+end
+
+local made = {} -- the Market's stand in the Workspace
+local function stand()
+	local parent = workspace
+	for _, name in { "SpaLayout.PLOTS_FOLDER", "SpaLayout.RING_NAME", "TownPropRules.FOLDER" } do
+		local part = string.split(name, ".")
+		local folderName = h.UIShim.require(SHARED .. part[1])[part[2]]
+		local found = parent:FindFirstChild(folderName)
+		if found == nil then
+			found = Instance.new("Folder")
+			found.Name = folderName
+			found.Parent = parent
+			table.insert(made, found)
+		end
+		parent = found
+	end
+	local name = h.UIShim.require(SHARED .. "TownPropRules").NAME_PREFIX .. "Stall"
+	if parent:FindFirstChild(name) == nil then
+		local model = Instance.new("Model")
+		model.Name = name
+		local part = Instance.new("Part")
+		part.Position = Vector3.new(60, 1, 60)
+		part.Parent = model
+		model.PrimaryPart = part
+		model.Parent = parent
+		table.insert(made, model)
+	end
+end
+
 return {
 	scenes = {
 		{
@@ -345,6 +449,98 @@ return {
 				clearly(lit(), true, "drawn")
 			end,
 		},
+		{
+			"QuestLeadCrate",
+			function()
+				startLate()
+				player:SetAttribute("Crates_gift", nil)
+				h.UI.setPetCrates(nil, 0)
+				arrive("crate1")
+				check(lit() == nil, "an arrow with no crate held")
+				player:SetAttribute("Crates_gift", 1)
+				h.UI.setPetCrates("gift", 1)
+				onHud("Pets", "Open a crate")
+				h.UI.open("Pets")
+				inWindow("Pets", "LookInside")
+				h.UI.closeAll()
+				arrive("shampooUse")
+				look()
+				arrive("crate1")
+				onHud("Pets", "Open a crate drawn")
+			end,
+		},
+		{
+			"QuestLeadPet",
+			function()
+				startLate()
+				player:SetAttribute("WorkerLevel_Jo", 1)
+				h.UI.setPets({}, { Jo = true }, false)
+				arrive("petJo")
+				check(lit() == nil, "an arrow with no pet to give")
+				h.UI.setPets({ { id = 4, kind = "Ooze", star = 1 } }, { Jo = true }, false)
+				onHud("Pets", "Give Jo a pet")
+				h.UI.open("Pets")
+				inWindow("Pets", "Tap")
+				h.UI.closeAll()
+				arrive("shampooUse")
+				look()
+				arrive("petJo")
+				onHud("Pets", "Give Jo a pet drawn")
+			end,
+		},
+		{
+			"QuestLeadMarket",
+			function()
+				startLate()
+				stand()
+				h.flag("questLeadLate", false)
+				arrive("visitStall")
+				look()
+				if not LiveFlags.isOn("questLeadLate") then
+					check(FloorTrail.target() == nil, "the floor arrow is there with the switch off")
+				end
+				h.flag("questLeadLate", true)
+				look()
+				local spot = FloorTrail.target()
+				check(spot ~= nil, "no floor arrow to the Market")
+				check(not h.UI.anyWindowOpen(), "the Market opened by itself")
+				h.UIShim.advance(130)
+				look()
+				check(FloorTrail.target() == spot, "the floor arrow went before the player was there")
+				player:SetAttribute(CarryRules.ATTRIBUTE, CarryRules.ARMS)
+				look()
+				check(FloorTrail.target() == nil, "the floor arrow stays with a cat in the arms")
+				player:SetAttribute(CarryRules.ATTRIBUTE, nil)
+				look()
+				check(FloorTrail.target() == spot, "the floor arrow does not come back")
+				h.UI.open("Stall")
+				look()
+				check(FloorTrail.target() == nil, "the floor arrow stays with the Market open")
+				h.UI.closeAll()
+				look()
+				check(FloorTrail.target() == spot, "the floor arrow does not come back from the Market")
+				player:SetAttribute(GuideRules.READY_ATTRIBUTE, true)
+				look()
+				check(FloorTrail.target() == nil, "the floor arrow stays once the gift is taken")
+				arrive("petJo")
+				look()
+				check(FloorTrail.target() == nil, "a floor arrow on another quest")
+				arrive("visitStall")
+				look()
+			end,
+		},
+		{
+			"QuestLeadSpa",
+			function()
+				build("spaTier2", "SpaTier2", { SecondTub = true })
+			end,
+		},
+		{
+			"QuestLeadHotel",
+			function()
+				build("hotel", "CatHotel", { SecondTub = true, SpaTier2 = true })
+			end,
+		},
 	},
 	close = function()
 		for _, name in NAMES do
@@ -352,6 +548,11 @@ return {
 		end
 		Guide.refresh()
 		look()
+		for index = #made, 1, -1 do
+			made[index]:Destroy()
+		end
+		table.clear(made)
+		h.UI.setPetCrates(nil, 0)
 		HireSpot.hide()
 		GuideArrow.point(nil)
 		FloorTrail.hide()
