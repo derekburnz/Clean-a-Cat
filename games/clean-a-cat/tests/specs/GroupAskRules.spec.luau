@@ -82,6 +82,12 @@ return function()
 			end
 		end)
 
+		it("keeps a way in to the gift from the moment the pack has the spot (5143)", function()
+			expect(GroupAskRules.lights(without(), true)).to.equal(true)
+			expect(GroupAskRules.lights(without(), false)).to.equal(false)
+			expect(GroupAskRules.lights(without("packAfterGift"), true)).to.equal(false)
+		end)
+
 		it("counts only the seconds on screen, and tells at two minutes, then again", function()
 			local count, tell = 0, false
 			for _ = 1, 119 do
