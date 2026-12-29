@@ -69,6 +69,7 @@ local ArrowClearRules = require(Shared:WaitForChild("ArrowClearRules"))
 local ClawSnipRules = require(Shared:WaitForChild("ClawSnipRules"))
 local EveryTipRules = require(Shared:WaitForChild("EveryTipRules"))
 local FirstEpicRules = require(Shared:WaitForChild("FirstEpicRules"))
+local FirstTakeRules = require(Shared:WaitForChild("FirstTakeRules"))
 local FirstTaskRules = require(Shared:WaitForChild("FirstTaskRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local KidWordsRules = require(Shared:WaitForChild("KidWordsRules"))
@@ -196,8 +197,12 @@ local function saved(): { [string]: boolean }?
 		else nil
 end
 
--- A spa task's words; a new player's Epic cat has its own (firstEpic).
-local function taskSay(id: string): string
+-- A spa task's words; a new player's Epic cat has its own (firstEpic). (takeNoWords, issue 5133) None at the counter
+-- cat: the finger is on the Take button, which says it.
+local function taskSay(id: string): string?
+	if id == FirstTakeRules.TASK and LiveFlags.isOn(FirstTakeRules.NO_WORDS_FLAG) then
+		return nil
+	end
 	local player = Players.LocalPlayer
 	local epic = if player
 		then FirstEpicRules.sayFor(id, function(name: string): unknown
