@@ -197,10 +197,8 @@ return {
 		side().setOffered("PlayGifts", false)
 		h.UI.closeAll()
 		h.UIShim.advance(1.5)
-		for _, key in KEYS do
-			h.flag(key, false)
-		end
-		h.flag("playGiftSteps", false)
+		-- No switch is set here: this runs after every file's scenes, and textFloorTrue off broke PassPanelBigText
+		-- (issue 5270; uigate.mjs puts the switches back)
 		h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.Window").forget()
 	end,
 }
