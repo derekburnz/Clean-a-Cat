@@ -54,11 +54,8 @@ on:
 permissions:
   contents: read
 
-# The group was `health` until a run in it hung at GitHub and could not be cancelled (2026-12-29): it held every later
-# read. If that happens again, give the group another name.
-concurrency:
-  group: health-read
-  cancel-in-progress: false
+# No concurrency group on purpose: GitHub sometimes leaves a run queued for up to an hour, and in a group it held every
+# later read (2026-12-29, issue 5105). Reads change nothing, and the scripts wait and ask again when Roblox says too many.
 
 jobs:
   read:
