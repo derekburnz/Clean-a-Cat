@@ -162,12 +162,15 @@ return function()
 			end
 		)
 
-		it("puts the bare price where the x2 ends with offerSmall, and the pill under the picture", function()
-			local small = only("offerSmall")
-			expect(CoinBoostViewRules.priceTop(small, 59, 2, 0.9, true)).to.equal(54)
-			expect(CoinBoostViewRules.priceTop(small, 59, 2, 0.9, false)).to.equal(62)
-			expect(CoinBoostViewRules.priceTop(only(), 59, 2, 0.9, true)).to.equal(62)
-		end)
+		it(
+			"puts the bare price where the x2 ends with offerSmall, and the pill under the picture",
+			function()
+				local small = only("offerSmall")
+				expect(CoinBoostViewRules.priceTop(small, 59, 2, 0.9, true)).to.equal(54)
+				expect(CoinBoostViewRules.priceTop(small, 59, 2, 0.9, false)).to.equal(62)
+				expect(CoinBoostViewRules.priceTop(only(), 59, 2, 0.9, true)).to.equal(62)
+			end
+		)
 
 		it("stops after 2x when the ladder is off, and needs a price", function()
 			local noLadder = only("coinBoostButton", "passes")
