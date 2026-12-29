@@ -1244,10 +1244,17 @@ def read_players(api, now, since, days, say, place="", tally=None):
                 told = {words: against(part, whole, *old[label][:2]) for words, old in olds.items() if label in old}
                 if any(word.startswith(("more", "fewer")) for word in told.values()):
                     say(f"- DEEP {name} lost before {safe(label)}: " + "; ".join(f"{word} ({words})" for words, word in told.items()))
-        rows = {when: {label: n for _, label, n in funnel(when, "wash_v4", CustomField1=["first_session"])} for when in ["since", *("x" + w[:12] for w in sides)]}
-        for words in sides:
-            a, b = rows["since"], rows["x" + words[:12]]
-            say(f"- DEEP picked to paid: {against(max(a.get('picked', 0) - a.get('paid', 0), 0), a.get('picked', 0), max(b.get('picked', 0) - b.get('paid', 0), 0), b.get('picked', 0))} ({words})")
+        for back in range(1, 13):  # one hour at a time, against the three days before
+            end = now_span[1].replace(minute=0, second=0, microsecond=0) - (back - 1) * hour
+            spans[f"h{back}"] = (end - hour, end)
+            told = []
+            for name, only, start_at, end_at in (("onboarding_v4", {}, "joined", "spa_opened"), ("onboarding_v4", {}, "spa_opened", "first_coins"), ("wash_v4", {"CustomField1": ["first_session"]}, "picked", "scrubbed"), ("wash_v4", {"CustomField1": ["first_session"]}, "scrubbed", "paid"), ("playtime_v3", {}, "joined", "played_5m")):
+                got = {}
+                for when in (f"h{back}", "before"):
+                    n = {label: count for _, label, count in funnel(when, name, **only)}
+                    got[when] = (max(n.get(start_at, 0) - n.get(end_at, 0), 0), n.get(start_at, 0))
+                told.append(f"{safe(start_at)} to {safe(end_at)} {against(*got[f'h{back}'], *got['before'])}")
+            say(f"- DEEP hour {back} back: " + "; ".join(told))
     check("One wash paid but not in the onboarding funnel", between("paid", "coins", ONE_STEP))
     check("One wash paid but first quest not counted", between("coins", "two", ONE_STEP))
     check("Played three minutes, first quest not counted", between("three_minutes", "two", ONE_STEP))
