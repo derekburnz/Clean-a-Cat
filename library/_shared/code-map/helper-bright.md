@@ -1,0 +1,1 @@
+- Strong row colours in Helpers (helperBright, issue 5179): `client/UI/BrightRow.luau` (`paint`, `plate`, the faces; for any menu's rows), `client/UI/HelpersWindow.luau` (`faceOf`, `drawText`), switch `shared/LiveFlagSwitches/helperBright.luau`, gate scene `uigate-scenes/HelperBright.luau`.
