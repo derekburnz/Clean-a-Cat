@@ -9,7 +9,8 @@
 --   columns(width, least)   how many cards stand side by side
 --   sale(...)               the true regular price to cross out and its tag, or nil: SaleRules decides, so a price is
 --                           crossed out only while Roblox really sells the pass for less than its regular price
--- The pictures are drawn from the game's own models (assets/clean-a-cat/blender/pass_previews.py). Their ids live here
+-- The pictures show the game's own models, drawn close up (issue 5177, assets/clean-a-cat/blender/pass_closeups.py; the
+-- free track's are still pass_previews.py's renders). Their ids live here
 -- and not in UI/HUD/Icons: every Icons picture is fetched as a player joins, and these are only for a player who looks
 -- at the Shop. Pure, so tests/specs/PassPitchRules.spec.luau covers it.
 local CatPassRules = require(script.Parent:WaitForChild("CatPassRules"))
@@ -22,19 +23,19 @@ PassPitchRules.FLAG = "passPitch"
 
 -- The picture of each paid look and pet, by its reward's item. "" until it is uploaded: its card then shows the reward's
 -- icon, as a new season's reward with no picture yet does.
--- Group upload of 2026-12-25, run 51864035576; Review-QA's gate PR 4669.
+-- Season 1 redrawn close up (issue 5177): group upload of 2026-12-29, run 52597591588; Review-QA's gate PR 5240.
 PassPitchRules.PICS = table.freeze({
 	ReindeerAntlers = "", -- stays empty: small, its two knobbed rods fail the image gate, so its icon shows
-	SnowflakeCollar = "rbxassetid://91284238173576",
-	StringLights = "rbxassetid://123210051194751",
-	SnowyRoof = "rbxassetid://92283824847284",
-	LitTree = "rbxassetid://114816371403355",
-	FlowerCrown = "rbxassetid://75345073287330",
-	Scarf = "rbxassetid://122233484593101",
-	TopHat = "rbxassetid://115011232272404",
-	Peach = "rbxassetid://135150893106754",
-	Lilac = "rbxassetid://91189567736708",
-	Pompom = "rbxassetid://105244188089713",
+	SnowflakeCollar = "rbxassetid://104670555656474",
+	StringLights = "rbxassetid://78174495188300",
+	SnowyRoof = "rbxassetid://88665827321835",
+	LitTree = "rbxassetid://129159776476018",
+	FlowerCrown = "rbxassetid://123575557493481",
+	Scarf = "rbxassetid://90448209583008",
+	TopHat = "rbxassetid://136008766775635",
+	Peach = "rbxassetid://98430913105402",
+	Lilac = "rbxassetid://108265436892906",
+	Pompom = "rbxassetid://123906571359036",
 	-- season 2, Starry Nights (issue 4803; redrawn in issue 4859, group upload of 2026-12-28)
 	RainbowCloud = "rbxassetid://89079948421765",
 	Rainbow = "rbxassetid://85831538841498",

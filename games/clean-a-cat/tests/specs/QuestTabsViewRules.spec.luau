@@ -318,4 +318,43 @@ return function()
 			expect(#QuestTabsViewRules.readyFirst({})).to.equal(0)
 		end)
 	end)
+	describe("achieveLook (issue 5174)", function()
+		it("keeps the prize's coins and crate for their pictures", function()
+			local awards = QuestTabsViewRules.clean({
+				rows = {
+					{
+						key = "coins",
+						text = "Earn coins",
+						tier = 4,
+						count = 80197,
+						target = 250000,
+						from = 75000,
+						coins = 500,
+						crate = true,
+						crateKind = "goldBubble",
+					},
+					{
+						key = "wash",
+						text = "Wash cats",
+						target = 10,
+						coins = 100,
+						crateKind = "normal",
+					},
+				},
+			})
+			local first, second = awards.tracks[1], awards.tracks[2]
+			expect(first.coins).to.equal(500)
+			expect(first.crate).to.equal("goldBubble")
+			expect(second.crate).to.equal(nil) -- no crate in this star
+			expect(QuestTabsViewRules.countShort(first)).to.equal("80,197 / 250,000")
+		end)
+
+		it("gives every track a card colour that is not a state", function()
+			local AchievementRules = require(Shared.AchievementRules)
+			for _, t in AchievementRules.TRACKS do
+				local face = QuestTabsViewRules.face(t.key)
+				expect(face ~= "done" and face ~= "locked").to.equal(true)
+			end
+		end)
+	end)
 end

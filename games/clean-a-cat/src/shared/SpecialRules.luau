@@ -38,7 +38,7 @@ SpecialRules.OFTEN_MAX = 8 * 60
 -- none lights up Pets in the middle of the first quests. The later ones come sooner than moreSpecials' too.
 SpecialRules.SOON_FLAG = "specialSoon"
 SpecialRules.SOON_FIRST_AT = 110
-SpecialRules.SOON_FIRST_DIRT = 2 -- DirtRules' level, as the tutorial's second customer
+SpecialRules.SOON_FIRST_DIRT = 1 -- DirtRules' level. The device dries every cat from level 2 (DirtStepRules.DRY_FROM)
 SpecialRules.SOON_BACK_MIN = 60
 SpecialRules.SOON_BACK_MAX = 2 * 60
 SpecialRules.SOON_OFTEN_MIN = 3 * 60

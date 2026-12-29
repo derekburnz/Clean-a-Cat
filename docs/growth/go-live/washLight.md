@@ -1,0 +1,1 @@
+- `washLight` (issue 5253): client only, no save, remote or price change, and nothing looks different. Every frame of a wash costs less. Needs `washStage` and `washSeal`. May go live with the push that carries it, once a wash in Studio showed no helper or customer flash in.

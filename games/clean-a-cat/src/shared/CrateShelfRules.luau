@@ -202,10 +202,18 @@ function CrateShelfRules.checkinDays(kind: string, rewards: { CheckinRules.Rewar
 	return days
 end
 
+-- (achieveLook, issue 5174) a gold crate's line names the tab as it is called now, with its trophy
+local function trophyNow(kind: string, isOn: ((flag: string) -> boolean)?): boolean
+	return CrateRules.isGold(kind) and (isOn or LiveFlags.isOn)("achieveLook")
+end
+
 -- Crate `kind`'s FROM words, with the check in days that give it for the Royal and Star Crates: "Check in day 7",
 -- "Check in days 1 and 6". The list is the one the Daily tab draws (CheckinRules.rewards), so the two always agree.
 function CrateShelfRules.fromText(kind: string, isOn: ((flag: string) -> boolean)?): string
 	local text = TrueWordsRules.now(CrateShelfRules.FROM[kind].text, isOn) -- (trueWords)
+	if trophyNow(kind, isOn) then
+		return (string.gsub(text, "^Trophies", "Achievements"))
+	end
 	if kind ~= CrateRules.ROYAL_KIND and kind ~= "star" then
 		return text
 	end
@@ -278,7 +286,10 @@ function CrateShelfRules.cards(inputs: Inputs): { Card }
 			does = does,
 			doesIcon = CrateShelfRules.DOES[does].icon,
 			doesText = CrateShelfRules.DOES[does].text,
-			fromIcon = if sold then "Check" else from.icon,
+			fromIcon = if sold
+				then "Check"
+				elseif trophyNow(kind, inputs.isOn) then "Trophy"
+				else from.icon,
 			fromText = if sold then "All opened" else CrateShelfRules.fromText(kind, inputs.isOn),
 			pets = pets,
 			rare = percentText(CrateShelfRules.rareChance(kind, types, kinds)),
