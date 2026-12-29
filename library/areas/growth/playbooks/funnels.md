@@ -218,21 +218,21 @@ Its steps, checked against the goals players get on 2026-12-25 (issue 4533; `Sha
 - Quest 1: 1 first_quest_shown, 2 q1_cat_taken, 3 q1_cat_in_tub, 4 q1_mud_off, 5 q1_foamed, 6 q1_rinsed, 7 q1_brushed, 8 q1_bow, 9 q1_photo, 10 **q1_done_wash_2_cats**.
 - Quest 2: 11 q2_shown, 12 q2_helpers_opened, 13 q2_hire_tapped, 14 **q2_done_hire_jo**.
 - Quest 3: 15 q3_shown, 16 q3_supplies_opened, 17 q3_has_shampoo, 18 **q3_done_use_shampoo**.
-- Quest 4: 19 q4_shown, 20 q4_enough_coins, 21 q4_build_opened, 22 q4_build_started, 23 **q4_done_second_tub**.
-- Quest 5: 24 q5_shown, 25 q5_daily_opened, 26 **q5_done_daily_gift**.
-- Quest 6: 27 q6_shown, 28 q6_crates_opened (the crate window), 29 **q6_done_open_a_crate**.
-- Quest 7: 30 q7_shown, 31 q7_pets_opened, 32 **q7_done_give_jo_a_pet**.
-- Quest 8: 33 q8_shown, 34 q8_out_in_town, 35 q8_at_the_market, 36 q8_market_opened, 37 **q8_done_market_gift**.
-- Quest 9: 38 q9_shown, 39 q9_enough_coins, 40 q9_build_opened, 41 q9_build_started, 42 **q9_done_spa_level_2**.
-- Quest 10: 43 q10_shown, 44 q10_enough_coins, 45 q10_build_opened, 46 q10_build_started, 47 **q10_done_cat_hotel**, then 48 final_scene_seen.
+- Quest 4: 19 q4_shown, 20 q4_enough_coins, 21 q4_build_opened, 22 **q4_done_second_tub**.
+- Quest 5: 23 q5_shown, 24 q5_daily_opened, 25 **q5_done_daily_gift**.
+- Quest 6: 26 q6_shown, 27 q6_crates_opened (the crate window), 28 **q6_done_open_a_crate**.
+- Quest 7: 29 q7_shown, 30 q7_pets_opened, 31 **q7_done_give_jo_a_pet**.
+- Quest 8: 32 q8_shown, 33 q8_out_in_town, 34 q8_at_the_market, 35 q8_market_opened, 36 **q8_done_market_gift**.
+- Quest 9: 37 q9_shown, 38 q9_enough_coins, 39 q9_build_opened, 40 **q9_done_spa_level_2**.
+- Quest 10: 41 q10_shown, 42 q10_enough_coins, 43 q10_build_opened, 44 **q10_done_cat_hotel**, then 45 final_scene_seen.
 - How to read a drop, by the step it comes before:
   - `shown`: finished the quest before and left before it was paid and the next one came up.
   - `enough_coins`: short of coins, or left while washing for them.
   - `opened`: saw the quest (with the coins there) and never opened its menu, so the way to it is not clear.
-  - `hire_tapped`, `has_shampoo`, `build_started`: in the menu and did not find or press the button.
-  - `done`: pressed it and it did not finish, such as Hire with too few coins or shampoo bought and not used.
+  - `hire_tapped`, `has_shampoo`: in the menu and did not find or press the button.
+  - `done`: the last tap was not made or did not take, such as Hire with too few coins, shampoo bought and not used, or Build open and nothing built.
 - A bold step is never filled in. A step in between is filled in by the next one reached, so a player who gets there another way is no drop. A quest done before its turn counts all at once when its turn comes.
-- A menu counts only while its quest is on the card. With `buildInstant` on, `build_started` and `done` come together.
+- A menu counts only while its quest is on the card. A build counts as done once it stands: with `buildInstant` off that takes its timer too.
 - `event_v1` stops while it is on. Leave out the day it goes on: Roblox counts the ten funnels by the UTC day.
 - In words: `health.yml` with `since`, lines "Steps inside the ten quests".
 

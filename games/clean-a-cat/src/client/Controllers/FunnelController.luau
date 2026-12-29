@@ -248,12 +248,7 @@ local function reportQuestWindows()
 		local place = if type(at) == "number" then QuestStepRules.place(at) else nil
 		local quest: GuideRules.Step? = if place then GuideRules.TEN[place] else nil
 		local window = if quest then QuestStepRules.WINDOWS[quest.id] else nil
-		if
-			quest
-			and window
-			and UI.isOpen(window)
-			and os.clock() - last >= QUEST_REPORT_GAP
-		then
+		if quest and window and UI.isOpen(window) and os.clock() - last >= QUEST_REPORT_GAP then
 			last = os.clock()
 			Remotes.event("ReportStep"):FireServer(QuestStepRules.REPORT, quest.id)
 		end

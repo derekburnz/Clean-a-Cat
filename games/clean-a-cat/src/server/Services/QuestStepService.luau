@@ -20,7 +20,6 @@ local SupplyRules = require(Shared:WaitForChild("SupplyRules"))
 local TownStallRules = require(Shared:WaitForChild("TownStallRules"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
-local GuideService = require(script.Parent:WaitForChild("GuideService"))
 local LeaveWhereService = require(script.Parent:WaitForChild("LeaveWhereService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 
@@ -58,7 +57,7 @@ local function atMarket(player: Player): boolean
 end
 
 -- What the save and the character show of the quest at `place`.
-local function look(player: Player, save: SaveSchema.Save, place: number, state: GuideRules.State)
+local function look(player: Player, save: SaveSchema.Save, place: number)
 	local logged = save.funnel
 	local quest: GuideRules.Step? = GuideRules.TEN[place]
 	if quest == nil then
@@ -69,9 +68,6 @@ local function look(player: Player, save: SaveSchema.Save, place: number, state:
 		local item = BuildRules.item(quest.build, LiveFlags.isOn)
 		if item and save.coins >= (item.price or 0) then
 			QuestStepRules.rememberKind(logged, place, "coins")
-		end
-		if state[`{quest.id}Started`] then
-			QuestStepRules.remember(logged, place, `q{place}_build_started`)
 		end
 	elseif quest.id == ShampooGoalRules.USE_STEP then
 		if SupplyRules.count(save.supplies or {}, ShampooGoalRules.ITEM) > 0 then
@@ -94,8 +90,10 @@ function QuestStepService.tick(player: Player, device: string?)
 	if save == nil or place == nil then
 		return
 	end
+	-- here, not at the top: GuideService's own requires lead back to FunnelService, which requires this
+	local GuideService = require(script.Parent:WaitForChild("GuideService")) :: any
 	local state, offered = GuideService.progress(save)
-	look(player, save, place, state)
+	look(player, save, place)
 	local finished = GoalFunnelRules.finishedAt(
 		GuideRules.clean(save.guide),
 		state,
@@ -103,9 +101,7 @@ function QuestStepService.tick(player: Player, device: string?)
 		LiveFlags.isOn,
 		offered
 	)
-	for _, step in
-		QuestStepRules.due(save.funnel, place, QuestStepRules.place(finished) or place)
-	do
+	for _, step in QuestStepRules.due(save.funnel, place, QuestStepRules.place(finished) or place) do
 		local fields = Telemetry.adFields(player, { device or "unknown" })
 		Telemetry.funnelStep(
 			player,

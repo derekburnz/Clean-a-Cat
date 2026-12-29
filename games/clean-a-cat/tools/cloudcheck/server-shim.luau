@@ -404,8 +404,8 @@ end
 function methods.LogCustomEvent(_, player, name, value, fields)
 	note(name, value, player, fields)
 end
-function methods.LogFunnelStepEvent(_, player, funnel, session, step)
-	note(`{funnel}:{step}`, session, player)
+function methods.LogFunnelStepEvent(_, player, funnel, session, step, _stepName, fields)
+	note(`{funnel}:{step}`, session, player, fields)
 end
 function methods.LogOnboardingFunnelStepEvent(_, _player, step)
 	note(`onboarding:{step}`)

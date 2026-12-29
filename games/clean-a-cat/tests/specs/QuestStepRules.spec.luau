@@ -8,6 +8,9 @@ return function()
 	local QuestStepRules = require(Shared:WaitForChild("QuestStepRules")) :: any
 	local TelemetryRules = require(Shared:WaitForChild("TelemetryRules")) :: any
 
+	local function on(flag: string): boolean
+		return flag ~= GuideRules.SMALL_FLAG
+	end
 	local STEPS, TEN, BASE = QuestStepRules.STEPS, GuideRules.TEN, GuideRules.TEN_BASE
 
 	local function send(logged: { [string]: boolean }, place: number, finished: number?): string
@@ -45,7 +48,7 @@ return function()
 				end
 			end
 			expect(quest).to.equal(#TEN + 1)
-			expect(#STEPS).to.equal(48)
+			expect(#STEPS).to.equal(45)
 		end)
 
 		it("has the window Go opens for every quest but the wash", function()
@@ -111,16 +114,19 @@ return function()
 			expect(send(logged, 4)).to.equal("")
 		end)
 
-		it("takes a detail only for the quest on the card, and none before the funnel began", function()
-			local logged = upTo("q3_shown")
-			QuestStepRules.remember(logged, 3, "q2_hire_tapped")
-			QuestStepRules.remember(logged, 3, "q4_build_started")
-			expect(logged["quest_steps_v1:did_q2_hire_tapped"]).to.equal(nil)
-			expect(logged["quest_steps_v1:did_q4_build_started"]).to.equal(nil)
-			local new: { [string]: boolean } = {}
-			QuestStepRules.remember(new, 1, "q1_cat_taken")
-			expect(next(new)).to.equal(nil)
-		end)
+		it(
+			"takes a detail only for the quest on the card, and none before the funnel began",
+			function()
+				local logged = upTo("q3_shown")
+				QuestStepRules.remember(logged, 3, "q2_hire_tapped")
+				QuestStepRules.remember(logged, 3, "q4_build_opened")
+				expect(logged["quest_steps_v1:did_q2_hire_tapped"]).to.equal(nil)
+				expect(logged["quest_steps_v1:did_q4_build_opened"]).to.equal(nil)
+				local new: { [string]: boolean } = {}
+				QuestStepRules.remember(new, 1, "q1_cat_taken")
+				expect(next(new)).to.equal(nil)
+			end
+		)
 
 		it("counts the Build window only once the coins are there", function()
 			local logged = upTo("q9_shown")

@@ -186,6 +186,7 @@ function Play.run()
 		end,
 		visitStall = function()
 			bot:near(SpaLayout.townAttachment(StallRules.SPOT).WorldPosition)
+			task.wait(2.2) -- seen in town and at the stand
 			bot:up(StallRules.REMOTE, StallRules.FREE_SLOT, StallRules.windowFor(os.time(), true))
 		end,
 		spaTier2 = function()
@@ -229,17 +230,19 @@ function Play.run()
 	bot:up("ReportQuestFinale")
 	task.wait(1.5)
 	local all = {}
-	for index, which in Steps.STEPS do
+	for index = 1, #Steps.STEPS do
 		table.insert(all, tostring(index))
-		-- each detail was seen itself, not filled in by the quest; what the play does not do is named here
+	end
+	local got, blank = inside()
+	expect("the steps inside the quests", got, table.concat(all, ","))
+	expect("steps without the device", blank, 0)
+	for _, which in Steps.STEPS do
+		-- each detail was seen itself, not filled in by its quest
 		local own = which.kind ~= "shown" and which.kind ~= "goal"
 		if own and not bot:save().funnel[`quest_steps_v1:did_{which.name}`] then
 			fail("the ten", "a step inside a quest was never seen", which.name)
 		end
 	end
-	local got, blank = inside()
-	expect("the steps inside the quests", got, table.concat(all, ","))
-	expect("steps without the device", blank, 0)
 	bot:leave()
 	task.wait(5)
 	bot = join("Tess", 901)

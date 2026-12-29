@@ -35,7 +35,7 @@ QuestStepRules.STEPS = table.freeze({
 	step(1, "mark", "q1_cat_taken"),
 	step(1, "mark", "q1_cat_in_tub"),
 	step(1, "mark", "q1_mud_off"),
-	step(1, "mark", "q1_foamed"),
+	step(1, "mark", "q1_foamed"), -- 5
 	step(1, "mark", "q1_rinsed"),
 	step(1, "mark", "q1_brushed"),
 	step(1, "mark", "q1_bow"),
@@ -52,33 +52,30 @@ QuestStepRules.STEPS = table.freeze({
 	step(4, "shown", "q4_shown"),
 	step(4, "coins", "q4_enough_coins"), -- 20
 	step(4, "window", "q4_build_opened"),
-	step(4, "mark", "q4_build_started"),
 	step(4, "goal", "q4_done_second_tub"),
 	step(5, "shown", "q5_shown"),
-	step(5, "window", "q5_daily_opened"), -- 25
-	step(5, "goal", "q5_done_daily_gift"),
+	step(5, "window", "q5_daily_opened"),
+	step(5, "goal", "q5_done_daily_gift"), -- 25
 	step(6, "shown", "q6_shown"),
 	step(6, "window", "q6_crates_opened"), -- the crate window, not yet a crate
 	step(6, "goal", "q6_done_open_a_crate"),
-	step(7, "shown", "q7_shown"), -- 30
-	step(7, "window", "q7_pets_opened"),
+	step(7, "shown", "q7_shown"),
+	step(7, "window", "q7_pets_opened"), -- 30
 	step(7, "goal", "q7_done_give_jo_a_pet"),
 	step(8, "shown", "q8_shown"),
 	step(8, "mark", "q8_out_in_town"), -- far from their own spa
-	step(8, "mark", "q8_at_the_market"), -- 35
-	step(8, "window", "q8_market_opened"),
+	step(8, "mark", "q8_at_the_market"),
+	step(8, "window", "q8_market_opened"), -- 35
 	step(8, "goal", "q8_done_market_gift"),
 	step(9, "shown", "q9_shown"),
 	step(9, "coins", "q9_enough_coins"),
-	step(9, "window", "q9_build_opened"), -- 40
-	step(9, "mark", "q9_build_started"),
-	step(9, "goal", "q9_done_spa_level_2"),
+	step(9, "window", "q9_build_opened"),
+	step(9, "goal", "q9_done_spa_level_2"), -- 40
 	step(10, "shown", "q10_shown"),
 	step(10, "coins", "q10_enough_coins"),
-	step(10, "window", "q10_build_opened"), -- 45
-	step(10, "mark", "q10_build_started"),
+	step(10, "window", "q10_build_opened"),
 	step(10, "goal", "q10_done_cat_hotel"),
-	step(11, "mark", "final_scene_seen"), -- 48 "Create the best Spa!" (questFinale)
+	step(11, "mark", "final_scene_seen"), -- 45 "Create the best Spa!" (questFinale)
 }) :: { Step }
 
 -- The window each quest is done in (UI.open's names), by the quest's id. wash1 has none.
@@ -119,9 +116,7 @@ end
 -- The quest the save stands on, 1 to 10, one past them at the end; nil when it is not on the ten.
 function QuestStepRules.place(at: number): number?
 	local _, base = GuideRules.listAt(at)
-	return if base == GuideRules.TEN_BASE
-		then math.min(at - base, #GuideRules.TEN + 1)
-		else nil
+	return if base == GuideRules.TEN_BASE then math.min(at - base, #GuideRules.TEN + 1) else nil
 end
 
 -- Whether the save is in the funnel now and not through it. Only one on its first quest, with the card up (`shown`),
@@ -176,8 +171,7 @@ end
 -- The step numbers to send now, in order, for a save that `follows`. `place` is the quest on the card and `finished` the
 -- one it would be on with every finished quest paid (GoalFunnelRules.finishedAt).
 function QuestStepRules.due(logged: Logged, place: number, finished: number): { number }
-	local last =
-		TelemetryRules.lastLogged(logged, QuestStepRules.FUNNEL, #QuestStepRules.STEPS)
+	local last = TelemetryRules.lastLogged(logged, QuestStepRules.FUNNEL, #QuestStepRules.STEPS)
 	local reached = last
 	for index = last + 1, #QuestStepRules.STEPS do
 		local which = QuestStepRules.STEPS[index]
