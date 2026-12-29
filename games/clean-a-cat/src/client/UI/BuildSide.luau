@@ -17,6 +17,7 @@ local BuildSideRules = require(Shared:WaitForChild("BuildSideRules"))
 local BuildViewRules = require(Shared:WaitForChild("BuildViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
+local BrightRow = require(script.Parent:WaitForChild("BrightRow"))
 local BuildNow = require(script.Parent:WaitForChild("BuildNow"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -53,6 +54,7 @@ export type Spec = {
 	pieces: { BuildViewRules.Piece },
 	under: number, -- design px kept at the card's foot for the level's own button or word
 	sizes: Sizes,
+	bright: boolean?, -- (buildBright, issue 5181) the strong colours
 }
 
 export type Drawn = {
@@ -150,6 +152,9 @@ function BuildSide.draw(holder: Frame, spec: Spec): Drawn
 	card.BackgroundColor3 = CARD_FILL
 	Kit.corner(card, UDim.new(0, 18))
 	Kit.stroke(card, 3)
+	if spec.bright then
+		BrightRow.paint(card, BrightRow.TEAL)
+	end
 	local pad = Instance.new("UIPadding")
 	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, PAD), UDim.new(0, PAD)
 	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, PAD), UDim.new(0, PAD)
@@ -209,13 +214,13 @@ function BuildSide.draw(holder: Frame, spec: Spec): Drawn
 	track.Position = UDim2.fromOffset(0, HEAD_ICON + HEAD_GAP)
 	track.Size = UDim2.new(1, 0, 0, high)
 	track.BackgroundTransparency = 0
-	track.BackgroundColor3 = TRACK
+	track.BackgroundColor3 = if spec.bright then BrightRow.TRACK else TRACK
 	Kit.corner(track, UDim.new(0.5, 0))
 	Kit.stroke(track, 2)
 	local fill = frame("Fill", track)
 	RoundFill.set(fill, if spec.total > 0 then spec.done / spec.total else 0)
 	fill.BackgroundTransparency = 0
-	fill.BackgroundColor3 = GREEN
+	fill.BackgroundColor3 = if spec.bright then BrightRow.FILL else GREEN
 	fill.Visible = spec.done > 0
 	Kit.corner(fill, UDim.new(0.5, 0))
 	local count = Kit.outlined("Count", track)

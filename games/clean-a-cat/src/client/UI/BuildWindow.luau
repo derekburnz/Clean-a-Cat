@@ -33,6 +33,7 @@ local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
 local TierBarRules = require(Shared:WaitForChild("TierBarRules"))
 local TierClearRules = require(Shared:WaitForChild("TierClearRules"))
 
+local BrightRow = require(script.Parent:WaitForChild("BrightRow"))
 local BuildKeep = require(script.Parent:WaitForChild("BuildKeep"))
 local BuildNow = require(script.Parent:WaitForChild("BuildNow"))
 local BuildSide = require(script.Parent:WaitForChild("BuildSide"))
@@ -407,6 +408,46 @@ local function bigOf(
 	return BuildViewRules.bigButton(height, buttonH, s.buttonText, function(size: number): number
 		return measure(word, size)
 	end, room)
+end
+
+-- (buildBright, issue 5181) the strong colours: what a row's state looks like, in one table (the local limit)
+local Bright = {
+	FLAG = "buildBright",
+	FACES = {
+		buy = BrightRow.ORANGE,
+		running = BrightRow.YELLOW,
+		ready = BrightRow.YELLOW,
+		done = BrightRow.TEAL,
+	} :: { [string]: BrightRow.Face },
+	TAB_ON = BrightRow.YELLOW.bottom,
+	TAB = BrightRow.BLUE.bottom,
+	PLATE = 4, -- design px of white around the coin pass offer, so its dark words stay readable
+}
+function Bright.on(): boolean
+	return LiveFlags.isOn(Bright.FLAG)
+end
+-- A drawn row's colours. A locked row keeps its own dark look; one still too dear is blue beside its red button.
+function Bright.row(row: BuildViewRules.Row, card: Frame)
+	local face = if row.short then BrightRow.BLUE else Bright.FACES[row.state]
+	if face == nil then
+		return
+	end
+	BrightRow.paint(card, face)
+	BrightRow.words(card)
+	local edge = card:FindFirstChildOfClass("UIStroke")
+	if edge and card.Name == lit then
+		(edge :: UIStroke).Color = LIT_GOLD
+	end
+	local found = card:FindFirstChild("MomentOffer")
+	if found and found:IsA("GuiObject") then
+		local offer = found :: GuiObject
+		offer.BackgroundTransparency = 0
+		offer.BackgroundColor3 = Kit.WHITE
+		Kit.corner(offer, UDim.new(0, 8))
+		local around = Kit.stroke(offer, Bright.PLATE)
+		around.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		around.Color = Kit.WHITE
+	end
 end
 
 local FINISH_BADGE = 0.62 -- the tick's white badge, of the button's height
@@ -874,6 +915,9 @@ local function drawRow(
 			end
 		end
 	end
+	if Bright.on() then
+		Bright.row(row, card)
+	end
 	if row.state == "locked" and LockLook.on() and card.Name ~= lit then
 		-- (lockDark, issue 2601) plainly locked: the card dark, a big lock on its picture, and what opens it bright
 		-- above the shade (the tier on a white disc, so it never reads as a gold coin price)
@@ -1142,6 +1186,14 @@ local function drawTierBar(row: BuildViewRules.Row, s: Sizes, holder: Frame, wid
 		count.ZIndex = fill.ZIndex + 1
 		count.Text = if clear then TierClearRules.count(done, total) else `{done}/{total}`
 		card:SetAttribute("Says", `{row.name}: {done} of {total} built`)
+		if Bright.on() then
+			track.BackgroundColor3 = BrightRow.TRACK
+			fill.BackgroundColor3 = BrightRow.FILL
+		end
+	end
+	if Bright.on() then
+		BrightRow.paint(card, BrightRow.TEAL)
+		BrightRow.words(card)
 	end
 	return height
 end
@@ -1186,6 +1238,7 @@ local function drawSide(
 		pieces = BuildSide.Rules.pieces(row),
 		under = sideFoot(row, s),
 		sizes = { name = s.name, say = s.say },
+		bright = Bright.on(),
 	})
 	local card, foot = drawn.card, drawn.foot
 	card:SetAttribute("Says", `{row.name}: {done} of {total} built`)
@@ -1247,6 +1300,9 @@ local function drawSide(
 			say.Text = BuildNow.READY_WORD -- (buildOne) the strip's bar finishes it
 			drawnSays[card.Name] = nil
 		end
+	end
+	if Bright.on() then
+		BrightRow.words(card)
 	end
 	return drawn.lay
 end
@@ -1550,6 +1606,11 @@ local function drawTabs(
 		local edge = Kit.stroke(button, 3)
 		edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 		edge.Color = Kit.INK
+		if Bright.on() then
+			button.BackgroundColor3 = if on then Bright.TAB_ON else Bright.TAB
+			button.TextColor3 = Kit.WHITE
+			Kit.stroke(button, 3).ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+		end
 		local least = Instance.new("UISizeConstraint")
 		least.MinSize = Vector2.new(height + 24, 0)
 		least.Parent = button

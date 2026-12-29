@@ -7,6 +7,7 @@
 --   BrightRow.plate(name, parent)    a white plate for the small words, which stay dark (or green) on it
 --   BrightRow.of(colour)             the face of any colour: lighter at the top, a darker rim (a rarity's)
 --   BrightRow.track(name, parent)    a progress bar: a dark track with a bright "Fill" for UI/RoundFill
+--   BrightRow.words(parent)          the words that stand straight on a strong face: white with a dark outline
 --   BrightRow.PLATE_SIDE             the plate's room at each end, in design px
 local Kit = require(script.Parent:WaitForChild("Kit"))
 
@@ -44,7 +45,7 @@ function BrightRow.paint(row: GuiObject, look: Face)
 	tint.Parent = row
 	local edge = row:FindFirstChildOfClass("UIStroke")
 	if edge then
-		edge.Color = look.rim
+		(edge :: UIStroke).Color = look.rim
 	end
 end
 
@@ -55,6 +56,21 @@ function BrightRow.of(colour: Color3): Face
 		bottom = colour,
 		rim = colour:Lerp(Color3.new(0, 0, 0), 0.4),
 	}
+end
+
+-- Words on a button, a tile, a plate or a bar's track keep their own colour: anything with a fill of its own is left.
+function BrightRow.words(parent: Instance)
+	for _, child in parent:GetChildren() do
+		if child:IsA("TextLabel") then
+			(child :: TextLabel).TextColor3 = Kit.WHITE
+			if child:FindFirstChildOfClass("UIStroke") == nil then
+				Kit.stroke(child, if child.TextSize < 24 then 2 else 3)
+			end
+			BrightRow.words(child) -- a line of pictures and digits stands in a label of its own
+		elseif child:IsA("Frame") and child.BackgroundTransparency >= 1 then
+			BrightRow.words(child)
+		end
+	end
 end
 
 function BrightRow.track(name: string, parent: Instance): Frame
