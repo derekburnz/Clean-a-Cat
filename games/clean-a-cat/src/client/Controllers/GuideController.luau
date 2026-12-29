@@ -302,6 +302,13 @@ local function inside(window: string, target: GuideViewRules.Target?): GuiObject
 		return if card then findButton(card, target.button) else nil
 	elseif target.slot then
 		-- PetsWindow: with the helper's slot picked, one tap on a pet tile gives it to them
+		-- (questLeadLate) with another slot picked that tap goes elsewhere, so their own slot comes first
+		local own = if guided and Guide.QuestLead.leads(guided.id, false, LiveFlags.isOn)
+			then Guide.Pets.slotSpot(target.slot)
+			else nil
+		if own then
+			return own
+		end
 		return findButton(frame, "Tap", "Put ")
 	elseif target.supply then
 		-- (shampooGoal) SupplyWindow: one row an item, named by its id, holding Buy and Use; Buy while none is held,
@@ -466,6 +473,15 @@ local function checkGuide()
 		return not goalWaits(g.id)
 	end)
 	-- (shelfPages) a held crate: the arrow leads through the crate windows to its Open
+	-- (questLeadLate) Pets also comes back by itself, when the Crates window it led to closes: on the helper's slot too
+	if
+		g.target
+		and g.target.slot
+		and not UI.isOpen(g.window)
+		and Guide.QuestLead.leads(g.id, false, LiveFlags.isOn)
+	then
+		Guide.Pets.pickOnOpen(g.target.slot)
+	end
 	local lit: GuiObject? = if crateLeads(g.id) then crateSpot() else nil
 	if lit then
 		Guide.Arrow.point(lit, "goal", why)
