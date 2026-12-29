@@ -226,7 +226,5 @@ return {
 		end
 		h.UI.setAwards(nil)
 		h.UI.close("Quests")
-		h.flag("titlesTab", false)
-		h.flag("achieveLook", false)
 	end,
 }
