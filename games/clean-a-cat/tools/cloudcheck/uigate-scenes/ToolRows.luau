@@ -48,7 +48,7 @@ return {
 			end,
 		},
 		{
-			-- (issue 5098) the longest "what it does" line, the Super Sponge's, beside a wide price, scrolled into view
+			-- (issue 5098) the longest "what it does" line, the Super Sponge's, beside a wide price, in view
 			"ToolRowsSays",
 			function()
 				h.flag("toolSteep", true)
@@ -61,11 +61,13 @@ return {
 				if list == nil then
 					error("ToolRows: no Super Sponge row in the Tools tab")
 				end
+				-- (issue 5104) from the top, not where an earlier scene left the list; then the row must be whole in it
+				list.CanvasPosition = Vector2.zero
 				h.UIShim.advance(1 / 20, 1 / 20)
-				list.CanvasPosition = Vector2.new(
-					0,
-					row.AbsolutePosition.Y - list.AbsolutePosition.Y + list.CanvasPosition.Y - 8 -- room for its outline
-				)
+				local above = row.AbsolutePosition.Y - list.AbsolutePosition.Y
+				if above < 0 or above + row.AbsoluteSize.Y > list.AbsoluteSize.Y then
+					error("ToolRows: the Super Sponge row is out of view")
+				end
 			end,
 		},
 	},

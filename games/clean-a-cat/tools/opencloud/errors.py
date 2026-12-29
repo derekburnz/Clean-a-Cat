@@ -106,6 +106,9 @@ def waited_names(src):
 WAITED_NAMES = waited_names(SRC)
 
 
+OUR_IDS = {i for path in SRC.rglob("*") if path.is_file() for i in re.findall(r"[0-9]{9,17}", path.read_text(encoding="utf-8", errors="ignore"))}
+
+
 def kind_of(text):
     return next((kind for kind, pattern in KINDS if re.search(pattern, text, re.I)), OTHER)
 
@@ -197,6 +200,11 @@ def read(api, place, now, days, version, files, say):
         side = {"client": "device", "server": "server"}.get(str(one.get("logSource")).lower(), "unknown side")
         level = "warning" if str(one.get("logSeverity")).lower() == "warning" else "error"
         key = (level, side, where(message, str(one.get("stacktrace") or ""), files), said(message))
+        if kind_of(message) == "asset refused" or "asset" in said(message):
+            ids = re.findall(r"[0-9]{9,17}", message)
+            ours = [i for i in ids if i in OUR_IDS]
+            words = [w for w in "sound animation mesh image texture decal video font http 401 403 404 409 429 500 503 permission authorized approved denied timeout timed type mismatch archived moderated".split() if re.search(rf"\b{w}\b", message, re.I)]
+            say(f"- ASSET first seen v{first if isinstance(first, int) else '?'}: {'ours ' + ','.join(ours) if ours else 'an id not in our files' if ids else 'no id'}; {' '.join(words)}; {often(counts.get(str(one.get('id')), 1))}")
         into = new if isinstance(first, int) and first >= version else old
         into[key] = into.get(key, 0) + counts.get(str(one.get("id")), 1)
 
