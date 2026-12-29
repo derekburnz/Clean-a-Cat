@@ -331,6 +331,24 @@ local function build(id, row, built)
 	money(900)
 end
 
+local Pets = h.UIShim.require(CLIENT .. "UI.PetsWindow")
+local given = nil -- the slot the last tapped pet went to
+local heard = false
+-- the arrow in Pets is on a pet, and a tap on it gives that pet to `slot`
+local function gives(slot, what)
+	if not heard then
+		heard = true
+		Pets.onPlace(function(_, to)
+			given = to
+		end)
+	end
+	inWindow("Pets", "Tap")
+	given = nil
+	h.UIShim.fire(h.UIShim.eventOf(GuideArrow.pointed(), "Activated"))
+	h.UIShim.advance(0.1)
+	check(given == slot, `{what}: the pet the arrow is on goes to {given}, not to {slot}`)
+end
+
 local made = {} -- the Market's stand in the Workspace
 local function stand()
 	local parent = workspace
@@ -480,7 +498,20 @@ return {
 				h.UI.setPets({ { id = 4, kind = "Ooze", star = 1 } }, { Jo = true }, false)
 				onHud("Pets", "Give Jo a pet")
 				h.UI.open("Pets")
-				inWindow("Pets", "Tap")
+				gives("Jo1", "opened from the HUD")
+				-- the way a player gets here: out of the Crates window, and Pets comes back by itself
+				h.UI.open("CrateShelf")
+				look()
+				h.UI.close("CrateShelf")
+				h.UI.open("Pets")
+				gives("Jo1", "back from the crates")
+				-- the player picks their own slot: the arrow is on Jo's box, and after a tap there on the pet again
+				local own = Pets.slotSpot("player")
+				h.UIShim.fire(h.UIShim.eventOf(own, "Activated"))
+				local box = lit()
+				check(box and box == Pets.slotSpot("Jo1"), "with You picked the arrow is not on Jo's box")
+				h.UIShim.fire(h.UIShim.eventOf(box, "Activated"))
+				gives("Jo1", "Jo picked by hand")
 				h.UI.closeAll()
 				arrive("shampooUse")
 				look()

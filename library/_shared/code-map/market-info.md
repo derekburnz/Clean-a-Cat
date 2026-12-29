@@ -1,0 +1,1 @@
+- Market crate cards with no Odds button, one "Crate info" button in the top line (switch `marketInfo`, issue 5216): `src/client/UI/StallCard.luau` (`infoOn`, `crateTabs`, the button in `refreshGrid`). Gate scene `tools/cloudcheck/uigate-scenes/MarketInfo.luau`.
