@@ -74,7 +74,9 @@ return {
 			"ExpeditionBoardCrew",
 			function()
 				on()
-				h.UI.setExpeditions(away(), 0, pets())
+				local view = away()
+				view.crews = { ["1"] = view.crews["1"] } -- a crew free: with none the page stays shut (tripFull)
+				h.UI.setExpeditions(view, 0, pets())
 				h.UI.open("Expeditions")
 				tap("Tripmedium")
 				tap("Pet7")
