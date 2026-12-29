@@ -24,6 +24,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GapTidyRules = require(Shared:WaitForChild("GapTidyRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local MomentOfferRules = require(Shared:WaitForChild("MomentOfferRules"))
 local RoomFillRules = require(Shared:WaitForChild("RoomFillRules"))
 local SupplyRules = require(Shared:WaitForChild("SupplyRules"))
 local SupplyViewRules = require(Shared:WaitForChild("SupplyViewRules"))
@@ -31,6 +32,7 @@ local SupplyViewRules = require(Shared:WaitForChild("SupplyViewRules"))
 local ButtonPic = require(script.Parent:WaitForChild("ButtonPic"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local MomentOffer = require(script.Parent:WaitForChild("MomentOffer"))
 local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local ShortLook = require(script.Parent:WaitForChild("ShortLook"))
 local Window = require(script.Parent:WaitForChild("Window"))
@@ -265,8 +267,10 @@ local function redraw()
 		) + 2 * COUNT_EDGE
 	end
 	local countRoom = if byUse then countCol + COUNT_BY_GAP else 0
+	local offer = MomentOffer.now() -- (momentOffer, issue 5142) beside the first price the player is short of coins for
 	for _, row in p.rows do
 		growRow(row, grow)
+		local offered = false
 		local shop = LiveFlags.isOn(SupplyRules.SHOP_FLAG)
 		local info = SupplyRules.info(row.item, shop) :: SupplyRules.Info
 		local held = shownHeld[row.item] or 0
@@ -431,6 +435,26 @@ local function redraw()
 			else
 				paint(buy, SOFT_TOP, SOFT_BOTTOM)
 			end
+			if offer and room and shownCoins < price and not oddsInline then
+				local doesW = math.ceil(
+					TextService:GetTextSize(info.does, s.text, Kit.FONT, Vector2.new(10000, 1000)).X
+				)
+				local left = textX + math.max(nameW, doesW) + 12
+				local edgeX = inner - 10 - taken - 10
+				local made = MomentOffer.draw(
+					row.frame,
+					offer,
+					MomentOfferRules.SUPPLIES,
+					buttonH,
+					edgeX - left
+				)
+				if made then
+					made.AnchorPoint = Vector2.new(1, 0)
+					made.Position = UDim2.fromOffset(edgeX, buttonY)
+					row.does.Size = UDim2.fromOffset(left - textX, row.does.Size.Y.Offset)
+					offer, offered = nil, true
+				end
+			end
 			buy.TextColor3 = if red then Kit.WHITE else Kit.INK
 			for _, name in { "Amount", "Price" } do
 				local label = buy:FindFirstChild(name)
@@ -480,6 +504,9 @@ local function redraw()
 					buy.Text = ""
 				end
 			end
+		end
+		if not offered then
+			MomentOffer.draw(row.frame, nil, "", 0, 0)
 		end
 	end
 end
@@ -666,6 +693,11 @@ function SupplyWindow.build(root: Instance): Frame
 			end
 		end)
 	Window.onTextSize(window.layer, redraw)
+	MomentOffer.onChanged(function()
+		if window.layer.Visible then
+			redraw()
+		end
+	end)
 	local camera = Workspace.CurrentCamera
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)
