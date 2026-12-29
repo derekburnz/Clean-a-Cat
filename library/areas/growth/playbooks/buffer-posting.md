@@ -2,15 +2,23 @@
 
 Buffer is a scheduling tool that cross-posts one video to several apps (TikTok, Instagram Reels, YouTube Shorts). The owner holds the Buffer login and every social login. This playbook is how a video goes from a file to a scheduled post.
 
-## The one rule
-**The owner approves every push.** Claude prepares the draft, the caption and the slot. Nothing is queued, moved or published until the owner says so for that video. A public post cannot be taken back, and it goes out under the owner's name.
+## Who decides
+**Since 2026-12-29 Claude plans, checks and schedules the videos itself** (Derek: "go with your recommendations and run the game and social medias yourself"). No OK per video is needed. Before that date Derek approved each one.
+
+A public post cannot be taken back and goes out under Derek's name, so the check moves to us:
+- the video passes [video-edit-checks](video-edit-checks.md), every spoken line is read back (`../videos/engine/fin7.py`) and the voice is the one he picked;
+- the script goes against nothing in "What Derek turned down" in [the video log](../videos/README.md);
+- nothing costs money. A paid plan or an ad is still his call.
 
 ## Flow
-1. **Draft.** The finished video file is saved in `areas/growth/` (finals only) and its path is given to the coordinator, with the caption and the proposed slot.
-2. **The owner's OK,** for that video, in their own words.
-3. **Queue.** In the owner's signed-in browser, with their say for this job: add the video to Buffer for each app, paste the caption, set the slot. Never type a password or a code. If a login prompt appears, stop and tell the owner.
-4. **Check.** Read the queue back: the right video, the right caption per app, the right time in the owner's time zone.
-5. **After it posts,** note the post time and schedule the results read.
+1. **Issue and script.** File the issue, add the script to the video log, then film.
+2. **Check** the finished file as above, then save it in the shared folder under `work/<issue>-<name>/`.
+3. **Queue** through the Buffer connector from a cloud thread: `upload_asset` with the file's name and size, `PUT` the file to the address it returns, then `create_post` per app with `customScheduled` and the time with its offset. If the connector is missing, use the owner's signed-in browser. Never type a password or a code.
+4. **Read the post back:** the right video (its length), the right caption, the right time in the owner's time zone. To swap a video, upload the new one and call `edit_post` with the new asset on each app's post.
+5. **After it posts,** put the links in the video's `where.md` and read the results a few days later.
+
+## YouTube
+On 2026-12-29 Buffer's free plan refuses every YouTube post: "Automatic publishing to YouTube is not available on the Free plan right now." Until 2026-12-27 it took one a day. Try once per batch and leave YouTube out while it refuses. Do not pay for a plan. The other way is YouTube Studio in the owner's own browser, when that browser is connected and already signed in.
 
 ## Captions per app
 Follow the caption rule in `short-video-format.md`: game name, link, three to five plain search words and tags. Each app has its own limits on tags and on links in captions; check them when queuing. Where a link is not allowed, say "search" plus the game's name. A video title can carry a short hook plus the game's name. Instagram: five tags at most, the hook whole inside the first 125 characters, one ask (`instagram-posts.md` section 5).
@@ -21,9 +29,9 @@ Follow the caption rule in `short-video-format.md`: game name, link, three to fi
 - The queue lives in Buffer itself. It does not die when a Claude project is remade, so list what is queued in the handoff notes.
 
 ## Swapping a queued post
-When a better version of a video is approved, replace the queued one rather than adding a second. Read the queue back afterwards.
+When a better version of a video is ready, replace the queued one rather than adding a second. Read the queue back afterwards.
 
-How it worked from a cloud thread driving the owner's Chrome:
+With the Buffer connector, use step 4 of the flow. How it worked before that, from a cloud thread driving the owner's Chrome:
 1. Push the new file to a branch of a repo the browser can read (a public game repo works), so the Buffer tab can fetch it from `raw.githubusercontent.com`.
 2. Open the post's edit (pencil). Hover the video thumbnail and click its X to remove the old video.
 3. In the page, fetch the file, wrap it in a `File`, put it on the editor's `input[type=file]` with a `DataTransfer`, and fire a `change` event. This is the same as the owner picking the file.
@@ -32,7 +40,7 @@ How it worked from a cloud thread driving the owner's Chrome:
 A site with a strict content policy (Roblox Creator Hub, for example) blocks that fetch. There, open a tab on a site that allows it with a real button click, fetch there, and send the bytes back with `window.opener.postMessage`.
 
 ## When a post does not go out
-Never post it again straight away, by hand or by a second queue entry, or it may go out twice (issue 5007). First look at the app's own page and at the post's state in Buffer. Only when both show it did not go out, name the error to the owner in plain words and queue it once more on their OK. Then fix that app's line in the video's `where.md`.
+Never post it again straight away, by hand or by a second queue entry, or it may go out twice (issue 5007). First look at the app's own page and at the post's state in Buffer. Only when both show it did not go out, queue it once more, and name the error in the end report. Then fix that app's line in the video's `where.md`.
 
 ## Results
 A few days after each post, read views, likes, comments and follows per video per app (from each app's page or Buffer's own stats) and append a row to the results table in `areas/growth/Social-Video-Agent/`. Tell the owner in a few lines which story and which app did best.
