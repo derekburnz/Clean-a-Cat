@@ -724,7 +724,10 @@ end
 function TownStallRules.stockOffers(window: number, isOn: (string) -> boolean): { Offer }
 	local out: { Offer } = {}
 	local rows = TownStallRules.stockSlots(isOn)
-	for _, slot in if TownStallRules.moreOn(isOn) then TownStallRules.MORE_ORDER else rows do
+	local order: { string } = if TownStallRules.moreOn(isOn)
+		then TownStallRules.MORE_ORDER
+		else rows
+	for _, slot in order do
 		local offer = TownStallRules.stockOffer(window, table.find(rows, slot) :: number, isOn)
 		if offer then
 			table.insert(out, offer)
