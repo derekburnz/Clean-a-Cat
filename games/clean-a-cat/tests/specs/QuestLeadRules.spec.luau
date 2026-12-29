@@ -45,9 +45,13 @@ return function()
 			expect(QuestLeadRules.rests("secondTub", CarryRules.ARMS, on)).to.equal(true)
 			expect(QuestLeadRules.rests("secondTub", nil, on)).to.equal(false)
 			expect(QuestLeadRules.rests("hireJo", CarryRules.ARMS, on)).to.equal(false)
-			expect(QuestLeadRules.rests("secondTub", CarryRules.ARMS, without(QuestLeadRules.FLAG))).to.equal(
-				false
-			)
+			expect(
+				QuestLeadRules.rests(
+					"secondTub",
+					CarryRules.ARMS,
+					without(QuestLeadRules.FLAG)
+				)
+			).to.equal(false)
 		end)
 	end)
 end

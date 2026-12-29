@@ -463,15 +463,10 @@ return function()
 		)
 	end)
 	describe("the limit for very slow devices (boxSure)", function()
-		it(
-			"leaves the whole show to a device at 8 frames a second, after a slow first moment",
-			function()
-				-- the clock moves 0.1 s a frame at most, so 8 frames a second take a quarter longer
-				expect(TruckDrop.followEnd() / 0.1 / 8 + 1.5 < TruckDrop.SURE.seconds).to.equal(
-					true
-				)
-			end
-		)
+		it("leaves the whole show to a device at 8 frames a second, after a slow first moment", function()
+			-- the clock moves 0.1 s a frame at most, so 8 frames a second take a quarter longer
+			expect(TruckDrop.followEnd() / 0.1 / 8 + 1.5 < TruckDrop.SURE.seconds).to.equal(true)
+		end)
 		it("is not used up by one long frame, and only the last thud is left to play", function()
 			expect(TruckDrop.SURE.step * 3 < TruckDrop.SURE.seconds).to.equal(true)
 			local left = TruckDrop.eventsBetween(TruckDrop.rollEnd() - 0.01, TruckDrop.followEnd())
