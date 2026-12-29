@@ -18,8 +18,10 @@ local CatPassInfoViewRules = require(Shared:WaitForChild("CatPassInfoViewRules")
 local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 local CatPassViewRules = require(Shared:WaitForChild("CatPassViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local OwnPriceRules = require(Shared:WaitForChild("OwnPriceRules"))
 local PassPitchRules = require(Shared:WaitForChild("PassPitchRules"))
 local PawLess = require(Shared:WaitForChild("PawLess"))
+local Products = require(Shared:WaitForChild("Products"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -204,6 +206,20 @@ local function picture(card: PassPitchRules.Card, box: Frame)
 	Icons.draw(card.icon, holder)
 end
 
+-- (ownPrice) the sale is about the store's price; `price` is what this player pays
+local function saleOf(product: string, price: number): PassPitchRules.Sale?
+	local store = OwnPriceRules.store(function(attribute: string): unknown
+		return ReplicatedStorage:GetAttribute(attribute)
+	end, Products.PRICE_PREFIX .. product)
+	return PassPitchRules.sale(
+		product,
+		price,
+		LiveFlags.isOn,
+		nil,
+		if type(store) == "number" then store else nil
+	)
+end
+
 local function buyButton(
 	parent: Instance,
 	pitch: Pitch,
@@ -212,7 +228,7 @@ local function buyButton(
 	width: number
 ): TextButton
 	local season = CatPassRules.season(pitch.state.season)
-	local sale = if season then PassPitchRules.sale(season.product, price, LiveFlags.isOn) else nil
+	local sale = if season then saleOf(season.product, price) else nil
 	local button = Window.button("Buy", "", parent, BUY_TOP, BUY_BOTTOM)
 	button:SetAttribute("RobuxBuy", true) -- (gamepadSafeBuy, issue 3006) never the gamepad's first pick
 	button:SetAttribute(
@@ -328,9 +344,7 @@ local function hero(
 	title.LayoutOrder = 1
 	if sells and price then
 		local season = CatPassRules.season(pitch.state.season)
-		local sale = if season
-			then PassPitchRules.sale(season.product, price, LiveFlags.isOn)
-			else nil
+		local sale = if season then saleOf(season.product, price) else nil
 		local button = buyButton(column, pitch, price, s, middle)
 		button.LayoutOrder = 2
 		if sale then
