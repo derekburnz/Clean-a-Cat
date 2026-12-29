@@ -283,6 +283,7 @@ local function drawLead(lit: GuiButton?, ringed: boolean)
 			break
 		end
 	end
+	spot -= t.layer.AbsolutePosition -- beside a notch the layer does not start at 0
 	t.box.Position = UDim2.fromOffset(math.max(spot.X, 0), math.max(spot.Y, 0))
 end
 
@@ -348,10 +349,8 @@ function PadMenu.sync()
 	local over = row :: GuiObject
 	scale.Scale = Kit.screenScale()
 	-- under the quick menu's lower left corner: the menu starts right under Roblox's top bar, so nothing fits over it
-	box.Position = UDim2.fromOffset(
-		over.AbsolutePosition.X,
-		over.AbsolutePosition.Y + over.AbsoluteSize.Y + PadMenu.GAP
-	)
+	local at0 = over.AbsolutePosition - made.AbsolutePosition -- beside a notch the layer does not start at 0
+	box.Position = UDim2.fromOffset(at0.X, at0.Y + over.AbsoluteSize.Y + PadMenu.GAP)
 end
 
 function PadMenu.start(playerGui: PlayerGui, windowOpen: () -> boolean)

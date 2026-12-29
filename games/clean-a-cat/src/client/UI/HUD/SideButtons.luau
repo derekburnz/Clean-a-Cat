@@ -1229,7 +1229,7 @@ local function linkSides(visible: { GuiObject })
 	local lines = LiveFlags.isOn("padOrder")
 	if lines then
 		visible = table.clone(visible)
-		table.sort(visible, function(a, b)
+		table.sort(visible, function(a: GuiObject, b: GuiObject)
 			return a.LayoutOrder < b.LayoutOrder
 		end)
 	end
