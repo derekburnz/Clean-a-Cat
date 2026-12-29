@@ -301,10 +301,12 @@ def pearl_collar(b):
         b.sphere((rr * math.cos(a), -0.02, rr * math.sin(a)), 0.05 + 0.002 * (k % 2), "pearl", segments=6, rings=4)
     c = Vector((0, -0.06, -NECK_R - 0.17))
     b.box(tuple(c + Vector((0, 0, 0.11))), (0.035, 0.035, 0.1), GOLD, bevel=False)
-    for sx in (1, -1):                                                                     # a heart: two lobes
-        b.sphere(tuple(c + Vector((sx * 0.055, 0, 0.02))), 0.075 + 0.003 * (sx > 0), GOLD, segments=8, rings=5)
-    b.pyramid(tuple(c), 0.15, 0.14, GOLD, rot=Matrix.Rotation(math.pi, 3, "X") @ _rz(45))       # its point
-    b.sphere(tuple(c + Vector((0, -0.07, 0.01))), 0.045, "royal_berry", segments=8, rings=5)
+    # a heart: a block standing on its corner, a lobe on each upper side, the corner its point (#5248: a cone drawn
+    # inside the lobes left two balls)
+    b.box(tuple(c + Vector((0, 0, -0.02))), (0.14, 0.10, 0.14), GOLD, bevel=False, rot=_ry(45))
+    for sx in (1, -1):
+        b.sphere(tuple(c + Vector((sx * 0.05, 0, 0.03))), 0.07 + 0.003 * (sx > 0), GOLD, segments=8, rings=5)
+    b.sphere(tuple(c + Vector((0, -0.06, -0.005))), 0.036, "royal_berry", segments=8, rings=5)
 
 
 # -- Pet accessories beyond hats (#2994): Face and Back spots, two more neck pieces ----------------------------------
