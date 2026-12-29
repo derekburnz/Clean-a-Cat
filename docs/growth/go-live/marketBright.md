@@ -1,0 +1,1 @@
+- `marketBright` (issue 5204): the Market's cards in strong colours, the same layout, client only. Check on dev: open Market on a phone and PC, and the Odds page and back. May go live with the push that carries it. Off again: the white cards come back.

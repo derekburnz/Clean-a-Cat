@@ -41,6 +41,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PatternLookRules = require(Shared:WaitForChild("PatternLookRules"))
 local RoomFillRules = require(Shared:WaitForChild("RoomFillRules"))
 
+local BrightRow = require(script.Parent:WaitForChild("BrightRow"))
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -248,6 +249,13 @@ local function strip(name: string, parent: Instance, height: number, order: numb
 	return f
 end
 
+-- (looksBright, issue 5206; Derek 2026-12-29: "make most of the menus have the proper colring contrast") the looks in
+-- strong colours: worn yellow, owned teal, one to buy orange, locked grey
+local BRIGHT_FLAG = "looksBright"
+local function brightOn(): boolean
+	return LiveFlags.isOn(BRIGHT_FLAG)
+end
+
 local function easyOn(): boolean
 	return LiveFlags.isOn(EASY_FLAG) and LiveFlags.isOn(CLEAR_FLAG)
 end
@@ -311,8 +319,8 @@ local function filterChips(
 			`Filter_{key}`,
 			"",
 			chips,
-			if open then GOLD_TOP else Kit.WHITE,
-			if open then GOLD_BOTTOM else Kit.WHITE
+			if open then GOLD_TOP elseif brightOn() then BrightRow.BLUE.top else Kit.WHITE,
+			if open then GOLD_BOTTOM elseif brightOn() then BrightRow.BLUE.bottom else Kit.WHITE
 		)
 		b.LayoutOrder = index
 		b.AutomaticSize = Enum.AutomaticSize.X
@@ -463,6 +471,10 @@ local function collectionBar(s: Sizes, parent: Instance)
 	local fill = box("Fill", bar)
 	fill.BackgroundTransparency = 0
 	fill.BackgroundColor3 = BAR_FILL
+	if brightOn() then
+		BrightRow.paint(card, BrightRow.TEAL)
+		bar.BackgroundColor3 = BrightRow.TRACK
+	end
 	fill.Size = UDim2.fromScale(if share > 0 then math.max(share, 0.08) else 0, 1)
 	Kit.corner(fill, UDim.new(0.5, 0))
 	local barWords =
@@ -511,8 +523,8 @@ local function clearTabs(view: View, s: Sizes, parent: Instance, pills: boolean)
 			`Tab_{each.kind}`,
 			"",
 			line,
-			if open then GOLD_TOP else Kit.WHITE,
-			if open then GOLD_BOTTOM else Kit.WHITE
+			if open then GOLD_TOP elseif brightOn() then BrightRow.BLUE.top else Kit.WHITE,
+			if open then GOLD_BOTTOM elseif brightOn() then BrightRow.BLUE.bottom else Kit.WHITE
 		)
 		b.LayoutOrder = index
 		b.AutomaticSize = Enum.AutomaticSize.X
@@ -611,7 +623,12 @@ local function tile(
 	-- (gapTidy, issue 3895) a look that can be bought is on sale, not locked: its picture in full on a light card
 	local buy = CosmeticsViewRules.buy(t)
 	local locked = t.state == "locked" and not (buy ~= nil and LiveFlags.isOn(GapTidyRules.FLAG))
-	local fill = if t.state == "on" then ON_FILL elseif locked then LOCKED_FILL else OWNED_FILL
+	local bright = brightOn()
+	local fill = if bright
+		then Kit.WHITE
+		elseif t.state == "on" then ON_FILL
+		elseif locked then LOCKED_FILL
+		else OWNED_FILL
 	local b = Instance.new("TextButton")
 	b.Name = `Item_{t.id}`
 	b.Text = ""
@@ -635,6 +652,17 @@ local function tile(
 	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	if t.state == "on" then
 		edge.Color = Kit.GOLD
+	end
+	if bright then
+		local face = BrightRow.TEAL
+		if t.state == "on" then
+			face = BrightRow.YELLOW
+		elseif locked then
+			face = BrightRow.GREY
+		elseif buy then
+			face = BrightRow.ORANGE
+		end
+		BrightRow.paint(b, face)
 	end
 	b:SetAttribute("Says", DeviceWords.say(CosmeticsViewRules.says(t))) -- (deviceWords)
 	b.Parent = parent

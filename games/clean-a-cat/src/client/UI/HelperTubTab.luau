@@ -16,8 +16,10 @@ local TextService = game:GetService("TextService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BuildViewRules = require(Shared:WaitForChild("BuildViewRules"))
 local HelperTabRules = require(Shared:WaitForChild("HelperTabRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local LockWordsRules = require(Shared:WaitForChild("LockWordsRules"))
 
+local BrightRow = require(script.Parent:WaitForChild("BrightRow"))
 local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -25,6 +27,8 @@ local LockLook = require(script.Parent:WaitForChild("LockLook"))
 local ShortLook = require(script.Parent:WaitForChild("ShortLook"))
 
 local HelperTubTab = {}
+
+local BRIGHT_FLAG = "buildBright" -- (issue 5181) the cards in the Build window's strong colours
 
 local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F")
 local GREY_TOP, GREY_BOTTOM = Color3.fromHex("C9C4CF"), Color3.fromHex("A39DAA")
@@ -244,6 +248,15 @@ local function drawCard(
 	bottom.Position = UDim2.new(0, 0, 1, -4)
 	bottom.ZIndex = 3
 	stateLine(card, bottom, s)
+	if LiveFlags.isOn(BRIGHT_FLAG) and not locked then
+		local mine = card.state == "now" or card.state == "built"
+		BrightRow.paint(box, if mine then BrightRow.TEAL else BrightRow.ORANGE)
+		if card.state == "now" then
+			edge.Color = Kit.GOLD -- the tub in use keeps its gold ring
+		end
+		BrightRow.words(content)
+		BrightRow.words(bottom)
+	end
 	if locked and LockLook.wordsOn() then
 		-- (lockTierText, issue 2786) white words over the dark card: "Locked until" over "Tier 3" in place of the
 		-- bonus, the lock and the tier disc, or "Locked" above the lock and the picture of the build that opens it

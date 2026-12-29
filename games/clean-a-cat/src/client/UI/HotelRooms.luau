@@ -26,6 +26,7 @@ local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local HotelViewRules = require(Shared:WaitForChild("HotelViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
+local BrightRow = require(script.Parent:WaitForChild("BrightRow"))
 local HotelPetSwap = require(script.Parent:WaitForChild("HotelPetSwap"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -224,8 +225,28 @@ local function place(item: GuiObject, x: number, y: number, w: number, h: number
 	item.Size = UDim2.fromOffset(math.floor(w), math.floor(h))
 end
 
+-- (hotelBright, issue 5205; Derek 2026-12-29: "make most of the menus have the proper colring contrast") the cards in
+-- strong colours: a stay to book orange, a ready room yellow, a sleeping guest blue, an empty room teal, a room not
+-- built yet grey. The cards are kept, so the pale look comes back when the switch goes off.
+local BRIGHT_FLAG = "hotelBright"
+local FACES: { [string]: BrightRow.Face } = {
+	stay = BrightRow.ORANGE,
+	ready = BrightRow.YELLOW,
+	asleep = BrightRow.BLUE,
+	free = BrightRow.TEAL,
+	locked = BrightRow.GREY,
+}
+local function brighten(item: TextButton, look: string)
+	BrightRow.paint(item, FACES[look] or BrightRow.TEAL)
+	BrightRow.words(item)
+end
+
 local function drawStay(stay: Stay, option: HotelViewRules.StayCard, s: Sizes, w: number, h: number)
 	local pad = 8
+	if not LiveFlags.isOn(BRIGHT_FLAG) then
+		BrightRow.plain(stay.button)
+		stay.pay.TextColor3 = PAY_INK
+	end
 	local lineH = s.stayText + 4
 	local top = math.floor((h - 2 * lineH - 4) / 2)
 	place(stay.clockIcon, pad, top + (lineH - s.stayIcon) / 2, s.stayIcon, s.stayIcon)
@@ -249,6 +270,9 @@ local function drawStay(stay: Stay, option: HotelViewRules.StayCard, s: Sizes, w
 		stay.drawn = icon
 		Icons.draw(icon, stay.best)
 	end
+	if LiveFlags.isOn(BRIGHT_FLAG) then
+		brighten(stay.button, "stay")
+	end
 end
 
 local function drawRoom(
@@ -262,6 +286,10 @@ local function drawRoom(
 	local pad = 8
 	local asleep, ready = room.status == "asleep", room.status == "ready"
 	local free, locked = room.status == "free", room.status == "locked"
+	local bright = isOn(BRIGHT_FLAG)
+	if not bright then
+		BrightRow.plain(tile.button)
+	end
 	tile.button.BackgroundColor3 = if ready
 		then READY
 		elseif asleep then ASLEEP
@@ -333,6 +361,11 @@ local function drawRoom(
 			)
 			place(tile.price, left + s.stayIcon + 4, lockTop + lock, textW, lineH)
 		end
+	end
+	tile.track.BackgroundColor3 = if bright then BrightRow.TRACK else TRACK
+	tile.fill.BackgroundColor3 = if bright then BrightRow.FILL else Kit.TICK
+	if bright then
+		brighten(tile.button, room.status)
 	end
 end
 

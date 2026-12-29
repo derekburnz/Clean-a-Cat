@@ -1,0 +1,1 @@
+- `supplyBright` (issue 5203): the Spa supplies rows in strong colours, the same layout, client only. Check on dev: open Supplies with one in use and one too dear, on a phone and PC. May go live with the push that carries it. Off again: the white rows come back.
