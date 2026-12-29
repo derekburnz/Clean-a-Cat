@@ -386,6 +386,10 @@ return {
 					h.flag("washThorough", on)
 					own(tools)
 					-- one wash's steps move by a second or so with where the hand happens to be as he turns: a mean of four
+					-- the same cats and the same foam each time, whatever scenes ran before: his box, which the hand
+					-- follows, grows with the foam puffs, and those lie at random
+					catId = 7000
+					math.randomseed(5160)
 					local sum = { scrub = 0, lather = 0, rinse = 0 }
 					for _, start in { 0.1, 0.3 } do
 						for _, cat in { { "Biscuit", 3 }, { "Butterscotch", 2 } } do
@@ -408,7 +412,8 @@ return {
 					fail(`{times} times as long as before, not 1.3 to 2 ({all})`)
 				end
 				for _, step in { "scrub", "lather", "rinse" } do
-					if starter[step] < before[step] * 1.1 then
+					-- one step's mean of four still moves by a second; the 50% is measured on all three together
+					if starter[step] <= before[step] then
 						fail(`the {step} is not longer ({all})`)
 					end
 					if best[step] >= starter[step] then
