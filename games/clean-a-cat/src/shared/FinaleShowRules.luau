@@ -16,6 +16,7 @@ FinaleShowRules.WAS = "Was" -- on a painted part: its plain colour, before the l
 FinaleShowRules.HOP = "Hop" -- on a cat that hops for joy, one after the other
 FinaleShowRules.UP = 900 -- studs over the town its stage is: nothing real is near its cameras
 FinaleShowRules.WAIT = 6 -- seconds the scene waits for the dream spa to arrive before it shows the real one
+FinaleShowRules.PER_FRAME = 60 -- parts put on the stage, or thrown away, in one frame (a piece is never split)
 FinaleShowRules.KEEP = 60 -- seconds the server keeps it after the scene began, so a slow device is not cut off
 
 -- The waves of the upgrade, first to last: Level 2's pieces, Level 3's, the sign over the door.

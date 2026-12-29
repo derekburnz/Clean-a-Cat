@@ -5,6 +5,8 @@
 Derek's words (2026-12-27):
 > remove bell event from game ... Everything from bell event / cosmetics make the cosmetic crates be easily obtainable either from quest rewards and other stuff in game etc and add all the cosmetics into those crates. old mentions of event cosmetics/cats just add them to normal index area
 
+Since 2026-12-29 (issue 5171, switch `oneLookCrate`) this crate also holds the five Decor Crate pieces, and the Market sells it for coins in the Decor Crate's place. Where this page says 13 looks or "never sold", that switch changes it: `docs/decisions/2026-12-29-5171-oneLookCrate.md`.
+
 ## In short
 - One new crate, the **Cosmetic Crate**, holds all 13 event looks. It never gives a look twice.
 - The 9 event pets move into the **Bubble Crate**.

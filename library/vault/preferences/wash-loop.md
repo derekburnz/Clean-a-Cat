@@ -24,7 +24,7 @@ One call per line, with its date. His exact words: [history](../history/wash-loo
 - **The Buy bubble shampoo quest leads to the Shop,** never to a cat. The first one costs about 10 coins, so it can always be bought. (2026-12-25, issue 4700, switch `shampooFirst`)
 - **Bubble Shampoo that is bought is on at once,** with no press on Use (this replaces "Use comes before the window closes"), and the player sees and feels that it works: the foam and the tool in the hand take its colour. (2026-12-29, issue 5159, switch `shampooOn`)
 - **A muddy cat goal counts any cat that looks muddy** (dirt level 2 and up, washed by hand); helpers leave one waiting and Go points at it; the goal itself went on 2026-12-24, the line above. (2026-12-22, issue 4009, switch `mudSure`)
-- **Special cats come often enough to be met in a short visit:** one within minutes of joining, then every few minutes. (2026-12-25, issue 4703, switch `moreSpecials`)
+- **Special cats come often enough to be met in a short visit:** one within minutes of joining, then every few minutes. (2026-12-25, issue 4703, switch `moreSpecials`; more often still, and a scripted one in a new player's first two minutes, 2026-12-29, issue 5214, switch `specialSoon`)
 - **Using a Catnip Bubble Bomb shows no pop-up.** (2026-12-25, said twice, issue 4691, switch `bombQuiet`)
 - **Dirt is the hook:** cats look clearly dirty and mud takes real scrubbing, never clears at once. (2026-12-09)
 - **Dirt comes off only where the player scrubbed,** in patches drawn in that dirt level's style, not as one fade over the whole cat. (2026-12-16)

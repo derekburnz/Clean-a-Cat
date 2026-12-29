@@ -10,12 +10,16 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local GoAffordRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GoAffordRules"))
 local GuideRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GuideRules"))
 local GuideViewRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GuideViewRules"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local RecapClaimRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RecapClaimRules"))
+local RecapHireRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RecapHireRules"))
 local Signal = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Signal"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 local WashUiFixesRules =
@@ -75,6 +79,26 @@ local function goalNow(): GuideViewRules.Line?
 	)
 end
 
+local function neverShort(_kind: string, _id: string): boolean
+	return false -- a hire step's target is a helper, never a Build row
+end
+
+-- (switch recapHire, issue 5168) Whether the card shows "Hire Jo!" now.
+local function canHire(): boolean
+	local player = Players.LocalPlayer
+	local step = GuideRules.stepNow(player:GetAttribute(GuideRules.AT_ATTRIBUTE), LiveFlags.isOn)
+	local id = if step then step.id else nil
+	local function attribute(name: string): unknown
+		return player:GetAttribute(name)
+	end
+	return RecapHireRules.wanted(
+		id,
+		attribute(GuideRules.READY_ATTRIBUTE),
+		GoAffordRules.waits(id, attribute, neverShort, LiveFlags.isOn),
+		LiveFlags.isOn
+	)
+end
+
 -- (issue 3879) True while a wash's recap waits for its photo print: the card is on its way.
 function RecapController.coming(): boolean
 	return os.clock() < comingUntil
@@ -103,7 +127,7 @@ local function show(recap: any, nextCat: () -> ())
 		local fetches = WashUiFixesRules.fetches(how, LiveFlags.isOn(WashUiFixesRules.FLAG))
 		-- (switch recapPick, issue 3195) a tap on a waiting cat's face: the same fetch, to that cat's place
 		-- (switch recapClaim, issue 3333) Claim! only closes the card: no walk. A face tap still fetches that cat.
-		fetches = RecapClaimRules.fetches(how, fetches)
+		fetches = RecapClaimRules.fetches(how, fetches) and how ~= RecapHireRules.HOW
 		if carry and not recap.mascot and fetches then
 			carry.fetchNext(pick)
 		end
@@ -144,6 +168,10 @@ local function show(recap: any, nextCat: () -> ())
 		else
 			onward()
 		end
+		-- (recapHire) the player's own tap on "Hire Jo!": Helpers, with the guide's arrow on Hire
+		if how == RecapHireRules.HOW then
+			UI.open(RecapHireRules.WINDOW)
+		end
 	end)
 end
 
@@ -151,6 +179,7 @@ function RecapController.Start()
 	if carry then
 		UI.setRecapPickReady(carry.pickReady) -- (recapPick) only a cat out of its crate gets a face
 	end
+	UI.setRecapHire(canHire)
 	ClaimCoins.start(UI, function(): boolean
 		return ClaimCoinsRules.on(LiveFlags.isOn)
 	end)

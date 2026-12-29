@@ -375,10 +375,10 @@ function QuestFinale.play(): boolean
 		return false
 	end
 	local showOn = LiveFlags.isOn(FinaleShowRules.FLAG)
-	if showOn and FinaleStage.coming() then
+	local still = Effects.reducedMotion()
+	if showOn and FinaleStage.coming(still) then
 		return false -- asked again in a moment
 	end
-	local still = Effects.reducedMotion()
 	local stage: FinaleStage.Stage? = if showOn then FinaleStage.open(still) else nil
 	local skip: { Instance } = {}
 	for _, other in Players:GetPlayers() do
