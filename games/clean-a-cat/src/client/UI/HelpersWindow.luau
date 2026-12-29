@@ -661,9 +661,7 @@ end
 
 -- (helperBright) A line as UI/ShortText shows it.
 local function shownAs(text: string): string
-	return if LiveFlags.isOn(ShortTextRules.FLAG)
-		then ShortTextRules.apply(text) or text
-		else text
+	return if LiveFlags.isOn(ShortTextRules.FLAG) then ShortTextRules.apply(text) or text else text
 end
 
 -- The words a level changes: the price on Level up, what the level gives and what the next one adds.
@@ -704,7 +702,7 @@ local function fillWords(row: HelperViewRules.Row, s: Sizes, rowW: number, drawn
 	if LiveFlags.isOn(BRIGHT_FLAG) and plate and plate:IsA("Frame") then
 		-- (helperBright) the plate is as wide as its words, never an empty white bar
 		local wide = math.min(textW, math.ceil(math.max(widest, measure(shownAs(said), s.say))) + 4)
-		plate.Size = UDim2.new(0, wide + plateSides(), 0, plate.Size.Y.Offset)
+		plate.Size = UDim2.fromOffset(wide + plateSides(), plate.Size.Y.Offset)
 	end
 end
 
