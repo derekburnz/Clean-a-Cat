@@ -34,6 +34,10 @@ local FLAGS = {
 	"decorCrates",
 	"decorAny",
 	"decorRoll",
+	"phoneFill", -- these four as on dev and live: windows fit the phone
+	"windowFit",
+	"edgeRoom",
+	"textSizeFit",
 	Rules.FLAG,
 	Rules.ONE_FLAG,
 }
