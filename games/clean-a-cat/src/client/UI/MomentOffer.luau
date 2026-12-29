@@ -107,8 +107,13 @@ function MomentOffer.draw(
 	local pillW = wide(price, PRICE) + 2 * PILL_PAD
 	local textW = math.max(wide(top, TOP), wide(under, UNDER))
 	local pic = math.min(PIC, height - 4)
-	-- with little room the picture goes first; the words and the price stay, or nothing shows
+	-- with little room the picture goes first, then a window's small line; the name and the price stay, or nothing shows
 	local width = textW + GAP + pillW
+	local lone = width > room and offer.extra == nil
+	if lone then
+		textW = wide(top, TOP)
+		width = textW + GAP + pillW
+	end
 	local pictured = width + pic + GAP <= room
 	if pictured then
 		width += pic + GAP
@@ -148,12 +153,14 @@ function MomentOffer.draw(
 		x = pic + GAP
 	end
 	local first = line("Top", top, TOP, button)
-	first.AnchorPoint = Vector2.new(0, 1)
-	first.Position = UDim2.new(0, x, 0.5, 2)
+	first.AnchorPoint = Vector2.new(0, if lone then 0.5 else 1)
+	first.Position = UDim2.new(0, x, 0.5, if lone then 0 else 2)
 	first.Size = UDim2.fromOffset(textW, TOP + 2)
-	local second = line("Under", under, UNDER, button)
-	second.Position = UDim2.new(0, x, 0.5, 2)
-	second.Size = UDim2.fromOffset(textW, UNDER + 2)
+	if not lone then
+		local second = line("Under", under, UNDER, button)
+		second.Position = UDim2.new(0, x, 0.5, 2)
+		second.Size = UDim2.fromOffset(textW, UNDER + 2)
+	end
 	local pill = Instance.new("Frame")
 	pill.Name = "Price"
 	pill.AnchorPoint = Vector2.new(1, 0.5)

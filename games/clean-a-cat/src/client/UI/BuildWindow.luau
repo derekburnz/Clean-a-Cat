@@ -160,7 +160,7 @@ local lit: string? = nil
 -- (momentOffer, issue 5142) the one row of this drawing that carries the coin pass offer, "<kind>_<id>": the first one
 -- listed that the player is short of coins for
 local offerOn: string? = nil
-local OFFER_TEXT = 170 -- design px a row's words keep beside it
+local OFFER_TEXT = 140 -- design px a row's words keep beside it
 local rowWide = 0 -- design px across a row's card
 local litAt: number? = nil -- design px down the list where the lit row starts
 local LIT_GOLD = Color3.fromHex("FFD84D") -- the tutorial ring's gold (Spotlight)
@@ -260,6 +260,11 @@ end
 local function measure(text: string, size: number): number
 	local drawn = math.max(size, TEXT_FLOOR)
 	return TextService:GetTextSize(text, drawn, Kit.FONT, Vector2.new(2000, 200)).X * MEASURE_SLACK
+end
+
+-- (buildBits) a bonus's digits and the gap before them, with room for the arrow's own width
+local function bitWide(text: string, size: number): number
+	return 4 + math.ceil(measure(text, size)) + 10
 end
 
 -- Switch buildPrice (issue 1888, Derek 2026-12-06: "show the price clearly with build kinda like how it is with spa
@@ -682,6 +687,16 @@ local function drawRow(
 		if card.Name == offerOn then
 			local keeps =
 				math.max(OFFER_TEXT, measure(row.name, s.name), measure(sayOf(row), s.say))
+			local bits = row.bits or {}
+			if does and #bits > 0 then
+				local wide = -BIT_GAP
+				for _, bit in bits do
+					wide += s.say + 8 + bitWide(bit.text, s.say + 2) + BIT_GAP
+				end
+				keeps = math.max(keeps, wide)
+			elseif does and short then
+				keeps = math.max(keeps, measure(PlainWordsRules.wordsNow(does), s.say + 2)) -- one line there
+			end
 			local offer = MomentOffer.draw(
 				card,
 				MomentOffer.now(),
@@ -847,7 +862,7 @@ local function drawRow(
 				pic.Position = UDim2.new(0, x, 0.5, 0)
 				pic.Size = UDim2.fromOffset(side, side)
 				Icons.draw(bit.icon, pic)
-				local wide = math.ceil(measure(bit.text, s.say + 2)) + 10 -- room for the arrow's own width
+				local wide = bitWide(bit.text, s.say + 2) - 4
 				local digits = words(`Bit{index}`, doesLine, s.say + 2)
 				digits.AnchorPoint = Vector2.new(0, 0.5)
 				digits.Position = UDim2.new(0, x + side + 4, 0.5, 0)

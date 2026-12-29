@@ -66,6 +66,7 @@ local BUILD = {
 	"buildNow",
 	"buildKeep",
 	"shortRed",
+	"buildBits",
 	"spaSide",
 	"spaTiersFree",
 }
@@ -178,7 +179,7 @@ local function row(where, says)
 	end
 	for _, words in { "Top", "Under", "Robux" } do
 		local label = one:FindFirstChild(words, true)
-		if label.TextBounds.X > label.AbsoluteSize.X + 0.5 then
+		if label and label.TextBounds.X > label.AbsoluteSize.X + 0.5 then
 			error(`MomentOffer: {where}: "{label.Text}" is wider than its room`)
 		end
 	end
@@ -376,8 +377,11 @@ return {
 				local one = row("Supplies", WINDOW_SAYS)
 				if one then
 					beside("Supplies", one)
-				elseif workspace.CurrentCamera.ViewportSize.X >= 700 then
-					-- (Supplies on its own, as no game has it now, leaves a small phone no room)
+				elseif
+					workspace.CurrentCamera.ViewportSize.Y >= 500
+					or storage:GetAttribute("LiveFlag_tabRowWide") == true
+				then
+					-- (a phone has room only in the wide tab group, which every game has now)
 					error("MomentOffer: no row in Supplies")
 				end
 			end,
