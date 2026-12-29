@@ -29,7 +29,11 @@ end
 local function page(): any
 	local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	for _, piece in gui:GetDescendants() do
-		if piece.Name == "Cards" and piece:IsA("ScrollingFrame") and piece:FindFirstChild("Codes") then
+		if
+			piece.Name == "Cards"
+			and piece:IsA("ScrollingFrame")
+			and piece:FindFirstChild("Codes")
+		then
 			return piece
 		end
 	end

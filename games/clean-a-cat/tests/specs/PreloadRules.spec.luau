@@ -162,7 +162,8 @@ return function()
 
 		it("(shopScroll, issue 5176) names the Shop page's lower pictures, each once", function()
 			local CatPassRules = require(Shared:WaitForChild("CatPassRules")) :: any
-			local shop = { ShopCardCoins2x = "two", ShopCardThankYou = "", PreviewPet_RoyalPack = "royal" }
+			local shop =
+				{ ShopCardCoins2x = "two", ShopCardThankYou = "", PreviewPet_RoyalPack = "royal" }
 			expect(table.concat(Preload.pageList(shop, 0), ",")).to.equal("two,royal") -- between seasons
 			local season = CatPassRules.SEASONS[1]
 			local list = Preload.pageList(shop, season.startsAt)

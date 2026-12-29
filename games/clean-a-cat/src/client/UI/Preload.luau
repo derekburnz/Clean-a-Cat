@@ -13,8 +13,7 @@ local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local CatPassRules =
-	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CatPassRules"))
+local CatPassRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CatPassRules"))
 local CatRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CatRules"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
