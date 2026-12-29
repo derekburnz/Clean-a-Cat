@@ -1,0 +1,1 @@
+- `perfumeQuick` (issue 5193): needs perfumeBeat, which is on in live. Client timing only: no save, no pay change. May go live with the first live version that holds it.

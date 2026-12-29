@@ -525,6 +525,7 @@ end
 -- (patternLooks) PatternLookService recorded pattern look `id` as bought in the save's catPass.wear: it goes on (the
 -- player tapped it to have it), and the window's lists are sent again.
 function PassWearService.bought(player: Player, id: string)
+	PassWearService.got:Fire(player) -- (firstWalls) no first wallpaper crate any more
 	if not on() then
 		return
 	end

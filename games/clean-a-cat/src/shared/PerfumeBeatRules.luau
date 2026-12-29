@@ -24,6 +24,15 @@ PerfumeBeatRules.STAGE = LaterStepRules.PERFUME -- the step bar's name for it
 PerfumeBeatRules.COUNT = 5 -- circles
 PerfumeBeatRules.LEAD = 2 -- seconds from the step's start to the first circle's moment: it comes up after "So fluffy!" goes
 PerfumeBeatRules.FIRST_LEAD = 2.6 -- the same the first time a player meets it: the pointer tip shows the tap first
+-- (switch perfumeQuick, issue 5193; Derek, 2026-12-29: "make the perfume minigame start faster when player hits that
+-- task") The first circle comes up as the step starts (QUICK_LEAD is SHOW), and "So fluffy!" makes way for it; the first
+-- time a player meets it a little later, so the pointer tip still shows the tap before its moment.
+PerfumeBeatRules.QUICK_FLAG = "perfumeQuick"
+PerfumeBeatRules.QUICK_LEAD = 1.15
+PerfumeBeatRules.QUICK_FIRST_LEAD = 1.6
+-- And it ends sooner (Derek, the same day: "perfume step stays a bit too long after hitting 100"): TAIL with the switch
+-- on. The last circle has popped (BeatCircles' SHRINK, 0.22 s) and its word was read four times before.
+PerfumeBeatRules.QUICK_TAIL = 0.3
 PerfumeBeatRules.GAP = 0.9 -- seconds between two circles' moments
 PerfumeBeatRules.SHOW = 1.15 -- seconds a circle is on the screen before its moment, its ring closing
 PerfumeBeatRules.PERFECT = 0.15 -- seconds either side of the moment
@@ -50,8 +59,15 @@ PerfumeBeatRules.WORDS =
 	table.freeze({ perfect = "Perfect!", good = "Good!", miss = "Miss" }) :: { [string]: string }
 
 export type Mark = "perfect" | "good" | "miss"
--- One playing of the step: when the first circle's moment is, what became of each, and when the last was settled.
-export type Run = { lead: number, marks: { [number]: Mark }, settled: number, endsAt: number? }
+-- One playing of the step: when the first circle's moment is, how long the last word stays, what became of each,
+-- and when the last was settled.
+export type Run = {
+	lead: number,
+	tail: number,
+	marks: { [number]: Mark },
+	settled: number,
+	endsAt: number?,
+}
 
 -- Where the circles sit on the cat, as shares across and down his box on the screen: on his head, chest and flanks,
 -- over the tub's rim, each a good way from the one before it. Cat after cat takes the next set.
@@ -80,9 +96,15 @@ function PerfumeBeatRules.stepFor(
 		)
 end
 
-function PerfumeBeatRules.newRun(first: boolean): Run
+-- `quick` is the switch perfumeQuick.
+function PerfumeBeatRules.newRun(first: boolean, quick: boolean): Run
+	local lead = if quick then PerfumeBeatRules.QUICK_LEAD else PerfumeBeatRules.LEAD
+	local firstLead = if quick
+		then PerfumeBeatRules.QUICK_FIRST_LEAD
+		else PerfumeBeatRules.FIRST_LEAD
 	return {
-		lead = if first then PerfumeBeatRules.FIRST_LEAD else PerfumeBeatRules.LEAD,
+		lead = if first then firstLead else lead,
+		tail = if quick then PerfumeBeatRules.QUICK_TAIL else PerfumeBeatRules.TAIL,
 		marks = {},
 		settled = 0,
 		endsAt = nil,
@@ -130,7 +152,7 @@ local function settle(run: Run, index: number, mark: Mark, t: number)
 	run.marks[index] = mark
 	run.settled += 1
 	if run.settled >= PerfumeBeatRules.COUNT then
-		run.endsAt = t + PerfumeBeatRules.TAIL
+		run.endsAt = t + run.tail
 	end
 end
 
@@ -199,7 +221,8 @@ local function count(raw: unknown): number?
 end
 
 -- (server) What a client's report counts for, `elapsed` seconds after the cat was brushed: (Perfect, Good), or nil
--- for a report no run can give. No more circles count than can have had their moment by then.
+-- for a report no run can give. No more circles count than can have had their moment by then. Timed by the soonest lead
+-- whatever perfumeQuick says here: a switch reaches the server and the device seconds apart, and a hit is never lost.
 function PerfumeBeatRules.allowed(
 	rawPerfect: unknown,
 	rawGood: unknown,
@@ -211,7 +234,7 @@ function PerfumeBeatRules.allowed(
 	end
 	local most = 0
 	for index = 1, PerfumeBeatRules.COUNT do
-		local soonest = PerfumeBeatRules.moment(index, PerfumeBeatRules.LEAD)
+		local soonest = PerfumeBeatRules.moment(index, PerfumeBeatRules.QUICK_LEAD)
 			- PerfumeBeatRules.GOOD
 			- PerfumeBeatRules.SLACK
 		if elapsed >= soonest then

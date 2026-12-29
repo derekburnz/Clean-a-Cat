@@ -52,8 +52,9 @@ WashThoroughRules.FOAM_MISS = table.freeze({ show = 3, grace = 1 }) :: Limit -- 
 WashThoroughRules.RINSE_MISS = table.freeze({ show = 0.6, grace = 0.8 }) :: Limit -- show: seconds of water
 
 WashThoroughRules.STEP_MOST = 0.5 -- seconds one step of work counts for at most (a pause is not work)
--- A hand that stays within `near` studs for more than `after` seconds is holding one spot: its work and its time count `share`.
-WashThoroughRules.STAY = table.freeze({ near = 0.6, after = 0.8, share = 0.3 })
+-- A hand that stays within `near` studs for more than `after` seconds is holding one spot, also while he turns under it:
+-- its work and its time count `share`.
+WashThoroughRules.STAY = table.freeze({ near = 0.6, after = 0.8, share = 0.2 })
 WashThoroughRules.SHOW_AFTER = 2 -- seconds with a finger down and nothing done before the dot shows
 
 -- One spot: where it is on the cat, from his pivot in his own axes, and how much of its work is done, 0 to 1.
@@ -196,7 +197,9 @@ function WashThoroughRules.work(
 		then math.clamp(seconds, 0, WashThoroughRules.STEP_MOST)
 		else 0
 	local stay = WashThoroughRules.STAY
-	if state.from == nil or (point - state.from :: Vector3).Magnitude > stay.near then
+	if state.from == nil then
+		state.from = point -- a new side: a hand that held still while he turned is holding still yet
+	elseif (point - state.from :: Vector3).Magnitude > stay.near then
 		state.from, state.stay = point, 0
 	else
 		state.stay += step
@@ -241,7 +244,7 @@ end
 
 -- On to the next side. False when that was the last one: the step is over.
 function WashThoroughRules.next(state: State): boolean
-	state.miss, state.effort, state.stay, state.from = 0, 0, 0, nil
+	state.miss, state.effort, state.from = 0, 0, nil
 	if state.side >= WashThoroughRules.SIDES then
 		return false
 	end
