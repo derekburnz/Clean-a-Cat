@@ -1084,6 +1084,9 @@ local function redrawCards(p: Parts, scale: number, short: boolean)
 	local s: Sizes = if short then SIZES.short else SIZES.full
 	local c = QuestCards.sizes(short)
 	local daily, weekly = QuestViewRules.split(entries)
+	if LiveFlags.isOn(QuestCardViewRules.RARITY_FLAG) then
+		daily, weekly = QuestCardViewRules.byRarity(daily), QuestCardViewRules.byRarity(weekly)
+	end
 	local between = 2 * c.colGap + 4 -- the line between the columns and its gaps
 	local width, room2 = QuestCardViewRules.width(
 		Window.wide(if short then CARDS_WIDTH.short else CARDS_WIDTH.full, p.window),
