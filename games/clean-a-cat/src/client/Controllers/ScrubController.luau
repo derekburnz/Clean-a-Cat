@@ -3154,6 +3154,9 @@ function ScrubController.thoroughTick(v: Visit?)
 	local cat = if v then v.cat else nil
 	local work = if v then v.work else nil
 	local front = if v then v.front else nil
+	if v and v.step == "dry" and v.dry ~= nil then
+		return -- (dryPatches) dryTick has the dot and the turns
+	end
 	if
 		v == nil
 		or cat == nil

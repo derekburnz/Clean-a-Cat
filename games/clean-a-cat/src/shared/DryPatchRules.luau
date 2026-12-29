@@ -21,18 +21,25 @@ local DryPatchRules = {}
 DryPatchRules.FLAG = "dryPatches"
 
 DryPatchRules.SIDES = 4 -- 1 his front, 2 his right, 3 his back, 4 his left
-DryPatchRules.REACH = 0.75 -- studs round the press that the air dries quickly
-DryPatchRules.SPOT_SECONDS = 0.5 -- a patch right under the air is dry in this
+DryPatchRules.REACH = 0.85 -- studs round the press that the air dries quickly
+DryPatchRules.SPOT_SECONDS = 0.35 -- a patch right under the air is dry in this
 DryPatchRules.EDGE = 0.35 -- the air's strength at the edge of its reach, as a share of its middle
-DryPatchRules.LINGER_SECONDS = 6 -- a patch of the side in view that the air does not reach
+DryPatchRules.LINGER_SECONDS = 4.5 -- a patch of the side in view that the air does not reach
 DryPatchRules.LEFT = 0.12 -- a side with this share of its damp left is dry
 
--- The patches: squares of CELL studs or less over each coat block's faces, lifted a hair off the fur.
+-- The patches: squares of CELL studs or less, side by side over each coat block's faces, a hair off the fur. With gaps
+-- between them, or much darker, they read as tiles on him and not as wet fur (look sheet:
+-- library/areas/motion-fx/tools/damp_sheet.py, same numbers). Water drops on some of them say "wet" on any coat.
 DryPatchRules.CELL = 0.52
 DryPatchRules.SMALLEST = 0.24 -- studs: a face narrower than this gets no patch
-DryPatchRules.THICK = 0.03
-DryPatchRules.MOST = 80 -- on one cat, the biggest blocks first
-DryPatchRules.CLEAR = 0.3 -- how see-through a fully damp patch is
+DryPatchRules.THICK = 0.02
+DryPatchRules.MOST = 96 -- on one cat, the biggest blocks first
+DryPatchRules.CLEAR = 0.25 -- how see-through a fully damp patch is
+
+DryPatchRules.DROP = 0.1 -- studs across
+DryPatchRules.DROP_COLOR = Color3.fromRGB(176, 222, 255)
+DryPatchRules.DROP_EVERY = 2 -- one patch in so many has a drop; on weak devices one in twice as many
+DryPatchRules.DROP_GONE = 0.5 -- the drop is blown off once its patch is this dry
 
 export type Patch = { side: number, wet: number }
 
@@ -139,9 +146,9 @@ DryPatchRules.COOL = Color3.fromRGB(92, 122, 158)
 function DryPatchRules.damp(fur: Color3): Color3
 	local light = 0.299 * fur.R + 0.587 * fur.G + 0.114 * fur.B
 	if light < 0.3 then
-		return fur:Lerp(DryPatchRules.COOL, 0.45)
+		return fur:Lerp(DryPatchRules.COOL, 0.3)
 	end
-	return Color3.new(fur.R * 0.66, fur.G * 0.66, fur.B * 0.66):Lerp(DryPatchRules.COOL, 0.2)
+	return Color3.new(fur.R * 0.74, fur.G * 0.74, fur.B * 0.74):Lerp(DryPatchRules.COOL, 0.14)
 end
 
 return DryPatchRules

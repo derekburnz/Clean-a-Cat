@@ -1,8 +1,8 @@
 --!strict
 -- DryPatches (switch dryPatches, issue 5186; Shared.DryPatchRules has the rules and Derek's words): the damp patches on
--- the cat during the player's own blow dry. Thin squares of damp fur lie on his coat blocks, fade where the dryer
--- blows. Client only and cosmetic: nothing is sent or
--- saved. The patches lie in a folder of their own, welded to his blocks (as Effects/FoamStick's foam), so his box, his
+-- the cat during the player's own blow dry. Thin squares of damp fur with water drops lie on his coat blocks and fade
+-- where the dryer blows. Client only and cosmetic: nothing is sent or saved. The patches lie in a folder of their own,
+-- welded to his blocks (as Effects/FoamStick's foam), so his box, his
 -- joints and the wash's rays never change.
 --
 --   DryPatches.begin(cat, coat) -> boolean   damp all over; false when nothing on him can take a patch
@@ -18,6 +18,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Effects = require(script.Parent.Parent:WaitForChild("Effects")) :: any
 local DryPatchRules = require(Shared:WaitForChild("DryPatchRules"))
 local FaceFrontRules = require(Shared:WaitForChild("FaceFrontRules"))
 
@@ -30,6 +31,7 @@ type Patch = {
 	side: number,
 	wet: number,
 	tile: BasePart?,
+	drop: BasePart?,
 	block: BasePart, -- the coat block it lies on
 	at: Vector3, -- its middle and the way it faces, in the block's own frame
 	out: Vector3,
@@ -66,21 +68,21 @@ local function inside(part: BasePart, point: Vector3): boolean
 	return math.abs(own.X) < half.X and math.abs(own.Y) < half.Y and math.abs(own.Z) < half.Z
 end
 
--- Is this square of a block's face open to the air: its middle and most of its quarters under no other block?
-local function open(others: { BasePart }, block: BasePart, points: { Vector3 }): boolean
-	local covered = 0
+-- How many of these points of a block's face lie under another block, or nil when the first, its middle, does.
+local function covered(others: { BasePart }, block: BasePart, points: { Vector3 }): number?
+	local count = 0
 	for index, point in points do
 		for _, part in others do
 			if part ~= block and inside(part, point) then
 				if index == 1 then
-					return false
+					return nil
 				end
-				covered += 1
+				count += 1
 				break
 			end
 		end
 	end
-	return covered <= 1
+	return count
 end
 
 local FACES = table.freeze({
@@ -91,6 +93,25 @@ local FACES = table.freeze({
 	{ Vector3.zAxis, Vector3.xAxis, Vector3.yAxis },
 	{ -Vector3.zAxis, Vector3.xAxis, Vector3.yAxis },
 })
+
+-- A small part held on `block` at `at` of its own frame.
+local function piece(block: BasePart, at: Vector3): Part
+	local part = Instance.new("Part")
+	part.Name = "Damp"
+	part.Material = Enum.Material.SmoothPlastic
+	part.CFrame = block.CFrame * CFrame.new(at)
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.Massless = true
+	part.Anchored = false
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = block
+	weld.Part1 = part
+	weld.Parent = part
+	return part
+end
 
 function DryPatches.begin(cat: Model, coat: { [BasePart]: Color3 }): boolean
 	DryPatches.stop()
@@ -121,6 +142,7 @@ function DryPatches.begin(cat: Model, coat: { [BasePart]: Color3 }): boolean
 	folder.Name = FOLDER
 	local pivot = cat:GetPivot()
 	local middle = pivot:PointToObjectSpace((cat:GetBoundingBox()).Position)
+	local every = DryPatchRules.DROP_EVERY * (if Effects.tier() == "low" then 2 else 1)
 	local patches: { Patch } = {}
 	for _, block in blocks do
 		for _, face in FACES do
@@ -153,32 +175,37 @@ function DryPatches.begin(cat: Model, coat: { [BasePart]: Color3 }): boolean
 							)
 						end
 					end
-					if not open(shown, block, points) then
+					local under = covered(shown, block, points)
+					if under == nil or under > 2 then
 						continue
 					end
-					-- not a neat grid: each square is a little smaller than its cell, by its number
-					local share = 0.74 + 0.2 * ((#patches * 7) % 5) / 4
-					local tile = Instance.new("Part")
-					tile.Name = "Damp"
-					tile.Material = Enum.Material.SmoothPlastic
-					tile.Reflectance = 0.06
-					tile.Color = DryPatchRules.damp(coat[block])
+					local number = #patches
+					local tile = piece(block, at)
+					-- each a shade of its own, so a wet side is not one flat color
+					local wet = DryPatchRules.damp(coat[block])
+					local shade = 0.94 + 0.12 * ((number * 7) % 5) / 4
+					tile.Color = Color3.new(
+						math.min(wet.R * shade, 1),
+						math.min(wet.G * shade, 1),
+						math.min(wet.B * shade, 1)
+					)
 					tile.Transparency = DryPatchRules.CLEAR
 					tile.Size = Vector3.one * DryPatchRules.THICK
-						+ across * (cellWide * share - DryPatchRules.THICK)
-						+ up * (cellTall * share - DryPatchRules.THICK)
-					tile.CFrame = block.CFrame * CFrame.new(at)
-					tile.CanCollide = false
-					tile.CanQuery = false
-					tile.CanTouch = false
-					tile.CastShadow = false
-					tile.Massless = true
-					tile.Anchored = false
-					local weld = Instance.new("WeldConstraint")
-					weld.Part0 = block
-					weld.Part1 = tile
-					weld.Parent = tile
+						+ across * (cellWide - DryPatchRules.THICK)
+						+ up * (cellTall - DryPatchRules.THICK)
 					tile.Parent = folder
+					local drop: BasePart? = nil
+					if number % every == 0 and under == 0 then
+						local x = (((number * 3) % 5) / 4 - 0.5) * 0.6
+						local y = (((number * 2) % 5) / 4 - 0.5) * 0.6
+						local ball = piece(block, at + across * (x * cellWide) + up * (y * cellTall))
+						ball.Shape = Enum.PartType.Ball
+						ball.Size = Vector3.one * DryPatchRules.DROP
+						ball.Color = DryPatchRules.DROP_COLOR
+						ball.Transparency = 0.2
+						ball.Parent = folder
+						drop = ball
+					end
 					-- a square on top of him goes with the side it is nearest to
 					local toward = if facing.Y > 0.5
 						then pivot:PointToObjectSpace(points[1]) - middle
@@ -187,6 +214,7 @@ function DryPatches.begin(cat: Model, coat: { [BasePart]: Color3 }): boolean
 						side = DryPatchRules.sideOf(toward),
 						wet = 1,
 						tile = tile,
+						drop = drop,
 						block = block,
 						at = at,
 						out = out,
@@ -239,11 +267,19 @@ function DryPatches.blow(
 	for index, patch in now.patches do
 		before[index] = patch.wet
 	end
-	local done = DryPatchRules.blow(now.patches :: any, gaps, inView(now, front), dt)
+	-- the side in hand, also while he still turns to it, so the bar never stands while the dryer blows
+	local view = inView(now, front)
+	local side = DryPatchRules.next(now.patches :: any, view) or view
+	local done = DryPatchRules.blow(now.patches :: any, gaps, side, dt)
 	for index, patch in now.patches do
 		local tile = patch.tile
 		if tile == nil or patch.wet == before[index] then
 			continue
+		end
+		local drop = patch.drop
+		if drop and patch.wet <= DryPatchRules.DROP_GONE then
+			patch.drop = nil
+			drop:Destroy()
 		end
 		if patch.wet > 0 then
 			tile.Transparency = 1 - (1 - DryPatchRules.CLEAR) * patch.wet
