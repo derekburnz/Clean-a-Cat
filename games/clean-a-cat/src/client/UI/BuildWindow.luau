@@ -687,7 +687,7 @@ local function drawRow(
 		if card.Name == offerOn then
 			local keeps =
 				math.max(OFFER_TEXT, measure(row.name, s.name), measure(sayOf(row), s.say))
-			local bits = row.bits or {}
+			local bits: { BuildViewRules.Bit } = row.bits or {}
 			if does and #bits > 0 then
 				local wide = -BIT_GAP
 				for _, bit in bits do
