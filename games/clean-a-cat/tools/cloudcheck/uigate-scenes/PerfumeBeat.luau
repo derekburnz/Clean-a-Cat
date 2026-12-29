@@ -301,13 +301,14 @@ local function played(kind, sent, watch)
 	if not PerfumeBeat.running() then
 		fail("the step began with no circles")
 	end
-	local taps = 0
+	local taps, tapAt, endAt = 0, 0, 0
 	for frame = 1, math.floor(12 / FRAME) do
 		advance()
 		if watch then
 			watch(frame)
 		end
 		if ScrubController.stage() ~= "perfume" then
+			endAt = frame
 			break
 		end
 		local point, left = PerfumeBeat.target()
@@ -319,6 +320,7 @@ local function played(kind, sent, watch)
 			hand.down(at.X, at.Y)
 			hand.up()
 			taps += 1
+			tapAt = frame
 		end
 	end
 	if ScrubController.stage() ~= "fluffed" then
@@ -327,6 +329,7 @@ local function played(kind, sent, watch)
 	if table.concat(sent, ", ") ~= "5 0" then
 		fail(`{taps} taps in time were told as "{table.concat(sent, ", ")}", not "5 0"`)
 	end
+	return (endAt - tapAt) * FRAME -- how long the full bar stayed
 end
 
 local function held(kind, sent)
@@ -377,7 +380,7 @@ local function holdOff(kind, sent)
 end
 
 -- (perfumeQuick, issue 5193) The first circle is up as the step starts, or with the switch off not for a while yet, and
--- no word lies on it; the five taps count in full either way.
+-- no word lies on it; the bow comes soon after the last tap; the five taps count in full either way.
 local function quick(on)
 	return function(kind, sent)
 		h.flag(Rules.QUICK_FLAG, on)
@@ -392,7 +395,7 @@ local function quick(on)
 			return realStart(cat, ...)
 		end)
 		local upAt, wordAt = nil, 0
-		local ok, why = pcall(played, kind, sent, function(frame)
+		local ok, stayed = pcall(played, kind, sent, function(frame)
 			if upAt == nil and PerfumeBeat.target() then
 				upAt = frame
 			end
@@ -407,7 +410,12 @@ local function quick(on)
 		me:SetAttribute("MetSteps", met)
 		h.flag(Rules.QUICK_FLAG, false)
 		if not ok then
-			error(why, 0)
+			error(stayed, 0)
+		end
+		if on and stayed > 0.4 + 1e-6 then
+			fail(`the full bar stayed {stayed} s after the last tap`)
+		elseif not on and stayed < 0.5 then
+			fail(`with perfumeQuick off the full bar stayed only {stayed} s`)
 		end
 		local seconds = (upAt or 999) * FRAME
 		if on and seconds > 0.1 + 1e-6 then

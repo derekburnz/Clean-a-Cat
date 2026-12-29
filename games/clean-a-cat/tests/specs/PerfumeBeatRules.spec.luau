@@ -63,7 +63,9 @@ return function()
 			expect(Rules.open(met, 1, 0.5)).to.equal(true)
 			local perfect, _, seconds = run({ 0, 0, 0, 0, 0 }, false, true)
 			expect(perfect).to.equal(Rules.COUNT)
-			expect(select(3, run({ 0, 0, 0, 0, 0 })) - seconds > 0.8).to.equal(true)
+			expect(select(3, run({ 0, 0, 0, 0, 0 })) - seconds > 1).to.equal(true)
+			-- and it ends soon after the last hit
+			expect(seconds - Rules.moment(Rules.COUNT, known.lead) < 0.35).to.equal(true)
 		end)
 
 		it("counts each circle once, however often it is pressed", function()

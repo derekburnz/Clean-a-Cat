@@ -30,6 +30,9 @@ PerfumeBeatRules.FIRST_LEAD = 2.6 -- the same the first time a player meets it: 
 PerfumeBeatRules.QUICK_FLAG = "perfumeQuick"
 PerfumeBeatRules.QUICK_LEAD = 1.15
 PerfumeBeatRules.QUICK_FIRST_LEAD = 1.6
+-- And it ends sooner (Derek, the same day: "perfume step stays a bit too long after hitting 100"): TAIL with the switch
+-- on. The last circle has popped (BeatCircles' SHRINK, 0.22 s) and its word was read four times before.
+PerfumeBeatRules.QUICK_TAIL = 0.3
 PerfumeBeatRules.GAP = 0.9 -- seconds between two circles' moments
 PerfumeBeatRules.SHOW = 1.15 -- seconds a circle is on the screen before its moment, its ring closing
 PerfumeBeatRules.PERFECT = 0.15 -- seconds either side of the moment
@@ -56,8 +59,8 @@ PerfumeBeatRules.WORDS =
 	table.freeze({ perfect = "Perfect!", good = "Good!", miss = "Miss" }) :: { [string]: string }
 
 export type Mark = "perfect" | "good" | "miss"
--- One playing of the step: when the first circle's moment is, what became of each, and when the last was settled.
-export type Run = { lead: number, marks: { [number]: Mark }, settled: number, endsAt: number? }
+-- One playing of the step: when the first circle's moment is, how long the last word stays, what became of each, and when the last was settled.
+export type Run = { lead: number, tail: number, marks: { [number]: Mark }, settled: number, endsAt: number? }
 
 -- Where the circles sit on the cat, as shares across and down his box on the screen: on his head, chest and flanks,
 -- over the tub's rim, each a good way from the one before it. Cat after cat takes the next set.
@@ -94,6 +97,7 @@ function PerfumeBeatRules.newRun(first: boolean, quick: boolean): Run
 		else PerfumeBeatRules.FIRST_LEAD
 	return {
 		lead = if first then firstLead else lead,
+		tail = if quick then PerfumeBeatRules.QUICK_TAIL else PerfumeBeatRules.TAIL,
 		marks = {},
 		settled = 0,
 		endsAt = nil,
@@ -141,7 +145,7 @@ local function settle(run: Run, index: number, mark: Mark, t: number)
 	run.marks[index] = mark
 	run.settled += 1
 	if run.settled >= PerfumeBeatRules.COUNT then
-		run.endsAt = t + PerfumeBeatRules.TAIL
+		run.endsAt = t + run.tail
 	end
 end
 
