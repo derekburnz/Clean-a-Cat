@@ -13,3 +13,6 @@ For bright, glossy cartoon pictures that our Blender renders do not reach (issue
 - A call that fails or times out saves nothing: try again, one at a time.
 - An image cost 0 credits on 2026-12-28. The answer says what each one used, so read it. Video is a different price: ask first.
 - The tool's answer shows the account's address. Never copy it into a file, an issue or a message.
+
+## The same look with no image tool
+`assets/clean-a-cat/blender/pack_closeups.py` (issue 5178) gets close to it from the game's own models alone: rounded edges, a glossy skin, ink from a second render with one flat colour per piece, light rays and sparkles. Use it when the picture must show the exact model, or when Derek's PC is off. Its traps: rounded wedges show grooves where they meet, a lit gold renders brown, and a head turned apart from the body is what lets a back piece show.

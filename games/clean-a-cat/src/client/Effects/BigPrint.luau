@@ -27,10 +27,13 @@
 -- `gone` (PhotoFx reads the switch at each tap) the photo shrinks a little and fades at its place from LEAVE before
 -- the print's end and is gone GONE_BY before it, so it has left before the recap card draws (at the print's end with
 -- washFinal). If a recap card or strip shows sooner (an older card timing) it hides that frame. No timing changes.
+-- Switch photoMove (issue 5192): with printGone too, the photo grows from ALIVE_FROM to full size and sways from TILT to
+-- ALIVE_TILT for as long as it is up, so it never stands still. Never past full size; not with Reduced Motion.
+--   BigPrint.alive(t, out) -> (scale, tilt)        pure: that motion t seconds in
 --   BigPrint.kindOf(name, mascot, attribute) -> string   pure: which cat a wash model is ("" when unknown)
 --   BigPrint.wornBy(cat) -> string?                (bowInPictures, issue 4165) the bow that cat wears, for the photo
 --   BigPrint.note(cat)                             the cat in the tub now (EffectsController)
---   BigPrint.show(layer, from, still, gone?) -> Handle    draws it; handle.step(t, out) each frame
+--   BigPrint.show(layer, from, still, gone?, move?) -> Handle    draws it; handle.step(t, out) each frame
 local BigPrint = {}
 
 BigPrint.FLAG = "bigPrint"
@@ -55,6 +58,9 @@ BigPrint.GONE_FLAG = "printGone"
 BigPrint.LEAVE = 0.22 -- (printGone) seconds before the print's end that it starts to leave
 BigPrint.GONE_BY = 0.04 -- (printGone) seconds before the print's end that it is all gone: a frame or two of room
 BigPrint.GONE_SCALE = 0.85 -- (printGone) its scale as it fades out
+
+BigPrint.ALIVE_FROM = 0.9 -- (photoMove) its scale once it has popped; it grows to full size as it leaves
+BigPrint.ALIVE_TILT = 3 -- (photoMove) degrees it has swayed to by then, from TILT
 
 export type Show = {
 	scale: number, -- of full size
@@ -143,6 +149,12 @@ local function leaving(t: number, out: number, still: boolean?): Show
 		fade = f,
 		develop = math.clamp(t / BigPrint.DEVELOP, 0, 1),
 	}
+end
+
+function BigPrint.alive(t: number, out: number): (number, number)
+	local u = if out > 0 then math.clamp(t / out, 0, 1) else 1
+	return BigPrint.ALIVE_FROM + (1 - BigPrint.ALIVE_FROM) * u,
+		BigPrint.TILT + (BigPrint.ALIVE_TILT - BigPrint.TILT) * u
 end
 
 function BigPrint.at(t: number, out: number, still: boolean?, gone: boolean?): Show
@@ -262,8 +274,15 @@ local function cardSpot(root: GuiObject): Vector2?
 end
 
 -- Draws the photo into `layer` (a ScreenGui over the whole screen). `from`: the camera's top in the layer's pixels.
--- `gone` (printGone): it leaves before the print's end and never draws while a recap shows.
-function BigPrint.show(layer: ScreenGui, from: Vector2, still: boolean, gone: boolean?): Handle
+-- `gone` (printGone): it leaves before the print's end and never draws while a recap shows. `move` (photoMove): see
+-- BigPrint.alive.
+function BigPrint.show(
+	layer: ScreenGui,
+	from: Vector2,
+	still: boolean,
+	gone: boolean?,
+	move: boolean?
+): Handle
 	local UI = (script :: any).Parent.Parent:WaitForChild("UI") :: Instance
 	local Kit = require(UI:WaitForChild("Kit")) :: any
 	local Portraits = require(UI:WaitForChild("Portraits")) :: any
@@ -361,8 +380,12 @@ function BigPrint.show(layer: ScreenGui, from: Vector2, still: boolean, gone: bo
 		local land = target or Vector2.new(view.X / 2, view.Y / 2)
 		local at = from:Lerp(rest, show.move):Lerp(land, show.fly)
 		card.Position = UDim2.fromOffset(at.X, at.Y)
-		card.Rotation = if still then 0 else BigPrint.TILT * show.move * (1 - show.fly)
-		grow.Scale = show.scale
+		local size, tilt = 1, BigPrint.TILT
+		if move and gone and not still then
+			size, tilt = BigPrint.alive(t, out)
+		end
+		card.Rotation = if still then 0 else tilt * show.move * (1 - show.fly)
+		grow.Scale = show.scale * size
 		card.GroupTransparency = show.fade
 		outline.Transparency = show.fade
 		dark.BackgroundTransparency = show.develop

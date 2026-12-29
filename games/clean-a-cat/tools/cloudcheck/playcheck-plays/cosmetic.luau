@@ -248,6 +248,7 @@ end
 
 function Play.run()
 	local Rules, PassWearRules = shared("CosmeticCrateRules"), shared("PassWearRules")
+	RS:SetAttribute(`LiveFlag_{shared("FirstWallRules").FLAG}`, false) -- its own play: firstwalls
 	saved(901, { cosmeticCrates = Rules.MAX })
 	local bot = join("Ann", 901)
 	local prize, before

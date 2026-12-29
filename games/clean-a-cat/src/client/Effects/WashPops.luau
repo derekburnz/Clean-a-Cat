@@ -21,6 +21,7 @@
 --                                                      crossed (0 to 1 each)
 --   WashPops.chain(state, now) -> number               pure: counts a hit; the combo count after it
 --   WashPops.cheer(text, at, kind)                     shows a word over world point `at` ("cheer" or "done")
+--   WashPops.hush()                                    the words showing now fade within HUSH_SECONDS
 --   WashPops.combo(count, at)                          shows the combo count at world point `at`
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -41,6 +42,7 @@ WashPops.DONE_WORDS = {
 WashPops.CHAIN = 0.9 -- seconds between hits that still count as one combo
 WashPops.WORD_SECONDS = 0.9
 WashPops.COMBO_SECONDS = 0.5
+WashPops.HUSH_SECONDS = 0.2 -- a hushed word fades over this
 WashPops.RING_SECONDS = 0.35
 WashPops.MAX_WORDS = 2
 WashPops.TOP_CLEAR = 0.2 -- of the screen's height: the step title's band
@@ -101,6 +103,7 @@ type Pop = {
 	rise: number, -- px over the whole life
 	still: boolean,
 	tilt: number,
+	hushedAt: number?, -- (hush) os.clock() when it was told to go
 }
 
 local gui: ScreenGui? = nil
@@ -223,11 +226,14 @@ local function step()
 	local now = os.clock()
 	local function run(p: Pop): boolean
 		local t = now - p.born
-		if t >= p.seconds then
+		local hushed = p.hushedAt
+		local left = if hushed then 1 - (now - hushed) / WashPops.HUSH_SECONDS else 1
+		if t >= p.seconds or left <= 0 then
 			drop(p)
 			return false
 		end
 		local grow, rise, seen = WashPops.word(t, p.seconds)
+		seen *= left
 		if p.still then
 			grow, rise = 1, 0
 		end
@@ -304,6 +310,13 @@ function WashPops.cheer(text: string, at: Vector3, kind: "cheer" | "done")
 		still = still,
 		tilt = if done then -6 else 5,
 	}, words)
+end
+
+-- (switch perfumeQuick, issue 5193) The perfume's first circle comes up where a step's word can still be: it makes way.
+function WashPops.hush()
+	for _, p in words do
+		p.hushedAt = p.hushedAt or os.clock()
+	end
 end
 
 function WashPops.combo(count: number, at: Vector3)

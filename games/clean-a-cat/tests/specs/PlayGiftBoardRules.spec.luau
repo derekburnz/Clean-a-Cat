@@ -46,6 +46,44 @@ return function()
 		end)
 	end)
 
+	describe("PlayGiftBoardRules.words", function()
+		it("names every gift, with a number or a kind over what it is", function()
+			expect(PlayGiftBoardRules.words(1).title[1]).to.equal("50 coins")
+			expect(PlayGiftBoardRules.words(1).amount[1]).to.equal("50")
+			expect(PlayGiftBoardRules.words(2).title[1]).to.equal("6 supplies")
+			expect(PlayGiftBoardRules.words(2).amount[1]).to.equal("x6")
+			for index in steps do
+				local words = PlayGiftBoardRules.words(index)
+				for _, list in { words.title, words.amount, words.thing } do
+					expect(#list > 0 and list[#list] ~= "").to.equal(true)
+				end
+			end
+			expect(PlayGiftBoardRules.words(5).thing[1]).to.equal("Crate")
+		end)
+
+		it("reads a gift that is not there as no words", function()
+			expect(PlayGiftBoardRules.words(99).title[1]).to.equal("")
+		end)
+	end)
+
+	describe("PlayGiftBoardRules.pressed", function()
+		local views = PlayGiftBoardRules.cards(steps[3].at, 0)
+
+		it("shows only the pressed gift as taken, and every waiting one for Claim all", function()
+			local one = PlayGiftBoardRules.pressed(views, true, false)
+			expect(one[1].state).to.equal("taken")
+			expect(one[2].state).to.equal("ready")
+			local all = PlayGiftBoardRules.pressed(views, true, true)
+			expect(all[3].state).to.equal("taken")
+			expect(all[4].state).to.equal("next")
+			expect(views[1].state).to.equal("claim")
+		end)
+
+		it("changes nothing once no press waits", function()
+			expect(PlayGiftBoardRules.pressed(views, false, true)).to.equal(views)
+		end)
+	end)
+
 	describe("PlayGiftBoardRules.strip", function()
 		it("counts down to the next gift and fills the bar from the last one", function()
 			local half = (steps[1].at + steps[2].at) / 2

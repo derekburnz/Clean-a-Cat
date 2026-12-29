@@ -3,7 +3,7 @@
 -- outline, corner and outlined words, and scales the same way.
 --
 --   Kit.INK, Kit.WHITE, Kit.CREAM, Kit.FONT   the palette and the one display font (Fredoka One)
---   Kit.RARITY[rarity]                          a rarity's colour (Common grey to Legendary gold, Special lilac)
+--   Kit.RARITY[rarity]                          a rarity's colour (Common grey to Legendary gold, Special ruby)
 --   Kit.screenScale()                           (scale, short): design pixels on a 1280 x 720 canvas scale like the
 --                                               asset library's Scale.luau, clamp(min(w / 1280, h / 720), 0.75, 1.3);
 --                                               short is a screen under 560 design pixels tall (a phone held sideways)
@@ -62,11 +62,26 @@ Kit.RARITY = {
 	Rare = Color3.fromHex("5FA8FF"),
 	Epic = Color3.fromHex("C07CFF"),
 	Legendary = Color3.fromHex("FFC94D"),
-	Special = Color3.fromHex("8F62F0"), -- special visitors' cats: a deeper lilac than Epic, so the best cat never reads as Common grey
+	Special = Color3.fromHex("8F62F0"), -- special visitors' cats, set below
 } :: { [string]: Color3 }
 
--- A rarity's outline where it should read by more than hue: Special is lilac with a gold rim (style guide), so it never
--- looks like Epic. Other rarities keep the caller's own outline.
+-- (switch specialRuby, issue 5219, Derek 2026-12-29: "make the coloring for special not look so close to epic its hard
+-- to tell") Special is a ruby red. The lilac it was sat next to Epic's purple for every eye, colour blind or not; the
+-- ruby is more than twice as far from it. A screen reads Kit.RARITY as it draws, so it follows the switch.
+Kit.RUBY_FLAG = "specialRuby"
+Kit.SPECIAL_LILAC = Kit.RARITY.Special
+Kit.SPECIAL_RUBY = Color3.fromHex("E62E5C")
+local function paintSpecial()
+	Kit.RARITY.Special = if LiveFlags.isOn(Kit.RUBY_FLAG)
+		then Kit.SPECIAL_RUBY
+		else Kit.SPECIAL_LILAC
+end
+paintSpecial()
+ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. Kit.RUBY_FLAG)
+	:Connect(paintSpecial)
+
+-- A rarity's outline where it should read by more than hue: Special has a gold rim round its colour (style guide), so it
+-- never looks like Epic. Other rarities keep the caller's own outline.
 Kit.RARITY_RIM = {
 	Special = Kit.GOLD,
 } :: { [string]: Color3 }
@@ -77,6 +92,15 @@ function Kit.rim(holder: Instance, rarity: string?, default: Color3)
 	if edge then
 		edge.Color = (if rarity then Kit.RARITY_RIM[rarity] else nil) or default
 	end
+end
+
+-- The colour of an outline that is the only sign of the rarity (a card's edge, not a filled pill's rim). Special's gold
+-- rim alone reads as Legendary, so with specialRuby it is the ruby itself.
+function Kit.rarityEdge(rarity: string): Color3?
+	if LiveFlags.isOn(Kit.RUBY_FLAG) then
+		return Kit.RARITY[rarity]
+	end
+	return Kit.RARITY_RIM[rarity] or Kit.RARITY[rarity]
 end
 
 local DESIGN = Vector2.new(1280, 720)
