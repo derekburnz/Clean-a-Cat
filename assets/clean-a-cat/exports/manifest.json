@@ -146823,6 +146823,51 @@
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Tool_Shampoo.png"
  },
  {
+  "name": "CleanACat_Tool_ShampooMint",
+  "category": "Tool",
+  "module": "tools",
+  "objects": [
+   "CleanACat_Tool_ShampooMint"
+  ],
+  "triangles": 492,
+  "budget": 600,
+  "parts": 10,
+  "size_studs": {
+   "x": 0.82,
+   "y": 0.76,
+   "z": 0.78
+  },
+  "size_roblox": [
+   0.82,
+   0.78,
+   0.76
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot"
+   ],
+   "qa_accepted": {
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "492/600 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "336 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.38 (want 0)",
+    "centered": "footprint center x=-0.00 y=0.03",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Tool_ShampooMint.png"
+ },
+ {
   "name": "CleanACat_Tool_Shower",
   "category": "Tool",
   "module": "tools",
