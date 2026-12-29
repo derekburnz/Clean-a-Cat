@@ -1144,6 +1144,10 @@ redraw = function()
 		row.iconBox.Size = UDim2.fromOffset(s.icon, s.icon)
 		row.iconBox.Position = UDim2.new(0, 2, 0.5, 0)
 		row.words.Position = UDim2.new(0, s.icon + 14, 0.5, 0)
+		if row.spec.key == "hints" then
+			-- (tipsOffer, issue 5194) the word its card uses
+			row.say.Text = if LiveFlags.isOn("tipsOffer") then "Tips" else row.spec.say
+		end
 		row.say.TextSize = s.label
 		row.say.Size = UDim2.fromOffset(0, s.label + 2)
 		local detail = row.detail
@@ -1398,6 +1402,12 @@ end
 
 function SettingsCard.show(settings: Settings)
 	current = table.clone(settings) :: any
+	redraw()
+end
+
+-- (tipsOffer, issue 5194) Changes one setting as a tap on its row would: drawn here, applied and saved.
+function SettingsCard.set(key: string, value: any)
+	setValue(key, value)
 	redraw()
 end
 
@@ -1747,7 +1757,7 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 	Players.PlayerRemoving:Connect(function()
 		task.defer(redraw)
 	end)
-	for _, flag in { OwnerModeRules.MODE_FLAG, OwnerModeRules.SPECTATE_FLAG } do
+	for _, flag in { OwnerModeRules.MODE_FLAG, OwnerModeRules.SPECTATE_FLAG, "tipsOffer" } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(redraw)
 	end

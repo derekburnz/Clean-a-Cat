@@ -165,6 +165,7 @@ function CosmeticsController.Start()
 			CosmeticsViewRules.GACHA_FLAG,
 			SignDecorRules.FLAG,
 			PatternLookRules.FLAG,
+			PatternLookRules.MORE_FLAG,
 			CosmeticCrateRules.FLAG,
 			PassWearRules.ACCESSORY_FLAG, -- (petAccessories) the Accessories tab
 			ShortLookRules.EVERY_FLAG,

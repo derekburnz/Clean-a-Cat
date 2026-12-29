@@ -156,8 +156,9 @@ function FoamCoat.cells(length: number, spacing: number): number
 	return math.max(1, math.floor(length / spacing + 0.5))
 end
 
-function FoamCoat.shownFor(puffs: number, total: number): number
-	return math.ceil(math.clamp(puffs / FoamCoat.PUFFS, 0, 1) * total)
+-- `count` is the puffs that make a full coat, PUFFS when nil (washThorough: the cat's WashPuffs).
+function FoamCoat.shownFor(puffs: number, total: number, count: number?): number
+	return math.ceil(math.clamp(puffs / (count or FoamCoat.PUFFS), 0, 1) * total)
 end
 
 function FoamCoat.keptFor(left: number, peak: number, total: number): number
@@ -944,7 +945,10 @@ local function reveal(cat: Model, coat: Coat, at: Vector3, want: number)
 			table.insert(hidden, spot)
 		end
 	end
-	local near = math.min(math.ceil(need * FoamCoat.NEAR), #hidden)
+	-- (washThorough, issue 5160) each puff is one spot of the side in hand: its foam goes round it, and the spots still
+	-- to do stay bare so the player sees where to rub
+	local share = if cat:GetAttribute("WashPuffs") ~= nil then 1 else FoamCoat.NEAR
+	local near = math.min(math.ceil(need * share), #hidden)
 	local gaps: { [Spot]: number } = {}
 	for _, spot in hidden do
 		gaps[spot] = (spotAt(spot) - at).Magnitude
@@ -990,6 +994,11 @@ local function reveal(cat: Model, coat: Coat, at: Vector3, want: number)
 	bubbling(cat, coat)
 end
 
+local function puffsOf(cat: Model): number?
+	local count = cat:GetAttribute("WashPuffs")
+	return if type(count) == "number" and count > 0 then count else nil
+end
+
 -- A new puff landed at `at`: clumps round it first, then the next areas in LatherOrder, up to the bar's share.
 local function grow(cat: Model, coat: Coat, at: Vector3)
 	coat.seen += 1
@@ -998,7 +1007,7 @@ local function grow(cat: Model, coat: Coat, at: Vector3)
 	if not coat.ready then
 		return -- (foamWrap) counted; shown when the layout is ready
 	end
-	reveal(cat, coat, at, FoamCoat.shownFor(coat.seen, #coat.spots))
+	reveal(cat, coat, at, FoamCoat.shownFor(coat.seen, #coat.spots, puffsOf(cat)))
 end
 
 local function forget(cat: Model)
@@ -1070,7 +1079,7 @@ function FoamCoat.start(cat: Model)
 			local want = if left
 				then FoamCoat.keptFor(left, coat.peak, #spots)
 				elseif coat.wantFull then #spots
-				else FoamCoat.shownFor(coat.seen, #spots)
+				else FoamCoat.shownFor(coat.seen, #spots, puffsOf(cat))
 			reveal(cat, coat, coat.lastAt or cat:GetPivot().Position, want)
 		end)
 	end

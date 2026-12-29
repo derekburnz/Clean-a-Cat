@@ -89,6 +89,37 @@ ThemeOutsideRules.PALETTES = table.freeze({
 		sides = rgb(252, 236, 216),
 		accent = rgb(232, 118, 152),
 	}),
+	-- (moreWalls, issue 5199) the walls in each paper's own colour, white trim
+	Hearts = table.freeze({
+		front = rgb(255, 170, 190),
+		sides = rgb(255, 224, 232),
+		accent = rgb(255, 249, 242),
+	}),
+	Clouds = table.freeze({
+		front = rgb(134, 200, 246),
+		sides = rgb(222, 240, 253),
+		accent = rgb(255, 249, 242),
+	}),
+	Daisies = table.freeze({
+		front = rgb(255, 206, 110),
+		sides = rgb(255, 244, 214),
+		accent = rgb(255, 249, 242),
+	}),
+	Checkers = table.freeze({
+		front = rgb(176, 146, 226),
+		sides = rgb(236, 228, 250),
+		accent = rgb(255, 249, 242),
+	}),
+	Fish = table.freeze({
+		front = rgb(98, 206, 200),
+		sides = rgb(214, 244, 242),
+		accent = rgb(255, 249, 242),
+	}),
+	RainbowStripes = table.freeze({
+		front = rgb(255, 166, 140),
+		sides = rgb(255, 228, 218),
+		accent = rgb(255, 249, 242),
+	}),
 	Disco = table.freeze({
 		front = rgb(31, 42, 68),
 		sides = rgb(62, 74, 104),
@@ -149,6 +180,12 @@ ThemeOutsideRules.FRONT_STRIPES = table.freeze({
 	PicnicPlaid = rgb(96, 186, 150),
 	Diamonds = rgb(186, 164, 228),
 	PawPrints = rgb(232, 118, 152),
+	Hearts = rgb(232, 72, 108),
+	Clouds = rgb(94, 160, 226),
+	Daisies = rgb(120, 190, 120),
+	Checkers = rgb(150, 112, 214),
+	Fish = rgb(255, 138, 92),
+	RainbowStripes = rgb(94, 176, 240),
 	Disco = rgb(255, 107, 129),
 	Royal = rgb(242, 193, 78),
 	Moonbeam = rgb(143, 211, 254),

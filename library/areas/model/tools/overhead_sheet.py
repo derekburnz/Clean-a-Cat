@@ -31,13 +31,16 @@ PLOT = "CleanACat_Area_SpaPlotInside"
 # the inside wall colour per look (ThemeInsideRules.INSIDE); looks with none keep the plot's cream
 WALLS = {"Mint": (176, 230, 207), "Peach": (255, 204, 170), "Lilac": (214, 196, 240), "Disco": (60, 70, 110),
          "Royal": (200, 120, 150), "BubbleWallpaper": (168, 216, 240), "CandyStripes": (255, 238, 243),
-         "PicnicPlaid": (236, 248, 241), "Diamonds": (240, 233, 252), "PawPrints": (255, 243, 226)}
+         "PicnicPlaid": (236, 248, 241), "Diamonds": (240, 233, 252), "PawPrints": (255, 243, 226),
+         "Hearts": (255, 224, 232), "Clouds": (134, 200, 246), "Daisies": (255, 206, 110),
+         "Checkers": (255, 249, 242), "Fish": (98, 206, 200), "RainbowStripes": (255, 249, 242)}
 LOOKS = ["Mint", "Peach", "Lilac", "Disco", "Royal", "Wreath", "StringLights", "SnowyRoof", "LitTree",
          "GingerbreadCounter", "AdventStar", "BubbleWallpaper", "CandyStripes", "PicnicPlaid", "Diamonds",
-         "PawPrints"]
+         "PawPrints", "Hearts", "Clouds", "Daisies", "Checkers", "Fish", "RainbowStripes"]
 # a look's own model, where it is not CleanACat_Theme_<Look> (the built look stands its walk-in twin)
 OWN = {"BubbleWallpaper": "CleanACat_Build_BubbleWallpaper_Inside"}
-PATTERN = ("CandyStripes", "PicnicPlaid", "Diamonds", "PawPrints")   # no model of their own
+PATTERN = ("CandyStripes", "PicnicPlaid", "Diamonds", "PawPrints", "Hearts", "Clouds", "Daisies", "Checkers", "Fish",
+           "RainbowStripes")   # no model of their own
 
 
 def spots():
