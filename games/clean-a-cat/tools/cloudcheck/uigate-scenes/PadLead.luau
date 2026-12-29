@@ -230,6 +230,11 @@ return {
 						Position = Vector3.new(1, 0, 0),
 					}, false)
 					PadCursor.tick(0.1, true, cat)
+					h.UIShim.fire(UIS.InputEnded, {
+						UserInputType = Enum.UserInputType.Gamepad1,
+						KeyCode = Enum.KeyCode.Thumbstick2,
+						Position = Vector3.zero,
+					}, false)
 					return (PadCursor.point() - from).X
 				end
 				local still = moved(false)
@@ -238,11 +243,6 @@ return {
 					"the right stick moves the hand with padSticks off"
 				)
 				check(moved(true) > 10, "the right stick does not move the wash hand")
-				h.UIShim.fire(UIS.InputEnded, {
-					UserInputType = Enum.UserInputType.Gamepad1,
-					KeyCode = Enum.KeyCode.Thumbstick2,
-					Position = Vector3.zero,
-				}, false)
 			end,
 		},
 	},

@@ -844,6 +844,7 @@ function SideButtons.onChanged(fn: () -> ())
 		MenuIcons.FLAG,
 		MenuIcons.NAME_FLAG,
 		DECLUTTER_FLAG,
+		"padOrder",
 	}
 	for _, spec in SideButtons.BUTTONS do
 		table.insert(names, spec.flag)
@@ -1221,6 +1222,34 @@ local function stepLines(indent: number, from: number)
 end
 
 -- (hudQuick) The quick menu on the left and the pills on top; nothing else shows, and there is no More button or tray.
+-- Where a controller's left and right go from each button in `visible`. (switch padOrder, issue 5129) Only along its own
+-- line, as it looks: the menu and the pills at the top right are one list, so Right from Shop went to the gifts and
+-- skipped Build. Past the end of a line Roblox finds the nearest button.
+local function linkSides(visible: { TextButton })
+	local lines = LiveFlags.isOn("padOrder")
+	if lines then
+		visible = table.clone(visible)
+		table.sort(visible, function(a, b)
+			return a.LayoutOrder < b.LayoutOrder
+		end)
+	end
+	for index, button in visible do
+		local left: TextButton?, right: TextButton? = visible[index - 1], visible[index + 1]
+		if lines then
+			left, right = nil, nil
+			for at, other in visible do
+				if other.Parent == button.Parent and at < index then
+					left = other
+				elseif other.Parent == button.Parent and at > index and right == nil then
+					right = other
+				end
+			end
+		end
+		button.NextSelectionLeft = left
+		button.NextSelectionRight = right
+	end
+end
+
 local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short: boolean)
 	scale.Scale = screenScale
 	trayOpen = false
@@ -1506,10 +1535,7 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 		holder.Visible = pillCount > 0 and not aside and not picturesHeld()
 	end
 	settled = settled or #visible > 0
-	for index, button in visible do
-		button.NextSelectionLeft = visible[index - 1]
-		button.NextSelectionRight = visible[index + 1]
-	end
+	linkSides(visible)
 	r.Visible = count > 0 and not aside and not picturesHeld()
 	-- (phoneMenu) the offer tiles stand far enough apart for their two words, as the menu's neighbours do
 	local offerGap = base
@@ -1731,10 +1757,7 @@ local function redraw()
 		end
 	end
 	settled = settled or #visible > 0
-	for index, button in visible do
-		button.NextSelectionLeft = visible[index - 1]
-		button.NextSelectionRight = visible[index + 1]
-	end
+	linkSides(visible)
 	local noted = false
 	local moreNoted = false
 	local moreAlerted = false -- (crateMenu) a tray button's "!": More's dot says "!" too

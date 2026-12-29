@@ -20,6 +20,8 @@
 -- nothing: B lets go too, where the select button works. The recap's Claim keeps its ring, as it is the only way on.
 -- (switch padLead, issue 5124) while the yellow arrow (UI/GuideArrow) points at a HUD button (Helpers on "Hire Jo") the
 -- press rings that button first, and its picture sits on the button itself, turning to A once it is ringed.
+-- (switch padTidy, issue 5132) while the wash hand shows (Spa/PadCursor) there is no guide and the press rings nothing: in
+-- the first wash, with no Give up button yet, the guide lay on the first step of the wash.
 -- Mouse and touch never see it, and with the switch off the select button is Roblox's own as before. Client only.
 --
 --   PadMenu.start(playerGui, windowOpen)   windowOpen(): a window shows now (UI/GamepadNav)
@@ -51,6 +53,7 @@ PadMenu.ACTION = "CleanACat_PadMenu"
 PadMenu.LET_GO_FLAG = "padLetGo"
 PadMenu.LET_GO_ACTION = "CleanACat_PadLetGo"
 PadMenu.LEAD_FLAG = "padLead"
+PadMenu.TIDY_FLAG = "padTidy"
 PadMenu.LEAD_EVERY = 0.2 -- seconds between looks at where the arrow is; it tells nobody when it moves
 PadMenu.LEAD_ORDER = 7 -- over the light round the arrow's button (UI/HireSpot, 6), under every window
 -- design px the picture stands out past the button's side; up and down it stays inside, off the caption over it
@@ -127,6 +130,13 @@ function PadMenu.lead(): GuiButton?
 	return button
 end
 
+-- (padTidy) a wash is under way: its hand shows
+local function washing(): boolean
+	local gui = layer and (layer :: ScreenGui).Parent
+	local hand = if gui then gui:FindFirstChild("CleanACat_PadCursor") else nil
+	return hand ~= nil and (hand :: ScreenGui).Enabled and LiveFlags.isOn(PadMenu.TIDY_FLAG)
+end
+
 -- whether a press lets go of `at` rather than moving onto the menu
 local function letsGo(at: GuiObject): boolean
 	if not LiveFlags.isOn(PadMenu.CLEAR_FLAG) then
@@ -147,6 +157,9 @@ function PadMenu.press(): boolean
 	if claim ~= nil and at == nil then
 		GuiService.SelectedObject = claim
 		return true
+	end
+	if at == nil and washing() then
+		return false
 	end
 	local led = PadMenu.lead()
 	if led ~= nil and at == nil then
@@ -319,7 +332,9 @@ function PadMenu.sync()
 	local at = GuiService.SelectedObject
 	drawLead(if not claims and (at == nil or at == led) then led else nil, at ~= nil)
 	watch()
+	local hand = washing()
 	local show = reach
+		and not hand
 		and led == nil
 		and pad
 		and not giveUp
@@ -408,6 +423,17 @@ function PadMenu.start(playerGui: PlayerGui, windowOpen: () -> boolean)
 	end
 	UserInputService:GetPropertyChangedSignal("GamepadEnabled"):Connect(PadMenu.sync)
 	SideButtons.onChanged(PadMenu.sync)
+	-- (padTidy) the wash hand's layer is made at the first wash and comes and goes with the hand
+	local function follow(gui: Instance)
+		if gui.Name == "CleanACat_PadCursor" and gui:IsA("ScreenGui") then
+			gui:GetPropertyChangedSignal("Enabled"):Connect(PadMenu.sync)
+			PadMenu.sync()
+		end
+	end
+	playerGui.ChildAdded:Connect(follow)
+	for _, gui in playerGui:GetChildren() do
+		follow(gui)
+	end
 	QuestTracker.onClaimWaits(PadMenu.sync)
 	GiveUpButton.onChanged(PadMenu.sync)
 	box:GetPropertyChangedSignal("AbsoluteSize"):Connect(PadMenu.sync)
