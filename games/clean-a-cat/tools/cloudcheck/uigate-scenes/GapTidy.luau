@@ -80,7 +80,7 @@ local scenes = {
 		"GapTidySupplies",
 		function()
 			h.hud(true)
-			for _, key in { "gapTidy", "spaSupplies", "supplyRow", "supplyShop", "windowFit" } do
+			for _, key in { "gapTidy", "spaSupplies", "supplyRow", "supplyShop", "windowFit", "textSizeFit" } do
 				h.flag(key, true)
 			end
 			h.UI.setCoins(254613)
