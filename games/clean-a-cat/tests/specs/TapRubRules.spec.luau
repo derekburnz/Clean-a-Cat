@@ -32,15 +32,15 @@ return function()
 		end)
 
 		it("rubs the hand in circles, up and down for the brush, and not at all in the rinse", function()
-			local widest: number, tallest: number = 0, 0
-			local brushWide: number, brushTall: number = 0, 0
+			local widest, tallest, brushWide, brushTall = 0, 0, 0, 0
 			for i = 0, 20 do
 				local t = i / 20 * TapRubRules.LOOP
 				local x, y = TapRubRules.hand("scrub", t)
-				widest, tallest = math.max(widest, math.abs(x)), math.max(tallest, math.abs(y))
+				widest = math.max(widest, math.abs(x))
+				tallest = math.max(tallest, math.abs(y))
 				x, y = TapRubRules.hand("brush", t)
-				brushWide, brushTall =
-					math.max(brushWide, math.abs(x)), math.max(brushTall, math.abs(y))
+				brushWide = math.max(brushWide, math.abs(x))
+				brushTall = math.max(brushTall, math.abs(y))
 				x, y = TapRubRules.hand("rinse", t)
 				expect(x == 0 and y == 0).to.equal(true)
 			end
