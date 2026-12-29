@@ -1760,7 +1760,8 @@ function Window.new(name: string, title: string, badgeIcon: string, root: Instan
 	-- (tabFrameFirst) a card padded to its group's frame keeps its size when what it holds grows or shrinks (a list
 	-- trimmed to the room, a tab of its own tapped), so nothing placed it again: Upgrade's own tabs left the card
 	-- where Window.fit put it, 5 px low. What it holds is watched too.
-	stack:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+	-- (settleLoop, issue 5085) keepOnScreen scales it with the card, and trims or grows the list in it
+	stack:GetPropertyChangedSignal("AbsoluteSize"):Connect(Settle.wrap(function()
 		if
 			layer.Visible
 			and card.Size.Y.Offset ~= 0
@@ -1768,7 +1769,9 @@ function Window.new(name: string, title: string, badgeIcon: string, root: Instan
 		then
 			keepOnScreen(w)
 		end
-	end)
+	end, function(): boolean
+		return LiveFlags.isOn(Settle.FLAG)
+	end))
 	-- (windowBack, issue 2733) marks when the X was pressed, so UI can tell an X close (back to the parent window)
 	-- from a tap outside (closes all)
 	close.Activated:Connect(function()
