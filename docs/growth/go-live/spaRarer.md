@@ -1,0 +1,1 @@
+- `spaRarer` (issue 5218): needs `spaTiers`, `payBalance` and `legendLess` (on in live). Goes on with the live push that carries it, after the look on dev. No save field, no price. Growth reads the coins a player holds at 10 minutes and `goals_v4` step 9 to 10, a full day before and after, by device. Rollback is switching it off, no restart.

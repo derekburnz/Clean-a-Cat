@@ -1,0 +1,1 @@
+- `helperBright` (issue 5179): the Helpers menu's rows in strong colours like the Daily rewards cards, with white outlined names and the numbers on a white plate. Colours only, client only. Check on dev: open Helpers with one helper hired and one not. May go live with the push that carries it. Off again: the white rows come back.

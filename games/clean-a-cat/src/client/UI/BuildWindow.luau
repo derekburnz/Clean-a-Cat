@@ -30,6 +30,7 @@ local MomentOfferRules = require(Shared:WaitForChild("MomentOfferRules"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
+local SpaRarerRules = require(Shared:WaitForChild("SpaRarerRules"))
 local TierBarRules = require(Shared:WaitForChild("TierBarRules"))
 local TierClearRules = require(Shared:WaitForChild("TierClearRules"))
 
@@ -45,6 +46,7 @@ local LockWordsRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LockWordsRules"))
 local MenuIcons = require(script.Parent:WaitForChild("MenuIcons"))
 local MomentOffer = require(script.Parent:WaitForChild("MomentOffer"))
+local RarerCats = require(script.Parent:WaitForChild("RarerCats"))
 local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
@@ -935,6 +937,12 @@ local function drawTierBar(row: BuildViewRules.Row, s: Sizes, holder: Frame, wid
 	then
 		height = math.max(height, s.name + s.say * 2 + 40) -- room for the "Next:" line under the bar
 	end
+	-- (spaRarer, issue 5218) that rarer cats come has a line of its own; on a short screen the name says it, as one more
+	-- line there put the window's X over the coin pill
+	local _, short = Kit.screenScale()
+	if row.brings and not short then
+		height = math.max(height, s.name + s.say * 3 + 48)
+	end
 	local card = frame(`{row.kind}_{row.id}`, holder)
 	card.Size = UDim2.new(1, 0, 0, height)
 	card.BackgroundTransparency = 0
@@ -1056,12 +1064,21 @@ local function drawTierBar(row: BuildViewRules.Row, s: Sizes, holder: Frame, wid
 	name.LayoutOrder = 1
 	name.Size = UDim2.new(1, 0, 0, s.name + 4)
 	Kit.shrinkToFit(name, s.name)
+	if row.brings and not short then
+		local more = words("Rarer", middle, s.say)
+		more.LayoutOrder = 4
+		more.FontFace = Kit.BODY_FACE
+		more.TextColor3 = DOES_GREEN
+		more.Size = UDim2.new(1, 0, 0, s.say + 4)
+		more.Text = SpaRarerRules.LINE
+		Kit.shrinkToFit(more, s.say)
+	end
 	local clear = LiveFlags.isOn(TierClearRules.FLAG)
 	local title = if clear then TierClearRules.level(row.name) else row.name
 	if LiveFlags.isOn(TierClearRules.STEP_FLAG) then
 		title = TierClearRules.step(title) -- (rightWords) "Spa Level 1 → 2": rows below are locked until 2
 	end
-	name.Text = title
+	name.Text = if row.brings and short then `{title}: {string.lower(SpaRarerRules.SAY)}` else title
 	local say = words("Says", middle, s.say)
 	say.LayoutOrder = 3
 	say.FontFace = Kit.BODY_FACE
@@ -1184,6 +1201,8 @@ local function drawSide(
 		total = total,
 		count = if clear then TierClearRules.count(done, total) else `{done}/{total}`,
 		pieces = BuildSide.Rules.pieces(row),
+		brings = row.brings,
+		must = row.state == "locked",
 		under = sideFoot(row, s),
 		sizes = { name = s.name, say = s.say },
 	})
@@ -1707,6 +1726,12 @@ function redraw()
 		then
 			sideWide = wide
 			sideGood = BuildSide.Rules.good(fixed, count)
+				-- not on a short screen: a taller window there puts its X over the coin pill
+				+ (
+					if tierRow.brings and not short
+						then RarerCats.high(wide - EDGE_ROOM * 2 - 12, true)
+						else 0
+				)
 		end
 	end
 	local take = if sideWide > 0 then sideWide + BuildSide.Rules.GAP else 0

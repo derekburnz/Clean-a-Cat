@@ -21,6 +21,7 @@ Derek, 2026-12-27: "keep the main quest less long (ideally around 10 steps with 
 | 9 | `spaTier2` | Reach Spa Level 2 | `ShopBuildSpaTier2` | it is built | Build, its row | 200 (150) | **5:30 to 9:05** |
 | 10 | `hotel` | Open the Cat Hotel | `Hotel` | it is built | Build, its row | 200 (200) | 8:30 to 10:55 |
 
+- Quest 6 also pays a Cosmetic Crate with a wallpaper in it (issue 5200, switch `firstWalls`, `cosmetic-crate.md`). Its arrow goes before quest 7's, 2 minutes at most.
 - The first time is a player who follows the card; the second is a slow player who also washes a cat before quests 5, 8, 9 and 10. Both are worked out, not timed on a phone.
 - Every line is at most 4 words and 18 characters, so the card can be one size (issue 4760). A longer line is cut here, never shrunk.
 - Only quest 1 asks for a wash. The kinds change each time (wash, hire, supply, build, claim, open, equip, walk, build) up to the last two, which are both builds on purpose: Derek's call of 2026-12-16 (issue 3368) is that the Cat Hotel is the first goal after Spa Level 2. One changes the front of the spa, the other opens a new room.

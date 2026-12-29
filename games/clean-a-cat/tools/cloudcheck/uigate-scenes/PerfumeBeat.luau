@@ -8,6 +8,9 @@
 -- on to the bow after the last circle, or when a circle comes up off the cat.
 -- PerfumeBeatHeld (computer): a press that is held all through hits nothing, and the step still ends by itself with
 -- nothing to pay. PerfumeBeatHoldOff (computer): with the switch off the press and hold still does the step.
+-- PerfumeQuickPlayed, PerfumeQuickOff, PerfumeQuickTip (switch perfumeQuick, issue 5193): the first circle is up as the
+-- step starts, with the switch off it is not, and the pointer tip still shows a new player the tap.
+-- PerfumeJetPlayed, PerfumeJetOff (switch perfumeJet, issue 5213): every tap shoots a jet at its circle.
 -- PerfumeBeatCircles, PerfumeBeatHit, PerfumeBeatPad, PerfumeBeatStill: the circles over the real wash HUD on every
 -- size. They fail when a circle is under 44 px, off the safe area, or over the task list, the wash bar or a button.
 local h = ...
@@ -20,7 +23,9 @@ local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
 local ScrubController = UIShim.require(CLIENT .. "Controllers.ScrubController")
 local PerfumeBeat = UIShim.require(CLIENT .. "Spa.PerfumeBeat")
 local BeatCircles = UIShim.require(CLIENT .. "UI.HUD.BeatCircles")
+local WashPops = UIShim.require(CLIENT .. "Effects.WashPops")
 local Rules = UIShim.require("ReplicatedStorage.Shared.PerfumeBeatRules")
+local JetRules = UIShim.require("ReplicatedStorage.Shared.PerfumeJetRules")
 local LiveFlags = UIShim.require("ReplicatedStorage.Shared.LiveFlags")
 local Remotes = UIShim.require("ReplicatedStorage.Shared.Remotes")
 
@@ -292,16 +297,20 @@ local function notes(body)
 	end
 end
 
-local function played(kind, sent)
+local function played(kind, sent, watch)
 	local cat, hand = toPerfume(kind)
 	hand.up()
 	if not PerfumeBeat.running() then
 		fail("the step began with no circles")
 	end
-	local taps = 0
-	for _ = 1, math.floor(12 / FRAME) do
+	local taps, tapAt, endAt = 0, 0, 0
+	for frame = 1, math.floor(12 / FRAME) do
 		advance()
+		if watch then
+			watch(frame)
+		end
 		if ScrubController.stage() ~= "perfume" then
+			endAt = frame
 			break
 		end
 		local point, left = PerfumeBeat.target()
@@ -313,6 +322,7 @@ local function played(kind, sent)
 			hand.down(at.X, at.Y)
 			hand.up()
 			taps += 1
+			tapAt = frame
 		end
 	end
 	if ScrubController.stage() ~= "fluffed" then
@@ -321,6 +331,7 @@ local function played(kind, sent)
 	if table.concat(sent, ", ") ~= "5 0" then
 		fail(`{taps} taps in time were told as "{table.concat(sent, ", ")}", not "5 0"`)
 	end
+	return (endAt - tapAt) * FRAME -- how long the full bar stayed
 end
 
 local function held(kind, sent)
@@ -367,6 +378,111 @@ local function holdOff(kind, sent)
 	hand.up()
 	if ScrubController.stage() ~= "fluffed" or #sent > 0 then
 		fail(`with the switch off the hold did not finish the step ({ScrubController.stage()})`)
+	end
+end
+
+-- (perfumeQuick, issue 5193) The first circle is up as the step starts, or with the switch off not for a while yet, and
+-- no word lies on it; the bow comes soon after the last tap; the five taps count in full either way.
+local function quick(on)
+	return function(kind, sent)
+		h.flag(Rules.QUICK_FLAG, on)
+		-- a player who has played it: the longer first lead is the pointer tip's
+		local me = Players.LocalPlayer
+		local met = me:GetAttribute("MetSteps")
+		me:SetAttribute("MetSteps", Rules.STEP_ID)
+		-- the brush's word is still up as the circles begin, as it is for a cat who needs no dry
+		local realStart = PerfumeBeat.start
+		rawset(PerfumeBeat, "start", function(cat, ...)
+			WashPops.cheer("So fluffy!", cat:GetBoundingBox().Position, "done")
+			return realStart(cat, ...)
+		end)
+		local upAt, wordAt = nil, 0
+		local ok, stayed = pcall(played, kind, sent, function(frame)
+			if upAt == nil and PerfumeBeat.target() then
+				upAt = frame
+			end
+			local pops = me.PlayerGui:FindFirstChild("CleanACat_Fx_WashPops")
+			for _, pop in if pops then pops:GetChildren() else {} do
+				if pop.Name == "Pop" and pop.Text == "So fluffy!" then
+					wordAt = frame * FRAME
+				end
+			end
+		end)
+		rawset(PerfumeBeat, "start", realStart)
+		me:SetAttribute("MetSteps", met)
+		h.flag(Rules.QUICK_FLAG, false)
+		if not ok then
+			error(stayed, 0)
+		end
+		if on and stayed > 0.4 + 1e-6 then
+			fail(`the full bar stayed {stayed} s after the last tap`)
+		elseif not on and stayed < 0.5 then
+			fail(`with perfumeQuick off the full bar stayed only {stayed} s`)
+		end
+		local seconds = (upAt or 999) * FRAME
+		if on and seconds > 0.1 + 1e-6 then
+			fail(`the first circle came up {seconds} s into the step`)
+		elseif not on and seconds < 0.7 then
+			fail(`with perfumeQuick off the first circle came up at {seconds} s already`)
+		end
+		if on and wordAt > 0.3 then
+			fail(`"So fluffy!" lay over the circles until {wordAt} s`)
+		elseif not on and wordAt < 0.5 then
+			fail(`"So fluffy!" was gone at {wordAt} s with perfumeQuick off`)
+		end
+	end
+end
+
+-- (perfumeJet, issue 5213) Each tap shoots one jet from the bottle to the circle that was tapped, and none with the
+-- switch off. The five taps still count in full.
+local function jets(on)
+	return function(kind, sent)
+		h.flag(JetRules.FLAG, on)
+		local PerfumeJet = UIShim.require(CLIENT .. "Effects.PerfumeJet")
+		local Effects = UIShim.require(CLIENT .. "Effects")
+		local shots, bursts, wanted = {}, 0, {}
+		local realFire, realBurst, realPress = PerfumeJet.fire, Effects.burstFrom, PerfumeBeat.press
+		rawset(PerfumeJet, "fire", function(from, to)
+			table.insert(shots, { from = from, to = to })
+			return realFire(from, to)
+		end)
+		rawset(Effects, "burstFrom", function(name, frame, speed)
+			if name == PerfumeJet.PRESET then
+				bursts += 1
+				local shot = shots[#shots]
+				local way = shot.to - shot.from
+				if frame.UpVector:Dot(way.Unit) < 0.99 then
+					fail("a jet does not blow at its circle")
+				end
+				if math.abs(speed * JetRules.FLIGHT - way.Magnitude) > 0.05 then
+					fail(
+						`a jet of {speed} studs a second does not end at its circle, {way.Magnitude} off`
+					)
+				end
+			end
+			return realBurst(name, frame, speed)
+		end)
+		rawset(PerfumeBeat, "press", function(at)
+			table.insert(wanted, (PerfumeBeat.target()))
+			return realPress(at)
+		end)
+		local ok, why = pcall(played, kind, sent)
+		rawset(PerfumeJet, "fire", realFire)
+		rawset(Effects, "burstFrom", realBurst)
+		rawset(PerfumeBeat, "press", realPress)
+		h.flag(JetRules.FLAG, false)
+		if not ok then
+			error(why, 0)
+		end
+		local want = if on then Rules.COUNT else 0
+		if #shots ~= want or bursts ~= want then
+			fail(`{#shots} jets and {bursts} bursts for {#wanted} taps, not {want}`)
+		end
+		for index, shot in shots do
+			if (shot.to - wanted[index]).Magnitude > 0.05 then
+				fail(`jet {index} went to another circle than the one tapped`)
+			end
+		end
 	end
 end
 
@@ -479,7 +595,8 @@ local function drawn(at, hits, pad, still)
 end
 
 -- The pointer tip taps the circle that is next, on it, with the words, and is gone once it is known and hit in time.
-local function tip()
+local function tip(soon)
+	h.flag(Rules.QUICK_FLAG, soon == true)
 	for _, key in
 		{
 			"everyTip",
@@ -539,6 +656,7 @@ return {
 			stand = nil
 		end
 		UIShim.setProjecting(false)
+		h.flag(Rules.QUICK_FLAG, false)
 		h.UI.setWashMeter(nil, nil)
 		h.UI.setWashStage(nil)
 		workspace.CurrentCamera.CFrame = CFrame.new(0, 10, 0)
@@ -546,6 +664,14 @@ return {
 	end,
 	scenes = {
 		{ "PerfumeBeatTip", tip },
+		{
+			"PerfumeQuickTip",
+			function()
+				tip(true)
+			end,
+		},
+		{ "PerfumeQuickPlayed", staged(true, { [1280] = MOUSE, [844] = TOUCH }, quick(true)) },
+		{ "PerfumeQuickOff", staged(true, { [1280] = MOUSE }, quick(false)) },
 		{
 			"PerfumeBeatPlayed",
 			staged(true, {
@@ -560,6 +686,11 @@ return {
 				end)
 			end),
 		},
+		{
+			"PerfumeJetPlayed",
+			staged(true, { [1280] = MOUSE, [1366] = PAD, [844] = TOUCH }, jets(true)),
+		},
+		{ "PerfumeJetOff", staged(true, { [1280] = MOUSE }, jets(false)) },
 		{ "PerfumeBeatHeld", staged(true, { [1280] = MOUSE }, held) },
 		{ "PerfumeBeatHoldOff", staged(false, { [1280] = MOUSE }, holdOff) },
 		{ "PerfumeBeatCircles", drawn(2.9, 0) },

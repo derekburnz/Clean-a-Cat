@@ -14,11 +14,14 @@
 --   PerfumeBeat.running() -> boolean
 --   PerfumeBeat.target() -> (Vector3?, number)   the next circle on the cat, in the world, and the seconds to its
 --                                         moment (less than 0 after it), for the bottle and the pointer tip
+--   PerfumeBeat.shot() -> (Vector3?, number, number)   the circle pressed last, in the world, the seconds since, and
+--                                         how many were pressed so far: the bottle sprays at each (perfumeJet)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Moments = require(Shared:WaitForChild("Moments"))
 local PerfumeBeatRules = require(Shared:WaitForChild("PerfumeBeatRules"))
 local ShowHowRules = require(Shared:WaitForChild("ShowHowRules"))
@@ -47,6 +50,9 @@ type Play = {
 	spots: { [number]: Vector2 }, -- and on the screen this frame
 	markedAt: { [number]: number },
 	hits: number,
+	shots: number, -- circles pressed, hit or not
+	shotAt: number, -- `clock` at the last of them
+	shotOf: number, -- and which circle it was
 	onHit: (number) -> (),
 	onDone: (number, number) -> (),
 }
@@ -78,7 +84,13 @@ function PerfumeBeat.start(
 	onDone: (number, number) -> ()
 )
 	PerfumeBeat.stop()
-	local run = PerfumeBeatRules.newRun(first())
+	local quick = LiveFlags.isOn(PerfumeBeatRules.QUICK_FLAG)
+	local run = PerfumeBeatRules.newRun(first(), quick)
+	if quick then
+		-- (perfumeQuick, issue 5193) the brush's "So fluffy!" would lie over the first circle
+		local WashPops = require(Client:WaitForChild("Effects"):WaitForChild("WashPops")) :: any
+		WashPops.hush()
+	end
 	played += 1
 	play = {
 		cat = cat,
@@ -93,6 +105,9 @@ function PerfumeBeat.start(
 		spots = {},
 		markedAt = {},
 		hits = 0,
+		shots = 0,
+		shotAt = 0,
+		shotOf = 0,
 		onHit = onHit,
 		onDone = onDone,
 	}
@@ -177,6 +192,14 @@ function PerfumeBeat.target(): (Vector3?, number)
 	return p.points[index], PerfumeBeatRules.moment(index, p.run.lead) - p.clock
 end
 
+function PerfumeBeat.shot(): (Vector3?, number, number)
+	local p = play
+	if p == nil or p.shots == 0 then
+		return nil, 0, 0
+	end
+	return p.points[p.shotOf], p.clock - p.shotAt, p.shots
+end
+
 -- The puff, the note and, for a Perfect, the sparkle. Effects and Audio are looked up here: this module loads first.
 local function cheer(p: Play, index: number, mark: PerfumeBeatRules.Mark)
 	local point = p.points[index]
@@ -205,6 +228,8 @@ function PerfumeBeat.press(at: Vector2?)
 		return
 	end
 	p.markedAt[index] = now
+	p.shots += 1
+	p.shotAt, p.shotOf = now, index
 	if mark ~= "miss" then
 		p.hits += 1
 		cheer(p, index, mark)

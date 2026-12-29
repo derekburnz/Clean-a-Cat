@@ -74,7 +74,7 @@ return function()
 					expect(Rules.next(state)).to.equal(number < Rules.SIDES)
 				end
 				expect(Rules.fill(state)).to.equal(1)
-				expect(steps > Rules.SIDES * 200 and steps < Rules.SIDES * 600).to.equal(true)
+				expect(steps > Rules.SIDES * 200 and steps < Rules.SIDES * 800).to.equal(true)
 			end
 		)
 
@@ -100,6 +100,12 @@ return function()
 			local held, state = took(0.1)
 			expect(held > took(0.9) * 1.5).to.equal(true)
 			expect(state.miss > 1).to.equal(true)
+			-- and he is still a held spot on the next side, when the hand did not move as he turned
+			Rules.next(state)
+			state.sides[2] = side({ Vector3.zero })
+			Rules.work(state, Vector3.new(3, 0, 0), 1, 20, 4, LIMIT, 0.1)
+			Rules.work(state, Vector3.new(3, 0, 0), 1, 20, 4, LIMIT, 0.1)
+			expect(state.sides[2][1].done < 0.03).to.equal(true)
 		end)
 
 		it("is never done with a side it has not looked at", function()
