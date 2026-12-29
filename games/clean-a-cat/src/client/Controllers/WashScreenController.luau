@@ -116,6 +116,17 @@ local function stageOn(): boolean
 	return on() and LiveFlags.isOn(WashScreenRules.STAGE_FLAG)
 end
 
+-- (switch washLight, issue 5253) soloHide and reseal looked at every hidden part of the town on every frame of a wash:
+-- 28 ms in 0.45 s on a fast PC, and a slow phone pays several times that. With washStage each hidden part has a guard
+-- that undoes another write to its fade at once, and with washSeal hideClutter sets every fade again each
+-- SEAL_REFRESH seconds. So with this switch a frame only looks at the figures not hidden yet, and the loose parts are
+-- looked at every SEAL_REFRESH seconds. Needs both of those switches.
+local function lightOn(): boolean
+	return stageOn()
+		and LiveFlags.isOn(WashScreenRules.SEAL_FLAG)
+		and LiveFlags.isOn(WashScreenRules.LIGHT_FLAG)
+end
+
 local function soloOn(): boolean
 	return on() and (LiveFlags.isOn(SOLO_FLAG) or LiveFlags.isOn(WashScreenRules.STAGE_FLAG))
 end
@@ -301,6 +312,7 @@ end
 local seal = {
 	loose = {} :: { [BasePart]: boolean },
 	watch = nil :: RBXScriptConnection?,
+	lookedAt = 0, -- (washLight) os.clock of the last look at the loose parts
 }
 
 local function looseChild(child: Instance)
@@ -354,9 +366,17 @@ end
 -- hidden on the frame it does.
 local SEAL_STEP = "CleanACat_WashSeal"
 local function reseal()
-	for item in hidden do
-		if item.Parent and (item :: any).LocalTransparencyModifier ~= 1 then
-			(item :: any).LocalTransparencyModifier = 1
+	if lightOn() then
+		local now = os.clock()
+		if now - seal.lookedAt < WashScreenRules.SEAL_REFRESH then
+			return
+		end
+		seal.lookedAt = now
+	else
+		for item in hidden do
+			if item.Parent and (item :: any).LocalTransparencyModifier ~= 1 then
+				(item :: any).LocalTransparencyModifier = 1
+			end
 		end
 	end
 	local at = roomAt
@@ -713,7 +733,11 @@ local function soloHide()
 	if at == nil then
 		return
 	end
+	local light = lightOn()
 	for part, anywhere in soloParts do
+		if light and hidden[part] ~= nil then
+			continue -- its guard keeps it hidden
+		end
 		if not part:IsDescendantOf(Workspace) then
 			soloParts[part] = nil
 		elseif anywhere or not WashScreenRules.keeps(part.Position, at) then

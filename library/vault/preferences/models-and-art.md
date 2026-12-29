@@ -20,6 +20,7 @@ One call per line, with its date. His exact words: [history](../history/models-a
 - **No hands, money signs or shapes that can be misread** in any uploaded picture. (`library/areas/review-qa/image-gate.md`)
 - **Cat hotel:** a roomy play space (toys, tunnels, cat trees, beds), never rows of stalls. (2026-12-09)
 - **Source first:** check Roblox-Asset-Library, Cat-Cafe and Cat-cafe-library before making a new model; copy his own Cat Cafe models freely. (2026-12-08)
+- **Pictures that sell something** are close up, vibrant and in the style of his reference pictures; a small, plain, whole view adds nothing. (2026-12-29, issue 5177)
 - **Everything sold gets a picture;** every Roblox event listing gets its own event picture. (2026-12-05, 2026-12-08)
 - **Uploads are group owned** (Creampuff Games); check each loads on dev. Check: [blank-or-emoji-pictures](../recurring/blank-or-emoji-pictures.md)
 - **Pictures and ads** show a Legendary or Mythic cat. (Cat Cafe, 2026-11-11)
