@@ -47,6 +47,10 @@
 --
 -- (indexNoEvent, issue 4745) With that switch on nothing here is an event's: its pets and looks stand in the normal
 -- lists, found or not, with the crate that gives them now (IndexTabRules.noEvent and crateLook).
+--
+-- (indexBright, issue 5180, Derek 2026-12-29: "redo the index coloring also the menu layout is good tho") With that
+-- switch on the tabs, rarity headers, found cards and legend stand in strong colours (UI/BrightRow), each piece where it
+-- was. A header's second line is the count, then a bar with a bright fill on a dark track (Bright below).
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -88,12 +92,32 @@ local Window = require(script.Parent:WaitForChild("Window"))
 local Polish = {
 	pill = require(script.Parent:WaitForChild("LegendPill")),
 	track = require(script.Parent:WaitForChild("ScrollTrack")),
+	bright = require(script.Parent:WaitForChild("BrightRow")), -- (indexBright)
+	round = require(script.Parent:WaitForChild("RoundFill")),
 	bed = require(script.Parent:WaitForChild("BedCatRow")), -- (bedCat, issue 5185) in the cat popout
 	-- (indexPlainBar, issue 4003) design px: the bar the other windows' lists have, and the room every row in the list
 	-- leaves at its right for the bar shown now (redraw)
 	PLAIN_BAR = 8,
 	barRoom = 10,
 }
+
+-- (indexBright, issue 5180) the strong colours
+local Bright = {
+	FLAG = "indexBright",
+	LOOK = Color3.fromHex("1FB4C6"), -- a look found: looks have no rarity
+	BAR = 16, -- design px: a header's bar, on the line of its count
+	THIN_BAR = 84, -- design px: how long the bar beside the count is in a phone's one-line header
+	TALLER = 6, -- design px: so the count stands clear of the name over it
+	COUNT_W = 72, -- design px: a count's words ("24/24")
+}
+function Bright.on(): boolean
+	return LiveFlags.isOn(Bright.FLAG)
+end
+-- A dark word on a pale face turns white with a dark outline.
+function Bright.word(label: TextLabel)
+	label.TextColor3 = Kit.WHITE
+	Kit.stroke(label, 3)
+end
 
 -- (tabPics, issue 4263, off by default) a picture on each tab: a washed cat, the pets' own picture, a hat for the looks
 local TabPics = {
@@ -336,6 +360,7 @@ local Keep = {
 	pages = {} :: { [string]: KeptPage },
 	legends = {} :: { [string]: { [string]: KeptButton } },
 	tabs = {} :: { [string]: { key: string, button: TextButton } },
+	tabsBright = false, -- (indexBright) each tab is kept twice, picked and not: a tap builds neither again
 	claimKey = "",
 }
 local backBound = false
@@ -664,6 +689,9 @@ local function drawThinTab(button: TextButton, name: string, countText: string, 
 	face.BackgroundColor3 = if on then TAB_ON else Kit.WHITE
 	Kit.corner(face, UDim.new(0, 12))
 	Kit.stroke(face, 3).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	if Bright.on() then
+		Polish.bright.paint(face, if on then Polish.bright.YELLOW else Polish.bright.BLUE)
+	end
 
 	local countW = Thin.wide(countText, Thin.COUNT)
 	local room = width - Thin.EDGE * 2 - (if Thin.counts then countW + Thin.GAP else 0)
@@ -686,6 +714,9 @@ local function drawThinTab(button: TextButton, name: string, countText: string, 
 	SmallFit.keep(label, Kit.keepText(Thin.name))
 	Kit.keepSmall(label, Thin.name) -- (bigTextTrue, issue 4673) the room is measured for this size
 	label.Text = name
+	if Bright.on() then
+		Bright.word(label)
+	end
 	if not Thin.counts then
 		return
 	end
@@ -697,6 +728,9 @@ local function drawThinTab(button: TextButton, name: string, countText: string, 
 	SmallFit.keep(count, Kit.keepText(Thin.COUNT))
 	Kit.keepSmall(count, Thin.COUNT)
 	count.Text = countText
+	if Bright.on() then
+		Bright.word(count)
+	end
 end
 
 -- A tab: its name over its count. The tab shown is ink with white words.
@@ -741,6 +775,11 @@ local function drawTab(
 	count.AnchorPoint = Vector2.new(0, 1)
 	count.Position = UDim2.new(0, 0, 1, -4)
 	count.Text = IndexTabRules.countText(have, total)
+	if Bright.on() then
+		Polish.bright.paint(button, if on then Polish.bright.YELLOW else Polish.bright.BLUE)
+		Bright.word(label)
+		Bright.word(count)
+	end
 	-- (tabPics, issue 4263) the tab's picture at its left, the name and count in the room beside it: a child who cannot
 	-- read still tells the tabs apart. The name shrinks to fit (never under FLOOR); the tabs are one width, so where
 	-- the longest name has no room at FLOOR every tab stays words only, never some with a picture and some without.
@@ -942,6 +981,13 @@ local function drawCard(
 	-- the picked card wears the ink outline, thicker, so it reads on the cream window
 	local rim = if event then EVENT else edgeOf(item.rarity)
 	edge.Color = if on then Kit.INK else rim
+	if item.found and Bright.on() then
+		local face =
+			Polish.bright.of(if event then EVENT else Kit.RARITY[item.rarity] or Bright.LOOK)
+		Polish.bright.paint(button, face)
+		rim = face.rim
+		edge.Color = if on then Kit.INK else rim
+	end
 	cardEdges[item.id] = { edge = edge, colour = rim, button = button }
 	button.Parent = grid
 	local tile = frame("Tile", button)
@@ -973,6 +1019,9 @@ local function drawCard(
 		Kit.shrinkToFit(caption, s.cardText)
 	end
 	caption.Text = item.name
+	if item.found and Bright.on() then
+		Bright.word(caption)
+	end
 	if LiveFlags.isOn("menuTidy") and LiveFlags.isOn(IndexListRules.FLAG) then
 		-- (issue 4372) the name with its spaces ("Lilac Cloud"), and over two rows where one is wider than the card, the
 		-- picture a little smaller to make room: "Marshmallow" lost both its ends
@@ -1118,7 +1167,13 @@ local function drawHeader(
 	local edge = Kit.stroke(head, 3)
 	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	edge.Color = if block.event then Kit.INK else edgeOf(block.key)
-	local countW = 90
+	local bright = Bright.on()
+	if bright then
+		Polish.bright.paint(head, Polish.bright.of(fill))
+	end
+	local under = bright and not Thin.now -- the count stands before the bar, on the line under the name
+	local thinBar = bright and Thin.now and block.total > 0
+	local countW = if under then 0 else 90
 	local name = Kit.outlined("Name", head)
 	name.AutomaticSize = Enum.AutomaticSize.None
 	name.TextXAlignment = Enum.TextXAlignment.Left
@@ -1134,6 +1189,14 @@ local function drawHeader(
 	count.Size = UDim2.fromOffset(countW, 24)
 	count.TextSize = 21
 	count.Text = IndexTabRules.countText(block.have, block.total)
+	if under then
+		head.Size += UDim2.fromOffset(0, Bright.TALLER)
+		count.TextSize = 19
+		count.TextXAlignment = Enum.TextXAlignment.Left
+		count.AnchorPoint = Vector2.new(0, 1)
+		count.Position = UDim2.new(0, 14, 1, -2)
+		count.Size = UDim2.fromOffset(Bright.COUNT_W, 24)
+	end
 	local reward = nextReward(block.key)
 	if reward then
 		-- (indexNoGoals) the next reward right after the name: a gift and what it is, sized to the room before the count
@@ -1145,8 +1208,17 @@ local function drawHeader(
 		pic.Position = UDim2.fromOffset(left, 4)
 		pic.Size = UDim2.fromOffset(24, 24)
 		Icons.draw("Gift", pic)
-		local beside = 30 + 70 + 14 + 6 -- 70: the count's own words ("24/24") in its box
+		local beside = 30 + (if under then 0 else 70) + 14 + 6 -- 70: the count's own words ("24/24") in its box
 		local size = fitSize(reward, 19, headerW - left - beside, 1)
+		if thinBar then
+			-- the bar beside the count only where the reward keeps its size and its line
+			local less = beside + Bright.THIN_BAR + 8
+			if fitSize(reward, 19, headerW - left - less, 1) >= 19 then
+				beside = less
+			else
+				thinBar = false
+			end
+		end
 		-- (menuTidy, issue 4372) no word is drawn under the text floor, so a line fitted smaller than that ran past its
 		-- end: "a Royal Crate and 2,000 coins at 6" on a phone
 		if size < (if LiveFlags.isOn("menuTidy") then 19 else 14) then
@@ -1166,6 +1238,26 @@ local function drawHeader(
 		say.Text = reward
 	end
 	head:SetAttribute("DesignH", head.Size.Y.Offset)
+	if bright then
+		if under or thinBar then
+			local wide = Bright.COUNT_W + 8
+			local track = Polish.bright.track(if thinBar then "ThinTrack" else "Track", head)
+			track.AnchorPoint = Vector2.new(1, 1)
+			track.Position = UDim2.new(1, -14, 1, -6)
+			track.Size = UDim2.new(1, -28 - wide, 0, Bright.BAR)
+			if thinBar then
+				track.AnchorPoint = Vector2.new(1, 0)
+				track.Position = UDim2.new(1, -14, 0, 8)
+				track.Size = UDim2.fromOffset(Bright.THIN_BAR, Bright.BAR)
+				count.Position = UDim2.new(1, -14 - Bright.THIN_BAR - 8, 0, 4)
+			end
+			Polish.round.set(
+				track:FindFirstChild("Fill") :: Frame,
+				IndexTabRules.share(block.have, block.total)
+			)
+		end
+		return head
+	end
 	if Thin.now then
 		return head -- (indexThin) no bar of its own: the legend's button for this rarity has the same one
 	end
@@ -1204,7 +1296,8 @@ local function keepBlock(
 		or { head = nil :: Frame?, headKey = "", shape = shape, bands = {}, grids = {} }
 	page.blocks[block.key] = kept
 	local at = first + 1
-	local headKey = `{IndexKeepRules.headKey(block, nextReward(block.key), headerW)}|{Thin.now}`
+	local headKey =
+		`{IndexKeepRules.headKey(block, nextReward(block.key), headerW)}|{Thin.now}|{Bright.on()}`
 	local oldHead = kept.head
 	if oldHead and kept.headKey ~= headKey then
 		oldHead:Destroy()
@@ -1250,7 +1343,7 @@ local function keepBlock(
 		local ids = IndexKeepRules.cardIds(section.items)
 		for order, item in section.items do
 			local id = ids[order]
-			local key = IndexKeepRules.cardKey(item)
+			local key = `{IndexKeepRules.cardKey(item)}|{Bright.on()}`
 			local card: KeptCard? = old[id]
 			if card and card.key == key then
 				stays[id] = true
@@ -1657,6 +1750,7 @@ local function listSig(blocks: { IndexListRules.Block }, short: boolean): string
 		if short then "short" else "full",
 		tostring(Polish.barRoom),
 		tostring(Thin.now),
+		tostring(Bright.on()),
 		tostring(Comfort.textAdded()),
 	}
 	for _, block in blocks do
@@ -1772,7 +1866,7 @@ local function drawLegendRow(
 			Keep.legends[tab] = kept
 		end
 		keepKey =
-			`{row.label}|{row.have}|{row.total}|{row.event}|{alert}|{width}|{height}|{polishOn()}`
+			`{row.label}|{row.have}|{row.total}|{row.event}|{alert}|{width}|{height}|{polishOn()}|{Bright.on()}`
 		local old: KeptButton? = kept[row.key]
 		if old and old.key == keepKey then
 			old.button.Name = name
@@ -1802,6 +1896,7 @@ local function drawLegendRow(
 			nameSize = fitSize(row.label, 19, Polish.pill.nameRoom(width), LEGEND_FLOOR),
 			alert = alert,
 			on = row.key == viewKey,
+			face = if Bright.on() then Polish.bright.of(fill) else nil,
 		})
 		button = pill.button
 		alertAt = pill.alertAt
@@ -2057,7 +2152,8 @@ redraw = function()
 	local tabW = if bare
 		then math.floor((inner - besideClose - topTaken - GAP * (tabCount - 1)) / tabCount)
 		else s.tabW
-	if not keeping or next(Keep.tabs) == nil then
+	if not keeping or next(Keep.tabs) == nil or Keep.tabsBright ~= Bright.on() then
+		Keep.tabsBright = Bright.on()
 		clear(p.tabsRow)
 		table.clear(Keep.tabs)
 	end
@@ -2074,16 +2170,27 @@ redraw = function()
 		local counted = pages[name]
 		local key = `{name == tab}|{counted.have}|{counted.total}|{tabW}|{rowH}|{LiveFlags.isOn(
 			TabPics.FLAG
-		)}|{Thin.now}|{Thin.pictures}|{Thin.counts}|{Thin.name}|{Comfort.textAdded()}`
-		local old = Keep.tabs[name]
+		)}|{Thin.now}|{Thin.pictures}|{Thin.counts}|{Thin.name}|{Comfort.textAdded()}|{Bright.on()}`
+		local slot = name
+		if Bright.on() then
+			slot = `{name}/{name == tab}`
+			local other = Keep.tabs[`{name}/{name ~= tab}`]
+			if other then
+				other.button.Visible = false
+				other.button.Name = Keep.HIDDEN
+			end
+		end
+		local old = Keep.tabs[slot]
 		if old and old.key == key then
+			old.button.Name = name
+			old.button.Visible = true
 			continue -- (indexKeep) the same tab as last drawn stays
 		elseif old then
 			old.button:Destroy()
 		end
 		local button = drawTab(name, counted.have, counted.total, order, tabW, p.tabsRow)
 		if keeping then
-			Keep.tabs[name] = { key = key, button = button }
+			Keep.tabs[slot] = { key = key, button = button }
 		end
 	end
 	local tabsW = if bare then inner - besideClose - topTaken else tabCount * (tabW + GAP)
