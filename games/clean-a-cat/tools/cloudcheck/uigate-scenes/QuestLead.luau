@@ -19,6 +19,7 @@ local HireSpot = h.UIShim.require(CLIENT .. "UI.HireSpot")
 local Hints = h.UIShim.require(CLIENT .. "UI.Hints")
 local Kit = h.UIShim.require(CLIENT .. "UI.Kit")
 local Spot = h.UIShim.require(CLIENT .. "Controllers.HireSpotController")
+local Bubbles = h.UIShim.require(CLIENT .. "Controllers.BubbleController")
 local GuideArrow = h.UIShim.require(CLIENT .. "UI.GuideArrow")
 local Guide = h.UIShim.require(CLIENT .. "Controllers.GuideController")
 local BuildViewRules = h.UIShim.require(SHARED .. "BuildViewRules")
@@ -105,6 +106,8 @@ local FLAGS = {
 	"hintsToggle",
 	"hireSpot",
 	"questLead",
+	"calmCards",
+	"leadCalm",
 }
 
 local function check(ok, what)
@@ -156,6 +159,9 @@ local function stands(button, what)
 	local half = Vector2.one * size * 0.33 -- the arrow's own body, whichever way it is turned
 	local zones, own = ArrowRoom.around(button)
 	table.insert(zones, own)
+	for _, picture in ArrowRoom.pictures() do -- the coin beside the coin count (leadCalm)
+		table.insert(zones, picture)
+	end
 	for _, zone in zones do
 		local wide = math.min(middle.X + half.X, zone.max.X) - math.max(middle.X - half.X, zone.min.X)
 		local tall = math.min(middle.Y + half.Y, zone.max.Y) - math.max(middle.Y - half.Y, zone.min.Y)
@@ -264,9 +270,11 @@ return {
 				end
 				h.flag("questLead", true)
 				onHud("Build", "Use Bubble Shampoo")
+				check(Bubbles.waitsForLead("build"), "a guide card may open over the lit Build")
 				player:SetAttribute(CarryRules.ATTRIBUTE, CarryRules.ARMS)
 				check(lit() == nil, "an arrow on the HUD with a cat in the arms")
 				check(not HireSpot.isShown(), "a lit button with a cat in the arms")
+				check(not Bubbles.waitsForLead("build"), "the cards wait with no quest leading")
 				player:SetAttribute(CarryRules.ATTRIBUTE, nil)
 				onHud("Build", "the cat put down")
 				h.UI.open("Build")
@@ -282,6 +290,7 @@ return {
 				inWindow("Supplies", "Use")
 				player:SetAttribute(GuideRules.READY_ATTRIBUTE, true)
 				check(lit() == nil, "the arrow stayed after the quest was done")
+				check(not Bubbles.waitsForLead("build"), "the cards wait after the quest was done")
 				h.UI.closeAll()
 				supplies(0)
 				arrive("shampooUse")

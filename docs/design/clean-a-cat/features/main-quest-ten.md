@@ -64,7 +64,7 @@ A new player holds at least 300 coins after the first customer (`openingBonus` t
 - A save that already paid the old prices gets nothing back: it kept what it bought, and the price went down for everyone.
 
 ## After quest 10
-- Quest 10 pays, then the scene of issue 4761 plays once: their spa, their cats, "Create the best Spa!". Its reward is one Royal Crate, so there is a spare pet to send on the first expedition from the new hotel.
+- Quest 10 pays, then the scene of issue 4761 plays once: their spa, their cats, "Make the best spa!". With `finaleShow` (issue 5136, Derek 2026-12-29) it is a dream spa instead: a bare Level 1 spa goes up to Level 3 from the street, then the inside with a gold tub, three helpers, customers, cats and the Royal look. Only that player sees it and their own spa does not change. About 5 seconds; Skip fills up for 3 of them before it works. Its reward is one Royal Crate, so there is a spare pet to send on the first expedition from the new hotel.
 - The server gives the crate with quest 10's pay, not with the scene, so a skip or a lost connection loses nothing.
 - Then the card, Go and every quest arrow are gone for good (`goalEnd`). Daily and weekly quests stay in their window.
 - Reward pop ups, such as "Main Quest: +1 Cosmetic Crate!", wait until the scene is over (issue 4990).

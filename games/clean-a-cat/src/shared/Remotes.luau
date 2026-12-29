@@ -217,7 +217,8 @@ Remotes.ClientToServer = {
 	-- events only in the save's first session; nothing else changes. (issue 2061) Also ("loaded", device: one of
 	-- TelemetryRules.DEVICES), kept for this session's onboarding_v2 fields only, and (step: one of
 	-- TelemetryRules.CLIENT_STEPS_V2) for onboarding_v2, behind onboardingV2. (issue 4601) Also ("path_window", window: a
-	-- key of OnboardingV4Rules.WINDOWS) for onboarding_v4, behind onboardingV4
+	-- key of OnboardingV4Rules.WINDOWS) for onboarding_v4, behind onboardingV4. (issue 5135) Also ("quest_window", quest: the
+	-- GuideRules.TEN id the save stands on) for quest_steps_v1, behind questSteps
 	-- Shop tabs and taps (ShopTrackService, behind shopTrack, issue 4610, or shopFunnelV2, issue 4711).
 	"ReportShop", -- (what: one of ShopTrackRules.WHATS, key: one of ShopTrackRules.TABS or ITEMS, how: one of HOWS)
 	-- 4 a second (burst 12); switch on; logged as shop_visit, shop_tab and shop_tap, nothing else changes

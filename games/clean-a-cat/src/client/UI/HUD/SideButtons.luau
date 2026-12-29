@@ -840,6 +840,7 @@ function SideButtons.onChanged(fn: () -> ())
 		ROW.flag,
 		CoinBoostViewRules.PRICE_FLAG, -- (boostPrice) a flip dresses the coin boost button's price
 		CoinBoostViewRules.BELOW_FLAG, -- (boostPriceBelow) and moves it under the picture
+		CoinBoostViewRules.CLOSE_FLAG, -- (offerSmall) and up close under the "x2"
 		CoinBoostViewRules.RAINBOW_FLAG, -- (starterStack) its word and price in rainbow colours, with no pill
 		MenuIcons.FLAG,
 		MenuIcons.NAME_FLAG,
@@ -1111,7 +1112,13 @@ local function dress(entry: Button, look: string, size: number)
 		and LiveFlags.isOn(CoinBoostViewRules.BELOW_FLAG)
 	if below then
 		local picture = math.floor(size * CoinBoostViewRules.BELOW_PICTURE)
-		local under = picture + PRICE.rim + 1
+		local under = CoinBoostViewRules.priceTop(
+			LiveFlags.isOn,
+			picture,
+			PRICE.rim,
+			Icons.BOOST_WORD_ENDS,
+			rainbow
+		)
 		entry.iconBox.AnchorPoint = Vector2.new(0.5, 0)
 		entry.iconBox.Position = UDim2.fromScale(0.5, 0)
 		entry.iconBox.Size = UDim2.fromOffset(picture, picture)

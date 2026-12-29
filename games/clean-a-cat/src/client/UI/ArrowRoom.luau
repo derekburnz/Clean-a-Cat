@@ -25,6 +25,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ArrowClearRules = require(Shared:WaitForChild("ArrowClearRules"))
+local LeadCalmRules = require(Shared:WaitForChild("LeadCalmRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local ArrowRoom = {}
@@ -293,6 +294,11 @@ function ArrowRoom.pick(
 	end
 	local at, size = target.AbsolutePosition - origin, target.AbsoluteSize
 	local zones, own, words = ArrowRoom.around(target)
+	if corners and LiveFlags.isOn(LeadCalmRules.FLAG) then
+		for _, picture in ArrowRoom.pictures() do
+			table.insert(zones, picture)
+		end
+	end
 	for _, list in { zones, words } do
 		for _, zone in list do
 			zone.min -= origin
