@@ -98,3 +98,7 @@ detail-4-cats-waiting-at-the-counter 72331ad4ea9e, detail-5-pets-from-crates 280
 ## 2026-12-28: PR 4932, 3 roof pictures of Cat Pass season 2 (issue 4927)
 - At 64fd82dd: Moonbeam, Rainbow and Starry Night, all 3 PASS at full size, 96, 48 and 24 px and as silhouettes; the sums match the files.
 - Still to do: the upload once PR 4932 and the lines are on main, then the ids in `Icons.luau`.
+
+## 2026-12-29: the Extra Worker's Shop picture, drawn again (issue 5175)
+- `CleanACat_UI_ShopCard_ExtraWorker.png` at 23db8749: PASS at full size, 96, 48 and 24 px and as a silhouette; sum d1822046 matches the file. A dressed bust in long sleeves, hair low at the side, no hands, no blush, only the "+1" badge.
+- Still to do: its thread uploads it once the line is on main, then the new id in `Icons.luau`.
