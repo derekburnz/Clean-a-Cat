@@ -1,0 +1,14 @@
+me|.2|Do not touch this muddy cat!
+me|.45|Zap!
+me|.3|He zapped my hand.
+me|.45|He zapped my sponge.
+me|.3|So I put on rubber gloves.
+me|.9|Scrub, scrub.
+me|.35|Is that a lightning bolt?
+me|.5|He's a storm cat!
+me|.35|Then my dryer broke.
+me|.35|So he gave it one little boop.
+me|.35|Zap!
+me|1.0|Way too much power!
+me|.6|He is not even sorry.
+me|.3|Would you pet him?
