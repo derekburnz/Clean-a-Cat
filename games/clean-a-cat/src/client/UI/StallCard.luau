@@ -41,6 +41,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local TownStallRules = require(Shared:WaitForChild("TownStallRules"))
 
+local BrightRow = require(script.Parent:WaitForChild("BrightRow"))
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local CrateOddsStrip = require(script.Parent:WaitForChild("CrateOddsStrip"))
@@ -1010,6 +1011,27 @@ local function armedNow(t: Tile): boolean
 	return armed == t.slot and os.clock() - armedAt < ARM_SECONDS
 end
 
+-- (marketBright, issue 5204; Derek 2026-12-29: "change the coloring of market menu so its better contrast also
+-- instead of all light coloring") a card's strong colour says what it is: a pet its rarity, a random crate orange, a
+-- kit blue, the rest teal.
+local BRIGHT_FLAG = "marketBright"
+local function brighten(t: Tile, card: Instance?)
+	if card == nil or not card:IsA("Frame") then
+		return
+	end
+	local rarity: Color3? = if t.rarity then Kit.RARITY[t.rarity] else nil
+	local face = BrightRow.TEAL
+	if rarity then
+		face = BrightRow.of(rarity)
+	elseif (t.odds and #t.odds > 0) or t.crate or t.pool then
+		face = BrightRow.ORANGE
+	elseif t.off then
+		face = BrightRow.BLUE
+	end
+	BrightRow.paint(card :: Frame, face)
+	BrightRow.words(card)
+end
+
 -- (marketKeep) Everything one card shows: two tiles with one key draw the same card. It reads every field of the tile,
 -- so a field added later cannot be missed.
 local function tileKey(t: Tile): string
@@ -1042,6 +1064,7 @@ local function gridKey(s: Sizes, kind: string, cardHeight: number, height: numbe
 		tostring(Comfort.textScale()),
 		tostring(roomy()),
 		tostring(SureButton.isOn()),
+		tostring(LiveFlags.isOn(BRIGHT_FLAG)),
 		tostring((ShortLook.face(GREY_TOP, GREY_BOTTOM))),
 	}
 	local sizes: { string } = {}
@@ -1157,6 +1180,9 @@ local function refreshGrid(
 			trimTile(t, s, parent, index, cardHeight)
 		else
 			gridTile(t, s, parent, index, cardHeight)
+		end
+		if LiveFlags.isOn(BRIGHT_FLAG) then
+			brighten(t, parent:FindFirstChild(`Slot_{t.slot}`))
 		end
 	end
 	if keep and shown == nil then
