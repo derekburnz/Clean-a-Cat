@@ -244,7 +244,7 @@ local function legsOf(copy: Model): { Leg }
 	return legs
 end
 
--- For Effects/CounterCrate's walk out of the crate (switch crateTrot, issue 1522): the same legs.
+-- For Effects/CounterCrate's walk out of the crate (issue 1522): the same legs.
 CatWalkOut.legs = legsOf
 
 -- Writes `legs` under the copy's frame `cf`, `walked` seconds into a trot. `size` is the copy's scale now over its
