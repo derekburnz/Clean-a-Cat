@@ -14,6 +14,9 @@ FirstTakeRules.UNDER_FLAG = "takeUnderClock"
 -- (issue 5019) "Take the Epic cat" lay on the coin picture on a phone and on the idle card's words on an iPad. With this
 -- switch its words keep off both, and stand on two lines where one line has no clear room.
 FirstTakeRules.WORDS_FLAG = "takeWordsClear"
+-- (issue 5133) Kept off things, the words jumped from side to side of the arrow and to two lines and back as the player
+-- walked. With this switch the arrow, and the finger up close, have no words: they show the cat by themselves.
+FirstTakeRules.NO_WORDS_FLAG = "takeNoWords"
 FirstTakeRules.PAD = Vector2.new(14, 6) -- real px between the words and their pill's edge, on each side
 FirstTakeRules.SLACK = 1.05 -- a pill is counted this much wider than its words measure
 FirstTakeRules.TASK = "takeCat" -- ShowHowRules.TASK_SAY's id: what the save remembers once a cat was taken

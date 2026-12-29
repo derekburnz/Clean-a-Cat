@@ -8,6 +8,7 @@ local Play = {
 	about = "the tenth quest's pay brings one Royal Crate and the final scene, once a save and never to a finished one",
 	seconds = 3,
 	selftest = {
+		{ off = { "finaleShow" }, want = { "the finale: the dream spa in their own PlayerGui" } },
 		{ off = { "questFinale" }, want = { "the finale: a scene is due once the hotel is paid" } },
 	},
 }
@@ -43,6 +44,36 @@ function Play.run()
 		return back
 	end
 
+	-- (finaleShow, issue 5136) the dream spa the server hands a player: only in their own PlayerGui, only while it is due
+	local Show = shared("FinaleShowRules")
+	local function screens(bot)
+		local gui = bot.player:FindFirstChildOfClass("PlayerGui")
+		if gui == nil then
+			gui = Instance.new("PlayerGui")
+			gui.Name = "PlayerGui"
+			gui.Parent = bot.player
+			task.wait(1)
+		end
+		return gui
+	end
+	local function dream(bot)
+		local holder = screens(bot):FindFirstChild(Show.GUI)
+		local spa = holder and holder:FindFirstChild(Show.MODEL)
+		local parts = 0
+		for _, item in if spa then spa:GetDescendants() else {} do
+			parts += if item:IsA("BasePart") then 1 else 0
+		end
+		return parts > 1500 and parts == holder:GetAttribute(Show.PARTS)
+	end
+	local function onlyTheirs()
+		for _, item in workspace:GetDescendants() do
+			if item.Name == Show.MODEL then
+				return false
+			end
+		end
+		return true
+	end
+
 	-- the last quest done for real, with two helpers at work the whole time
 	local function helper()
 		return { mode = "first", level = 1, hiredAt = os.time() - 86400 }
@@ -62,6 +93,7 @@ function Play.run()
 	end
 	expect("helpers at work", helpers, 2)
 	expect("nothing is due before the hotel", bot:attr(Finale.ATTRIBUTE), nil)
+	expect("no dream spa before it is due", dream(bot), false)
 	bot:up(Finale.REMOTE)
 	task.wait(1.5)
 	expect("a report before it changes nothing", bot:save().questFinale, nil)
@@ -76,10 +108,15 @@ function Play.run()
 	expect("the hotel's quest is paid", paid[bot.player], 1)
 	expect("a scene is due once the hotel is paid", bot:attr(Finale.ATTRIBUTE), true)
 	expect("one Royal Crate with it", crates(bot), Finale.CRATES)
+	expect("the dream spa in their own PlayerGui", dream(bot), true)
+	expect("no dream spa where others see it", onlyTheirs(), true)
 
 	-- gone before it began: still due, the crate stays one
 	bot = again(bot, "Fay", 951)
 	expect("due after a rejoin", bot:attr(Finale.ATTRIBUTE), true)
+	screens(bot)
+	task.wait(2)
+	expect("the dream spa again after a rejoin", dream(bot), true)
 	expect("the crate after a rejoin", crates(bot), Finale.CRATES)
 	bot:up(Finale.REMOTE, "seen")
 	task.wait(1.5)
@@ -87,6 +124,9 @@ function Play.run()
 	bot:up(Finale.REMOTE) -- it began, and the player leaves in the middle of it
 	task.wait(1.5)
 	expect("over once it began", bot:attr(Finale.ATTRIBUTE), nil)
+	expect("the dream spa stays while it plays", dream(bot), true)
+	task.wait(Show.KEEP + 1)
+	expect("and is taken back after it", screens(bot):FindFirstChild(Show.GUI), nil)
 	bot = again(bot, "Fay", 951)
 	expect("never again after a rejoin", bot:attr(Finale.ATTRIBUTE), nil)
 	for _ = 1, 4 do

@@ -1,0 +1,1 @@
+- The ring lets go of a button that is gone (issue 5130), switch `padLost`: `client/UI/GamepadNav.luau` (`hidden`). Gate scene `PadLost` in `tools/cloudcheck/uigate-scenes/PadMenus.luau`.

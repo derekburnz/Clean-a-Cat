@@ -1,0 +1,1 @@
+- No words by the big first arrow or the finger at the counter cat (switch `takeNoWords`, issue 5133): `src/client/Controllers/FirstTakeController.luau` (`draw`), `src/client/UI/HUD/ShowHow.luau` (`taskSay`). Gate scenes `TakeNoWordsFar`, `TakeNoWordsNear` (`tools/cloudcheck/uigate-scenes/TakeNoWords.luau`).

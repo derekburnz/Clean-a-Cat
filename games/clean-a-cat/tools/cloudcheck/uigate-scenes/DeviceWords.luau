@@ -107,6 +107,7 @@ local function closeHint()
 	h.flag("toastCards", true)
 	h.flag("rewardPop", true)
 	h.UI.setCoins(1240)
+	game:GetService("ReplicatedStorage"):SetAttribute("LiveFlag_crateNotes", false) -- (issue 5137) no crate pops up with it
 	h.UI.toast("Ginger left you a crate!", "info")
 	h.UIShim.advance(1.5)
 end

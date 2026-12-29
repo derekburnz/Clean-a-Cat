@@ -785,6 +785,11 @@ function SudsBubble.onPlaced(fn: (min: Vector2?, max: Vector2?) -> ())
 	end
 end
 
+-- (crateNotes, issue 5137) the card's corners now, nil with none up.
+function SudsBubble.placed(): (Vector2?, Vector2?)
+	return placedMin, placedMax
+end
+
 function SudsBubble.setCalmTop(fn: (() -> number)?)
 	calmTop = fn
 	redraw()

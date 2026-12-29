@@ -27,7 +27,7 @@ QuestFinaleRules.HOLD = 1 -- seconds the player is free before it plays: the ten
 QuestFinaleRules.HOME_GAP = 8 -- studs out from the own plot's box where it still plays (the forecourt)
 
 -- What a player reads: the big words, and the crate under them.
-QuestFinaleRules.WORDS = "Create the best Spa!"
+QuestFinaleRules.WORDS = "Make the best spa!" -- Derek, 2026-12-29
 
 function QuestFinaleRules.prize(): string
 	return `+{QuestFinaleRules.CRATES} {CrateRules.nameOf(QuestFinaleRules.CRATE)}`
