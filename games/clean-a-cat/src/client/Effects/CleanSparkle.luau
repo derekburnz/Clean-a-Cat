@@ -4,8 +4,9 @@
 -- faded to nothing. Here the burst starts just outside the cat's box on the camera's side and flies out toward the
 -- camera and to the sides, never back into the cat, with bigger gold sparkles.
 --
--- Used as the player's cat comes clean (EffectsController), at a helper's last step of mud (HelperPuff) and as a
--- washed cat vanishes from the tub (CatWalkOut). Client only and cosmetic: it decides nothing.
+-- Used as the player's cat comes clean (EffectsController) and at a helper's last step of mud (HelperPuff). Not as a
+-- washed cat vanishes from the tub (CatWalkOut): the bubble screen and the card cover that moment (seen in Studio).
+-- Client only and cosmetic: it decides nothing.
 --
 --   CleanSparkle.exit(dir, half) -> number        pure: studs from a box's middle to its side along the unit `dir`
 --   CleanSparkle.play(box, size, preset) -> boolean   the burst; false with the switch off (the caller plays the old one)

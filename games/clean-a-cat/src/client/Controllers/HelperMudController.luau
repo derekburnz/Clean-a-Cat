@@ -5,9 +5,10 @@
 --
 -- WorkerService seats a helper's dirty cat (WorkerCat_<id>, in the plots) with its mud and tangle pieces down to the
 -- cat's dirt level (DirtRules.ATTRIBUTE on the cat and on each piece) and fills WorkerProgress, 0 to 1. Here each
--- piece above the level the bar has reached fades out on this device (LocalTransparencyModifier, over FADE seconds,
--- at once with Reduced Motion). At 1 the server swaps in the clean cat, as before. It only ever hides: a piece it
--- faded is never shown again, so the wash screen's own hide (WashScreenController) is never undone. Client only and
+-- piece above the level the bar has reached fades out on this device (its own Transparency, over FADE seconds, at
+-- once with Reduced Motion). At 1 the server swaps in the clean cat, as before. It only ever hides: a piece it faded
+-- is never shown again. Never LocalTransparencyModifier: the wash screen (WashScreenController) saves and puts that
+-- one back, so mud that went during the player's own wash came back when it closed (issue 5060). Client only and
 -- cosmetic: nothing is fired and nothing is saved. On any plot, so a visitor sees the same.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -41,16 +42,13 @@ local function fadeOut(piece: Model)
 	for _, item in piece:GetDescendants() do
 		if item:IsA("BasePart") or item:IsA("Decal") or item:IsA("Texture") then
 			local look = item :: any
-			if look.LocalTransparencyModifier >= 1 then
-				continue -- already hidden (the wash screen, or another fade)
-			end
 			if still then
-				look.LocalTransparencyModifier = 1
+				look.Transparency = 1
 			else
 				TweenService:Create(
 					item,
 					TweenInfo.new(FADE, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-					{ LocalTransparencyModifier = 1 }
+					{ Transparency = 1 }
 				):Play()
 			end
 		end
