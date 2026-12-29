@@ -27,6 +27,7 @@ Do NOT load: other areas' folders, `docs/growth/`, studio reports.
 1. Claim, build on your branch. Add the switch and its go-live line, each a new file (`tools/addflag.py` here writes both; `library/_shared/rules.md` section 5).
 2. **Board line** (issue 2605; Derek follows what is done on the town Thank You board): a PR that adds or changes something players see adds one file `games/clean-a-cat/src/shared/BoardUpdates/<YYYY-MM-DD>-<key>.luau`.
    - It returns `{ icon, name, date, flag }`: an uploaded `Icons.IMAGES` name, at most 24 letters a child can read, the merge day, and the feature's switch. The line shows only while the switch is on.
+   - Add `line`, one sentence of at most 60 letters: without it the headline stands alone on the board. A little fix also gets `small = true`, so it takes no headline's place (issue 5191).
    - News of a set moment (a season, an event) also gives `startsAt`, and `endsAt` when its words stop being true: it stays hidden outside them (issue 4928).
    - `tools/board-updates.sh` checks the files and lists merged PRs since the newest one.
 3. Prepush, PR with the test plan and the old-server answer for any save change, Review-QA, merge.

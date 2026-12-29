@@ -5,4 +5,5 @@ return {
 	name = "Rinse never gets stuck",
 	date = "2026-12-29",
 	flag = "rinseRest",
+	small = true,
 }
