@@ -17,6 +17,19 @@ Derek, 2026-12-12: "add more wallpapers/sign skins like the bubble one where its
 | Diamond wallpaper | 2,500 coins | lilac and butter diamonds in staggered rows, on pale lilac | diamonds |
 | Paw print wallpaper | 4,000 coins | pink paw prints, every other one turned a little, on warm cream | paws |
 
+Six more (switch moreWalls, issue 5199). Derek, 2026-12-29: "make more wall paper options". Each has a wall colour of its own, so the room reads as a different spa from the door.
+
+| Look | Price | Inside | Sign rim |
+|---|---|---|---|
+| Heart wallpaper | 1,500 coins | red and pink hearts on pink | hearts |
+| Cloud wallpaper | 2,000 coins | white clouds on sky blue | clouds |
+| Daisy wallpaper | 2,000 coins | white daisies on butter yellow | daisies |
+| Grape checkers | 3,000 coins | big purple and cream squares | checks |
+| Fish wallpaper | 5,000 coins | orange and yellow fish on teal | fish |
+| Rainbow stripes | 6,000 coins | six colours of upright stripes on cream | rainbow stripes |
+
+Each comes with a roof of its own (garlands with hearts, clouds and suns, daisies, checkered blocks, fish or rainbow lanterns), worn apart from the walls (switch roofSplit). With moreWalls off the six are not listed or sold; one a player bought stays theirs to wear.
+
 Ideas from Catch a Cat Cafe's wall styles (cream, picnic and market stripes, the harlequin and paw signs); every pattern here is our own.
 
 ## Rules
