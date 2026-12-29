@@ -4,6 +4,8 @@
 -- spot SpotMascot), placed by the server so friends visiting the spa see him too. Tapping him is only a look: the
 -- client fires Moments.SudsTapped for the purr and the hop (MascotController); nothing on the server changes.
 -- He never washes, earns nothing and is not in the Cat Index (Derek).
+-- (bedCat, issue 5185) The player may put a cat they washed in his place (BedCatService). Its model keeps Suds's name
+-- here, so a tap purrs and hops and the help bubbles find the cat on the bed whichever it is.
 --
 -- Redrawn when the save loads, when his wash ends (SpaService calls refresh once the next cat comes, so he never
 -- shows twice while the tub still holds him), when the street is placed again and when the switch changes. Cleared
@@ -12,10 +14,12 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BedCatRules = require(Shared:WaitForChild("BedCatRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local SudsRules = require(Shared:WaitForChild("SudsRules"))
 
+local AssetStashService = require(script.Parent:WaitForChild("AssetStashService"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
 
 local FOLDER = "Mascot" -- inside the plot model
@@ -68,7 +72,8 @@ local function clear(plot: Model)
 	end
 end
 
-local function draw(plot: Model, slot: number, assets: Instance)
+-- `picked` is the cat the player put on the bed (bedCat), nil for Suds, who also stands in for a missing model.
+local function draw(plot: Model, slot: number, assets: Instance, picked: string?)
 	local folder = Instance.new("Folder")
 	folder.Name = FOLDER
 	local spot = SpaLayout.slotSpot(SudsRules.MASCOT_SPOT, slot)
@@ -88,12 +93,21 @@ local function draw(plot: Model, slot: number, assets: Instance)
 		scale = if type(raw) == "number" and raw > 0 then raw else 1
 		bed.Parent = folder
 	end
-	local catAsset = asset(
-		assets,
-		SudsRules.asset("_Sit", function(name: string): boolean
-			return assets:FindFirstChild(name) ~= nil
-		end)
-	)
+	local catAsset: Model? = nil
+	local sitting: string? = nil
+	if picked then
+		AssetStashService.need(picked) -- (catStash) its models may be out of Assets
+		catAsset = asset(assets, `CleanACat_Cat_{picked}_Sit`)
+		sitting = if catAsset then picked else nil
+	end
+	if catAsset == nil then
+		catAsset = asset(
+			assets,
+			SudsRules.asset("_Sit", function(name: string): boolean
+				return assets:FindFirstChild(name) ~= nil
+			end)
+		)
+	end
 	if catAsset then
 		local cat = catAsset:Clone() :: Model
 		cat.Name = SudsRules.NAME
@@ -101,6 +115,7 @@ local function draw(plot: Model, slot: number, assets: Instance)
 		cat:PivotTo(seat)
 		settle(cat)
 		cat:SetAttribute("Mascot", true)
+		cat:SetAttribute(BedCatRules.ATTRIBUTE, sitting) -- which cat it is, nil for Suds
 		local tap = Instance.new("ClickDetector")
 		tap.Name = "Pet"
 		tap.MaxActivationDistance = TAP_REACH
@@ -129,7 +144,8 @@ function MascotService.refresh(player: Player)
 	then
 		return
 	end
-	draw(plot, slot, assets :: Instance)
+	local picked = if LiveFlags.isOn(BedCatRules.FLAG) then BedCatRules.clean(save.bedCat) else nil
+	draw(plot, slot, assets :: Instance, picked)
 end
 
 local function refreshAll()
@@ -148,6 +164,7 @@ function MascotService.Start()
 		player:GetAttributeChangedSignal(SpaLayout.SLOT_ATTRIBUTE):Connect(function()
 			MascotService.refresh(player)
 		end)
+		MascotService.refresh(player) -- the plot may have been given before this listened
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		local slot = SpaLayout.slotOf(player)

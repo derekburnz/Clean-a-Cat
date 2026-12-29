@@ -5,4 +5,5 @@ return {
 	name = "Cats face you in washes",
 	date = "2026-12-28",
 	flag = "faceFront",
+	line = "See your cat's face at every step and in the photo.",
 }

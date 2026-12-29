@@ -623,17 +623,12 @@ Odds: customer rarity is earned, never bought, so this is not a paid random item
 | `crate.bubble.pets` | Bubble Crate gains Flurry, Mitten, Pom, Tassel, Frost, Sleet, Icicle, Jingle, Snowball; rarity chances stay 42, 28, 18, 9, 3 | event pets come from a normal crate |
 | `bells.swap` | 100 bells, 1 free roll or 25 shards = 1 crate, at most 40; the rest 10 coins a bell | one globe roll's price |
 
-## 26. Rarer cats with each Spa Level (issue 5218, switch `spaRarer`, off by default; `CatRules.LEVEL2_TIERS`, `CatRules.LEVEL3_TIERS`, `SpaRarerRules.luau`)
+## 26. The cat on the bed (issue 5185, switch `bedCat`, off by default; `BedCatRules.luau`)
 
-Derek, 2026-12-29: "make that actually true with each spa tier more rare cats common more often". Percent for Common, Uncommon, Rare, Epic, Legendary. Works on top of `payBalance` and `legendLess`; the stars a step starts at do not change.
+Derek, 2026-12-29: cats the player has cleaned can take Suds's place on the cat bed "and they give bonuses". The size is the thread's pick: small beside a pet's line, larger for a rarer cat.
 
-| Star step | Spa Level 1 (as before) | Spa Level 2 | Spa Level 3 |
-|---|---|---|---|
-| 0 stars | 36, 30, 21.5, 9, 3.5 | 29, 30, 24, 12, 5 | 24, 30, 24.5, 14.5, 7 |
-| 45 stars | 31, 30, 24, 11, 4 | 24, 30, 26.5, 14, 5.5 | 19, 30, 27, 16.5, 7.5 |
-| 120 stars | 25, 30, 27, 13, 5 | 18, 30, 29.5, 16, 6.5 | 13, 30, 30, 18.5, 8.5 |
-
-- **Coins:** with section 24's sum (13.6 flat coins a card) the average customer pays 42.6 at Level 1, 46.0 at Level 2 (+8%) and 49.2 at Level 3 (+15%) for a new spa, and a little less extra at more stars. A rarer cat also takes longer to wash, so an hour gains less than that. It is what the level buys, so no pay comes down.
-- **Special visitors** come on a clock, not from this table (issue 5214 adds about 5% on its own).
-- **The Legendary after Spa Level 2:** once, `Rainbow`, dirt level 3 (a Legendary rolls 3 or 4). About 90 coins on its card before bonuses.
-- **Room for Lucky Day:** a Rare or better is at most 57 in 100, under the rush cap of 60.
+| Row | Value | Why |
+|---|---|---|
+| `bed.perk` | one perk per cat, in turn by its place in its rarity's full list: tips, patience, faster wash, rare cats, faster helpers | every rarity has a cat for each kind of bonus, so a player picks what they like |
+| `bed.share` | Common 2%, Uncommon 3%, Rare 4%, Epic 6%, Legendary and Special 8%; Suds none | an Uncommon pet gives 10% and an Epic 20%, so the bed never decides the economy; one cat at a time, under the caps pets and the Index share |
+| `bed.opens` | once the ten Main Quests are done | nothing new in a first session |

@@ -9,7 +9,7 @@ The calls are in [preferences/window-parts.md](../preferences/window-parts.md). 
 
 | Call | Date | Issue | His words |
 |---|---|---|---|
-| Claim buttons never take their own row | 2026-12-16; 2026-12-19; 2026-12-21; 2026-12-22 | 3597, 3780, 3910 | "add claim all to top right of index instead of in its own row" / "move claim all for quests menu to be in line with the today/thisweek/awards just on the right of it not its own claim all row" / "even if there is only 1 thing to claim in quests show the claim all button" |
+| Claim buttons never take their own row | 2026-12-16; 2026-12-19; 2026-12-21; 2026-12-22; 2026-12-29 | 3597, 3780, 3910, 5173 | "add claim all to top right of index instead of in its own row" / "move claim all for quests menu to be in line with the today/thisweek/awards just on the right of it not its own claim all row" / "even if there is only 1 thing to claim in quests show the claim all button" / "have an open all button even if there is only 1 reward to claim don't make it need more then oen" |
 | Every part says what it is and what it does | 2026-12-19 | 3571, 3572, 3576 | "some of the reward details are not described well" / "shows items better and more clearly what they do/are for" / "its not clear what epic / the crate even is ... not sure what +50 or the calendar buttons are for" |
 | The main thing to tap looks tappable | 2026-12-19 |  | "the gacha globe isnt even clear your supposed to click into that" |
 | The lower part of a window is as clear as the top | 2026-12-19 | 3587 | "the bottom of the snow globe menu is poorly designed" / "no need for the bottom part of the menu to be so unclear also for gacha" |

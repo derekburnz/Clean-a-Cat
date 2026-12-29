@@ -7,6 +7,7 @@
 local BellViewRules = require(script.Parent:WaitForChild("BellViewRules"))
 local CatPassRules = require(script.Parent:WaitForChild("CatPassRules"))
 local ChristmasRules = require(script.Parent:WaitForChild("ChristmasRules"))
+local ClaimAllRules = require(script.Parent:WaitForChild("ClaimAllRules"))
 local CosmeticsViewRules = require(script.Parent:WaitForChild("CosmeticsViewRules"))
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
@@ -374,9 +375,9 @@ function CatPassViewRules.claims(columns: { Column }): { { track: string, level:
 	return out
 end
 
--- "Claim all" shows when more than one reward waits.
-function CatPassViewRules.claimAll(columns: { Column }): boolean
-	return CatPassViewRules.waiting(columns) > 1
+-- "Claim all" shows when enough rewards wait (ClaimAllRules.least: two, or one with claimAllOne on).
+function CatPassViewRules.claimAll(columns: { Column }, isOn: (flag: string) -> boolean): boolean
+	return CatPassViewRules.waiting(columns) >= ClaimAllRules.least(isOn)
 end
 
 -- The bar's words: "Level 7", and the digits beside the paw, "40 / 100".

@@ -11,7 +11,7 @@ One call per line, with its date. His exact words: [history](../history/window-p
 
 Size, place and opening rules: [menus-and-windows](menus-and-windows.md). Single screens: [menu-screens](menu-screens.md).
 
-- **Claim buttons never take their own row:** the button sits on the card it claims. (2026-12-16) A Claim all has no card: it sits at the top right of its window, beside the tabs, never a row of its own (2026-12-19, issue 3597, switch `claimAllTop`). Said again for Quests (2026-12-21, issue 3780, switch `questClaimRow`); the window's button then shows a small red "!" while anything waits to claim. The Quests one shows from the first reward (2026-12-22, issue 3910, switch `questClaimOne`).
+- **Claim buttons never take their own row:** the button sits on the card it claims. (2026-12-16) A Claim all has no card: it sits at the top right of its window, beside the tabs, never a row of its own (2026-12-19, issue 3597, switch `claimAllTop`). Said again for Quests (2026-12-21, issue 3780, switch `questClaimRow`); the window's button then shows a small red "!" while anything waits to claim. Every Claim all and Open all shows from the first reward, never only from two (Quests 2026-12-22, issue 3910, switch `questClaimOne`; every window and Crates 2026-12-29, issue 5173, switch `claimAllOne`).
 - **The recap button is Claim!** for the reward card; it never walks off to grab the next cat by itself (the "our pick" faces may). (2026-12-16, issue 3333)
 - **The step list stays short:** done steps fade out and the rest move up, so it never covers the scene. (2026-12-16, issue 3361)
 - **Reward pictures fill their card,** big enough to sell the reward, never a small icon in a big box. (2026-12-16)

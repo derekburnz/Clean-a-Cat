@@ -14,10 +14,15 @@
 --   ShopMotion.nudge(face)     a tab's face grows three times and settles (the Codes tab after the stand opens the Shop)
 --   ShopMotion.grow(card, button, rise)  (shopPage, issue 4752) a card grows a little under the mouse or a controller's
 --                              selection on its button, and shrinks while pressed; no card moves under a finger's scroll
+--   ShopMotion.moved()         (shopScroll, issue 5176) the page the cards stand on has just scrolled
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
+local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PreloadRules = require(Shared:WaitForChild("PreloadRules"))
 
 local ShopMotion = {}
 
@@ -140,6 +145,15 @@ local PRESSES: { [Enum.UserInputType]: boolean } = {
 	[Enum.UserInputType.Touch] = true,
 }
 
+-- (switch shopScroll, issue 5176) A card that changes size has every word on it drawn again at each step. While the page
+-- scrolls, cards pass under a still mouse one after another, so none changes size until the page has rested; and a
+-- finger that starts a scroll on a price button presses the button alone, not its whole card.
+local REST = 0.12 -- seconds
+local movedAt = -REST
+function ShopMotion.moved()
+	movedAt = os.clock()
+end
+
 -- `card` and `button` stand on their middles (AnchorPoint 0.5) in places of their own size, so growing moves nothing
 -- else. A `button` that breathes only makes its card grow. `rise` and `pop` are the card's and the button's scale while
 -- picked. With Reduce Motion or on low graphics the sizes change at once.
@@ -148,6 +162,7 @@ function ShopMotion.grow(card: GuiObject, button: GuiObject?, rise: number, pop:
 	-- a button that breathes keeps to that: two tweens on one scale stop each other
 	local still = button ~= nil and button:FindFirstChild("ShopMotionScale") ~= nil
 	local over, overButton, picked, down = false, false, false, false
+	local finger, waits = false, false
 	local function to(object: GuiObject, scale: number)
 		local held = scaleOn(object)
 		if ShopMotion.on() then
@@ -158,8 +173,25 @@ function ShopMotion.grow(card: GuiObject, button: GuiObject?, rise: number, pop:
 			held.Scale = scale
 		end
 	end
+	local function cardNow()
+		if LiveFlags.isOn(PreloadRules.SCROLL_FLAG) then
+			if waits then
+				return
+			elseif os.clock() - movedAt < REST then
+				waits = true
+				task.delay(REST, function()
+					waits = false
+					if card.Parent then
+						cardNow()
+					end
+				end)
+				return
+			end
+		end
+		to(card, if down and not finger then PRESS_CARD elseif over or picked then rise else 1)
+	end
 	local function now()
-		to(card, if down then PRESS_CARD elseif over or picked then rise else 1)
+		cardNow()
 		if button and not still then
 			to(button, if down then PRESS_BUTTON elseif overButton or picked then pop else 1)
 		end
@@ -199,6 +231,8 @@ function ShopMotion.grow(card: GuiObject, button: GuiObject?, rise: number, pop:
 	end
 	press.InputBegan:Connect(function(input: InputObject)
 		if isPress(input) then
+			finger = input.UserInputType == Enum.UserInputType.Touch
+				and LiveFlags.isOn(PreloadRules.SCROLL_FLAG)
 			down = true
 			now()
 		end

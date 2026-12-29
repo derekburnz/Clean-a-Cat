@@ -158,6 +158,9 @@ export type Save = {
 	indexMarks: { [string]: boolean }?,
 	tutorialStep: number, -- the highest first session step reached (0 before the first scrub)
 	suds: number, -- how far the opening's kitten got: SudsRules.NONE, BOX (box opened) or DONE (washed and named)
+	-- (switch bedCat, issue 5185; BedCatRules) the washed cat the player put on the spa's bed in Suds's place, by coat name.
+	-- Nil for Suds; an old server keeps it untouched (and shows Suds). Read with BedCatRules.clean.
+	bedCat: string?,
 	bubbles: { [string]: boolean }, -- Suds's help bubbles this save already showed, by BubbleRules id (switch sudsBubble)
 	-- The agreed design (issue 523). Each is written only by its own feature behind its own switch.
 	bows: { [string]: boolean }, -- bow tiers bought (issue 508); the plain ribbon is everyone's and not stored
