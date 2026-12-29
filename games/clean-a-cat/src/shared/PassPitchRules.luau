@@ -53,6 +53,7 @@ PassPitchRules.PICS = table.freeze({
 -- pet's portrait. Not PetWhole_, whose pictures are fitted to a circle.
 PassPitchRules.PETS = table.freeze({
 	Pompom = "",
+	Snooze = "",
 }) :: { [string]: string }
 
 local SHOWN =

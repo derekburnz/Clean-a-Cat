@@ -29,7 +29,6 @@ TOP = 0.115                               # the ground left over the prize, of t
 
 BLUE = ((90, 215, 255), (0, 95, 235))     # a ground: its middle, its edge
 VIOLET = ((205, 130, 255), (95, 25, 215))
-PINK = ((255, 140, 215), (225, 20, 130))
 RED = ((255, 120, 95), (205, 15, 50))
 ORANGE = ((255, 215, 80), (250, 105, 0))
 
@@ -41,8 +40,12 @@ WORN = {
     "SnowflakeCollar": (BLUE, 0.88),
     "Pompom": (VIOLET, 0.72),
     "LitTree": (RED, 0.96),
+    "Snooze": (BLUE, 0.76),
+    "RainbowCloud": (VIOLET, 0.80),
+    "StarShades": (ORANGE, 0.70),
+    "StargazerHat": (RED, 0.76),
 }
-PETS = ("Pompom",)
+PETS = ("Pompom", "Snooze")
 PET_EDGE = 7                              # px of light edge round the pet alone
 # item: the part of the drawing that shows, left, top, width as shares of the drawing's width
 ROOMS = {
@@ -50,6 +53,8 @@ ROOMS = {
     "SnowyRoof": (0.05, 0.065, 0.93),
     "Peach": (0.05, 0.085, 0.93),
     "Lilac": (0.05, 0.085, 0.93),
+    "Rainbow": (0.0, 0.012, 1.0),
+    "StarryNight": (0.0, 0.012, 1.0),
 }
 VIOLET_WALL = ("SnowyRoof",)              # drawn on a pink wall: a large pink field fails the image gate
 
