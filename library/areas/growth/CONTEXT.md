@@ -45,7 +45,7 @@ Every percentage has its player count and says when too few to trust; official s
 ## Rules of the lane
 - Read by device: phones, tablets, computers and consoles behave differently.
 - Money numbers stay private: sales, revenue and our player counts go only in the shared folder and to Derek through the coordinator, never in a repo, issue, commit or memory.
-- Ads Manager, prices and store settings are view only. Nothing posted or uploaded without Derek's say. Never "free" in store text or ads, no countdown pressure, no promise the first minutes do not show.
+- Ads Manager, prices and store settings are view only. Store text, pictures and ads are never changed or uploaded without Derek's say; social posts Claude decides and schedules itself since 2026-12-29 (`playbooks/buffer-posting.md`). Never "free" in store text or ads, no countdown pressure, no promise the first minutes do not show.
 - No A/B or split tests (Derek, 2026-12-02). Never dispatch publish, restart or upload workflows; read-only workflows are fine.
 - Our own store page media: Derek uploads, after he has watched or seen it.
 - Every Roblox event we create has its own event picture, never the default (Derek, 2026-12-08): `playbooks/store-copy-and-event-cards.md`, Event cards.

@@ -1,0 +1,15 @@
+me|.25|I washed this cat five times today.
+me|.7|First bath. Mud.
+me|.35|All clean!
+me|.7|Second bath. Paint.
+me|.35|All clean!
+me|.7|Third bath. Chocolate cake.
+me|.35|How does he do that?
+me|.35|So I followed him.
+me|.6|Wait. What is he doing?
+me|.35|He did it on purpose!
+me|.35|He just loves bath time.
+me|.9|Fourth bath. Again.
+me|.5|So I gave him his own duck.
+me|.6|Fifth bath. No mud.
+me|.3|Would you wash him again?
