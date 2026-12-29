@@ -130,7 +130,7 @@ return {
 		{
 			"CrateOpenAllOne",
 			function()
-				h.flag("claimAllOne", false)
+				game:GetService("ReplicatedStorage"):SetAttribute("LiveFlag_claimAllOne", false) -- dev has it on
 				open({ normal = 1 }, 0)
 				check(not shown(), "Open all with one crate held")
 			end,
