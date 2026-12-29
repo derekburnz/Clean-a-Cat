@@ -266,7 +266,7 @@ def read(api, since, now, system, say):
     return failed
 
 
-def read_console(api, since, now, say):
+def read_console(api, since, now, days, say):
     """(issue 5113) Consoles against the other kinds of device. One system alone is often too few players there. Loss is told
     step by step, of those who reached the step before, so one bad step does not show again at every later one."""
     day = timedelta(days=1)
@@ -290,14 +290,47 @@ def read_console(api, since, now, say):
     def crowd(count):
         return "too few" if count < FEW else "few" if count < SOME else "enough" if count < 4 * SOME else "many"
 
+    midnight = since.replace(hour=0, minute=0)
+    kept = {}
+
+    def left(second, by="Platform", start=midnight, end=now, **cuts):
+        """{the breakdown's value: (new players gone before `second` of their first session, all of them)}. Asked once."""
+        key = (second, by, start, repr(cuts))
+        if key not in kept:
+            found = []
+            for at in ("0", second):
+                body = {"metric": "TotalSessionsEndedInBucket", "granularity": "OneDay", "breakdown": [by]}
+                body["filter"] = [
+                    {"dimension": cut, "values": [value], "operation": "In"} for cut, value in {"SessionTimeBucket": at, **cuts}.items()
+                ]
+                found.append(by_key(api.ask({**body, "startTime": stamp(start), "endTime": stamp(end)})))
+            there, later = found
+            kept[key] = {name: (max(whole - later.get(name, ("", 0))[1], 0), whole) for name, (_, whole) in there.items()}
+        return kept[key]
+
+    def the_console(sides):
+        return next((name for name in sides if "console" in name.lower()), None)
+
+    def before(second):
+        """Did consoles get worse, or the others better?"""
+        sides, old = left(second), left(second, start=midnight - timedelta(days=days), end=midnight)
+        return "; ".join(f"{called(name)} {says(*side, *old[name])}" for name, side in sides.items() if name in old)
+
+    def crowd_alike(second, by):
+        """Consoles against each other kind of device with the groups of a crowd held alike."""
+        sides = left(second)
+        mine = the_console(sides)
+        if mine is None:
+            return "no console player"
+        groups, told = left(second, by, Platform=mine), []
+        for name in (name for name in sides if name != mine and sides[name][1] >= FEW):
+            other = left(second, by, Platform=name)
+            told.append(f"{called(name)} {alike([(*groups[one], *other[one]) for one in groups if one in other])}")
+        return "; ".join(told)
+
     def roblox(second):
-        body = {"metric": "TotalSessionsEndedInBucket", "granularity": "OneDay", "breakdown": ["Platform"]}
-        body |= {"startTime": stamp(since.replace(hour=0, minute=0)), "endTime": stamp(now)}
-        there, later = (
-            by_key(api.ask({**body, "filter": [{"dimension": "SessionTimeBucket", "values": [at], "operation": "In"}]})) for at in ("0", second)
-        )
-        sides = {name: (max(whole - later.get(name, ("", 0))[1], 0), whole) for name, (_, whole) in there.items()}
-        mine = next((name for name in sides if "console" in name.lower()), None)
+        sides = left(second)
+        mine = the_console(sides)
         if mine is None:
             return "no console player"
         others = [side for name, side in sides.items() if name != mine]
@@ -338,6 +371,10 @@ def read_console(api, since, now, say):
     say("### Roblox's own numbers, whole days")
     for second in ("30", "60", "180"):
         line(f"Gone before {second} seconds", lambda second=second: roblox(second))
+    for second in ("60", "180"):
+        line(f"Gone before {second} seconds, each kind of device against its own days before", lambda second=second: before(second))
+        for word, by in (("age", "AgeGroupV2"), ("gender", "Gender"), ("country", "Country")):
+            line(f"Gone before {second} seconds with {word} held alike, console against", lambda s=second, by=by: crowd_alike(s, by))
     say("### Our funnels, of those who reached the step before")
     line("By minutes, players at the start", path("playtime_v3", 8))
     line("By steps of the opening, players at the start", path("onboarding_v4", 25))
@@ -400,11 +437,13 @@ def selftest():
         def ask(self, body):
             by = body["breakdown"][0]
             cuts = {one["dimension"]: one["values"][0] for one in body["filter"]}
-            if by == "Platform":
+            if by not in ("FunnelStep", "Platform"):
+                counts = {"US": 7313}
+            elif by == "Platform":
                 counts = {"Console": 7313, "Phone": 7313}
             else:
                 counts = {str(step): 7313 for step in range(1, 26)}
-                if cuts["CustomField1"] == "console":
+                if cuts.get("CustomField1") == "console":
                     counts |= {step: 3137 for step in counts if int(step) >= 9}
             names = {name: f"step_{chr(96 + int(name))}" if name.isdigit() else name for name in counts}
             return [
@@ -417,7 +456,7 @@ def selftest():
 
     for world in (Pads(), Empty()):
         lines = []
-        assert read_console(world, now - timedelta(days=2), now, lines.append) == 0, lines
+        assert read_console(world, now - timedelta(days=2), now, 3, lines.append) == 0, lines
         text = "\n".join(lines)
         assert not re.search(r"[0-9]{3,}|[0-9][.,%]", re.sub(r"before [0-9]+ seconds", "", text)), text
         if isinstance(world, Pads):
@@ -440,7 +479,8 @@ def main():
     api = Api(os.environ["UNIVERSE_ID"], os.environ["ROBLOX_ANALYTICS_KEY"])
     try:
         now, say = datetime.now(timezone.utc), lambda line: print(line, flush=True)
-        failed = read_console(api, since, now, say) if system == "console" else read(api, since, now, system, say)
+        days = int(os.environ.get("DAYS") or 3)
+        failed = read_console(api, since, now, days, say) if system == "console" else read(api, since, now, system, say)
     except ApiError as error:
         sys.exit(f"Could not be read ({error})")
     if failed:
