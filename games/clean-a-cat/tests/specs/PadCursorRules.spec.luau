@@ -157,4 +157,18 @@ return function()
 			end
 		)
 	end)
+
+	describe("PadCursorRules.stick (padSticks)", function()
+		it("follows the stick pushed further, and rests when both do", function()
+			local x, y = PadCursorRules.stick(0, 0, 0.5, -0.5)
+			expect(x).to.equal(0.5)
+			expect(y).to.equal(-0.5)
+			x, y = PadCursorRules.stick(-0.9, 0, 0.5, 0.1)
+			expect(x).to.equal(-0.9)
+			expect(y).to.equal(0)
+			x, y = PadCursorRules.stick(0, 0, 0, 0)
+			expect(x).to.equal(0)
+			expect(y).to.equal(0)
+		end)
+	end)
 end

@@ -1,0 +1,1 @@
+- The controller follows the yellow arrow (issue 5124), switch `padLead`: `client/UI/PadMenu.luau` (`lead`, `drawLead`, `watch`), `client/UI/GamepadNav.luau` (`leadIn`, `ledTo`), reading `GuideArrow.pointed`. Gate scenes `tools/cloudcheck/uigate-scenes/PadLead.luau`.
