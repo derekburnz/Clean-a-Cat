@@ -268,17 +268,20 @@ def read(api, place, now, days, version, say):
     say("### By kind of device, against all half hours before it and beside the older versions in the same half hours")
     for words, kind in KINDS.items():
         check(words, beside(kind))
-    # THROWAWAY: iPad memory, version by version
-    say("### iPads, memory by version")
-    kind = KINDS["iPads"]
-    crowd, mem = split("PeakConcurrentPlayers", kind=kind), split("ClientMemoryUsagePercentageP90", kind=kind)
-    base = [v for name in played for v in times(mem, name).values()]
-    for name in sorted(played, key=int, reverse=True)[:8]:
-        on, held = times(crowd, name), times(mem, name)
-        if held:
-            far = middle(list(held.values())) / middle(base) - 1
-            lone = sum(v <= 1 for v in on.values()) / max(len(on), 1)
-            say(f"- v{name}: {word_for(sum(on.values()) / 2, PLAY)}, {word_for(far, FAR)} than the middle of all, {'mostly' if lone > .6 else 'partly' if lone > .2 else 'seldom'} one player at a time, fullest half hour {'over nine tenths' if max(held.values()) > (90 if max(base) > 1.5 else .9) else 'over three quarters' if max(held.values()) > (75 if max(base) > 1.5 else .75) else 'under three quarters'}")
+    try:
+        # THROWAWAY: iPad memory, version by version
+        say("### iPads, memory by version")
+        kind = KINDS["iPads"]
+        crowd, mem = split("PeakConcurrentPlayers", kind=kind), split("ClientMemoryUsagePercentageP90", kind=kind)
+        base = [v for name in played for v in times(mem, name).values()]
+        for name in sorted(played, key=int, reverse=True)[:8]:
+            on, held = times(crowd, name), times(mem, name)
+            if held:
+                far = middle(list(held.values())) / middle(base) - 1
+                lone = sum(v <= 1 for v in on.values()) / max(len(on), 1)
+                say(f"- v{name}: {word_for(sum(on.values()) / 2, PLAY)}, {word_for(far, FAR)} than the middle of all, {'mostly' if lone > .6 else 'partly' if lone > .2 else 'seldom'} one player at a time, fullest half hour {'over nine tenths' if max(held.values()) > (90 if max(base) > 1.5 else .9) else 'over three quarters' if max(held.values()) > (75 if max(base) > 1.5 else .75) else 'under three quarters'}")
+    except ApiError:
+        pass
     say("### Since its first players, every version together")
     check("Server crashes", server_crashes)
     check("Sales", sales)
