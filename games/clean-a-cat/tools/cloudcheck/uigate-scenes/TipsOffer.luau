@@ -5,6 +5,9 @@
 --   TipsOfferTap      one tap on its button: tips off at once, sent to be saved, the card gone, answered yes, a guide hand
 --                     hidden; the Settings row turns them back on
 --   TipsOfferClose    the X: tips stay on and nothing is saved
+--   TipsOfferOnward   the real ask line and a player who goes straight from cat to cat (walking on, the next cat in their
+--                     arms): the line alone never shows it; as a result card closes it comes, but not with a cat in the
+--                     tub or a window open; a wash hides it and it is back after
 --   TipsOfferSettings the Settings window with the row named Tips
 local h = ...
 
@@ -15,6 +18,8 @@ local Hints = UIShim.require(CLIENT .. "UI.Hints")
 local SettingsCard = UIShim.require(CLIENT .. "UI.Settings")
 local Remotes = UIShim.require(SHARED .. "Remotes")
 local SettingsRules = UIShim.require(SHARED .. "SettingsRules")
+local CarryRules = UIShim.require(SHARED .. "CarryRules")
+local PopupHoldRules = UIShim.require(SHARED .. "PopupHoldRules")
 local TipsOfferRules = UIShim.require(SHARED .. "TipsOfferRules")
 local storage = game:GetService("ReplicatedStorage")
 local player = game:GetService("Players").LocalPlayer
@@ -30,7 +35,7 @@ local function remotes()
 		folder.Parent = storage
 		table.insert(made, folder)
 	end
-	for _, name in { "RequestTipsOfferSeen", "RequestSaveSettings", "PlayerSettings" } do
+	for _, name in { "RequestTipsOfferSeen", "RequestSaveSettings", "PlayerSettings", "ReportAsk" } do
 		if folder:FindFirstChild(name) == nil then
 			local remote = Instance.new("RemoteEvent")
 			remote.Name = name
@@ -84,6 +89,9 @@ local function offer()
 			end,
 			drop = function() end,
 			skip = function() end,
+		},
+		RecapController = {
+			closed = { Connect = function() end },
 		},
 	})
 	controller.Start()
@@ -151,6 +159,76 @@ return {
 			end,
 		},
 		{
+			"TipsOfferOnward",
+			function()
+				setup()
+				h.flag("popupHold", true)
+				local stage, closed = "waiting", nil
+				local asks = fresh("AskController")
+				asks.Init({
+					ScrubController = {
+						stage = function()
+							return stage
+						end,
+						leaving = function()
+							return false
+						end,
+						doneWaiting = function()
+							return false
+						end,
+						doorWaiting = function()
+							return false
+						end,
+					},
+					CarryController = {
+						fetchPending = function()
+							return true
+						end,
+					},
+				})
+				asks.Start()
+				local controller = fresh("TipsOfferController")
+				controller.Init({
+					AskController = asks,
+					RecapController = {
+						closed = {
+							Connect = function(_, fn)
+								closed = fn
+							end,
+						},
+					},
+				})
+				controller.Start()
+				player:SetAttribute(CarryRules.ATTRIBUTE, CarryRules.ARMS)
+				player:SetAttribute(TipsOfferRules.ATTRIBUTE, true)
+				UIShim.advance(30)
+				want("the card from the line alone", h.UI.bubbleShown(), false)
+				stage = "scrub"
+				closed()
+				UIShim.advance(TipsOfferRules.LOOK_SECONDS + 1)
+				want("the card with a cat in the tub", h.UI.bubbleShown(), false)
+				stage = "waiting"
+				h.UI.open("Settings")
+				closed()
+				UIShim.advance(TipsOfferRules.LOOK_SECONDS + 1)
+				want("the card over a window", h.UI.bubbleShown(), false)
+				h.UI.closeAll()
+				closed()
+				UIShim.advance(1)
+				want("the card after a result card", h.UI.bubbleShown(), true)
+				local card = player.PlayerGui:FindFirstChild("SudsBubble", true)
+				h.UI.setWashFocus(true)
+				UIShim.advance(5)
+				want("the card in the next wash", card.Visible, false)
+				h.UI.setWashFocus(false)
+				UIShim.advance(PopupHoldRules.AFTER_WASH + 1)
+				want("the card after that wash", card.Visible, true)
+				player:SetAttribute(CarryRules.ATTRIBUTE, nil)
+				tap("Go")
+				want("the offer again", asks.shown(), nil)
+			end,
+		},
+		{
 			"TipsOfferSettings",
 			function()
 				setup()
@@ -164,6 +242,8 @@ return {
 		end
 		h.UI.hideBubble()
 		player:SetAttribute(TipsOfferRules.ATTRIBUTE, nil)
+		player:SetAttribute(CarryRules.ATTRIBUTE, nil)
+		h.UI.setWashFocus(false)
 		Hints.set(true)
 		h.UI.showSettings(SettingsRules.defaults())
 		for _, remote in made do

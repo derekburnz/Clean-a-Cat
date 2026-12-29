@@ -11,6 +11,10 @@ TipsOfferRules.ASK_ID = "tips" -- AskRules.IDS
 TipsOfferRules.ATTRIBUTE = "TipsOfferDue" -- Player attribute: true while the offer is due
 TipsOfferRules.SAVE_KEY = "tipsOffer" -- save.asks key: the card went up once
 TipsOfferRules.AFTER_WASHES = 5
+-- After a result card closes, the offer looks this long for a moment before the next cat is in the tub. Studio, 2026-12-29:
+-- a player who went straight from cat to cat never stood free, so the ask line alone never showed it.
+TipsOfferRules.LOOK_SECONDS = 15
+TipsOfferRules.LOOK_EVERY = 0.25
 
 -- Every switch the offer needs: its own, the line and the card it shows in, and the saved setting it turns off.
 TipsOfferRules.NEEDS = table.freeze({
