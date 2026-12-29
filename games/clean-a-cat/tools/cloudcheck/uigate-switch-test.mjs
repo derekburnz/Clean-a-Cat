@@ -118,6 +118,15 @@ try {
     failed++;
     console.log(fail.text);
   }
+
+  // (issue 5244) a size that does not exist builds nothing: that is no pass
+  const none = spawnSync(process.execPath, [path.join(here, 'uigate.mjs'), '--profile', 'nosuchsize'], { encoding: 'utf8' });
+  const refused = none.status !== 0 && /no size named nosuchsize/.test(none.stderr);
+  console.log(`${refused ? 'ok  ' : 'FAIL'} a size that does not exist fails the gate`);
+  if (!refused) {
+    failed++;
+    console.log(`${none.stdout}${none.stderr}`);
+  }
 } finally {
   fs.rmSync(dir, { recursive: true, force: true });
 }
