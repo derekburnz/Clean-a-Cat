@@ -3,7 +3,7 @@
 -- actually is finishable and we don't run into bugs like cat still needing some progress but not turned to the side
 -- that needs it"): the real ScrubController washes real cat models, with a finger sent to UserInputService. It fails (a
 -- script error, which the gate counts) when, with the switch on:
---   * a wash is not over in time for a hand that sweeps, goes for the marked spot, stays on one spot, or fumbles
+--   * a wash is not over in time for a hand that sweeps, goes for the marked spot, stays on one spot, only taps, or fumbles
 --     (random places, lifts and rests) on a cat that is knocked to a wrong angle in the middle of it
 --   * foam is missing from a side of the cat as the rinse starts, or the cat rests turned away from the side in hand
 --   * with the starter tools, a wash by a hand that stays on one spot is not at least 1.4 times a sweeping one's
@@ -286,6 +286,21 @@ local function fumble(seed)
 	end
 end
 
+-- tap: never rubs, three taps a second here and there over his body (tapRub, issue 5169).
+local function tapping()
+	local t = 0
+	return function()
+		t += 1
+		if t % 7 ~= 0 then
+			return
+		end
+		local x1, y1, x2, y2 = rect(catModel())
+		local n = t // 7
+		hand.up()
+		hand.down(x1 + (x2 - x1) * (0.3 + 0.1 * (n % 5)), y1 + (y2 - y1) * (0.25 + 0.1 * (n // 5 % 6)))
+	end
+end
+
 -- Watches a wash with the switch on: the foam on every side as the rinse starts, and which way he rests. `knock`: he is
 -- turned by hand once in each step, as a bug elsewhere would.
 local function watcher(kind, knock)
@@ -350,6 +365,17 @@ return {
 					h.flag("foamWrap", index == 1)
 					wash(kind, 4, aim, 40, watcher(kind, false))
 					wash(kind, index, fumble(index), 90, watcher(kind, true))
+				end
+			end),
+		},
+		{
+			"ThoroughTaps",
+			staged(function()
+				h.flag("washThorough", true)
+				h.flag("tapRub", true)
+				own({})
+				for index, kind in { "Cosmo", "Butterscotch", "Clockwork" } do
+					wash(kind, index, tapping, 60, watcher(kind, false))
 				end
 			end),
 		},
