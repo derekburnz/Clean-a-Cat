@@ -23,19 +23,19 @@ PassPitchRules.FLAG = "passPitch"
 
 -- The picture of each paid look and pet, by its reward's item. "" until it is uploaded: its card then shows the reward's
 -- icon, as a new season's reward with no picture yet does.
--- Group upload of 2026-12-25, run 51864035576; Review-QA's gate PR 4669.
+-- Season 1 redrawn close up (issue 5177): group upload of 2026-12-29, run 52597591588; Review-QA's gate PR 5240.
 PassPitchRules.PICS = table.freeze({
 	ReindeerAntlers = "", -- stays empty: small, its two knobbed rods fail the image gate, so its icon shows
-	SnowflakeCollar = "rbxassetid://91284238173576",
-	StringLights = "rbxassetid://123210051194751",
-	SnowyRoof = "rbxassetid://92283824847284",
-	LitTree = "rbxassetid://114816371403355",
-	FlowerCrown = "rbxassetid://75345073287330",
-	Scarf = "rbxassetid://122233484593101",
-	TopHat = "rbxassetid://115011232272404",
-	Peach = "rbxassetid://135150893106754",
-	Lilac = "rbxassetid://91189567736708",
-	Pompom = "rbxassetid://105244188089713",
+	SnowflakeCollar = "rbxassetid://104670555656474",
+	StringLights = "rbxassetid://78174495188300",
+	SnowyRoof = "rbxassetid://88665827321835",
+	LitTree = "rbxassetid://129159776476018",
+	FlowerCrown = "rbxassetid://123575557493481",
+	Scarf = "rbxassetid://90448209583008",
+	TopHat = "rbxassetid://136008766775635",
+	Peach = "rbxassetid://98430913105402",
+	Lilac = "rbxassetid://108265436892906",
+	Pompom = "rbxassetid://123906571359036",
 	-- season 2, Starry Nights (issue 4803; redrawn in issue 4859, group upload of 2026-12-28)
 	RainbowCloud = "rbxassetid://89079948421765",
 	Rainbow = "rbxassetid://85831538841498",
@@ -52,7 +52,7 @@ PassPitchRules.PICS = table.freeze({
 -- The season's paid pet alone, large, for the CatPass menu's paid panel (UI/PassPanel). "" or none: the panel shows the
 -- pet's portrait. Not PetWhole_, whose pictures are fitted to a circle.
 PassPitchRules.PETS = table.freeze({
-	Pompom = "",
+	Pompom = "rbxassetid://133062664909690",
 	Snooze = "",
 }) :: { [string]: string }
 
