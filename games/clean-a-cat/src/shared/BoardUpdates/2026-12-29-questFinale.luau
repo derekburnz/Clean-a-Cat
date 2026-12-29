@@ -6,5 +6,5 @@ return {
 	date = "2026-12-29",
 	flag = "questFinale",
 	line = "Finish all 10 quests to win a Royal Crate.",
-	more = "Then watch a special scene made just for finishing.",
+	more = "Finish all 10 Main Quests to win a Royal Crate and watch a special scene.",
 }
