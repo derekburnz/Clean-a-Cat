@@ -2625,7 +2625,8 @@ function UIShim.now()
 	return clock
 end
 
--- runs fn on a thread the clock can pause, then the clock for `settle` seconds
+-- runs fn on a thread the clock can pause, then the clock for `settle` seconds. Returns where fn still waits then, or ""
+-- once it has returned
 function UIShim.run(fn, settle)
 	local thread = coroutine.create(fn)
 	sceneThread = thread
@@ -2633,6 +2634,8 @@ function UIShim.run(fn, settle)
 	sceneSteps += 1 -- the scene's code after its last own advance
 	sceneThread = nil
 	UIShim.advance(settle or 0)
+	-- (issue 5128) still waiting: what comes after the wait, checks too, never ran. The trace names the line.
+	return if coroutine.status(thread) == "suspended" then debug.traceback(thread) else ""
 end
 
 function UIShim.require(path)

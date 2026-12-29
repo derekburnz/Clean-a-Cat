@@ -278,6 +278,10 @@ do
 		end
 		rest()
 	end, 5)
+	-- a setup that waits for something that never comes, so nothing after it runs (issue 5128)
+	case("SelfTestWait", function()
+		game:GetService("ReplicatedStorage"):WaitForChild("NeverThere")
+	end, rest)
 	-- an endless tween on a piece that is then destroyed, never cancelled
 	case("SelfTestTween", nil, function()
 		local frame = Instance.new("Frame")
