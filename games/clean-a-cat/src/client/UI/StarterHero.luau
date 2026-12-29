@@ -22,6 +22,8 @@ StarterHero.GAP = 8 -- design px between tiles
 StarterHero.MOST = 84 -- the tallest tile
 StarterHero.WIDE = 1.5 -- a tile may grow this many times wider than tall, so the row fills the card
 StarterHero.LEAST = 40 -- below this beside the big picture, the big picture gives way (a phone)
+StarterHero.DOES = 23 -- (shopCheapFirst) design px: the words under a tile, their gap included
+local DOES_WORDS = 18
 local WORDS = 19 -- design px: the screens' text floor (Kit MIN_TEXT)
 
 local TILE_TOP, TILE_BOTTOM = Color3.fromHex("FFFFFF"), Color3.fromHex("FFE9B0")
@@ -84,7 +86,8 @@ local function tileOf(
 	wide: number,
 	tall: number,
 	order: number,
-	tag: number
+	tag: number,
+	says: boolean
 )
 	local pic = frame(item.key, parent)
 	pic.LayoutOrder = order
@@ -97,7 +100,7 @@ local function tileOf(
 	tint.Parent = pic
 	Kit.corner(pic, UDim.new(0, math.floor(tall * 0.22)))
 	Kit.stroke(pic, 3).Color = TILE_EDGE
-	local badge = item.badge or EXTRA_BADGES[item.key]
+	local badge = if says then nil else item.badge or EXTRA_BADGES[item.key]
 	-- the sticker sits on the tile's top edge, so the picture keeps to the part under it (no word over a picture)
 	local band = if badge then (tag + 8) // 2 + 2 else 0
 	local side = math.max(0, math.min(math.floor(tall * 0.86), tall - band - 3, wide - 6))
@@ -106,6 +109,21 @@ local function tileOf(
 	icon.Position = UDim2.new(0.5, 0, 1, -3)
 	icon.Size = UDim2.fromOffset(side, side)
 	Icons.draw(item.icon, icon)
+	if says then
+		local label = Instance.new("TextLabel")
+		label.Name = "Does"
+		label.BackgroundTransparency = 1
+		label.Font = Kit.FONT
+		label.TextColor3 = Kit.INK
+		label.AnchorPoint = Vector2.new(0.5, 0)
+		label.Position = UDim2.new(0.5, 0, 1, 2)
+		label.Size = UDim2.fromOffset(wide + StarterHero.GAP, StarterHero.DOES - 2)
+		label.Text = item.does
+		Kit.minText(label)
+		label.Parent = pic
+		local long = measure(item.does, DOES_WORDS) * 1.15 -- a phone draws words a little wider than they are measured
+		SmallFit.hold(label, math.floor(DOES_WORDS * math.min(1, (wide + StarterHero.GAP) / long)))
+	end
 	if badge then
 		-- a sticker across the tile's top right edge, as on the Starter Pack window's cards, shaped like the Shop's tags
 		local sticker = frame("Tag", pic)
@@ -132,7 +150,8 @@ local function tileOf(
 end
 
 -- Draws the tiles into `middle` (a vertical list under the name, LayoutOrder 2), and under them the parts' own prices
--- in plain words when `withLine` and the line fits `room`: `wide` and `tall` from StarterHero.size.
+-- in plain words when `withLine` and the line fits `room`: `wide` and `tall` from StarterHero.size. (shopCheapFirst)
+-- `says`: each tile has what it does under it, in place of its sticker.
 function StarterHero.draw(
 	middle: Instance,
 	plan: Plan,
@@ -140,20 +159,23 @@ function StarterHero.draw(
 	tall: number,
 	room: number,
 	tag: number,
-	withLine: boolean
+	withLine: boolean,
+	says: boolean?
 )
 	local row = frame("Inside", middle)
 	row.LayoutOrder = 2
 	-- room above for the stickers, which sit across the tiles' top edge
-	row.Size = UDim2.new(1, 0, 0, tall + (tag + 8) // 2)
+	row.Size = UDim2.new(1, 0, 0, tall + (if says then StarterHero.DOES else (tag + 8) // 2))
 	local layout = Instance.new("UIListLayout")
 	layout.FillDirection = Enum.FillDirection.Horizontal
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.VerticalAlignment = Enum.VerticalAlignment.Bottom
+	layout.VerticalAlignment = if says
+		then Enum.VerticalAlignment.Top
+		else Enum.VerticalAlignment.Bottom
 	layout.Padding = UDim.new(0, StarterHero.GAP)
 	layout.Parent = row
 	for index, item in plan.items do
-		tileOf(item, row, wide, tall, index, tag)
+		tileOf(item, row, wide, tall, index, tag, says == true)
 	end
 	local total = plan.total
 	if not withLine or plan.saved == nil or total == nil then
