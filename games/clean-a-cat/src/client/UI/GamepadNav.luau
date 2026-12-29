@@ -120,7 +120,7 @@ local function far(button: GuiObject, window: GuiObject): boolean
 	end
 	local list = button:FindFirstAncestorWhichIsA("ScrollingFrame")
 	while list ~= nil and list:IsDescendantOf(window) do
-		if GamepadNavViewRules.far(box(button), box(list)) then
+		if GamepadNavViewRules.far(box(button), box(list :: GuiObject)) then
 			return true
 		end
 		list = list:FindFirstAncestorWhichIsA("ScrollingFrame")
