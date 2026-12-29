@@ -124,7 +124,7 @@ local function plate(body: Instance)
 	local lines: { GuiObject } = {}
 	for _, piece in body:GetChildren() do
 		if piece:IsA("TextLabel") and piece.Name ~= "Name" then
-			table.insert(lines, piece)
+			table.insert(lines, (piece :: any) :: GuiObject)
 		end
 	end
 	if #lines == 0 then
@@ -172,7 +172,7 @@ function PetBright.tile(tile: Frame, rarity: string, canFuse: boolean)
 	end
 	local name = body:FindFirstChild("Name")
 	if name and name:IsA("TextLabel") then
-		PetBright.words(name, true, Kit.INK)
+		PetBright.words(name :: TextLabel, true, Kit.INK)
 	end
 	plate(body)
 	local fuse = tile:FindFirstChild("Fuse", true)
@@ -194,7 +194,7 @@ function PetBright.slot(card: Frame, locked: boolean, picked: boolean)
 	end
 	for _, piece in text:GetDescendants() do
 		if piece:IsA("TextLabel") then
-			PetBright.words(piece, true, Kit.INK, piece.Name ~= "Who")
+			PetBright.words(piece :: TextLabel, true, Kit.INK, piece.Name ~= "Who")
 		end
 	end
 end

@@ -58,7 +58,11 @@ end
 local function own()
 	local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	for _, piece in gui:GetDescendants() do
-		if piece.Name == "Columns" and piece:FindFirstChild("Own") and piece:FindFirstChild("Slots") then
+		if
+			piece.Name == "Columns"
+			and piece:FindFirstChild("Own")
+			and piece:FindFirstChild("Slots")
+		then
 			return piece
 		end
 	end
@@ -76,7 +80,8 @@ local function open(on, pets, crates)
 	h.UIShim.advance(1.2)
 end
 
-local WATCHED = { Name = true, Gives = true, Fuse = true, Pic = true, Rarity = true, Who = true, Says = true }
+local WATCHED =
+	{ Name = true, Gives = true, Fuse = true, Pic = true, Rarity = true, Who = true, Says = true }
 
 -- where each piece stands, by its card, its name and its turn
 local function places(columns)
@@ -93,7 +98,9 @@ local function places(columns)
 				note(card)
 				for _, piece in card:GetDescendants() do
 					local name = piece.Name
-					if piece:IsA("GuiObject") and (WATCHED[name] or string.match(name, "^Also%d$")) then
+					if
+						piece:IsA("GuiObject") and (WATCHED[name] or string.match(name, "^Also%d$"))
+					then
 						note(piece)
 					end
 				end
@@ -137,7 +144,10 @@ local function check(columns, want)
 			local stack = tile.Stack
 			local rarity = stack.Line.Rarity:FindFirstChild("Text").Text
 			local key = foot:ToHex()
-			assert(seen[key] == nil or seen[key] == rarity, `PetBright: {rarity} looks like {seen[key]}`)
+			assert(
+				seen[key] == nil or seen[key] == rarity,
+				`PetBright: {rarity} looks like {seen[key]}`
+			)
 			seen[key] = rarity
 			local ray = clip:FindFirstChild("Ray")
 			local middle = stack.Pic.AbsolutePosition.Y + stack.Pic.AbsoluteSize.Y / 2
