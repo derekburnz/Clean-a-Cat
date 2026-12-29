@@ -49,13 +49,6 @@ PassPitchRules.PICS = table.freeze({
 	Snooze = "rbxassetid://112444643179451",
 }) :: { [string]: string }
 
--- The season's paid pet alone, large, for the CatPass menu's paid panel (UI/PassPanel). "" or none: the panel shows the
--- pet's portrait. Not PetWhole_, whose pictures are fitted to a circle.
-PassPitchRules.PETS = table.freeze({
-	Pompom = "rbxassetid://133062664909690",
-	Snooze = "",
-}) :: { [string]: string }
-
 local SHOWN =
 	table.freeze({ outfit = true, face = true, back = true, theme = true, pet = true }) :: {
 		[string]: boolean,
