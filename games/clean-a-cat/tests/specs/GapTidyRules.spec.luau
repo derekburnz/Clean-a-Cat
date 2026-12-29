@@ -65,6 +65,22 @@ return function()
 		expect(GapTidyRules.fewGrow(0, 2000, 2000, 150, 200, 12)).to.equal(1)
 	end)
 
+	it("draws many looks larger where all their rows still fit", function()
+		-- nine looks on an iPad mini: two rows of five, not seven small ones over an empty third
+		local by = GapTidyRules.manyGrow(9, 1077, 590, 150, 196, 12)
+		expect(by > 1.2).to.equal(true)
+		local across = math.floor((1077 + 12) / (math.floor(150 * by) + 12))
+		local rows = math.ceil(9 / across)
+		expect(rows * math.floor(196 * by) + (rows - 1) * 12 <= 590).to.equal(true)
+		-- no room to grow, more rows than fit, and the few that have a size of their own
+		expect(GapTidyRules.manyGrow(9, 1077, 404, 150, 196, 12)).to.equal(1)
+		expect(GapTidyRules.manyGrow(60, 1077, 590, 150, 196, 12)).to.equal(1)
+		expect(GapTidyRules.manyGrow(4, 1077, 2000, 150, 196, 12)).to.equal(1)
+		expect(near(GapTidyRules.manyGrow(5, 5000, 5000, 150, 196, 12), GapTidyRules.MANY_MOST)).to.equal(
+			true
+		)
+	end)
+
 	it("ships off, and a coin wallpaper is a look that can be bought", function()
 		expect(LiveFlags.isOn(GapTidyRules.FLAG)).to.equal(false)
 		local tile: CosmeticsViewRules.Tile = {
