@@ -60,6 +60,13 @@ ThemeInsideRules.INSIDE = table.freeze({
 	PicnicPlaid = rgb(236, 248, 241),
 	Diamonds = rgb(240, 233, 252),
 	PawPrints = rgb(255, 243, 226),
+	-- (moreWalls, issue 5199) bolder papers, so the room clearly changes
+	Hearts = rgb(255, 224, 232),
+	Clouds = rgb(134, 200, 246),
+	Daisies = rgb(255, 206, 110),
+	Checkers = rgb(255, 249, 242),
+	Fish = rgb(98, 206, 200),
+	RainbowStripes = rgb(255, 249, 242),
 }) :: { [string]: Color3 }
 
 -- (issue 2824, Derek 2026-12-10: "the bottoms and some other places seem to not change with the rest of wall
@@ -85,6 +92,12 @@ ThemeInsideRules.TRIM = table.freeze({
 	PicnicPlaid = rgb(255, 249, 242),
 	Diamonds = rgb(255, 249, 242),
 	PawPrints = rgb(255, 249, 242),
+	Hearts = rgb(255, 249, 242),
+	Clouds = rgb(255, 249, 242),
+	Daisies = rgb(255, 249, 242),
+	Checkers = rgb(255, 249, 242),
+	Fish = rgb(255, 249, 242),
+	RainbowStripes = rgb(255, 249, 242),
 }) :: { [string]: Color3 }
 
 -- What each Christmas look adds inside (and the Bubble wallpaper and the pattern looks).
@@ -98,6 +111,12 @@ ThemeInsideRules.DECOR = table.freeze({
 	PicnicPlaid = "pattern",
 	Diamonds = "pattern",
 	PawPrints = "pattern",
+	Hearts = "pattern",
+	Clouds = "pattern",
+	Daisies = "pattern",
+	Checkers = "pattern",
+	Fish = "pattern",
+	RainbowStripes = "pattern",
 }) :: { [string]: string }
 
 ThemeInsideRules.RUN_SIDES = table.freeze({ "back", "left", "right" }) -- the walls seen from the counter
@@ -197,6 +216,12 @@ ThemeInsideRules.CEILINGS = table.freeze({
 	PicnicPlaid = table.freeze({ ceiling = rgb(224, 243, 233), beam = rgb(96, 186, 150) }),
 	Diamonds = table.freeze({ ceiling = rgb(236, 230, 250), beam = rgb(148, 121, 190) }),
 	PawPrints = table.freeze({ ceiling = rgb(252, 236, 216), beam = rgb(232, 118, 152) }),
+	Hearts = table.freeze({ ceiling = rgb(255, 236, 241), beam = rgb(232, 72, 108) }),
+	Clouds = table.freeze({ ceiling = rgb(222, 240, 253), beam = rgb(255, 249, 242) }),
+	Daisies = table.freeze({ ceiling = rgb(255, 244, 214), beam = rgb(120, 190, 120) }),
+	Checkers = table.freeze({ ceiling = rgb(236, 228, 250), beam = rgb(150, 112, 214) }),
+	Fish = table.freeze({ ceiling = rgb(214, 244, 242), beam = rgb(255, 138, 92) }),
+	RainbowStripes = table.freeze({ ceiling = rgb(222, 241, 252), beam = rgb(94, 176, 240) }),
 	Moonbeam = table.freeze({ ceiling = rgb(255, 245, 210), beam = rgb(143, 211, 254) }),
 	Rainbow = table.freeze({ ceiling = rgb(222, 241, 252), beam = rgb(255, 150, 180) }),
 	StarryNight = table.freeze({ ceiling = rgb(220, 215, 245), beam = rgb(142, 124, 240) }),
@@ -240,6 +265,13 @@ ThemeInsideRules.OVERHEADS = table.freeze({
 	PicnicPlaid = "CleanACat_Theme_PicnicPlaidOverhead",
 	Diamonds = "CleanACat_Theme_DiamondsOverhead",
 	PawPrints = "CleanACat_Theme_PawPrintsOverhead",
+	-- (moreWalls, issue 5199)
+	Hearts = "CleanACat_Theme_HeartsOverhead",
+	Clouds = "CleanACat_Theme_CloudsOverhead",
+	Daisies = "CleanACat_Theme_DaisiesOverhead",
+	Checkers = "CleanACat_Theme_CheckersOverhead",
+	Fish = "CleanACat_Theme_FishOverhead",
+	RainbowStripes = "CleanACat_Theme_RainbowStripesOverhead",
 }) :: { [string]: string }
 
 -- (overheadLooks) The Assets model the worn look `item` hangs overhead, or nil. `split` is the switch roofSplit

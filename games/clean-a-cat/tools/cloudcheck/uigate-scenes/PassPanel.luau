@@ -1,7 +1,7 @@
 --!nocheck
 -- PassPanel (issue 4751, switch passPanel): the CatPass window's sell panel at the left. Each scene fails when the
 -- panel, its picture or its price button is missing or not whole inside the card, when fewer than three levels show
--- beside it, when the price stands in the window twice, when an owner sees a price, or when the old banner shows too.
+-- beside it, when the price stands in the window more than once (twice with passBright), when an owner sees a price, or when the old banner shows too.
 -- PassPanelScrolled scrolls the levels to the end: the panel may not move. PassPanelPress presses the price: one buy.
 local h = ...
 
@@ -121,7 +121,10 @@ local function check(scene, layer, owned)
 			error(scene .. ": the old banner shows beside the panel")
 		end
 	end
-	if prices ~= (if owned then 0 else 1) then
+	-- (passBright, issue 5182) the locked Paid row's Unlock button says the price too
+	local unlock = card:FindFirstChild("UnlockRow", true)
+	local most = if unlock and shown(unlock) then 2 else 1
+	if prices ~= (if owned then 0 else most) then
 		error(
 			string.format(
 				"%s: the price stands in the window %d times: %s",
