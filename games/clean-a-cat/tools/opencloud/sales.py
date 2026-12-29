@@ -8,7 +8,11 @@ country, and which buy prompts open and close again.
 Read only, with the key and the Analytics Query API of health.py. The log is public: a line is a word, an order or a name of
 ours, never a count, a rate, a time or money, and never that nothing was sold (rule 13, as in push.py).
 
-Needs UNIVERSE_ID and ROBLOX_ANALYTICS_KEY (scope universe.analytics:read). DAYS: how many days back (1 to 27).
+Roblox shows none of our custom events since 2026-12-24, so our own store counts purchase_step too (switch eventTally, issue
+5154): each UTC day is read from whichever holds more, and a line says which.
+
+Needs UNIVERSE_ID and ROBLOX_ANALYTICS_KEY (scope universe.analytics:read), and TALLY_KEY for our store (scope
+universe-datastores.objects:read). DAYS: how many days back (1 to 27).
 `--selftest` runs without a key or the network.
 """
 
@@ -18,7 +22,7 @@ import sys
 from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python -I leaves this folder out
-from health import BAD, FEW, LOOK, NO_DATA, NOT_GIVEN, OK, SOME, Api, ApiError, by_key, called, numbers, safe, stamp, step_order  # noqa: E402
+from health import BAD, FEW, LOOK, NO_DATA, NOT_GIVEN, OK, SOME, Api, ApiError, Tally, by_key, called, numbers, safe, stamp, step_order  # noqa: E402
 
 # A part of the players, in words
 PARTS = [(0.02, "hardly any"), (0.15, "a few"), (0.4, "some"), (0.6, "about half"), (0.9, "most"), (float("inf"), "nearly all")]
@@ -56,7 +60,11 @@ def part_word(value):
     return next(word for edge, word in PARTS if value < edge)
 
 
-def read(api, now, days, say):
+def day_start(now, days):
+    return (now - timedelta(days=days)).replace(hour=0, minute=0, second=0, microsecond=0)
+
+
+def read(api, now, days, say, tally=None):
     """Says one line for each check. Returns how many could not be read."""
     failed = 0
     span = {"startTime": stamp(now - timedelta(days=days)), "endTime": stamp(now)}
@@ -81,12 +89,53 @@ def read(api, now, days, say):
             kept[metric] = sum(numbers(api.ask({"metric": metric, "granularity": granularity, **span})))
         return kept[metric]
 
+    def roblox_steps(by, **only):
+        """Roblox's answer for our event purchase_step, a series for each word of `by`. Asked once."""
+        key = (by, *sorted(only.items()))
+        if key not in kept:
+            wanted = [{"dimension": "CustomEventName", "values": ["purchase_step"], "operation": "In"}]
+            wanted += [{"dimension": cut, "values": [value], "operation": "In"} for cut, value in only.items()]
+            body = {"metric": "CustomEventCount", "granularity": "OneDay", "breakdown": [by], "filter": wanted}
+            kept[key] = api.ask({**body, **span})
+        return kept[key]
+
+    def on_days(series, wanted):
+        """The same series with only the points of the UTC days that `wanted` says yes to."""
+        return [{**one, "dataPoints": [p for p in one.get("dataPoints") or [] if wanted(p["time"][:10])]} for one in series]
+
+    def our_days():
+        """{a UTC day: whether our own store holds more of purchase_step than Roblox}, for the days either has any."""
+        if "days" not in kept:
+            theirs, found = roblox_steps("CustomField2"), {}
+            for back in range(days + 1):
+                start = day_start(now, back)
+                day = start.strftime("%Y-%m-%d")
+                mine = tally.counts(start, start + timedelta(days=1), "purchase_step", "CustomField2", {}) if tally else {}
+                ours, roblox = sum(mine.values()), sum(numbers(on_days(theirs, lambda at, day=day: at == day)))
+                if ours > 0 or roblox > 0:
+                    found[day] = ours > roblox
+            kept["days"] = found
+        return kept["days"]
+
     def steps(by, **only):
         """{the field's word: how many} of our event purchase_step (field 1 the item, 2 the step, 3 the place)."""
-        wanted = [{"dimension": "CustomEventName", "values": ["purchase_step"], "operation": "In"}]
-        wanted += [{"dimension": cut, "values": [value], "operation": "In"} for cut, value in only.items()]
-        body = {"metric": "CustomEventCount", "granularity": "OneDay", "breakdown": [by], "filter": wanted}
-        return {word: count for word, (_, count) in by_key(api.ask({**body, **span})).items() if count > 0}
+        own = our_days()
+        theirs = on_days(roblox_steps(by, **only), lambda day: not own.get(day))
+        found = {word: count for word, (_, count) in by_key(theirs).items()}
+        for day in (day for day, more in own.items() if more):
+            start = datetime.strptime(day, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+            mine = tally.counts(start, start + timedelta(days=1), "purchase_step", by, {cut: [word] for cut, word in only.items()})
+            for word, count in mine.items():
+                word = word or "NO_VALUE"
+                found[word] = found.get(word, 0) + count
+        return {word: count for word, count in found.items() if count > 0}
+
+    def source():
+        """Which of the two the lines on prompts are read from."""
+        sides = set(our_days().values())
+        if not sides:
+            return NO_DATA
+        return "our own store" if sides == {True} else "Roblox" if sides == {False} else "both, for each day the one that holds more"
 
     def funnel(name):
         wanted = [{"dimension": "FunnelName", "values": [name], "operation": "In"}]
@@ -103,6 +152,9 @@ def read(api, now, days, say):
         theirs = total("ItemMonetizationRevenue", "OneHour") + total("PayingUsers")
         if ours > 0 and theirs > 0:
             return f"{OK}: both have a sale"
+        if theirs > 0 and any((now - timedelta(days=back)).strftime("%Y-%m-%d") not in our_days() for back in range(1, max(days, 2))):
+            # the funnels do not see every buy: starter_v1 has only the Starter Pack, shop_v2 only what the Shop asked for
+            return f"{LOOK}: cannot be compared, a day has no purchase_step from us or from Roblox"
         if theirs > 0:
             return f"{BAD}: Roblox has a sale and we counted none"
         return f"{LOOK}: we counted a sale that Roblox does not show yet" if ours > 0 else f"{OK}: the two agree"
@@ -175,6 +227,7 @@ def read(api, now, days, say):
     check("Our own count against Roblox's", sold)
     say("### Buy prompts (our event purchase_step)")
     check("Whether purchase_step still arrives", arrives)
+    check("Read from", source)
     check("Prompts that opened", prompts)
     check("Opened most for", most("CustomField1", CustomField2="prompt"))
     check("Closed again most for", most("CustomField1", CustomField2="cancelled"))
@@ -195,11 +248,11 @@ def selftest():
     """No network: made up answers, every one with values that must not show."""
     now = datetime(2026, 12, 25, 12, 7, tzinfo=timezone.utc)
 
-    def one(value, *cut):
+    def one(value, *cut, days=(0,)):
         shown = [{"dimension": "x", "value": cut[0], "displayValue": cut[-1]}] if cut else []
-        return {"breakdowns": shown, "dataPoints": [{"time": stamp(now), "value": value}]}
+        return {"breakdowns": shown, "dataPoints": [{"time": stamp(now - timedelta(days=back)), "value": value} for back in days]}
 
-    def lines(paid=0, granted=0, prompts=431, places=("shop",), fail=None, bad=0):
+    def lines(paid=0, granted=0, prompts=431, places=("shop",), fail=None, bad=0, tally=None, days=range(8)):
         def call(method, url, key, body=None):
             if fail:
                 raise ApiError(fail)
@@ -211,15 +264,15 @@ def selftest():
             elif metric == "DailyActiveUsers":
                 values = [one(3911, "NonSpender"), one(217, "Spender")]
             elif by == "CustomField2":
-                values = [one(prompts, "prompt"), one(prompts - granted, "cancelled"), one(granted, "granted")]
+                values = [one(count, word, days=days) for word, count in (("prompt", prompts), ("cancelled", prompts - granted), ("granted", granted))]
             elif by == "CustomField3":
-                values = [one(prompts, place) for place in places]
+                values = [one(prompts, place, days=days) for place in places]
             else:
-                values = [one(299, "StarterPack"), one(132, "CatPass1"), one(77, "Someone4177")]
+                values = [one(count, word, days=days) for word, count in (("StarterPack", 299), ("CatPass1", 132), ("Someone4177", 77))]
             return {"done": True, "response": {"values": values}}
 
         out = []
-        failed = read(Api("1", "k", call, lambda _: None), now, 7, out.append)
+        failed = read(Api("1", "k", call, lambda _: None), now, 7, out.append, tally)
         assert failed == bad, (failed, out)
         text = "\n".join(out)
         rest = re.sub(r"starter_v1|shop_v2|HTTP 403|CatPass1", "", text)
@@ -234,13 +287,42 @@ def selftest():
     assert "no purchase_step says where" in lines(places=("CUSTOM_NO_VALUE",))
     assert "both have a sale" in lines(paid=99, granted=1)
     assert "Roblox has a sale and we counted none" in lines(paid=99)
+    for days in ((), (0,), (0, 1, 2, 4, 5, 6, 7)):  # purchase_step missing, on all days or one
+        assert "Roblox's: look: cannot be compared, a day has no purchase_step" in lines(paid=99, days=days)
     assert "we counted a sale that Roblox does not show yet" in lines(granted=1)
     text = lines()
     assert "nearly all closed again, hardly any bought" in text and "StarterPack, then CatPass1, then one with no name" in text, text
     assert "NonSpender nearly all, Spender a few" in text and "some go on to prompt_shown" in text, text
-    assert "Prompts that opened: " + NO_DATA in lines(prompts=3)
+    assert "Prompts that opened: " + NO_DATA in lines(prompts=3, days=(0,))
     assert "Saw the Starter Pack: nearly all" in text and "coins offer comes: hardly any" in text, text
-    assert lines(fail="HTTP 403", bad=12 + len(WHO)).count("could not be read (HTTP 403)") == 12 + len(WHO)
+    assert lines(fail="HTTP 403", bad=13 + len(WHO)).count("could not be read (HTTP 403)") == 13 + len(WHO)
+
+    # our own count (issue 5154): Roblox has none, has more on the same day, or has other days
+    def store(hour, rows):
+        def call(method, url, key, body=None):
+            if not url.endswith("/data-stores/EventTally_v1/entries/" + hour):
+                raise ApiError("HTTP 404")
+            return {"value": {"counts": rows}}
+
+        return Tally("1", "k", day_start(now, 7), now, call, lambda _: None)
+
+    rows = {
+        "purchase_step|DoubleCoins|prompt|other|": 613,
+        "purchase_step|DoubleCoins|cancelled|other|": 612,
+        "purchase_step|DoubleCoins|granted|other|": 1,
+        "purchase_step|CatPass1|prompt|shop|": 97,
+        "purchase_step|Lou|prompt||": 31,
+        "shop_tab|Codes|went_to||": 9643,
+    }
+    text = lines(prompts=0, days=(), tally=store("2026-12-24T03", rows))
+    assert "Read from: our own store\n" in text and "most closed again, hardly any bought" in text, text
+    text = lines(prompts=5, paid=99, days=(0,), tally=store("2026-12-25T09", rows))
+    assert "Read from: our own store" in text and "both have a sale" in text, text
+    assert "Opened most for: DoubleCoins, then CatPass1, then Lou\n" in text and "Closed again most for: DoubleCoins\n" in text, text
+    assert "Asked for from: other, then shop, then no place named\n" in text, text
+    assert "Read from: Roblox\n" in lines(prompts=9999, tally=store("2026-12-25T09", rows))
+    assert "Read from: both, for each day the one that holds more\n" in lines(prompts=500, days=(0, 2), tally=store("2026-12-24T03", rows))
+    assert "Read from: " + NO_DATA in lines(prompts=0, days=())
     print("sales self test passed: words, orders and our own names only, with sales, none, one side only and refused.")
 
 
@@ -262,7 +344,13 @@ def main():
                 summary.write(line + "\n")
 
     say(f"## Does the game sell, the last {days} days, in words")
-    if read(Api(universe, key), datetime.now(timezone.utc), int(days), say):
+    now, tally, unread = datetime.now(timezone.utc), None, 0
+    try:
+        tally = Tally(universe, os.environ.get("TALLY_KEY", ""), day_start(now, int(days)), now)
+    except ApiError as error:
+        unread = 1
+        say(f"- Our own count of the prompts: could not be read ({error})")
+    if unread + read(Api(universe, key), now, int(days), say, tally):
         sys.exit("Some checks could not be read: their lines are above.")
 
 

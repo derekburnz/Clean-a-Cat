@@ -39,10 +39,15 @@ local funnel: ShopFunnel.ShopFunnel<Player> = ShopFunnel.new(
 )
 
 -- A step of a Robux buy ("prompt", "cancelled" or "granted") of the product or pass `key`: the custom event
--- purchase_step, with where it was asked for while shopFunnelV2 is on.
-function ShopTrackService.purchase(player: Player, key: string, what: ShopFunnel.Purchase)
+-- purchase_step, with where it was asked for while shopFunnelV2 is on (`place`: a prompt that names its own, momentOffer).
+function ShopTrackService.purchase(
+	player: Player,
+	key: string,
+	what: ShopFunnel.Purchase,
+	place: string?
+)
 	local fields: { string } = { key, what }
-	local place = funnel.purchase(player, key, what)
+	local place = funnel.purchase(player, key, what, place)
 	if place then
 		table.insert(fields, place)
 	end
