@@ -30,6 +30,16 @@ return function()
 			expect(PhotoBeatRules.SOONER_SECONDS > 0.84).to.equal(true)
 			expect(PhotoBeatRules.SOONER_SECONDS < PhotoBeatRules.PRINT_SECONDS).to.equal(true)
 		end)
+		it("prints shorter still with photoMove, never at once (issue 5192)", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[PhotoBeatRules.MOVE_FLAG]).to.equal(true)
+			local short = PhotoBeatRules.MOVE_SECONDS
+			expect(PhotoBeatRules.printSeconds(true, 0.84, true, true)).to.equal(short)
+			expect(PhotoBeatRules.printSeconds(false, 0.84, true, true)).to.equal(0.84)
+			expect(PhotoBeatRules.printSeconds(true, 0.84, false, true)).to.equal(
+				PhotoBeatRules.PRINT_SECONDS
+			)
+			expect(short > 0.84 and short < PhotoBeatRules.SOONER_SECONDS).to.equal(true)
+		end)
 		it("slides the print out of the back, all inside at first (printBack)", function()
 			expect(LiveFlags.OFF_BY_DEFAULT[PhotoBeatRules.BACK_FLAG]).to.equal(true)
 			local wide = 0.6

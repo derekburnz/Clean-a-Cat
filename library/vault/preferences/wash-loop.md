@@ -39,6 +39,7 @@ One call per line, with its date. His exact words: [history](../history/wash-loo
 - **Effects never sit over a menu:** the big photo print pops up, then is gone before the "Nice wash!" recap shows. (2026-12-17, issue 3500)
 - **The photo prints out of the back of the camera,** not its top. (2026-12-22, issue 3901, switch `printBack`)
 - **The score card follows the photo a little sooner:** the print is seen, then the card, with no long wait and never over at once. (2026-12-22, issue 3901, switch `cardSooner`)
+- **The photo never looks stuck:** it moves a little the whole time it is up, and nothing slow runs while it shows. (2026-12-29, issue 5192, switches `payLight` and `photoMove`)
 - **Foam covers the whole cat** except eyes and mouth, with no gaps in the same places. (2026-12-16, issue 3336)
 - **Claws:** every nail shows through the water and one is highlighted at a time. (2026-12-16, issue 3324)
 - **Guide arrows update at once.** An arrow for something the player no longer needs goes the same moment; after any cat is picked up the arrow points at the tub. (2026-12-16)

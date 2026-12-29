@@ -251,6 +251,87 @@ return function()
 		end)
 	end)
 
+	describe("catsIn (photoMove, issue 5192)", function()
+		-- a stand-in for an Instance that counts the attribute reads (the cloud tests make no real ones)
+		local reads = 0
+		local function piece(class: string, name: string, place: number?, children: { any }?): any
+			local kids: { any } = children or {}
+			local item = {}
+			function item:IsA(what: string): boolean
+				return what == class
+			end
+			function item:GetAttribute(key: string): any
+				reads += 1
+				return if key == CounterRules.PLACE_ATTRIBUTE then place else nil
+			end
+			function item:GetChildren(): { any }
+				return kids
+			end
+			function item:FindFirstChild(want: string): any
+				for _, kid in kids do
+					if kid.Name == want then
+						return kid
+					end
+				end
+				return nil
+			end
+			function item:GetDescendants(): { any }
+				local all: { any } = {}
+				for _, kid in kids do
+					table.insert(all, kid)
+					table.move(kid:GetDescendants(), 1, #kid:GetDescendants(), #all + 1, all)
+				end
+				return all
+			end
+			(item :: any).Name = name
+			return item
+		end
+		local function parts(count: number): { any }
+			local list: { any } = {}
+			for _ = 1, count do
+				table.insert(list, piece("Part", "Body"))
+			end
+			return list
+		end
+		-- a full line of 8: six cats on the counter, one with no place (packed), one customer with no cat
+		local function line(): any
+			local figures: { any } = {}
+			for index = 1, 8 do
+				local kids = parts(40)
+				if index < 8 then
+					local place = if index < 7 then index else nil
+					table.insert(kids, piece("Model", CounterRules.CAT_NAME, place, parts(30)))
+				end
+				table.insert(figures, piece("Model", `Customer{index}`, nil, kids))
+			end
+			return piece("Folder", "Customers", nil, figures)
+		end
+
+		it("finds the same cats with one look per customer", function()
+			local folder = line()
+			local old, quick = CounterRules.catsIn(folder, false), CounterRules.catsIn(folder, true)
+			local count = 0
+			for cat, place in old do
+				count += 1
+				expect(quick[cat]).to.equal(place)
+			end
+			for cat in quick do
+				expect(old[cat] ~= nil).to.equal(true)
+			end
+			expect(count).to.equal(6)
+		end)
+
+		it("never reads a customer's parts", function()
+			local folder = line()
+			reads = 0
+			CounterRules.catsIn(folder, false)
+			expect(reads > 500).to.equal(true)
+			reads = 0
+			CounterRules.catsIn(folder, true)
+			expect(reads <= 8).to.equal(true)
+		end)
+	end)
+
 	describe("putting a cat back (switch catBack, issue 1930)", function()
 		it("puts the line back as it was before a take from behind the front", function()
 			-- at the door Siamese; on the counter Tux, Ginger, Marble. The player takes Ginger (entry 2).

@@ -13,6 +13,7 @@ local CatRules = require(script.Parent:WaitForChild("CatRules"))
 local CosmeticCrateRules = require(script.Parent:WaitForChild("CosmeticCrateRules"))
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local CrateViewRules = require(script.Parent:WaitForChild("CrateViewRules"))
+local FirstWallRules = require(script.Parent:WaitForChild("FirstWallRules"))
 local IndexRules = require(script.Parent:WaitForChild("IndexRules"))
 local IndexViewRules = require(script.Parent:WaitForChild("IndexViewRules"))
 local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
@@ -231,7 +232,9 @@ function IndexTabRules.crateLook(look: Cosmetic, crateOwned: { string }): Cosmet
 	out.event = false
 	out.icon = CosmeticCrateRules.face(look.id).icon
 	out.where = IndexTabRules.LOOK_WHERE
-	out.chance = "You have it: no crate gives it twice"
+	out.chance = if FirstWallRules.marked(crateOwned)
+		then "After your first wallpaper" -- (firstWalls) the next crate holds only those
+		else "You have it: no crate gives it twice"
 	for _, row in CosmeticCrateRules.odds(crateOwned) do
 		if row.prize == look.id then
 			out.chance = `{CosmeticCrateRules.NAME} {CosmeticCrateRules.percentText(row.percent)}`
