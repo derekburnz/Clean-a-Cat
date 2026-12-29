@@ -31,8 +31,8 @@ return function()
 			report = function(what: any, key: any, how: any)
 				funnel.report("Ann", what, key, how)
 			end,
-			purchase = function(key: string, what: any): string?
-				return funnel.purchase("Ann", key, what)
+			purchase = function(key: string, what: any, place: string?): string?
+				return funnel.purchase("Ann", key, what, place)
 			end,
 			leave = function()
 				funnel.leave("Ann")
@@ -64,6 +64,18 @@ return function()
 			expect(ann.purchase("FinishSmall", "prompt")).to.equal("other")
 			expect(ann.purchase("FinishSmall", "cancelled")).to.equal("other")
 			expect(#ann.steps).to.equal(0)
+		end)
+
+		it("keeps the place a prompt named for its answer, outside the Shop's visit", function()
+			local ann = make()
+			ann.report("tab", "Featured")
+			expect(ann.purchase("DoubleCoins", "prompt", "recap")).to.equal("recap")
+			expect(ann.purchase("DoubleCoins", "cancelled")).to.equal("recap")
+			expect(ann.purchase("DoubleCoins", "prompt", "short_build")).to.equal("short_build")
+			expect(ann.purchase("DoubleCoins", "granted")).to.equal("short_build")
+			expect(ann.purchase("DoubleCoins", "prompt")).to.equal("shop") -- the next one names none
+			expect(ann.purchase("DoubleCoins", "cancelled")).to.equal("shop")
+			expect(ann.steps).to.deepEqual({ "1:shop_opened", "1:prompt_shown" })
 		end)
 
 		it("counts a price tapped in the Shop once a visit", function()
