@@ -27,26 +27,18 @@ return function()
 			expect(PassInfoRules.infoOf(AllPassesRules.KEY) ~= nil).to.equal(true)
 			expect(PassInfoRules.infoOf("Nonsense")).to.equal(nil)
 		end)
-		it(
-			"says Every Pass's saving counts regular prices while the sale runs (issue 4615)",
-			function()
-				local function said(on: { [string]: boolean }): string
-					local info = PassInfoRules.infoOf(
-						AllPassesRules.KEY,
-						function(flag: string): boolean
-							return on[flag] == true
-						end
-					)
-					assert(info ~= nil, "Every Pass's info")
-					return table.concat(info.lines, " ")
-				end
-				local WORDS = "The saving counts every pass at its regular price."
-				expect(string.find(said({ launchSale = true }), WORDS, 1, true) ~= nil).to.equal(
-					true
-				)
-				expect(string.find(said({}), WORDS, 1, true)).to.equal(nil)
+		it("says Every Pass's saving counts regular prices while the sale runs (issue 4615)", function()
+			local function said(on: { [string]: boolean }): string
+				local info = PassInfoRules.infoOf(AllPassesRules.KEY, function(flag: string): boolean
+					return on[flag] == true
+				end)
+				assert(info ~= nil, "Every Pass's info")
+				return table.concat(info.lines, " ")
 			end
-		)
+			local WORDS = "The saving counts every pass at its regular price."
+			expect(string.find(said({ launchSale = true }), WORDS, 1, true) ~= nil).to.equal(true)
+			expect(string.find(said({}), WORDS, 1, true)).to.equal(nil)
+		end)
 		it("keeps lines and pictures inside the limits and each picture named", function()
 			local keys = {}
 			for _, key in Passes.KEYS do
