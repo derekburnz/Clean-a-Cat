@@ -37,6 +37,27 @@ return function()
 		it("lights the button when Jo can be hired and nothing else goes on", function()
 			expect(Rules.due(facts())).to.equal(true)
 		end)
+		it("lights a quest that leads by itself too, also after its window was opened", function()
+			for _, opened in { false, true } do
+				local change = { step = "shampooUse", leads = true, opened = opened }
+				expect(Rules.due(facts(change))).to.equal(true)
+			end
+			for key, value in
+				{ ready = true, pointed = false, carrying = true, washing = true, busy = true } :: {
+					[string]: any,
+				}
+			do
+				expect(Rules.due(facts({ step = "shampooUse", leads = true, [key] = value }))).to.equal(
+					false
+				)
+			end
+		end)
+		it("tells the arrow the light comes only for a leading quest with Hints on", function()
+			expect(Rules.comes(true, true, true)).to.equal(true)
+			expect(Rules.comes(false, true, true)).to.equal(false)
+			expect(Rules.comes(true, false, true)).to.equal(false)
+			expect(Rules.comes(true, true, false)).to.equal(false)
+		end)
 		it("is still ahead from the quest coming up until Helpers is opened or Jo hired", function()
 			expect(Rules.ahead(true, Rules.STEP, false, false, true)).to.equal(true)
 			expect(Rules.ahead(false, Rules.STEP, false, false, true)).to.equal(false)

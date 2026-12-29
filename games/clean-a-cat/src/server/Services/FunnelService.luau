@@ -638,6 +638,7 @@ local function quitV3(player: Player, save: any)
 				table.insert(fields, OnboardingV4Rules.washedWord(save.funnel))
 			end
 			Telemetry.event(player, "quit_point", step, fields)
+			LeaveTrackService.atStep(player, step, name) -- (quitWhen, issue 5114) quit_when
 		end
 	end
 	v3s[player] = nil
