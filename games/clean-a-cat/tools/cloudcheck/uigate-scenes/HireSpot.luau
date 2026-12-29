@@ -10,6 +10,8 @@
 --                  and light after it, though the tub still says "done" (it did not come in Studio, Dec 27)
 --   HireSpotWindow (issue 4741, switch giftsNoFlash) another window opened while the light dims the screen: its dark sheet
 --                  fades on from the light's dark, not from nothing (seen in Studio: bright for three frames, then dark)
+--   HireSpotAgain  (switch hireAgain, issue 5187) with a cat in the arms no arrow on Helpers; Helpers closed without a
+--                  hire: no light until one more wash is over, then the light and the arrow are back
 --   HireSpotGone   opening Helpers ends it in the same frame; it stays gone once the window closes, the arrow does not
 local h = ...
 
@@ -456,6 +458,63 @@ return {
 						0
 					)
 				end
+			end,
+		},
+		{
+			"HireSpotAgain",
+			function()
+				h.flag("hireAgain", true)
+				open(HIRE)
+				local button = h.UI.sideButton("Helpers")
+				lit("before")
+				player:SetAttribute(CarryRules.ATTRIBUTE, CarryRules.ARMS)
+				look()
+				if GuideArrow.pointed() ~= nil then
+					error("hireAgain: a cat in the arms: the arrow stays on Helpers", 0)
+				end
+				player:SetAttribute(CarryRules.ATTRIBUTE, CarryRules.DOOR)
+				look()
+				if GuideArrow.pointed() ~= button then
+					error("hireAgain: the cat put down: no arrow on Helpers", 0)
+				end
+				h.UI.open("Helpers")
+				h.UIShim.advance(0.1)
+				h.UI.closeAll()
+				look()
+				none("Helpers closed without a hire, no wash yet")
+				local washed = h.washCat(Spot, function(moment)
+					if moment == "leaving" then
+						Spot.check()
+						none("the washed cat on its way out")
+						return
+					end
+					look()
+					if moment == "done" then
+						lit("one more wash after Helpers was closed")
+					else
+						none(`a cat in the tub ({moment})`)
+					end
+				end)
+				if not washed then -- the sizes that wash no cat: a made-up tub
+					local stage = "dirty"
+					Spot.Init({
+						ScrubController = {
+							stage = function()
+								return stage
+							end,
+							leaving = function()
+								return false
+							end,
+						},
+					})
+					look()
+					none("a cat in the tub")
+					stage = "done"
+					look()
+					Spot.Init({})
+					lit("one more wash after Helpers was closed")
+				end
+				h.flag("hireAgain", false)
 			end,
 		},
 		{
