@@ -108,6 +108,10 @@ end
 -- picture with its own background. "" for none yet: its icon shows.
 local function pictureOf(card: PassPitchRules.Card): (string, boolean)
 	if card.kind == "pet" then
+		local drawn: string? = PassPitchRules.PETS[card.item]
+		if drawn and usable(drawn) then
+			return drawn, true
+		end
 		local whole: string? = Portraits.IMAGES[`PetWhole_{card.item}`]
 		if whole and usable(whole) then
 			return whole, true

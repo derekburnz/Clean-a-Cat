@@ -9,7 +9,8 @@
 --   columns(width, least)   how many cards stand side by side
 --   sale(...)               the true regular price to cross out and its tag, or nil: SaleRules decides, so a price is
 --                           crossed out only while Roblox really sells the pass for less than its regular price
--- The pictures are drawn from the game's own models (assets/clean-a-cat/blender/pass_previews.py). Their ids live here
+-- The pictures show the game's own models, drawn close up (issue 5177, assets/clean-a-cat/blender/pass_closeups.py; the
+-- free track's are still pass_previews.py's renders). Their ids live here
 -- and not in UI/HUD/Icons: every Icons picture is fetched as a player joins, and these are only for a player who looks
 -- at the Shop. Pure, so tests/specs/PassPitchRules.spec.luau covers it.
 local CatPassRules = require(script.Parent:WaitForChild("CatPassRules"))
@@ -46,6 +47,12 @@ PassPitchRules.PICS = table.freeze({
 	NightCap = "rbxassetid://114349867866622",
 	ShootingStar = "rbxassetid://130889420311964",
 	Snooze = "rbxassetid://112444643179451",
+}) :: { [string]: string }
+
+-- The season's paid pet alone, large, for the CatPass menu's paid panel (UI/PassPanel). "" or none: the panel shows the
+-- pet's portrait. Not PetWhole_, whose pictures are fitted to a circle.
+PassPitchRules.PETS = table.freeze({
+	Pompom = "",
 }) :: { [string]: string }
 
 local SHOWN =

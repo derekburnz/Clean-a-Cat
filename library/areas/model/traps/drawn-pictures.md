@@ -10,6 +10,10 @@ For bright, glossy cartoon pictures that our Blender renders do not reach (issue
 - **People:** say no arms, no hands and no blush, a wide bust with a flat bottom edge, and hair low at the side. A bun on top of a round body makes the knob shape the image gate fails.
 - **A golden block with square holes reads as cheese.** Small round pores and white foam make it a sponge.
 - **Check at 96, 48 and 24 px and as a black shape** before the pull request.
+- **Close up beats whole:** Derek called small, whole, plain views "plain looking ones that add nothing" (issue 5177). The head and the prize fill the frame, on a strong ground with rays: `assets/clean-a-cat/blender/pass_closeups.py`.
+- **Vary the cats and the grounds** in a row of cards. A pale cat on a pale room is what made the old ones dull.
+- **Look for a part of ours that Flow reads as a hand.** The scarf's striped fringe under the chin came back as a fist. Name it and ask for it gone.
+- **A room or roof look:** edit it to a close up first, then crop. A large pink wall fails the gate: the script turns it violet.
 - A call that fails or times out saves nothing: try again, one at a time.
 - An image cost 0 credits on 2026-12-28. The answer says what each one used, so read it. Video is a different price: ask first.
 - The tool's answer shows the account's address. Never copy it into a file, an issue or a message.

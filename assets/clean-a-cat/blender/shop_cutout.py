@@ -59,6 +59,9 @@ def cut_out(path):
     green = np.median(corners, axis=0)[1] > 128
     r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
     ground = (g - np.maximum(r, b)) if green else (np.minimum(r, b) - g)    # 255 on the ground, about 0 on the object
+    full = float(np.median([ground[y, x] for y in (4, h - 5) for x in (4, w - 5)]))
+    if full < 200:                                                # Flow painted a duller ground than asked for
+        ground = ground * (250 / full)
     # the ground and what runs into it, such as a sparkle's glow; a green clover or a pink bow is shut in by the outline
     joined, _ = ndimage.label(ground > 40)
     touching = np.unique(joined[ground > 200])
