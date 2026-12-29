@@ -46,20 +46,23 @@ return function()
 				expect(Rules.sideOf(Rules.facing(side))).to.equal(side)
 			end
 		end)
-		it("over the damp fur is quick, one spot is slow, off him is slowest, and all end", function()
-			local over = dry(function(side: number, t: number): Vector3
-				return Rules.facing(side) * 2 + Vector3.new(0, 1 + t * 2 % 3, 0)
-			end)
-			local one = dry(function(side: number): Vector3
-				return Rules.facing(side) * 2 + Vector3.new(0, 1, 0)
-			end)
-			local beside = dry(function(): Vector3
-				return Vector3.new(0, 50, 0)
-			end)
-			expect(one > over * 1.8).to.equal(true)
-			expect(beside >= one).to.equal(true)
-			expect(beside <= Rules.SIDES * Rules.LINGER_SECONDS + 1).to.equal(true)
-		end)
+		it(
+			"over the damp fur is quick, one spot is slow, off him is slowest, and all end",
+			function()
+				local over = dry(function(side: number, t: number): Vector3
+					return Rules.facing(side) * 2 + Vector3.new(0, 1 + t * 2 % 3, 0)
+				end)
+				local one = dry(function(side: number): Vector3
+					return Rules.facing(side) * 2 + Vector3.new(0, 1, 0)
+				end)
+				local beside = dry(function(): Vector3
+					return Vector3.new(0, 50, 0)
+				end)
+				expect(one > over * 1.8).to.equal(true)
+				expect(beside >= one).to.equal(true)
+				expect(beside <= Rules.SIDES * Rules.LINGER_SECONDS + 1).to.equal(true)
+			end
+		)
 		it("a side as good as dry is dry, and says so once", function()
 			local patches = cat()
 			local gaps = table.create(#patches, math.huge)
@@ -107,7 +110,9 @@ return function()
 				}
 			do
 				local wet = Rules.damp(fur)
-				local gap = math.abs(wet.R - fur.R) + math.abs(wet.G - fur.G) + math.abs(wet.B - fur.B)
+				local gap = math.abs(wet.R - fur.R)
+					+ math.abs(wet.G - fur.G)
+					+ math.abs(wet.B - fur.B)
 				expect(gap > 0.15).to.equal(true)
 			end
 		end)

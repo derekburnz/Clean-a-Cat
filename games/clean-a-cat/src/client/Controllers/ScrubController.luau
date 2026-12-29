@@ -4168,7 +4168,9 @@ function ScrubController.hintSpot(): (Vector3?, CFrame?, Vector3?)
 		local camera = Workspace.CurrentCamera
 		-- (dryPatches) the hand dry's finger is on a place that is still damp
 		local front = v.front
-		local damp = if v.step == "dry" and camera and front
+		local damp = if v.step == "dry"
+				and camera
+				and front
 			then ScrubController.dryPatches().spot(camera.CFrame.Position, front.LookVector)
 			else nil
 		return damp or box.Position, box, size
@@ -6360,7 +6362,7 @@ local function enable()
 			-- (dryOwn, issue 4284) no help at all: only the player's press dries him
 			local waited = if since then os.clock() - since else nil
 			local patchy = ScrubController.dryPatches().on() -- (dryPatches) the damp places say how full the bar is
-			local hold = rules.holdSeconds(slow)
+			local full = rules.holdSeconds(slow)
 			if rules.blowing(pressed, waited, slow, LiveFlags.isOn(rules.OWN_FLAG)) then
 				v.dryAt = if pressed then os.clock() else nil
 				local spot = if pressed and lastHit then lastHit else cat.model:GetPivot().Position
@@ -6369,7 +6371,7 @@ local function enable()
 				local times = ScrubController.toolTimes("dryTimes")
 				if patchy then
 					blown =
-						ScrubController.dryTick(v, cat, spot, math.min(dt, 0.1) * times, had, hold)
+						ScrubController.dryTick(v, cat, spot, math.min(dt, 0.1) * times, had, full)
 				else
 					blown = rules.blowFor(blown, dt, slow, times)
 				end
@@ -6390,7 +6392,7 @@ local function enable()
 			else
 				hand.blow(nil)
 				if patchy then
-					ScrubController.dryTick(v, cat, nil, 0, blown, hold)
+					ScrubController.dryTick(v, cat, nil, 0, blown, full)
 				end
 			end
 		end

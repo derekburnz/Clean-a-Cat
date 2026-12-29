@@ -89,12 +89,7 @@ end
 
 -- `dt` seconds of air. `gaps[i]` is how far patch i is from the press (math.huge when it faces away from the camera),
 -- `side` the side in view. True when that side became dry now.
-function DryPatchRules.blow(
-	patches: { Patch },
-	gaps: { number },
-	side: number,
-	dt: number
-): boolean
+function DryPatchRules.blow(patches: { Patch }, gaps: { number }, side: number, dt: number): boolean
 	if dt ~= dt or dt <= 0 then
 		return false
 	end

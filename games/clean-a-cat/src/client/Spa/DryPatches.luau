@@ -18,8 +18,8 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Effects = require(script.Parent.Parent:WaitForChild("Effects")) :: any
 local DryPatchRules = require(Shared:WaitForChild("DryPatchRules"))
+local Effects = require(script.Parent.Parent:WaitForChild("Effects")) :: any
 local FaceFrontRules = require(Shared:WaitForChild("FaceFrontRules"))
 
 local DryPatches = {}
@@ -180,7 +180,7 @@ function DryPatches.begin(cat: Model, coat: { [BasePart]: Color3 }): boolean
 						continue
 					end
 					local number = #patches
-					local tile = piece(block, at)
+					local tile: BasePart = piece(block, at)
 					-- each a shade of its own, so a wet side is not one flat color
 					local wet = DryPatchRules.damp(coat[block])
 					local shade = 0.94 + 0.12 * ((number * 7) % 5) / 4
@@ -198,7 +198,8 @@ function DryPatches.begin(cat: Model, coat: { [BasePart]: Color3 }): boolean
 					if number % every == 0 and under == 0 then
 						local x = (((number * 3) % 5) / 4 - 0.5) * 0.6
 						local y = (((number * 2) % 5) / 4 - 0.5) * 0.6
-						local ball = piece(block, at + across * (x * cellWide) + up * (y * cellTall))
+						local ball =
+							piece(block, at + across * (x * cellWide) + up * (y * cellTall))
 						ball.Shape = Enum.PartType.Ball
 						ball.Size = Vector3.one * DryPatchRules.DROP
 						ball.Color = DryPatchRules.DROP_COLOR
@@ -228,8 +229,7 @@ function DryPatches.begin(cat: Model, coat: { [BasePart]: Color3 }): boolean
 		return false
 	end
 	folder.Parent = Workspace
-	local now: Damp =
-		{ cat = cat, patches = patches, folder = folder, aim = nil, gone = nil }
+	local now: Damp = { cat = cat, patches = patches, folder = folder, aim = nil, gone = nil }
 	damp = now
 	now.gone = cat.Destroying:Connect(function()
 		if damp == now then
@@ -248,12 +248,7 @@ local function inView(now: Damp, front: Vector3): number
 	return DryPatchRules.sideOf(now.cat:GetPivot():VectorToObjectSpace(front))
 end
 
-function DryPatches.blow(
-	spot: Vector3,
-	eye: Vector3,
-	front: Vector3,
-	dt: number
-): (number, boolean)
+function DryPatches.blow(spot: Vector3, eye: Vector3, front: Vector3, dt: number): (number, boolean)
 	local now = damp
 	if now == nil then
 		return 1, false
