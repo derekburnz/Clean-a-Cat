@@ -15,7 +15,7 @@
 --                          stay is taken out of the save first, then pays HotelRules.pay plus its gift (bonus coins,
 --                          the next bow tier with bowTiers on, or a normal crate with crates on; coins otherwise).
 -- (switch crewPlay, issue 3907) the pets of the player's expedition crews are drawn with the guests (CrewPlayRules):
--- they play until their run is done, then wait in the lobby. They are never stays: nothing of theirs is saved or paid.
+-- they play until their run is done, then leave (crewNoLine) or wait in the lobby. They are never stays: nothing of theirs is saved or paid.
 -- No Robux inside the hotel.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -97,7 +97,8 @@ local function guestsOf(save: any): { [string]: HotelRules.Stay }
 		return stays
 	end
 	local out = table.clone(stays)
-	for key, row in CrewPlayRules.guests(ExpeditionRules.clean(save.expeditions), save.pets) do
+	local now = if LiveFlags.isOn(CrewPlayRules.NO_LINE_FLAG) then os.time() else nil
+	for key, row in CrewPlayRules.guests(ExpeditionRules.clean(save.expeditions), save.pets, now) do
 		out[key] = row
 	end
 	return out
@@ -756,7 +757,14 @@ function HotelService.Start()
 			end)
 	end
 	-- (hotelPets) the desk's guest comes or goes with the switch, so the desk is drawn again; (crewPlay) so do crews
-	for _, flag in { HotelRules.PETS_FLAG, HotelRules.BIG_FLAG, CrewPlayRules.FLAG } do
+	for _, flag in
+		{
+			HotelRules.PETS_FLAG,
+			HotelRules.BIG_FLAG,
+			CrewPlayRules.FLAG,
+			CrewPlayRules.NO_LINE_FLAG,
+		}
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()
 				for _, player in Players:GetPlayers() do
@@ -815,7 +823,7 @@ function HotelService.Start()
 				end
 				local shown = readyShown[player] or {}
 				readyShown[player] = shown
-				local fresh = crewChanged(player, save) -- (crewPlay) a crew's time is up: it goes to the lobby
+				local fresh = crewChanged(player, save) -- (crewPlay) a crew's time is up: it leaves its spot
 				for key, stay in staysOf(save) do
 					local mark = `{key}:{stay.endsAt}`
 					if now >= stay.endsAt and not shown[mark] then
