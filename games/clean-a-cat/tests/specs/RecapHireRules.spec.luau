@@ -1,8 +1,8 @@
 --!strict
 return function()
-	local Shared = game:GetService("ReplicatedStorage").Shared
-	local RecapHireRules = require(Shared.RecapHireRules)
-	local RecapPickRules = require(Shared.RecapPickRules)
+	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+	local RecapHireRules = require(Shared:WaitForChild("RecapHireRules"))
+	local RecapPickRules = require(Shared:WaitForChild("RecapPickRules"))
 
 	local function on(_flag: string): boolean
 		return true
