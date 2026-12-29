@@ -390,10 +390,10 @@ function QuestFinale.play(): boolean
 	-- an error in finding the shots must not stop the scene or its caller: the words then come over the player's own view
 	local front: Swing?, room: Swing? = nil, nil
 	local found, err = pcall(function()
-		if stage then
-			return
+		if stage == nil then
+			front, room =
+				QuestFinale.shots(restore.from, camera.ViewportSize, camera.FieldOfView, skip)
 		end
-		front, room = QuestFinale.shots(restore.from, camera.ViewportSize, camera.FieldOfView, skip)
 	end)
 	if not found then
 		warn(`[QuestFinale] {err}`)
