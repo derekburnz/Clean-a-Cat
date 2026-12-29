@@ -2,7 +2,8 @@
 -- DryerLevels (issue 4729, switch dryerLevels; Derek 2026-12-27: "add upgrades to make blow dryer faster").
 -- DryerLevelsWash: the real ScrubController washes a real cat to the blow dry, once a level, with one press held on
 -- him. It fails (a script error, which the gate counts) when a level's dry takes more or less than its seconds, when
--- the dryer beside him is not that level's model, or when a level owned still counts with the switch off. It draws
+-- the dryer beside him is not that level's model, or when a level owned still counts with the switch off. It also
+-- fails when the dryer stays after the wash ends in the dry: given up, or the spa taken away (issue 5101). It draws
 -- nothing. DryerLevelsTools: the Tools tab of a player with the level 2 dryer, its row scrolled into view.
 local h = ...
 
@@ -87,11 +88,8 @@ local function dryers()
 end
 
 local catId = 4729
-local function dryOnce(ScrubController, level)
-	local owned, on, seconds, model = level[1], level[2], level[3], level[4]
-	local label = `{#owned} upgrades, switch {on}`
-	own(owned)
-	h.flag("dryerLevels", on)
+-- A cat washed up to the dry, the dryer waiting beside him.
+local function toDry(ScrubController, label)
 	catId += 1
 	UIShim.fire(Remotes.event("CatReady").OnClientEvent, catId, "Tabby", {}, {}, nil, 5, 1, false)
 	advance(4)
@@ -119,6 +117,15 @@ local function dryOnce(ScrubController, level)
 	if select(2, ScrubController.meter()) ~= "dry" then
 		fail(`{label}: the dry never came (stage {ScrubController.stage()})`)
 	end
+	return camera, box
+end
+
+local function dryOnce(ScrubController, level)
+	local owned, on, seconds, model = level[1], level[2], level[3], level[4]
+	local label = `{#owned} upgrades, switch {on}`
+	own(owned)
+	h.flag("dryerLevels", on)
+	local camera, box = toDry(ScrubController, label)
 	if dryers() ~= model then
 		fail(`{label}: the dryer beside him is "{dryers()}", not {model}`)
 	end
@@ -146,6 +153,19 @@ local function dryOnce(ScrubController, level)
 		fail(`{label}: the dry took {took} s, not {seconds}`)
 	end
 	print(`dryerLevels: {label}: dry in {took} s with {model}`)
+end
+
+-- (issue 5101) The wash ends in the dry, by `leave`: the dryer goes with the cat.
+local function dryerGoes(ScrubController, label, leave)
+	toDry(ScrubController, label)
+	if dryers() == "" then
+		fail(`{label}: no dryer beside him`)
+	end
+	leave()
+	advance(4)
+	if dryers() ~= "" then
+		fail(`{label}: the dryer stayed over the tub`)
+	end
 end
 
 local function wash()
@@ -176,6 +196,12 @@ local function wash()
 			for _, level in LEVELS do
 				dryOnce(ScrubController, level)
 			end
+			dryerGoes(ScrubController, "given up", function()
+				UIShim.fire(Remotes.event("CatGaveUp").OnClientEvent, catId)
+			end)
+			dryerGoes(ScrubController, "spa taken away", function()
+				h.flag("scrubPrototype", false)
+			end)
 		end)
 	end)
 	h.flag("scrubPrototype", false)
