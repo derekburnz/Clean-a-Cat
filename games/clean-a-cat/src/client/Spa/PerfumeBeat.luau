@@ -19,6 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Moments = require(Shared:WaitForChild("Moments"))
 local PerfumeBeatRules = require(Shared:WaitForChild("PerfumeBeatRules"))
 local ShowHowRules = require(Shared:WaitForChild("ShowHowRules"))
@@ -78,7 +79,13 @@ function PerfumeBeat.start(
 	onDone: (number, number) -> ()
 )
 	PerfumeBeat.stop()
-	local run = PerfumeBeatRules.newRun(first())
+	local quick = LiveFlags.isOn(PerfumeBeatRules.QUICK_FLAG)
+	local run = PerfumeBeatRules.newRun(first(), quick)
+	if quick then
+		-- (perfumeQuick, issue 5193) the brush's "So fluffy!" would lie over the first circle
+		local WashPops = require(Client:WaitForChild("Effects"):WaitForChild("WashPops")) :: any
+		WashPops.hush()
+	end
 	played += 1
 	play = {
 		cat = cat,

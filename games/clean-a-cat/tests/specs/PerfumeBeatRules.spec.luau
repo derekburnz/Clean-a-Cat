@@ -7,8 +7,12 @@ return function()
 	local Rules = require(ReplicatedStorage.Shared.PerfumeBeatRules)
 	local MetRules = require(ReplicatedStorage.Shared.MetRules)
 
-	local function run(offsets: { [number]: number }, first: boolean?): (number, number, number)
-		local playing = Rules.newRun(first == true)
+	local function run(
+		offsets: { [number]: number },
+		first: boolean?,
+		quick: boolean?
+	): (number, number, number)
+		local playing = Rules.newRun(first == true, quick == true)
 		local t = 0
 		local pressed: { [number]: boolean } = {}
 		while not Rules.done(playing, t) do
@@ -49,11 +53,24 @@ return function()
 			expect(first < 8.5).to.equal(true)
 		end)
 
+		it("(perfumeQuick) shows the first circle at once, and plays the same from there", function()
+			local known = Rules.newRun(false, true)
+			expect(Rules.open(known, 1, 0)).to.equal(true)
+			expect(Rules.open(Rules.newRun(false, false), 1, 0)).to.equal(false)
+			-- met for the first time: a moment for the pointer tip, still sooner than before
+			local met = Rules.newRun(true, true)
+			expect(met.lead > known.lead).to.equal(true)
+			expect(Rules.open(met, 1, 0.5)).to.equal(true)
+			local perfect, _, seconds = run({ 0, 0, 0, 0, 0 }, false, true)
+			expect(perfect).to.equal(Rules.COUNT)
+			expect(select(3, run({ 0, 0, 0, 0, 0 })) - seconds > 0.8).to.equal(true)
+		end)
+
 		it("counts each circle once, however often it is pressed", function()
 			local perfect, good = run({ 0, 0.2, -0.3, 0.1, 0 })
 			expect(perfect).to.equal(3)
 			expect(good).to.equal(2)
-			local playing = Rules.newRun(false)
+			local playing = Rules.newRun(false, false)
 			local at = Rules.moment(1, playing.lead)
 			expect(Rules.press(playing, 1, at - 0.7)).to.equal(nil)
 			expect(Rules.press(playing, 1, at)).to.equal("perfect")
@@ -62,7 +79,7 @@ return function()
 		end)
 
 		it("gives a controller the circle whose moment is next", function()
-			local playing = Rules.newRun(false)
+			local playing = Rules.newRun(false, false)
 			expect(Rules.next(playing, 0)).to.equal(nil)
 			expect(Rules.next(playing, Rules.LEAD - 0.05)).to.equal(1) -- the second is up too
 			expect(Rules.open(playing, 2, Rules.LEAD - 0.05)).to.equal(true)
@@ -71,7 +88,7 @@ return function()
 		end)
 
 		it("takes a press on or just beside a circle, never one far off", function()
-			local playing = Rules.newRun(false)
+			local playing = Rules.newRun(false, false)
 			local spots = { Vector2.new(100, 100), Vector2.new(300, 100) }
 			expect(Rules.under(playing, Rules.LEAD, Vector2.new(120, 110), spots, 60)).to.equal(1)
 			expect(Rules.under(playing, Rules.LEAD, Vector2.new(138, 100), spots, 60)).to.equal(1)
@@ -108,10 +125,11 @@ return function()
 			expect(allowed(5, 5, late)).to.equal("nil nil")
 			-- sent sooner than the circles can have passed
 			expect(allowed(5, 0, 0)).to.equal("0 0")
-			expect(allowed(5, 0, Rules.LEAD + 0.2)).to.equal("2 0")
-			expect(allowed(1, 4, Rules.LEAD + 0.2)).to.equal("1 1")
+			expect(allowed(5, 0, Rules.QUICK_LEAD + 0.2)).to.equal("2 0")
+			expect(allowed(1, 4, Rules.QUICK_LEAD + 0.2)).to.equal("1 1")
 			-- an honest perfect run always counts in full
 			expect(allowed(5, 0, Rules.moment(5, Rules.LEAD))).to.equal("5 0")
+			expect(allowed(5, 0, Rules.moment(5, Rules.QUICK_LEAD))).to.equal("5 0")
 		end)
 
 		it(

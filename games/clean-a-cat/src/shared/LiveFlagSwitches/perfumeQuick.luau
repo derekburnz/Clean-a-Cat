@@ -1,0 +1,5 @@
+--!strict
+-- perfumeQuick: issue 5193: the perfume step's first circle comes up as the step starts, not 0.85 s into it (a first
+-- timer: 0.45 s, was 1.45 s), and the word "So fluffy!" fades to make way (PerfumeBeatRules.QUICK_LEAD,
+-- Spa/PerfumeBeat, WashPops.hush). Off: the old wait. Does nothing with perfumeBeat off.
+return { default = "off" }

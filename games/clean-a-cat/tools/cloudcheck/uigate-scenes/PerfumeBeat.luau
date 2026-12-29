@@ -8,6 +8,8 @@
 -- on to the bow after the last circle, or when a circle comes up off the cat.
 -- PerfumeBeatHeld (computer): a press that is held all through hits nothing, and the step still ends by itself with
 -- nothing to pay. PerfumeBeatHoldOff (computer): with the switch off the press and hold still does the step.
+-- PerfumeQuickPlayed, PerfumeQuickOff, PerfumeQuickTip (switch perfumeQuick, issue 5193): the first circle is up as the
+-- step starts, with the switch off it is not, and the pointer tip still shows a new player the tap.
 -- PerfumeBeatCircles, PerfumeBeatHit, PerfumeBeatPad, PerfumeBeatStill: the circles over the real wash HUD on every
 -- size. They fail when a circle is under 44 px, off the safe area, or over the task list, the wash bar or a button.
 local h = ...
@@ -20,6 +22,7 @@ local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
 local ScrubController = UIShim.require(CLIENT .. "Controllers.ScrubController")
 local PerfumeBeat = UIShim.require(CLIENT .. "Spa.PerfumeBeat")
 local BeatCircles = UIShim.require(CLIENT .. "UI.HUD.BeatCircles")
+local WashPops = UIShim.require(CLIENT .. "Effects.WashPops")
 local Rules = UIShim.require("ReplicatedStorage.Shared.PerfumeBeatRules")
 local LiveFlags = UIShim.require("ReplicatedStorage.Shared.LiveFlags")
 local Remotes = UIShim.require("ReplicatedStorage.Shared.Remotes")
@@ -292,15 +295,18 @@ local function notes(body)
 	end
 end
 
-local function played(kind, sent)
+local function played(kind, sent, watch)
 	local cat, hand = toPerfume(kind)
 	hand.up()
 	if not PerfumeBeat.running() then
 		fail("the step began with no circles")
 	end
 	local taps = 0
-	for _ = 1, math.floor(12 / FRAME) do
+	for frame = 1, math.floor(12 / FRAME) do
 		advance()
+		if watch then
+			watch(frame)
+		end
 		if ScrubController.stage() ~= "perfume" then
 			break
 		end
@@ -367,6 +373,53 @@ local function holdOff(kind, sent)
 	hand.up()
 	if ScrubController.stage() ~= "fluffed" or #sent > 0 then
 		fail(`with the switch off the hold did not finish the step ({ScrubController.stage()})`)
+	end
+end
+
+-- (perfumeQuick, issue 5193) The first circle is up as the step starts, or with the switch off not for a while yet, and
+-- no word lies on it; the five taps count in full either way.
+local function quick(on)
+	return function(kind, sent)
+		h.flag(Rules.QUICK_FLAG, on)
+		-- a player who has played it: the longer first lead is the pointer tip's
+		local me = Players.LocalPlayer
+		local met = me:GetAttribute("MetSteps")
+		me:SetAttribute("MetSteps", Rules.STEP_ID)
+		-- the brush's word is still up as the circles begin, as it is for a cat who needs no dry
+		local realStart = PerfumeBeat.start
+		rawset(PerfumeBeat, "start", function(cat, ...)
+			WashPops.cheer("So fluffy!", cat:GetBoundingBox().Position, "done")
+			return realStart(cat, ...)
+		end)
+		local upAt, wordAt = nil, 0
+		local ok, why = pcall(played, kind, sent, function(frame)
+			if upAt == nil and PerfumeBeat.target() then
+				upAt = frame
+			end
+			local pops = me.PlayerGui:FindFirstChild("CleanACat_Fx_WashPops")
+			for _, pop in if pops then pops:GetChildren() else {} do
+				if pop.Name == "Pop" and pop.Text == "So fluffy!" then
+					wordAt = frame * FRAME
+				end
+			end
+		end)
+		rawset(PerfumeBeat, "start", realStart)
+		me:SetAttribute("MetSteps", met)
+		h.flag(Rules.QUICK_FLAG, false)
+		if not ok then
+			error(why, 0)
+		end
+		local seconds = (upAt or 999) * FRAME
+		if on and seconds > 0.1 + 1e-6 then
+			fail(`the first circle came up {seconds} s into the step`)
+		elseif not on and seconds < 0.7 then
+			fail(`with perfumeQuick off the first circle came up at {seconds} s already`)
+		end
+		if on and wordAt > 0.3 then
+			fail(`"So fluffy!" lay over the circles until {wordAt} s`)
+		elseif not on and wordAt < 0.5 then
+			fail(`"So fluffy!" was gone at {wordAt} s with perfumeQuick off`)
+		end
 	end
 end
 
@@ -479,7 +532,8 @@ local function drawn(at, hits, pad, still)
 end
 
 -- The pointer tip taps the circle that is next, on it, with the words, and is gone once it is known and hit in time.
-local function tip()
+local function tip(soon)
+	h.flag(Rules.QUICK_FLAG, soon == true)
 	for _, key in
 		{
 			"everyTip",
@@ -539,6 +593,7 @@ return {
 			stand = nil
 		end
 		UIShim.setProjecting(false)
+		h.flag(Rules.QUICK_FLAG, false)
 		h.UI.setWashMeter(nil, nil)
 		h.UI.setWashStage(nil)
 		workspace.CurrentCamera.CFrame = CFrame.new(0, 10, 0)
@@ -546,6 +601,14 @@ return {
 	end,
 	scenes = {
 		{ "PerfumeBeatTip", tip },
+		{
+			"PerfumeQuickTip",
+			function()
+				tip(true)
+			end,
+		},
+		{ "PerfumeQuickPlayed", staged(true, { [1280] = MOUSE, [844] = TOUCH }, quick(true)) },
+		{ "PerfumeQuickOff", staged(true, { [1280] = MOUSE }, quick(false)) },
 		{
 			"PerfumeBeatPlayed",
 			staged(true, {

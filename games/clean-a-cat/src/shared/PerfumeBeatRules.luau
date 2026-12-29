@@ -24,6 +24,12 @@ PerfumeBeatRules.STAGE = LaterStepRules.PERFUME -- the step bar's name for it
 PerfumeBeatRules.COUNT = 5 -- circles
 PerfumeBeatRules.LEAD = 2 -- seconds from the step's start to the first circle's moment: it comes up after "So fluffy!" goes
 PerfumeBeatRules.FIRST_LEAD = 2.6 -- the same the first time a player meets it: the pointer tip shows the tap first
+-- (switch perfumeQuick, issue 5193; Derek, 2026-12-29: "make the perfume minigame start faster when player hits that
+-- task") The first circle comes up as the step starts (QUICK_LEAD is SHOW), and "So fluffy!" makes way for it; the first
+-- time a player meets it a little later, so the pointer tip still shows the tap before its moment.
+PerfumeBeatRules.QUICK_FLAG = "perfumeQuick"
+PerfumeBeatRules.QUICK_LEAD = 1.15
+PerfumeBeatRules.QUICK_FIRST_LEAD = 1.6
 PerfumeBeatRules.GAP = 0.9 -- seconds between two circles' moments
 PerfumeBeatRules.SHOW = 1.15 -- seconds a circle is on the screen before its moment, its ring closing
 PerfumeBeatRules.PERFECT = 0.15 -- seconds either side of the moment
@@ -80,9 +86,14 @@ function PerfumeBeatRules.stepFor(
 		)
 end
 
-function PerfumeBeatRules.newRun(first: boolean): Run
+-- `quick` is the switch perfumeQuick.
+function PerfumeBeatRules.newRun(first: boolean, quick: boolean): Run
+	local lead = if quick then PerfumeBeatRules.QUICK_LEAD else PerfumeBeatRules.LEAD
+	local firstLead = if quick
+		then PerfumeBeatRules.QUICK_FIRST_LEAD
+		else PerfumeBeatRules.FIRST_LEAD
 	return {
-		lead = if first then PerfumeBeatRules.FIRST_LEAD else PerfumeBeatRules.LEAD,
+		lead = if first then firstLead else lead,
 		marks = {},
 		settled = 0,
 		endsAt = nil,
@@ -199,7 +210,8 @@ local function count(raw: unknown): number?
 end
 
 -- (server) What a client's report counts for, `elapsed` seconds after the cat was brushed: (Perfect, Good), or nil
--- for a report no run can give. No more circles count than can have had their moment by then.
+-- for a report no run can give. No more circles count than can have had their moment by then. Timed by the soonest lead
+-- whatever perfumeQuick says here: a switch reaches the server and the device seconds apart, and a hit is never lost.
 function PerfumeBeatRules.allowed(
 	rawPerfect: unknown,
 	rawGood: unknown,
@@ -211,7 +223,7 @@ function PerfumeBeatRules.allowed(
 	end
 	local most = 0
 	for index = 1, PerfumeBeatRules.COUNT do
-		local soonest = PerfumeBeatRules.moment(index, PerfumeBeatRules.LEAD)
+		local soonest = PerfumeBeatRules.moment(index, PerfumeBeatRules.QUICK_LEAD)
 			- PerfumeBeatRules.GOOD
 			- PerfumeBeatRules.SLACK
 		if elapsed >= soonest then
