@@ -651,6 +651,32 @@ def read_players(api, now, since, days, say, place="", tally=None):
 
         return work
 
+    def lost_most(name, first=1, names=8):
+        """The steps of a funnel that lose the most players, most first: the biggest gap by players, not by share."""
+
+        def work():
+            steps = [one for one in funnel("since", name) if one[0].isdigit() and int(one[0]) >= first]
+            if not steps or steps[0][2] < FEW:
+                return NO_DATA
+            lost = {label: here - there for (_, _, here), (_, label, there) in zip(steps, steps[1:]) if here > there}
+            chance = "" if steps[0][2] >= SOME else " (few players so partly chance)"
+            top = sorted(lost, key=lambda label: (-lost[label], label))[:names]
+            whole = sum(lost.values())
+            half, so_far = [], 0  # the fewest steps that hold half of everyone lost
+            for label in top:
+                half.append(label)
+                so_far += lost[label]
+                if so_far >= whole / 2:
+                    break
+            told = ", then ".join(map(safe, top)) or "none"
+            return f"{told}{chance}" + (f"; half of all lost before {', '.join(map(safe, half))}" if so_far >= whole / 2 > 0 else "")
+
+        return work
+
+    def washed_at(step):
+        """How many customers' cats those who stopped at a step had washed by hand (quit_point's third field)."""
+        return lambda: most(events("since", "quit_point", "CustomField3", CustomField1=[step]), 6)
+
     def at_step(name, label, **only):
         return {shown: players for _, shown, players in funnel("since", name, **only)}.get(label, 0)
 
@@ -1157,6 +1183,9 @@ def read_players(api, now, since, days, say, place="", tally=None):
     check("First minute by ad word", ad_words(JOINED, ONE_MINUTE))
     check("Minutes one to three by ad word", ad_words(ONE_MINUTE, THREE_MINUTES))
     check("Play time, mark by mark", path("playtime_v3", last=10))
+    check("Steps that lose the most players (onboarding_v4)", lost_most("onboarding_v4"))
+    check("Marks of play time that lose the most players", lost_most("playtime_v3"))
+    check("Main quests that lose the most players (goals_v4)", lost_most("goals_v4"))
     # visit_v1 to its tenth minute (step 11): the marks after it are long stretches that lose many on a good day too.
     for session, label in (("first_session", "First visits"), ("later_session", "Later visits")):
         check(f"{label}, minute by minute (visit_v1)", path("visit_v1", last=11, CustomField2=[session]))
@@ -1217,6 +1246,15 @@ def read_players(api, now, since, days, say, place="", tally=None):
     check("Doing as they left", lambda: most(events("since", "session_end", "CustomField1", CustomField3=first)))
     washing = {"CustomField1": ["washing"], "CustomField3": first}
     check("Wash step as they left", lambda: most(events("since", "session_end", "CustomField2", **washing)))
+    # The same for the weakest minutes alone (issue 5111), and how many cats those who stop after the first recap washed.
+    early = {"CustomField1": chosen, "CustomField3": one_to_three}
+    check("Doing as they left in minutes one to three", lambda: most(events("since", "session_end", "CustomField1", **early), 6))
+    early = {"CustomField1": ["washing"], "CustomField3": one_to_three}
+    check("Wash step as they left in minutes one to three", lambda: most(events("since", "session_end", "CustomField2", **early), 6))
+    windows = {"CustomField1": ["window"], "CustomField3": one_to_three}
+    check("Window open as they left in minutes one to three", lambda: shop_most("session_end", "CustomField2", **windows)())
+    for step in ("first_quest_paid", "helpers_opened", "shampoo_bought"):
+        check(f"Cats washed by those who stopped at {step}", washed_at(step))
     check("Stuck for half a minute at", lambda: most(events("since", "stuck", "CustomField1")))
     check("Left while a build ran, first sessions (build_wait)", lambda: builds("first"))
     check("Left while a build ran, later sessions (build_wait)", lambda: builds("later"))
