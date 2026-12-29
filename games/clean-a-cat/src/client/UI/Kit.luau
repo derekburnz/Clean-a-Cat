@@ -338,7 +338,7 @@ function Kit.keepSmall(label: TextLabel | TextButton, size: number, uiScale: num
 				for each, given in smalls do
 					local kept = Kit.keepText(given.size, given.uiScale)
 					if given.kept ~= given.size and math.abs(each.TextSize - given.kept) < 0.01 then
-						each.TextSize = kept -- it was made smaller for the text size before
+						(each :: TextLabel).TextSize = kept -- it was made smaller for the text size before
 					end
 					given.kept = kept
 					holdSmall(each, given.size, given.uiScale)
