@@ -9,12 +9,16 @@
 --   PicnicPlaid   soft sage bands across, deeper upright bands in front of them, on pale mint paper
 --   Diamonds      lilac and butter diamonds in staggered rows on pale lilac paper
 --   PawPrints     pink paw prints (a pad and four toes), every other one turned a little, on warm cream paper
+-- (moreWalls, issue 5199) Rainbow stripes and Grape checkers (big squares, every other one bare paper), and four small
+-- pictures in staggered rows (MOTIFS): Hearts, Clouds, Daisies and Fish. A picture is a few disks and blocks; two that
+-- cross stand on layers of their own.
 -- (paperBehind, issue 3745; Derek 2026-12-21: "make sure wall paper lines stay even with decor there just put it
 -- behind the decor instead of cutting it off") With `behind` set, only a blocker that does not stand out past the
 -- pattern's face cuts it (one that would z-fight with it or hide under it); deeper decor, the wainscot, pilasters,
 -- crown and brackets simply stand in front, so every stripe runs the wall's full height at an even step.
 -- Pure, Vector3 only, in the plot's pivot frame (front is -Z) like ThemeInsideRules; server Util/SpaInside builds the
 -- parts. tests/specs/WallPatternRules.spec.luau covers it.
+local PatternLookRules = require(script.Parent:WaitForChild("PatternLookRules"))
 local ThemeInsideRules = require(script.Parent:WaitForChild("ThemeInsideRules"))
 
 local WallPatternRules = {}
@@ -71,6 +75,100 @@ WallPatternRules.PAW = table.freeze({
 	turn = math.rad(18), -- every other paw turned this much, as prints walking up the wall
 	color = rgb(232, 118, 152),
 })
+
+-- (moreWalls) Rainbow stripes: PatternLookRules.RAINBOW in turn.
+WallPatternRules.RAINBOW = table.freeze({ width = 1.2, step = 2 })
+WallPatternRules.CHECK = table.freeze({ side = 2, color = rgb(150, 112, 214) })
+-- A small picture. A dot's middle (x along, y up), its width and height (a disk is `w` wide), its layer, colour and
+-- turn (radians). `low`, `top` and `side`: how far it all reaches from its middle down, up and to each side. `flip`:
+-- every other one faces the other way; `inks`: the colours the dots with none take, one picture after the other.
+export type Dot = {
+	x: number,
+	y: number,
+	w: number,
+	h: number?, -- nil: a disk
+	layer: number,
+	color: Color3?,
+	turn: number?,
+}
+export type Motif = {
+	dots: { Dot },
+	low: number,
+	top: number,
+	side: number,
+	step: number,
+	row: number,
+	flip: boolean,
+	inks: { Color3 },
+}
+local WHITE = rgb(255, 255, 255)
+local function daisy(): { Dot }
+	local dots: { Dot } = { { x = 0, y = 0, w = 0.72, layer = 1, color = rgb(244, 140, 60) } }
+	for k = 0, 4 do
+		local a = math.rad(72 * k)
+		table.insert(dots, { x = math.sin(a) * 0.66, y = math.cos(a) * 0.66, w = 0.76, layer = 0 })
+	end
+	return dots
+end
+WallPatternRules.MOTIFS = table.freeze({
+	Hearts = {
+		-- a square on its point and a disk on each upper side
+		dots = {
+			{ x = 0, y = 0, w = 1, h = 1, layer = 0, turn = math.rad(45) },
+			{ x = -0.354, y = 0.354, w = 1, layer = 1 },
+			{ x = 0.354, y = 0.354, w = 1, layer = 2 },
+		},
+		low = 0.71,
+		top = 0.86,
+		side = 0.86,
+		step = 3.4,
+		row = 2.7,
+		flip = false,
+		inks = { rgb(232, 72, 108), rgb(255, 140, 170) },
+	},
+	Clouds = {
+		dots = {
+			{ x = 0, y = -0.2, w = 2, h = 0.9, layer = 0 },
+			{ x = -1, y = -0.2, w = 0.9, layer = 1 },
+			{ x = 1, y = -0.1, w = 1.1, layer = 1 },
+			{ x = 0.05, y = 0.2, w = 1.5, layer = 2 },
+		},
+		low = 0.65,
+		top = 0.95,
+		side = 1.55,
+		step = 5.2,
+		row = 3,
+		flip = true,
+		inks = { WHITE },
+	},
+	Daisies = {
+		dots = daisy(),
+		low = 1.04,
+		top = 1.04,
+		side = 1.04,
+		step = 5,
+		row = 3.2,
+		flip = false,
+		inks = { WHITE },
+	},
+	Fish = {
+		-- a round body, a tail of two fins behind it, a stripe and an eye
+		dots = {
+			{ x = 0.25, y = 0, w = 1.3, layer = 1 },
+			{ x = -0.62, y = 0.26, w = 0.42, h = 0.9, layer = 0, turn = math.rad(-55) },
+			{ x = -0.62, y = -0.26, w = 0.42, h = 0.9, layer = 2, turn = math.rad(-125) },
+			{ x = 0.1, y = 0, w = 0.24, h = 1.1, layer = 3, color = rgb(255, 249, 242) },
+			{ x = 0.56, y = 0.16, w = 0.24, layer = 3, color = rgb(47, 62, 92) },
+		},
+		low = 0.67,
+		top = 0.67,
+		side = 1.15,
+		step = 4.4,
+		row = 2.8,
+		flip = true,
+		inks = { rgb(255, 138, 92), rgb(255, 206, 110) },
+	},
+}) :: { [string]: Motif }
 
 -- One inner side of the room seen as a flat wall: `along` runs from `low` to `high` across the side, `y` up.
 type Side = {
@@ -437,6 +535,92 @@ local function paws(sides: { Side }, room: Box, blockers: { Box }): { Piece }
 	return out
 end
 
+local function rainbow(sides: { Side }, room: Box, blockers: { Box }): { Piece }
+	local out: { Piece } = {}
+	local spec = WallPatternRules.RAINBOW
+	local colors = PatternLookRules.RAINBOW
+	for _, s in sides do
+		local u = s.low + WallPatternRules.EDGE + spec.width / 2
+		local n = 0
+		while u + spec.width / 2 <= s.high - WallPatternRules.EDGE do
+			local color = colors[n % #colors + 1]
+			runs(s, true, u, spec.width, room.min.Y, room.max.Y, 0, color, blockers, out)
+			n += 1
+			u += spec.step
+		end
+	end
+	return out
+end
+
+-- Every other square of a grid. One cut by a door or a shelf keeps what is whole (`runs`), so the grid never has holes.
+local function checks(sides: { Side }, room: Box, blockers: { Box }): { Piece }
+	local out: { Piece } = {}
+	local side = WallPatternRules.CHECK.side
+	for _, s in sides do
+		local column = 0
+		local u = s.low + WallPatternRules.EDGE + side / 2
+		while u + side / 2 <= s.high - WallPatternRules.EDGE do
+			local y = room.min.Y + (if column % 2 == 1 then side else 0)
+			while y < room.max.Y do
+				local top = math.min(y + side, room.max.Y)
+				local color = WallPatternRules.CHECK.color
+				runs(s, true, u, side, y, top, 0, color, blockers, out)
+				y += 2 * side
+			end
+			column += 1
+			u += side
+		end
+	end
+	return out
+end
+
+local function motifs(motif: Motif, sides: { Side }, room: Box, blockers: { Box }): { Piece }
+	local out: { Piece } = {}
+	local deepest = 0
+	for _, dot in motif.dots do
+		deepest = math.max(deepest, dot.layer)
+	end
+	local depth = WallPatternRules.THICK + deepest * WallPatternRules.LAYER
+	local count = 0
+	for _, s in sides do
+		local row = 0
+		local y = room.min.Y + motif.low + 0.3
+		while y + motif.top <= room.max.Y do
+			local u = s.low
+				+ WallPatternRules.EDGE
+				+ motif.side
+				+ (if row % 2 == 1 then motif.step / 2 else 0)
+			while u + motif.side <= s.high - WallPatternRules.EDGE do
+				local a0, a1 = u - motif.side, u + motif.side
+				local y0, y1 = y - motif.low, y + motif.top
+				if whole(s, a0, a1, y0, y1) and clear(s, a0, a1, y0, y1, depth, blockers) then
+					count += 1
+					local ink = motif.inks[count % #motif.inks + 1]
+					local way = if motif.flip and count % 2 == 0 then -1 else 1
+					for _, dot in motif.dots do
+						local piece = onPaper(
+							s,
+							u + dot.x * way,
+							y + dot.y,
+							dot.w,
+							dot.h or dot.w,
+							dot.layer * WallPatternRules.LAYER,
+							dot.color or ink,
+							(dot.turn or 0) * way
+						)
+						piece.round = if dot.h == nil then true else nil
+						table.insert(out, piece)
+					end
+				end
+				u += motif.step
+			end
+			row += 1
+			y += motif.row
+		end
+	end
+	return out
+end
+
 -- The pattern's pieces for the worn look `item` on every inner wall of `room`, or an empty list for a look with no
 -- pattern. `inners` are the shell walls seen from the room; `blockers` the boxes of everything on the walls.
 -- `behind` (paperBehind) lets the pattern pass behind any blocker that stands out past its face.
@@ -456,6 +640,14 @@ function WallPatternRules.pieces(
 		return diamonds(sides, room, blockers)
 	elseif item == "PawPrints" then
 		return paws(sides, room, blockers)
+	elseif item == "RainbowStripes" then
+		return rainbow(sides, room, blockers)
+	elseif item == "Checkers" then
+		return checks(sides, room, blockers)
+	end
+	local motif: Motif? = if item then WallPatternRules.MOTIFS[item] else nil
+	if motif then
+		return motifs(motif, sides, room, blockers)
 	end
 	return {}
 end
