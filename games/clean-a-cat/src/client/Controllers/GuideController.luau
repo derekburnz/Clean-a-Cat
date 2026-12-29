@@ -57,6 +57,9 @@ local Guide = {
 	ShelfRules = require(Shared:WaitForChild("ShelfPageRules")),
 	Market = require(Shared:WaitForChild("MarketLeadRules")), -- (marketLead, issue 4950)
 	QuestLead = require(Shared:WaitForChild("QuestLeadRules")), -- (questLead) quests 3 to 5 lead by themselves
+	Hints = require(Client:WaitForChild("UI"):WaitForChild("Hints")),
+	Spot = require(Client:WaitForChild("UI"):WaitForChild("HireSpot")), -- (questLead) the light on their HUD button
+	SpotRules = require(Shared:WaitForChild("HireSpotRules")),
 }
 
 local GuideController = {}
@@ -478,6 +481,12 @@ local function checkGuide()
 	else
 		lit = tabWay(g.window)
 	end
+	local lights = Guide.SpotRules.comes(
+		LiveFlags.isOn(Guide.SpotRules.FLAG),
+		Guide.QuestLead.leads(g.id, false, LiveFlags.isOn),
+		Guide.Hints.shown()
+	)
+	Guide.Spot.expect(if lights and not UI.anyWindowOpen() then lit else nil)
 	Guide.Arrow.point(lit, "goal", why)
 end
 
