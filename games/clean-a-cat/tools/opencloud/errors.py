@@ -161,11 +161,12 @@ def versions_seen(api, place, start, end):
     return sorted(int(key) for key, (_, total) in found.items() if key.isdigit() and total > 0)
 
 
-def by_hash(api, start, end, versions=None):
-    """How often each error came, on these place versions only when given."""
+def by_hash(api, start, end, place=None, versions=None):
+    """How often each error came, on these versions of a place only when given. (Roblox takes no version without its place.)"""
     body = {"metric": "ErrorCount", "granularity": "None", "breakdown": ["MessageHash"]}
     if versions:
-        body["filter"] = [{"dimension": "PlaceVersion", "values": [str(one) for one in versions], "operation": "In"}]
+        only = {"Place": [place], "PlaceVersion": [str(one) for one in versions]}
+        body["filter"] = [{"dimension": one, "values": values, "operation": "In"} for one, values in only.items()]
     seen = by_key(api.ask({**body, "startTime": stamp(start), "endTime": stamp(end)}))
     return {one: total for one, (_, total) in seen.items() if re.fullmatch(r"-?[0-9]+", one) and total > 0}
 
@@ -199,7 +200,7 @@ def read(api, place, now, days, version, files, say):
     counts = by_hash(api, start, now)
     # An older error that a fix should have ended: does it still come from the new version, or only from servers before it?
     since = [one for one in versions if one >= version]
-    still = by_hash(api, start, now, since) if since else {}
+    still = by_hash(api, start, now, place, since) if since else {}
     hashes = sorted(counts, key=lambda one: (-counts[one], one))
     # One line for each place in the code, kind and side, however many texts it came in
     new, old, on_new = {}, {}, set()
@@ -293,7 +294,7 @@ def selftest():
             if asked["breakdown"] == ["MessageHash"]:
                 values = {str(at): row[0] for at, row in enumerate(table)}
                 if asked.get("filter"):  # only the older error on line 498 still comes from the new version
-                    assert asked["filter"] == [{"dimension": "PlaceVersion", "values": ["120"], "operation": "In"}], asked
+                    assert [one["values"] for one in asked["filter"]] == [["5"], ["120"]], asked
                     values = {str(at): 1 for at, row in enumerate(table) if "Main:498" in row[4]}
             else:
                 assert asked["filter"][0]["values"] == ["5"]
