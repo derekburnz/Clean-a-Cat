@@ -1,0 +1,1 @@
+- Either stick moves the wash hand (issue 5125), switch `padSticks`: `shared/PadCursorRules.luau` (`stick`), `client/Spa/PadCursor.luau`. Proved by `PadCursorRules.spec.luau` and gate scene `PadSticks` in `tools/cloudcheck/uigate-scenes/PadLead.luau`.

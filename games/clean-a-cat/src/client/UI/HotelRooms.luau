@@ -15,7 +15,7 @@
 --   * the rooms: one big card each. Asleep: the cat's face, the time left and a bar that fills. Ready: the face, the
 --     coins and a green Claim (the whole card is the tap). Free: a "+". Not built: a lock and the build's price;
 --   * the odds button swaps the rooms for every stay's full list with its percents, and back;
---   * Claim all, with more than one room ready.
+--   * Claim all, with two rooms ready, or one with claimAllOne on.
 -- No Robux anywhere, nothing counts down in red, and nothing opens by itself. It only shows and tells HotelWindow
 -- what was tapped.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -387,7 +387,7 @@ local function redraw()
 
 	-- the rooms, or every stay's list
 	local big = HotelRules.bigHere(isOn)
-	local claimAll = HotelViewRules.claimAllText(state, view.now, big)
+	local claimAll = HotelViewRules.claimAllText(state, view.now, big, isOn)
 	local roomH = math.max(s.room, view.tap)
 	local cards = HotelViewRules.roomCards(state, view.now, big)
 	local roomW = math.floor((inner - (#cards - 1) * GAP - 2 * EDGE) / math.max(#cards, 1))

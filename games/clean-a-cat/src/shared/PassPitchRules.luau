@@ -175,13 +175,15 @@ function PassPitchRules.sale(
 	product: string,
 	price: number,
 	isOn: (flag: string) -> boolean,
-	now: number?
+	now: number?,
+	store: number? -- (ownPrice) the price the sale is about, where `price` is the player's own
 ): Sale?
-	local was = SaleRules.was(SaleRules.REGULAR_PRODUCTS, product, price, isOn, now)
-	if was == nil then
+	local full = store or price
+	local was = SaleRules.was(SaleRules.REGULAR_PRODUCTS, product, full, isOn, now)
+	if was == nil or price >= was then
 		return nil
 	end
-	return { was = was, off = SaleRules.offWords(was, price), ends = SaleRules.endsWords(isOn, now) }
+	return { was = was, off = SaleRules.offWords(was, full), ends = SaleRules.endsWords(isOn, now) }
 end
 
 return table.freeze(PassPitchRules)

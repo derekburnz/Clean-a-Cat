@@ -26,6 +26,7 @@ export type Card = {
 	price: number,
 	owned: boolean,
 	was: number?, -- launchSale: the regular price, struck through; nil when not on sale
+	off: string?, -- the sale's percent words, from the store price (ownPrice)
 	locked: boolean?, -- coinSideBySide: 3x Coins before 2x is owned: greyed, no Buy, points to the 2x card
 }
 
@@ -62,6 +63,22 @@ ShopViewRules.LINE = table.freeze({
 	GoldenSponge = "+20% wash coins",
 	Lou = "A third helper",
 	SecondPetSlot = "You and helpers",
+}) :: { [string]: string }
+-- Switch shopCheapFirst (issue 5145): each line says what the pass does for you, a fact in a few plain words.
+ShopViewRules.CHEAP_FLAG = "shopCheapFirst"
+ShopViewRules.DOES = table.freeze({
+	DoubleCoins = "Every wash pays double",
+	TripleCoins = "Every wash pays triple",
+	QuadCoins = "Every wash pays 4 times",
+	GoldenSponge = "+20% on your washes",
+	Lou = "Washes cats for you",
+	SecondPetSlot = "Use two pets at once",
+}) :: { [string]: string }
+-- The same while the coin passes leave the helpers' washes out (coinsAll off).
+ShopViewRules.DOES_BY_HAND = table.freeze({
+	DoubleCoins = "Your washes pay double",
+	TripleCoins = "Your washes pay triple",
+	QuadCoins = "Your washes pay 4 times",
 }) :: { [string]: string }
 -- Switch shopInfo (issue 1255, needs shopRevamp): a round "i" on the cards whose pass needs more than one line opens a
 -- small card with the card's name as its title and at most three short lines (INFO_LINES lines of at most INFO_WIDTH characters each).
@@ -135,11 +152,13 @@ local function whole(raw: unknown): number?
 	return math.floor(raw)
 end
 
--- The cards in shop order. `price(key)` reads the price attribute, `owns(key)` the player's pass attribute.
+-- The cards in shop order. `price(key)` reads the price attribute, `owns(key)` the player's pass attribute. (ownPrice)
+-- `store(key)` reads the price the sale is about, where `price` is the player's own.
 function ShopViewRules.cards(
 	price: (key: string) -> unknown,
 	owns: (key: string) -> boolean,
-	isOn: ((flag: string) -> boolean)?
+	isOn: ((flag: string) -> boolean)?,
+	store: ((key: string) -> unknown)?
 ): { Card }
 	local out: { Card } = {}
 	local flags: (flag: string) -> boolean = isOn
@@ -151,6 +170,11 @@ function ShopViewRules.cards(
 		local robux = whole(price(key))
 		if info and robux and Passes.shown(key, owns, flags) then
 			local look: Look = LOOK[key] or { icon = "Star", badge = nil, short = nil }
+			local full = whole(if store then store(key) else nil) or robux
+			local was = SaleRules.was(SaleRules.REGULAR_PASSES, key, full, flags)
+			if was ~= nil and robux >= was then
+				was = nil
+			end
 			table.insert(out, {
 				key = key,
 				name = info.name,
@@ -161,7 +185,8 @@ function ShopViewRules.cards(
 				badge = look.badge,
 				price = robux,
 				owned = owns(key),
-				was = SaleRules.was(SaleRules.REGULAR_PASSES, key, robux, flags),
+				was = was,
+				off = SaleRules.offWords(was, full),
 				locked = if Passes.locked(key, owns, flags) then true else nil,
 			})
 		end
@@ -201,6 +226,10 @@ end
 -- A card's one line with shopRevamp.
 function ShopViewRules.lineOf(card: Card, isOn: ((flag: string) -> boolean)?): string
 	local line = ShopViewRules.LINE[card.key] or card.text
+	if isOn ~= nil and isOn(ShopViewRules.CHEAP_FLAG) then
+		local byHand = if isOn(Passes.ALL_FLAG) then nil else ShopViewRules.DOES_BY_HAND[card.key]
+		line = byHand or ShopViewRules.DOES[card.key] or line
+	end
 	return if card.key == "GoldenSponge"
 		then Passes.spongeText(line, isOn)
 		else Passes.coinsText(line, isOn)

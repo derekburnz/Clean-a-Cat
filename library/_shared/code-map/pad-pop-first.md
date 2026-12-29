@@ -1,0 +1,1 @@
+- A reward card over a window on a controller (issue 5131), switch `padPopFirst`: `client/UI/RewardPop.luau`, `client/UI/GamepadNav.luau` (`hold`, `covered`). Gate scene `PadPopFirst` in `tools/cloudcheck/uigate-scenes/PadMenus.luau`.

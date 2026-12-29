@@ -1,0 +1,1 @@
+- Left and right over the HUD menu on a controller (issue 5129), switch `padOrder`: `client/UI/HUD/SideButtons.luau` (`linkSides`). Gate scene `PadOrder` in `tools/cloudcheck/uigate-scenes/PadMenus.luau`.

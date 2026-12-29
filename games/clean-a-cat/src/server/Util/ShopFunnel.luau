@@ -15,8 +15,9 @@ local ShopFunnel = {}
 export type Purchase = "prompt" | "cancelled" | "granted"
 export type ShopFunnel<K> = {
 	report: (who: K, rawWhat: unknown, rawKey: unknown, rawHow: unknown) -> (),
-	-- where the prompt for `key` was asked for (a ShopTrackRules.PLACES word); nil with the switch off
-	purchase: (who: K, key: string, what: Purchase) -> string?,
+	-- where the prompt for `key` was asked for (a ShopTrackRules.PLACES word, or the `place` a prompt was given with:
+	-- MomentOfferRules.PLACES, issue 5142); nil with the switch off
+	purchase: (who: K, key: string, what: Purchase, place: string?) -> string?,
 	leave: (who: K) -> (),
 }
 
@@ -31,6 +32,7 @@ function ShopFunnel.new<K>(
 ): ShopFunnel<K>
 	local runs: { [K]: Run } = {} -- the visit that is open
 	local asked: { [K]: { [string]: Run } } = {} -- by product or pass, the visit its last prompt was asked for in
+	local named: { [K]: { [string]: string } } = {} -- by pass, the place its last prompt named
 	local counts: { [K]: number } = {} -- visits this session, up to VISITS_MAX
 
 	local function reach(who: K, run: Run, name: string)
@@ -84,14 +86,18 @@ function ShopFunnel.new<K>(
 		end
 	end
 
-	local function purchase(who: K, key: string, what: Purchase): string?
+	local function purchase(who: K, key: string, what: Purchase, place: string?): string?
 		if not isOn(ShopTrackRules.FUNNEL_FLAG) then
 			return nil
 		end
+		local places = named[who] or {}
+		named[who] = places
+		local at = if what == "prompt" then place else places[key]
+		places[key] = (if what == "prompt" then place else nil) :: any
 		local run: Run? = nil
 		if what == "prompt" then
 			local open = runs[who]
-			run = if open and not open.away then open else nil
+			run = if open and not open.away and at == nil then open else nil -- a named place is no Shop visit
 			local mine = asked[who] or {}
 			mine[key] = run :: any
 			asked[who] = mine
@@ -108,7 +114,7 @@ function ShopFunnel.new<K>(
 				reach(who, run, "bought")
 			end
 		end
-		return if run then ShopTrackRules.PLACES.shop else ShopTrackRules.PLACES.other
+		return at or if run then ShopTrackRules.PLACES.shop else ShopTrackRules.PLACES.other
 	end
 
 	return {
@@ -117,6 +123,7 @@ function ShopFunnel.new<K>(
 		leave = function(who: K)
 			runs[who] = nil
 			asked[who] = nil
+			named[who] = nil
 			counts[who] = nil
 		end,
 	}

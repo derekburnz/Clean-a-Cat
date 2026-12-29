@@ -1,0 +1,1 @@
+- Hints off the first wash and the result card on a controller (issue 5132), switch `padTidy`: `client/UI/PadMenu.luau` (`washing`), `client/Spa/PadCursor.luau` (`SETTLE`), `client/Controllers/ScrubController.luau` (`recapUp`). Gate scene `PadTidy` in `tools/cloudcheck/uigate-scenes/PadMenus.luau`.

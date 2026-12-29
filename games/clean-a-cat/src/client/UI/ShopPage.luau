@@ -41,7 +41,8 @@ local Window = require(script.Parent:WaitForChild("Window"))
 
 local ShopPage = {}
 
--- Design px: a full window, a phone held sideways, a very short phone.
+-- Design px: a full window, a phone held sideways, a very short phone. (shopCheapFirst) `pack`, `coins` and `apart` are
+-- the Starter Pack's and the lone coin card's heights and the room between sections: both cards stand in the first view.
 local SIZES = {
 	full = {
 		page = 440,
@@ -49,6 +50,9 @@ local SIZES = {
 		headText = 24,
 		gap = 14,
 		wide = 200,
+		pack = 168,
+		coins = 130,
+		apart = 14,
 		card = 146,
 		wideName = 34,
 		name = 26,
@@ -63,6 +67,9 @@ local SIZES = {
 		headText = 20,
 		gap = 12,
 		wide = 168,
+		pack = 132,
+		coins = 104,
+		apart = 10,
 		card = 136,
 		wideName = 28,
 		name = 23,
@@ -77,6 +84,9 @@ local SIZES = {
 		headText = 19,
 		gap = 12,
 		wide = 156,
+		pack = 128,
+		coins = 98,
+		apart = 10,
 		card = 130,
 		wideName = 26,
 		name = 22,
@@ -317,6 +327,21 @@ local function onSale(entry: StoreTabRules.Entry): boolean
 	return entry.was ~= nil and not entry.owned and not entry.locked
 end
 
+-- (shopCheapFirst, issue 5145) the Starter Pack, then 2x Coins and its price, in the first view
+local function cheapFirst(ctx: Ctx): boolean
+	return ctx.isOn(ShopPageRules.CHEAP_FLAG)
+end
+
+-- The height of a card alone in its row.
+local function wideHigh(entry: StoreTabRules.Entry, ctx: Ctx, s: Sizes): number
+	if not cheapFirst(ctx) then
+		return s.wide
+	elseif entry.kind == "starter" then
+		return s.pack
+	end
+	return if StoreTabRules.BOOSTS[entry.key] then s.coins else s.wide
+end
+
 -- A card's column of words at `left`, `room` wide: the name, then the sale's tag or the one line of what it does.
 -- The line under a card's name, "" for none.
 local function lineFor(entry: StoreTabRules.Entry, ctx: Ctx): string
@@ -367,14 +392,15 @@ local function said(
 	end
 	local sale = onSale(entry)
 	local line = lineFor(entry, ctx)
-	if line ~= "" and (wide or not sale) then
+	local says = cheapFirst(ctx)
+	if line ~= "" and (wide or not sale or says) then
 		local what = words("What", column, line, s.line, room)
 		what.LayoutOrder = 2
 		if not pale then
 			white(what)
 		end
 	end
-	if sale or (wide and entry.save ~= nil) then
+	if (sale and (wide or not says)) or (wide and entry.save ~= nil) then
 		local tag = ShopLook.tag(entry, column, s.line - 2, ctx.isOn, true)
 		if tag then
 			tag.LayoutOrder = 3
@@ -407,6 +433,15 @@ local function small(
 	local least = 150
 	side = math.min(side, width - 3 * INSET - least)
 	local pic = picture(entry, card, side)
+	if onSale(entry) and cheapFirst(ctx) then
+		-- the saving stands at the picture's foot, so the line of what it does has its room beside it
+		local tag = ShopLook.tag(entry, pic, s.line - 2, ctx.isOn, true)
+		if tag then
+			tag.AnchorPoint = Vector2.new(0.5, 1)
+			tag.Position = UDim2.fromScale(0.5, 1)
+			tag.ZIndex = 3
+		end
+	end
 	local left = 2 * INSET + 4 + side
 	local room = width - left - INSET - (if shows then side + INSET else 0)
 	if shows then
@@ -485,13 +520,14 @@ local function wide(
 	y: number,
 	width: number
 )
+	local high = wideHigh(entry, ctx, s)
 	if entry.kind == "starter" then
 		-- the Starter Pack's own card (UI/ShopLook and UI/StarterHero), placed on the page as it is
 		local spot = frame("Spot", parent)
 		spot.Position = UDim2.fromOffset(0, y)
-		spot.Size = UDim2.fromOffset(width, s.wide)
+		spot.Size = UDim2.fromOffset(width, high)
 		local sizes = table.clone(ShopLook.sizes(ctx.short, ctx.tiny))
-		sizes.heroH = s.wide
+		sizes.heroH = high
 		sizes.heroName = s.wideName
 		sizes.heroBuyW = s.wideBuyW
 		sizes.buy = s.buy
@@ -524,16 +560,16 @@ local function wide(
 		end
 		return
 	end
-	local _, card = cardAt(parent, entry, 0, y, width, s.wide)
+	local _, card = cardAt(parent, entry, 0, y, width, high)
 	local buyW = math.min(s.wideBuyW, math.floor(width * 0.3))
 	if entry.kind == "catpass" then
-		local holder = PassSales.brief(card, width, s.wide, buyW, ctx.tap(44), ctx.short, white)
+		local holder = PassSales.brief(card, width, high, buyW, ctx.tap(44), ctx.short, white)
 		if holder then
 			rise(card, holder:FindFirstChild("Grow") :: GuiObject?, width, buyW)
 			return
 		end
 	end
-	local side = s.wide - 2 * INSET
+	local side = high - 2 * INSET
 	local pic = picture(entry, card, side)
 	ShopMotion.sway(pic:FindFirstChild("Icon") :: GuiObject)
 	local left = 3 * INSET + side
@@ -558,8 +594,12 @@ local function section(
 	s: Sizes,
 	width: number
 ): number
-	heading(parent, one.title, width, s)
-	local y = s.head + 8
+	local cheap = cheapFirst(ctx)
+	local y = 0
+	if not (cheap and ctx.short and one.id == StoreTabRules.FIRST) then -- a phone has no room to say "Special offer"
+		heading(parent, one.title, width, s)
+		y = s.head + (if cheap and ctx.short then 4 else 8)
+	end
 	if one.id == "Codes" then
 		local body = frame("Body", parent)
 		body.Position = UDim2.fromOffset(0, y)
@@ -568,18 +608,25 @@ local function section(
 		return y + high
 	end
 	local ends = SaleRules.endsWords(ctx.isOn)
-	if ends then
+	local under = cheap and one.id == "Boosts" -- the date stands under the coin cards, which keep to the first view
+	local function dated()
+		if ends == nil then
+			return
+		end
 		for _, entry in one.entries do
 			if onSale(entry) then
 				-- (saleEnds, issue 3062) the plain date the struck prices end, once a section
 				local line = words("SaleEnds", parent, ends, s.line, width)
-				line.Position = UDim2.fromOffset(0, y - 4)
+				line.Position = UDim2.fromOffset(0, if under then y + 4 else y - 4)
 				line.TextXAlignment = Enum.TextXAlignment.Center
 				line.TextColor3 = Kit.INK_SOFT
 				y += line.Size.Y.Offset + 4
 				break
 			end
 		end
+	end
+	if not under then
+		dated()
 	end
 	local across = ShopPageRules.across(one.id)
 	local pets = showsPets(one.entries, ctx, s, (width - (across - 1) * s.gap) // across)
@@ -591,7 +638,7 @@ local function section(
 		-- a card alone in its row takes the big shape while it can be bought (Thank You stays small, a kind word)
 		if #row == 1 and not (only.owned or only.locked) and only.kind ~= "thankyou" then
 			wide(parent, only, ctx, s, y, width)
-			y += s.wide
+			y += wideHigh(only, ctx, s)
 		else
 			local each = (width - (#row - 1) * s.gap) // #row
 			for at, entry in row do
@@ -599,6 +646,9 @@ local function section(
 			end
 			y += s.card
 		end
+	end
+	if under then
+		dated()
 	end
 	return y
 end
@@ -832,6 +882,7 @@ local function newPage(grid: Frame, ctx: Ctx, high: number, size: string): Page
 		since = {},
 	}
 	scroll:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+		ShopMotion.moved()
 		check(p)
 	end)
 	scroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
@@ -876,6 +927,7 @@ function ShopPage.draw(grid: Frame, ctx: Ctx)
 	table.clear(shown.drawn)
 	table.clear(shown.tops)
 	table.clear(shown.heights)
+	local apart = if cheapFirst(ctx) then s.apart else s.gap + 6
 	local y = TOP
 	for _, one in ctx.sections do
 		local mark = markOf(one, ctx)
@@ -898,12 +950,12 @@ function ShopPage.draw(grid: Frame, ctx: Ctx)
 		table.insert(shown.drawn, drawn)
 		table.insert(shown.tops, y)
 		table.insert(shown.heights, drawn.height)
-		y += drawn.height + s.gap + 6
+		y += drawn.height + apart
 	end
 	for _, gone in old do
 		gone.frame:Destroy()
 	end
-	shown.scroll.CanvasSize = UDim2.fromOffset(0, math.max(0, y - s.gap - 6 + FOOT))
+	shown.scroll.CanvasSize = UDim2.fromOffset(0, math.max(0, y - apart + FOOT))
 	local note = shown.scroll:FindFirstChild("Empty")
 	if note then
 		note:Destroy()

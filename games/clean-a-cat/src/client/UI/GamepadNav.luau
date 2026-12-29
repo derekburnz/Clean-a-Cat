@@ -23,6 +23,16 @@
 -- over for the next; a button that takes no press (Interactable off) is never picked; scroll lists inside a window
 -- are not stops of their own, so the stick reaches the buttons in them. The recap card selects Next cat as it opens
 -- and lets go as it closes (UI/Recap).
+--
+-- (switch padLead, issue 5124) when the yellow arrow (UI/GuideArrow) moves onto a button in the open window (Hire, Buy,
+-- Use, Claim) the ring goes there, once for each button, so A is always the next step. Never onto a Robux buy, and a
+-- player who then moves the ring keeps it where they put it.
+--
+-- (switch padLost, issue 5130) a window that closes lets go of a selection left on a button that is gone (Hire redraws its
+-- list and the window closes by itself), so the menu's guide (UI/PadMenu) comes back.
+-- (switch padPopFirst, issue 5131) while a card is up over an open window (UI/RewardPop) the window takes no selection, so
+-- A is the card's; after it the ring comes back:
+--   GamepadNav.hold(isUp)              isUp(): the card still shows
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -33,6 +43,7 @@ local GamepadNavViewRules = require(Shared:WaitForChild("GamepadNavViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
+local GuideArrow = require(script.Parent:WaitForChild("GuideArrow"))
 local PadMenu = require(script.Parent:WaitForChild("PadMenu"))
 local WindowTabs = require(script.Parent:WaitForChild("WindowTabs"))
 
@@ -60,6 +71,8 @@ GamepadNav.PRIORITY = Enum.ContextActionPriority.High.Value + 10
 GamepadNav.SETTLE = 0.15 -- seconds: a second try once the window's rows have filled in
 GamepadNav.KEEP_FLAG = "padKeep"
 GamepadNav.KEEP_EVERY = 0.2 -- seconds: (padKeep) how often an open window's selection is looked at
+GamepadNav.LOST_FLAG = "padLost"
+GamepadNav.POP_FLAG = "padPopFirst"
 GamepadNav.TRIES = 6 -- (padKeep) picks tried before giving up when Roblox refuses one
 
 local function on(): boolean
@@ -105,6 +118,7 @@ function GamepadNav.firstButton(window: GuiObject, skip: { [GuiObject]: boolean 
 	local boxes: { GamepadNavViewRules.Candidate } = {}
 	local safe = LiveFlags.isOn(GamepadNav.SAFE_FLAG)
 	local keep = keepOn()
+	local start = LiveFlags.isOn(GamepadNavViewRules.START_FLAG)
 	for _, item in window:GetDescendants() do
 		if item:IsA("GuiButton") then
 			local button = item :: GuiButton
@@ -128,6 +142,11 @@ function GamepadNav.firstButton(window: GuiObject, skip: { [GuiObject]: boolean 
 					marked = button:GetAttribute(GamepadNav.FIRST) == true,
 					close = button.Name == "Close",
 					paid = safe and GamepadNav.paid(button),
+					-- (padStart) not on a tab, a rename or an "i": A there does not get the player on
+					aside = start and GamepadNavViewRules.aside(
+						button.Name,
+						button:FindFirstAncestor("Tabs") ~= nil
+					),
 				})
 			end
 		end
@@ -171,6 +190,43 @@ local function pickIn(window: GuiObject): boolean
 		skip[chosen] = true
 	end
 	return false
+end
+
+local heldBy: (() -> boolean)? = nil -- (padPopFirst) says whether the card over the window still shows
+
+function GamepadNav.hold(isUp: () -> boolean)
+	heldBy = isUp
+end
+
+local function covered(): boolean
+	local isUp = heldBy
+	if isUp == nil then
+		return false
+	end
+	if isUp() then
+		return LiveFlags.isOn(GamepadNav.POP_FLAG)
+	end
+	heldBy = nil
+	return false
+end
+
+local ledTo: string? = nil -- (padLead) the arrow's button the ring went to last in this window, by its full name
+
+-- (padLead) the button in `window` the yellow arrow points at, when the ring may go there
+local function leadIn(window: GuiObject): GuiObject?
+	if not LiveFlags.isOn(PadMenu.LEAD_FLAG) then
+		return nil
+	end
+	local lit = GuideArrow.pointed()
+	if
+		lit == nil
+		or not lit:IsA("GuiButton")
+		or not holds(lit, window)
+		or GamepadNav.paid(lit :: GuiButton)
+	then
+		return nil
+	end
+	return lit
 end
 
 local function onPad(): boolean
@@ -302,12 +358,23 @@ function GamepadNav.start(windows: { [string]: Frame }, close: (name: string) ->
 	end
 
 	local function selectIn(window: GuiObject)
-		if not (on() and onGamepad() and window.Visible) then
+		if not (on() and onGamepad() and window.Visible) or covered() then
 			return
 		end
 		if keepOn() then
+			local led = leadIn(window)
+			local kept = holds(GuiService.SelectedObject, window)
+			if led and (led:GetFullName() ~= ledTo or not kept) then
+				local ok = pcall(function()
+					GuiService.SelectedObject = led
+				end)
+				if ok and GuiService.SelectedObject == led then
+					ledTo = led:GetFullName()
+					return
+				end
+			end
 			-- padKeep: a selection left on a destroyed, hidden or refused button counts as none
-			if not holds(GuiService.SelectedObject, window) then
+			if not kept then
 				pickIn(window)
 			end
 			return
@@ -342,6 +409,7 @@ function GamepadNav.start(windows: { [string]: Frame }, close: (name: string) ->
 	local function shown(name: string, window: GuiObject)
 		openName = name
 		current = window
+		ledTo = nil
 		bind(on())
 		PadMenu.sync() -- (padMenu) the menu guide hides under a window
 		if not on() then
@@ -376,7 +444,15 @@ function GamepadNav.start(windows: { [string]: Frame }, close: (name: string) ->
 			bind(false)
 			task.defer(PadMenu.sync) -- (padMenu) the menu guide comes back
 		end
-		if inside(GuiService.SelectedObject, window) then
+		local now = GuiService.SelectedObject
+		if
+			inside(now, window)
+			or (
+				now ~= nil
+				and LiveFlags.isOn(GamepadNav.LOST_FLAG)
+				and not now:IsDescendantOf(playerGui)
+			)
+		then
 			GuiService.SelectedObject = nil
 		end
 	end
