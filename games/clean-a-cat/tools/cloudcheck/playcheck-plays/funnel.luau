@@ -5,7 +5,11 @@ local Play = {
 	issue = 4601,
 	about = "what onboarding_v4 sends for a new player: each step once, in order, when it is done",
 	seconds = 2,
+	selftest = {
+		{ off = { "quitWhen" }, want = { "quit_when does not say where the player left" } },
+	},
 }
+local QUIT_WAIT = 12 -- the first visit's halves are forgotten by then (QuitWhenRules.WAIT)
 
 function Play.run()
 	RS:SetAttribute("LiveFlag_questTen", false) -- the list before the ten (the play ten has them)
@@ -152,6 +156,32 @@ function Play.run()
 	end
 	if not left then
 		fail("quit_point does not name the last step")
+	end
+	-- (quitWhen, issue 5114) the same leave with its minutes and what Fay did, once; a second visit sends none
+	local function quits()
+		local out = {}
+		for _, entry in Server.telemetry do
+			if entry.name == "quit_when" then
+				local fields = entry.fields or {}
+				table.insert(
+					out,
+					`{fields.CustomField01} {fields.CustomField02} {fields.CustomField03}`
+				)
+			end
+		end
+		return out
+	end
+	local said = quits()
+	if #said ~= 1 or not string.match(said[1], "^play_gifts_opened first_%d+_%d+m %a+$") then
+		fail("quit_when does not say where the player left", table.concat(said, ", "))
+	end
+	task.wait(QUIT_WAIT)
+	local again = join("Fay", 501)
+	task.wait(3)
+	again:leave()
+	task.wait(3)
+	if #quits() ~= 1 then
+		fail("quit_when came for a later session")
 	end
 	atLeast("looks", 9)
 end

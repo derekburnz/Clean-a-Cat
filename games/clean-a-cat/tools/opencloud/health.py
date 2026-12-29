@@ -132,7 +132,7 @@ SHORT_VISITS = 0.6  # a country's visits are short under this share of everyone'
 # The custom events whose newest day is named: they stopped arriving once with nothing in the log to show it (issue 4686).
 ARRIVING = ("session_end", "step_time", "quit_point", "shop_visit")
 # The events our own store counts too (EventTallyRules.EVENTS; the self test holds the two together).
-TALLIED = ("session_end", "leave_where", "quit_point", "shop_visit", "shop_tab", "shop_tap", "step_time")
+TALLIED = ("session_end", "leave_where", "quit_point", "quit_when", "shop_visit", "shop_tab", "shop_tap", "step_time")
 
 
 # What a refusal is about: these words are looked for in Roblox's answer and only they are printed, never its text.
@@ -799,6 +799,19 @@ def read_players(api, now, since, days, say, place="", tally=None):
 
         return work
 
+    def left_at(bands, names=5):
+        """(issue 5114) The step new players stood at as they left in these minutes, most first, with what they did there."""
+        only = {"CustomField2": bands, "CustomField3": chosen}
+        counts = events("since", "quit_when", "CustomField1", **only)
+        if sum(counts.values()) < FEW:
+            return NO_DATA
+        told = []
+        for step in sorted((name for name in counts if counts[name] > 0), key=lambda name: (-counts[name], name))[:names]:
+            doing = events("since", "quit_when", "CustomField3", **{**only, "CustomField1": [step]})
+            did = max(sorted(doing), key=doing.get, default="")
+            told.append(f"{safe(step)} ({safe(did)})")
+        return ", then ".join(told) + ("" if sum(counts.values()) >= SOME else " (few players so partly chance)")
+
     def phones(bands):
         """Whether these bands lose more players on one kind of device than on the others."""
         everyone = events("since", "session_end", "Platform", CustomField1=chosen, CustomField3=first)
@@ -1239,6 +1252,7 @@ def read_players(api, now, since, days, say, place="", tally=None):
     check("Left in the first ten seconds", first_ten)
     check("Left in the first minute", ended_in(first_minute, FIRST_MINUTE))
     check("Left in minutes one to three", ended_in(one_to_three, FIRST_THREE))
+    check("Step reached by those who left in minutes one to three", lambda: left_at(one_to_three))
     check("Left early by device", lambda: phones(first_minute))
     check("Stopped in the opening", stopped(OPENING))
     check("Stopped in the first customer's wash", stopped(FIRST_CUSTOMER))
@@ -1676,6 +1690,11 @@ def selftest():
         "leave_where|own_spa|home|first_3_5m|": 613,
         "shop_visit|Only Codes|none|none|": 4177,
         "quit_point|box_landed|phone||": 3,
+        "quit_when|cat_taken|first_1_3m|idle|": 613,
+        "quit_when|cat_taken|first_1_3m|carrying|": 211,
+        "quit_when|cat_mud_off|first_1_3m|washing|": 877,
+        "quit_when|spa_opened|first_1_3m|server_close|": 9643,
+        "quit_when|box_landed|first_10_60s|idle|": 4177,
         "more": 5,
     }
     mine = store(counted, busy=2)
@@ -1691,6 +1710,7 @@ def selftest():
     assert "Left in the first ten seconds: bad; not counted before; by device look: more on phone; doing as they left: idle" in text, text
     assert "Left while far from their spa (leave_where): many; too few players to compare" in text, text
     assert "Tabs seen in a visit, most often: Only Codes\n" in text, text
+    assert "left in minutes one to three: cat_mud_off (washing), then cat_taken (idle)\n" in text, text
     # the same store where Roblox has more: Roblox is read
     out = []
     read_players(players_world(first_minute=641), now, since, 3, out.append, "7", store({"leave_where|town|far_over_1m|first_3_5m|": 5}))
