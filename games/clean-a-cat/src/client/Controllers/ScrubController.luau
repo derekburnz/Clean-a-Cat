@@ -2878,8 +2878,10 @@ function ScrubController.sprayWait(v: Visit?, pressed: boolean)
 			local way = spot - at
 			if shots > (spray.shots or 0) then
 				spray.shots = shots
-				local effects = script.Parent.Parent:WaitForChild("Effects")
-				require(effects:WaitForChild("PerfumeJet")).fire(at, spot)
+				require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("PerfumeJet")).fire(
+					at,
+					spot
+				)
 			end
 			if way.Magnitude > 1e-3 then
 				at -= way.Unit * Jet.kick(ago, still)
