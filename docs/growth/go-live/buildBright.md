@@ -1,0 +1,1 @@
+- `buildBright` (issue 5181): the Build window in strong colours, the same layout, client only. Check on dev: open Build on each tab, on a phone and PC, with a build running and one too dear. May go live with the push that carries it. Off again: the white look comes back.

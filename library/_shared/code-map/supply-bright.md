@@ -1,0 +1,1 @@
+- Strong Supplies colours (supplyBright, issue 5203): `client/UI/SupplyWindow.luau` (`BRIGHT_FLAG`), `client/UI/BrightRow.luau` (`plain`, `plateUnder`), switch `shared/LiveFlagSwitches/supplyBright.luau`, gate scene `uigate-scenes/SupplyBright.luau`.

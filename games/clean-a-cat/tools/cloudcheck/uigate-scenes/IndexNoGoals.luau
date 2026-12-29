@@ -135,7 +135,9 @@ local function wantNext(where, rarity, text)
 		error(`{where}: "{say.Text}" is {math.floor(words)} px in a {math.floor(box)} px box`)
 	end
 	local beside = say.AbsolutePosition.Y
-		< head.Count.AbsolutePosition.Y + head.Count.AbsoluteSize.Y - 1
+			< head.Count.AbsolutePosition.Y + head.Count.AbsoluteSize.Y - 1
+		-- (indexBright) the count may stand on the line under it, before its bar
+		and head.Count.AbsolutePosition.Y < say.AbsolutePosition.Y + say.AbsoluteSize.Y - 1
 	local count = head.Count
 	local k = count.AbsoluteSize.X / count.Size.X.Offset
 	local countWords = game:GetService("TextService"):GetTextSize(
