@@ -1456,6 +1456,7 @@ end
 function UI.setWashMeter(fraction: number?, step: string?)
 	HUD.setMeter(fraction, step)
 	ShowHow.meter(step) -- (stepHint) the lather and the rinse are two minigames
+	require(script:WaitForChild("HUD"):WaitForChild("PressHint")).step(step) -- (tapRub) it rubs where the step does
 	if fraction ~= nil and fraction > 0 then
 		ShowHow.progress()
 		-- (washUiFixes, issue 3166) the "hold to clean" hand waits while the bar moves
@@ -1555,6 +1556,11 @@ end
 -- from CarryController); the recap shows a face only for such a cat.
 function UI.setRecapPickReady(fn: ((place: number) -> boolean)?)
 	Recap.pickReady = fn
+end
+
+-- (switch recapHire, issue 5168) fn(): whether Jo can be hired now, so the recap card shows his button (RecapController).
+function UI.setRecapHire(fn: (() -> boolean)?)
+	Recap.hire = fn
 end
 
 -- fn(place) when the player presses Wash next on "Who's next?".
@@ -2249,6 +2255,23 @@ end
 -- (groupAsk, issue 4507) The group tile in the Starter Pack's spot (HUD/GroupTile): what it shows, or nil for none.
 function UI.setGroupTile(view: any)
 	require(script:WaitForChild("HUD"):WaitForChild("GroupTile")).set(view)
+end
+
+-- (packAfterGift, issue 5143) Whether it is on the screen now.
+function UI.groupTileShown(): boolean
+	return require(script:WaitForChild("HUD"):WaitForChild("GroupTile")).box() ~= nil
+end
+
+-- (boostSooner, issue 5144) Whether a finger or the mouse is down on an offer beside the 2x money's place.
+function UI.offerPressed(): boolean
+	local holder = require(script:WaitForChild("HUD"):WaitForChild("OfferStack")).holder()
+	local pieces: { Instance } = if holder then holder:GetDescendants() else {}
+	for _, piece in pieces do
+		if piece:IsA("GuiButton") and piece.GuiState == Enum.GuiState.Press then
+			return true
+		end
+	end
+	return false
 end
 
 -- (groupAsk) seen() when the tile comes on screen, join() and no() on its two buttons. The UI fires no remote.

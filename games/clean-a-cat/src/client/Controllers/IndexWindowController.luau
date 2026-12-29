@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BedCatRules = require(Shared:WaitForChild("BedCatRules"))
 local CatRules = require(Shared:WaitForChild("CatRules"))
 local ClaimAllRules = require(Shared:WaitForChild("ClaimAllRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
@@ -141,6 +142,12 @@ function IndexWindowController.Start()
 	CatIndex.onClaimAll(claimAll)
 	-- (claimAllMiddle, issue 3512) the tabbed Index's Claim all under the tabs
 	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("IndexTabs")).onClaimAll(claimAll)
+	-- (bedCat, issue 5185) a washed cat put on the spa's bed, or Suds brought back: the server decides
+	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("BedCatRow")).onPut(
+		function(cat: string)
+			Remotes.event(BedCatRules.REMOTE):FireServer(cat)
+		end
+	)
 	-- (indexSpecial, issue 1743) its two switches change the steps and what they pay
 	for _, flag in
 		{

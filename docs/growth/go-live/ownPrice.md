@@ -1,0 +1,1 @@
+- `ownPrice` (each player sees the Robux price Roblox will ask of them, issue 5146): client only, needs nothing, changes no price. May go live with the next live push once a Shop price and its prompt show the same number on dev.

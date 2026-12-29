@@ -36,7 +36,7 @@
 --   FoamCoat.on() -> boolean
 --   FoamCoat.wrap() -> boolean                   (foamWrap) the coat wraps the whole cat (Effects/FoamWrap)
 --   FoamCoat.lift(r, sunk) -> number             pure: how far a clump's middle sits out from its slab's face
---   FoamCoat.tone(u) -> Color3                   pure: the clump's off-white for a roll in [0, 1)
+--   FoamCoat.tone(u, mint?) -> Color3            pure: the clump's off-white for a roll in [0, 1), or its mint
 --   FoamCoat.fits(cat) -> boolean                 the cat has lather areas (the old foam stays off for it)
 --   FoamCoat.start(cat)                           the Foam up step started (BathStart): watch for its puffs
 --   FoamCoat.full(cat)                            he is covered (BathFoamy): every clump left pops in
@@ -45,12 +45,15 @@
 --   FoamCoat.each(cat, fn)                        (ownerSpectateDirt, issue 4755) fn(key, part, at, size) for every
 --                                                 clump on `cat` now: the part it rides, its place in that part's
 --                                                 space, its size; `key` is the same table for as long as it is on
---   FoamCoat.clump(part, at, size, holder)        one clump pops in on `part`; FoamCoat.melt(clump, delay) takes it
+--   FoamCoat.clump(part, at, size, holder, who?)  one clump pops in on `part`; FoamCoat.melt(clump, delay) takes it.
+--                                                 `who` washes (else this device's player): (shampooOn, issue 5159)
+--                                                 mint while their Bubble Shampoo is on
 --   FoamCoat.cells(length, spacing) -> number     pure: clumps along one side of a face
 --   FoamCoat.shownFor(puffs, total) -> number     pure: clumps shown once `puffs` of PUFFS puffs are on
 --   FoamCoat.keptFor(left, peak, total) -> number pure: clumps kept once the rinse leaves `left` of `peak` puffs
 --   FoamCoat.washScore(height, gap) -> number     pure: the rinse takes the highest score first
 --   FoamCoat.cascade(heights) -> { number }       pure: each clump's delay when the coat goes top first
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
@@ -58,6 +61,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local FoamTurnRules = require(Shared:WaitForChild("FoamTurnRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local ShampooOnRules = require(Shared:WaitForChild("ShampooOnRules"))
 
 local FoamWrap = require(script.Parent:WaitForChild("FoamWrap"))
 
@@ -133,15 +137,16 @@ function FoamCoat.lift(r: number, sunk: boolean): number
 end
 
 -- The tone for a roll `u` in [0, 1): the shares in SOFT_SHARE pick from SOFT_TONES.
-function FoamCoat.tone(u: number): Color3
+function FoamCoat.tone(u: number, mint: boolean?): Color3
+	local tones = if mint then ShampooOnRules.TONES else FoamCoat.SOFT_TONES
 	local sum = 0
 	for i, share in FoamCoat.SOFT_SHARE do
 		sum += share
 		if u < sum then
-			return FoamCoat.SOFT_TONES[i]
+			return tones[i]
 		end
 	end
-	return FoamCoat.SOFT_TONES[#FoamCoat.SOFT_TONES]
+	return tones[#tones]
 end
 
 function FoamCoat.cells(length: number, spacing: number): number
@@ -151,8 +156,9 @@ function FoamCoat.cells(length: number, spacing: number): number
 	return math.max(1, math.floor(length / spacing + 0.5))
 end
 
-function FoamCoat.shownFor(puffs: number, total: number): number
-	return math.ceil(math.clamp(puffs / FoamCoat.PUFFS, 0, 1) * total)
+-- `count` is the puffs that make a full coat, PUFFS when nil (washThorough: the cat's WashPuffs).
+function FoamCoat.shownFor(puffs: number, total: number, count: number?): number
+	return math.ceil(math.clamp(puffs / (count or FoamCoat.PUFFS), 0, 1) * total)
 end
 
 function FoamCoat.keptFor(left: number, peak: number, total: number): number
@@ -730,12 +736,18 @@ local function live(spot: Spot): boolean
 	return spot.shown and spot.slab.Parent ~= nil
 end
 
-function FoamCoat.clump(on: BasePart, at: CFrame, size: number, holder: Instance): BasePart
+function FoamCoat.clump(
+	on: BasePart,
+	at: CFrame,
+	size: number,
+	holder: Instance,
+	who: Player?
+): BasePart
 	local part = Instance.new("Part")
 	part.Name = CLUMP_NAME
 	part.Shape = Enum.PartType.Ball
 	part.Material = FoamCoat.SOFT_MATERIAL
-	part.Color = FoamCoat.tone(math.random())
+	part.Color = FoamCoat.tone(math.random(), ShampooOnRules.wears(who or Players.LocalPlayer))
 	part.CastShadow = false
 	part.CanCollide = false
 	part.CanQuery = false
@@ -849,7 +861,9 @@ local function bubble(coat: Coat)
 	ball.Name = BUBBLE_NAME
 	ball.Shape = Enum.PartType.Ball
 	ball.Material = Enum.Material.Glass
-	ball.Color = Color3.fromRGB(235, 248, 255)
+	ball.Color = if ShampooOnRules.wears(Players.LocalPlayer)
+		then ShampooOnRules.BUBBLE
+		else Color3.fromRGB(235, 248, 255)
 	ball.Transparency = 0.4
 	ball.Size = Vector3.one * size
 	ball.Anchored = true
@@ -931,7 +945,10 @@ local function reveal(cat: Model, coat: Coat, at: Vector3, want: number)
 			table.insert(hidden, spot)
 		end
 	end
-	local near = math.min(math.ceil(need * FoamCoat.NEAR), #hidden)
+	-- (washThorough, issue 5160) each puff is one spot of the side in hand: its foam goes round it, and the spots still
+	-- to do stay bare so the player sees where to rub
+	local share = if cat:GetAttribute("WashPuffs") ~= nil then 1 else FoamCoat.NEAR
+	local near = math.min(math.ceil(need * share), #hidden)
 	local gaps: { [Spot]: number } = {}
 	for _, spot in hidden do
 		gaps[spot] = (spotAt(spot) - at).Magnitude
@@ -977,6 +994,11 @@ local function reveal(cat: Model, coat: Coat, at: Vector3, want: number)
 	bubbling(cat, coat)
 end
 
+local function puffsOf(cat: Model): number?
+	local count = cat:GetAttribute("WashPuffs")
+	return if type(count) == "number" and count > 0 then count else nil
+end
+
 -- A new puff landed at `at`: clumps round it first, then the next areas in LatherOrder, up to the bar's share.
 local function grow(cat: Model, coat: Coat, at: Vector3)
 	coat.seen += 1
@@ -985,7 +1007,7 @@ local function grow(cat: Model, coat: Coat, at: Vector3)
 	if not coat.ready then
 		return -- (foamWrap) counted; shown when the layout is ready
 	end
-	reveal(cat, coat, at, FoamCoat.shownFor(coat.seen, #coat.spots))
+	reveal(cat, coat, at, FoamCoat.shownFor(coat.seen, #coat.spots, puffsOf(cat)))
 end
 
 local function forget(cat: Model)
@@ -1057,7 +1079,7 @@ function FoamCoat.start(cat: Model)
 			local want = if left
 				then FoamCoat.keptFor(left, coat.peak, #spots)
 				elseif coat.wantFull then #spots
-				else FoamCoat.shownFor(coat.seen, #spots)
+				else FoamCoat.shownFor(coat.seen, #spots, puffsOf(cat))
 			reveal(cat, coat, coat.lastAt or cat:GetPivot().Position, want)
 		end)
 	end

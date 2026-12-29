@@ -9,6 +9,7 @@
 -- Calm words only: no "hurry", nothing that counts down in red. No Robux anywhere in the hotel.
 -- Pure, so tests/specs/HotelViewRules.spec.luau covers it; UI/HotelWindow and HotelController use it.
 local CatRules = require(script.Parent:WaitForChild("CatRules"))
+local ClaimAllRules = require(script.Parent:WaitForChild("ClaimAllRules"))
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local HotelRules = require(script.Parent:WaitForChild("HotelRules"))
 
@@ -527,10 +528,15 @@ function HotelViewRules.roomCards(state: State, now: number, big: boolean?): { R
 	return out
 end
 
--- (hotelRooms) Collect all shows only with more than one room ready: one ready room has its own Claim.
-function HotelViewRules.claimAllText(state: State, now: number, big: boolean?): string?
+-- (hotelRooms) Claim all shows with enough rooms ready (ClaimAllRules.least: two, or one with claimAllOne on).
+function HotelViewRules.claimAllText(
+	state: State,
+	now: number,
+	big: boolean?,
+	isOn: (flag: string) -> boolean
+): string?
 	local count, coins = HotelViewRules.ready(state, now, big)
-	if count < 2 then
+	if count < ClaimAllRules.least(isOn) then
 		return nil
 	end
 	return `Claim all · {coins} coins`

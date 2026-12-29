@@ -145493,6 +145493,147 @@
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Theme_CandyStripesOverhead.png"
  },
  {
+  "name": "CleanACat_Theme_CheckersOverhead",
+  "category": "Theme",
+  "module": "overheads",
+  "objects": [
+   "CleanACat_Theme_CheckersOverhead",
+   "CleanACat_Theme_CheckersOverhead_Decor"
+  ],
+  "triangles": 3456,
+  "budget": 9000,
+  "parts": 368,
+  "size_studs": {
+   "x": 42.26,
+   "y": 18.12,
+   "z": 2.99
+  },
+  "size_roblox": [
+   42.26,
+   2.99,
+   18.12
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "shared corners": 2,
+    "back to back": 17
+   },
+   "checks": {
+    "budget": "3456/9000 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1788 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=13.05 (want 0)",
+    "centered": "footprint center x=0.00 y=16.50",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Theme_CloudsOverhead",
+  "category": "Theme",
+  "module": "overheads",
+  "objects": [
+   "CleanACat_Theme_CloudsOverhead",
+   "CleanACat_Theme_CloudsOverhead_Decor"
+  ],
+  "triangles": 4532,
+  "budget": 9000,
+  "parts": 225,
+  "size_studs": {
+   "x": 42.26,
+   "y": 17.4,
+   "z": 3.04
+  },
+  "size_roblox": [
+   42.26,
+   3.04,
+   17.4
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "shared corners": 1,
+    "back to back": 16
+   },
+   "checks": {
+    "budget": "4532/9000 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "2846 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=13.00 (want 0)",
+    "centered": "footprint center x=0.00 y=16.50",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Theme_DaisiesOverhead",
+  "category": "Theme",
+  "module": "overheads",
+  "objects": [
+   "CleanACat_Theme_DaisiesOverhead",
+   "CleanACat_Theme_DaisiesOverhead_Decor"
+  ],
+  "triangles": 5016,
+  "budget": 9000,
+  "parts": 278,
+  "size_studs": {
+   "x": 42.26,
+   "y": 17.3,
+   "z": 3.34
+  },
+  "size_roblox": [
+   42.26,
+   3.34,
+   17.3
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "shared corners": 1,
+    "back to back": 16
+   },
+   "checks": {
+    "budget": "5016/9000 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "3108 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=12.70 (want 0)",
+    "centered": "footprint center x=0.00 y=16.50",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
   "name": "CleanACat_Theme_DiamondsOverhead",
   "category": "Theme",
   "module": "overheads",
@@ -145589,6 +145730,53 @@
    }
   },
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Theme_Disco.png"
+ },
+ {
+  "name": "CleanACat_Theme_FishOverhead",
+  "category": "Theme",
+  "module": "overheads",
+  "objects": [
+   "CleanACat_Theme_FishOverhead",
+   "CleanACat_Theme_FishOverhead_Decor"
+  ],
+  "triangles": 3876,
+  "budget": 9000,
+  "parts": 233,
+  "size_studs": {
+   "x": 42.26,
+   "y": 17.32,
+   "z": 2.93
+  },
+  "size_roblox": [
+   42.26,
+   2.93,
+   17.32
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "shared corners": 1,
+    "back to back": 16
+   },
+   "checks": {
+    "budget": "3876/9000 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "2373 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=13.11 (want 0)",
+    "centered": "footprint center x=0.00 y=16.50",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
  },
  {
   "name": "CleanACat_Theme_Lilac",
@@ -145932,6 +146120,53 @@
    }
   },
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Theme_Rainbow.png"
+ },
+ {
+  "name": "CleanACat_Theme_RainbowStripesOverhead",
+  "category": "Theme",
+  "module": "overheads",
+  "objects": [
+   "CleanACat_Theme_RainbowStripesOverhead",
+   "CleanACat_Theme_RainbowStripesOverhead_Decor"
+  ],
+  "triangles": 5676,
+  "budget": 9000,
+  "parts": 353,
+  "size_studs": {
+   "x": 42.26,
+   "y": 18.32,
+   "z": 3.32
+  },
+  "size_roblox": [
+   42.26,
+   3.32,
+   18.32
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "shared corners": 1,
+    "back to back": 16
+   },
+   "checks": {
+    "budget": "5676/9000 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "3648 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=12.72 (want 0)",
+    "centered": "footprint center x=0.00 y=16.50",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
  },
  {
   "name": "CleanACat_Theme_Royal",
@@ -146586,6 +146821,51 @@
    }
   },
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Tool_Shampoo.png"
+ },
+ {
+  "name": "CleanACat_Tool_ShampooMint",
+  "category": "Tool",
+  "module": "tools",
+  "objects": [
+   "CleanACat_Tool_ShampooMint"
+  ],
+  "triangles": 492,
+  "budget": 600,
+  "parts": 10,
+  "size_studs": {
+   "x": 0.82,
+   "y": 0.76,
+   "z": 0.78
+  },
+  "size_roblox": [
+   0.82,
+   0.78,
+   0.76
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot"
+   ],
+   "qa_accepted": {
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "492/600 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "336 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.38 (want 0)",
+    "centered": "footprint center x=-0.00 y=0.03",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Tool_ShampooMint.png"
  },
  {
   "name": "CleanACat_Tool_Shower",
@@ -149264,6 +149544,53 @@
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.84 (want 0)",
     "centered": "footprint center x=-9.15 y=-1.52",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Theme_HeartsOverhead",
+  "category": "Theme",
+  "module": "overheads",
+  "objects": [
+   "CleanACat_Theme_HeartsOverhead",
+   "CleanACat_Theme_HeartsOverhead_Decor"
+  ],
+  "triangles": 3756,
+  "budget": 9000,
+  "parts": 293,
+  "size_studs": {
+   "x": 42.26,
+   "y": 17.28,
+   "z": 3.17
+  },
+  "size_roblox": [
+   42.26,
+   3.17,
+   17.28
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "shared corners": 1,
+    "back to back": 16
+   },
+   "checks": {
+    "budget": "3756/9000 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "2298 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=12.87 (want 0)",
+    "centered": "footprint center x=0.00 y=16.50",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }

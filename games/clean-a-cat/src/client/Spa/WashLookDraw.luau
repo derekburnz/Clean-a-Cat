@@ -6,7 +6,7 @@
 -- wash makes no sound, counts for nothing and never reaches the owner's own wash.
 --
 --   WashLookDraw.heard(wash)              every wash, shown or not: keeps the foam up to date
---   WashLookDraw.forget()                 another player, or none
+--   WashLookDraw.forget(who)              another player, or none
 --   WashLookDraw.open(cat, tub, holder, dirt)   takes over a cat just built, before he is in the Workspace; his foam and
 --                                         the bow in the hand go in `holder`
 --   WashLookDraw.show(wash)               puts him as `wash` says: at once the first time, then with the fades
@@ -74,6 +74,7 @@ type Cat = {
 }
 
 local cat: Cat? = nil
+local washer: Player? = nil -- the player watched, for the foam's colour (shampooOn, issue 5159)
 -- the watched player's foam: kept while no cat is up, so one that comes up late has all of it
 local known: { [number]: WashLookRules.Clump? } = {}
 local knownId: number? = nil
@@ -88,7 +89,8 @@ function WashLookDraw.heard(wash: WashWatchRules.Wash)
 	end
 end
 
-function WashLookDraw.forget()
+function WashLookDraw.forget(who: Player?)
+	washer = who
 	knownId = nil
 	table.clear(known)
 end
@@ -401,7 +403,7 @@ local function showFoam(c: Cat, shaking: boolean)
 		local on = c.anchors[clump.group] or c.anchors[1]
 		if on then
 			c.foam[id] = {
-				part = FoamCoat.clump(on, CFrame.new(clump.at), clump.size, c.holder),
+				part = FoamCoat.clump(on, CFrame.new(clump.at), clump.size, c.holder, washer),
 				size = clump.size,
 			}
 		end

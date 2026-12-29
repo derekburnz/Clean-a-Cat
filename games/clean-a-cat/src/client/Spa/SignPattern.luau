@@ -57,6 +57,40 @@ local function underPlate(
 	return x >= RIM and y >= RIM and x + w <= width - RIM and y + h <= height - RIM
 end
 
+local function dot(holder: Frame, cx: number, cy: number, size: number, color: Color3)
+	round(frame(holder, cx - size / 2, cy - size / 2, size, size, color))
+end
+
+-- (moreWalls, issue 5199) The small pictures of the walls (WallPatternRules.MOTIFS), at rim size: at most 14 px high.
+type Draw = (holder: Frame, cx: number, cy: number, sign: PatternLookRules.Sign, n: number) -> ()
+local DRAWN: { [string]: Draw } = {
+	hearts = function(holder, cx, cy, sign, n)
+		local ink = if n % 2 == 0 then sign.ink2 else sign.ink
+		frame(holder, cx - 3.5, cy - 2.5, 7, 7, ink).Rotation = 45
+		dot(holder, cx - 2.5, cy - 1.5, 7, ink)
+		dot(holder, cx + 2.5, cy - 1.5, 7, ink)
+	end,
+	clouds = function(holder, cx, cy, sign)
+		frame(holder, cx - 5, cy - 1, 10, 6, sign.ink)
+		dot(holder, cx - 5, cy + 2, 6, sign.ink)
+		dot(holder, cx + 5, cy + 1.5, 7, sign.ink)
+		dot(holder, cx, cy - 1, 10, sign.ink)
+	end,
+	daisies = function(holder, cx, cy, sign)
+		for k = 0, 4 do
+			local a = math.rad(72 * k)
+			dot(holder, cx + math.sin(a) * 4, cy - math.cos(a) * 4, 5, sign.ink)
+		end
+		dot(holder, cx, cy, 5, sign.ink2)
+	end,
+	fish = function(holder, cx, cy, sign, n)
+		local ink = if n % 2 == 0 then sign.ink2 else sign.ink
+		frame(holder, cx - 7, cy - 3, 6, 6, ink).Rotation = 45
+		dot(holder, cx + 2, cy, 10, ink)
+		dot(holder, cx + 4, cy - 1, 2, INK)
+	end,
+}
+
 local function fill(holder: Frame, sign: PatternLookRules.Sign, width: number, height: number)
 	local kind = sign.kind
 	if kind == "stripes" then
@@ -130,6 +164,50 @@ local function fill(holder: Frame, sign: PatternLookRules.Sign, width: number, h
 			paw(8, y)
 			paw(width - 8, y)
 			y += 24
+		end
+	elseif kind == "rainbow" then
+		-- (moreWalls, issue 5199) the stripes of the walls, in the same turn
+		local colors = PatternLookRules.RAINBOW
+		local n = 0
+		local x = 4
+		while x < width do
+			frame(holder, x, 0, 12, height, colors[n % #colors + 1])
+			n += 1
+			x += 17
+		end
+	elseif kind == "checks" then
+		local side = RIM / 2
+		local row = 0
+		while row * side < height do
+			local column = row % 2
+			while column * side < width do
+				local cx, cy = column * side, row * side
+				if not underPlate(width, height, cx, cy, side, side) then
+					frame(holder, cx, cy, side, side, sign.ink)
+				end
+				column += 2
+			end
+			row += 1
+		end
+	elseif DRAWN[kind] then
+		-- (moreWalls) one small picture after the other along the rim, never cut by the face's edge
+		local draw = DRAWN[kind]
+		local n = 0
+		local function put(cx: number, cy: number)
+			n += 1
+			draw(holder, cx, cy, sign, n)
+		end
+		local x = 12
+		while x < width - 9 do
+			put(x, RIM / 2)
+			put(x, height - RIM / 2)
+			x += 20
+		end
+		local y = 28
+		while y < height - 22 do
+			put(RIM / 2, y)
+			put(width - RIM / 2, y)
+			y += 18
 		end
 	elseif kind == "dots" then
 		-- (frontLooks, issue 3033) marquee dots round the rim, every third one the second colour
