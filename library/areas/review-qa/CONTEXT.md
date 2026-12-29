@@ -76,6 +76,7 @@ Rules in `image-gate.md`.
 - **Weak-keyed Instance tables** are unreliable: ask for a strong table plus an explicit clear.
 - **Join-time grants stay notices** (`NetService.notice`), not quiet done toasts (PR 1670).
 - **UI overlap fixes bring a gate scene** that warned before and is clean after (PR 1683).
+- **A gate scene that starts a real controller** leaves it running for every later scene in its process. Run a new scene together with the ones after it that use the same controller, and after older ones that start one (PRs 5061, 5068, 5082).
 - **Public Actions logs:** no player text, names, ids or codes print there; gate them on the repo being private (PRs 2039, 2067).
 - **Page media for kids** (1798): no Robux price, sale badge, usernames, chat, Studio UI or cursor, added text or logos, or music that is not ours. Check with ffprobe, `ffmpeg -af volumedetect`, a 2 fps contact sheet and crops of the HUD corners.
   - The store page video is a plain gameplay preview (2026-12-20, issue 3567): the HUD and its coin count may show, but no Robux price, sale card or Starter Pack offer. `library/areas/motion-fx/video-tools/page-video/check_take.sh` must say PASS.
