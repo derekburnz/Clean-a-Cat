@@ -28,6 +28,8 @@ local TO_DO = {
 local cat, feet, started = nil, nil, false
 
 local function start()
+	-- set straight: at the dev sizes h.flag keeps a pinned switch on
+	game:GetService("ReplicatedStorage"):SetAttribute("LiveFlag_takeNoWords", false) -- these words are what it measures
 	h.UIShim.setProjecting(true)
 	h.hud(true)
 	h.UI.closeAll()

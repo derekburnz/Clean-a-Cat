@@ -4,7 +4,8 @@
 -- It hears what the game already logs: the save loading (event_seen), bells in and out on Telemetry's economy events
 -- (first_bells, first_bell_buy, third_bell_buy) and the device's open window from FunnelService's ReportStep
 -- (booth_opened). A step fills in the ones before it. No fields: Creator Hub's own platform filter gives the device,
--- and no name or id goes out. Sends nothing with the switch off.
+-- and no name or id goes out. Sends nothing with the switch off, or with questSteps on (issue 5135): Roblox takes ten
+-- funnels a game, and quest_steps_v1 has this one's place.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -13,6 +14,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local EventFunnelRules = require(Shared:WaitForChild("EventFunnelRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local QuestStepRules = require(Shared:WaitForChild("QuestStepRules"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
@@ -21,6 +23,7 @@ local EventFunnelService = {}
 
 local function running(): boolean
 	return LiveFlags.isOn(EventFunnelRules.FLAG)
+		and not LiveFlags.isOn(QuestStepRules.FLAG)
 		and Workspace:GetAttribute(ChristmasRules.ON_ATTRIBUTE) == true
 end
 

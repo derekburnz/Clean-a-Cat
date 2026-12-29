@@ -10,6 +10,7 @@
 -- is off the screen (FirstTakeController.leadSpot).
 -- (switch takeWordsClear, issue 5019) Its words also keep off the coin picture and the idle hint's card, on two lines
 -- where one has no clear room.
+-- (switch takeNoWords, issue 5133) No words at all: the arrow alone.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -254,6 +255,10 @@ local function draw(p: Parts): boolean
 	p.arrow.Size = UDim2.fromOffset(size, size)
 	p.arrow.Position = UDim2.fromOffset(tip.X, arrowBox.max.Y - lift)
 	p.arrow.Visible = true
+	if LiveFlags.isOn(FirstTakeRules.NO_WORDS_FLAG) then
+		p.words.Visible = false
+		return true
+	end
 	if LiveFlags.isOn(FirstTakeRules.WORDS_FLAG) then
 		p.words.Visible =
 			placeWords(p, arrowBox, room, if short then say else say * Comfort.textScale(say, 1))

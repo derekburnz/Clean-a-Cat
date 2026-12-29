@@ -88,6 +88,12 @@ function LeaveWhereService.tick(player: Player)
 	end
 end
 
+-- (questSteps, issue 5135) Where the player stood at the last look (LeaveWhereRules.PLACES); nil with nothing looked at.
+function LeaveWhereService.place(player: Player): string?
+	local visit = visits[player]
+	return if visit then visit.stay.place else nil
+end
+
 -- The save's last write: the player is leaving, or the server is closing.
 function LeaveWhereService.quit(player: Player)
 	local visit = visits[player]

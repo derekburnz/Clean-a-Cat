@@ -20,12 +20,15 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local LeaveRules = require(Shared:WaitForChild("LeaveRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local OnboardingV4Rules = require(Shared:WaitForChild("OnboardingV4Rules"))
+local QuestStepRules = require(Shared:WaitForChild("QuestStepRules"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local StarterViewRules = require(Shared:WaitForChild("StarterViewRules"))
 local TelemetryRules = require(Shared:WaitForChild("TelemetryRules"))
+local Wallet = require(Shared:WaitForChild("Wallet"))
 
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
@@ -232,6 +235,61 @@ local function reportPathWindows()
 	end)
 end
 
+-- (questSteps, issue 5135) The window of the quest on the card is open: as it opens, and when the quest comes up or a
+-- build's coins come with it open already. Never before the coins are there, when the server would not take it.
+local QUEST_REPORT_GAP = 2 -- seconds, so opening and closing never crowds the other reports out
+local function reportQuestWindows()
+	local player = Players.LocalPlayer
+	local last = -math.huge
+	local waiting = false
+	local told: string? = nil -- the quest reported since a window last opened
+	local function check()
+		if not LiveFlags.isOn(QuestStepRules.FLAG) then
+			return
+		end
+		local at = player:GetAttribute(GuideRules.AT_ATTRIBUTE)
+		local place = if type(at) == "number" then QuestStepRules.place(at) else nil
+		local quest: GuideRules.Step? = if place then GuideRules.TEN[place] else nil
+		if place == nil or quest == nil or told == quest.id then
+			return
+		end
+		local open = false
+		local windows: { string } = QuestStepRules.WINDOWS[quest.id] or {}
+		for _, window in windows do
+			open = open or UI.isOpen(window)
+		end
+		local coins = player:GetAttribute(Wallet.ATTRIBUTE)
+		if
+			not open
+			or not QuestStepRules.enough(
+				place,
+				if type(coins) == "number" then coins else 0,
+				LiveFlags.isOn
+			)
+		then
+			return
+		end
+		local left = last + QUEST_REPORT_GAP - os.clock()
+		if left <= 0 then
+			last = os.clock()
+			told = quest.id
+			Remotes.event("ReportStep"):FireServer(QuestStepRules.REPORT, quest.id)
+		elseif not waiting then
+			waiting = true
+			task.delay(left, function()
+				waiting = false
+				check()
+			end)
+		end
+	end
+	UI.onOpened(function()
+		told = nil
+		check()
+	end)
+	player:GetAttributeChangedSignal(GuideRules.AT_ATTRIBUTE):Connect(check)
+	player:GetAttributeChangedSignal(Wallet.ATTRIBUTE):Connect(check)
+end
+
 function FunnelController.Init(controllers: { [string]: any })
 	scrub = controllers.ScrubController
 	recap = controllers.RecapController
@@ -244,6 +302,7 @@ function FunnelController.Start()
 	reportWhere()
 	reportStarterInfo()
 	reportPathWindows()
+	reportQuestWindows()
 	UI.onShopUse(function(use: string)
 		Remotes.event("ReportStep"):FireServer("shop", use)
 	end)

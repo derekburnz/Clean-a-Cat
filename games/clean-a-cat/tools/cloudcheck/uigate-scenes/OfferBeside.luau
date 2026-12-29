@@ -159,9 +159,11 @@ local function check(what, group, boost)
 	end
 	local other = box(stand)
 	-- with no 2x money the offer stands left of the goal card where that starts further left than the coins: it is taller
-	-- than the room above the card (coinsBare, issue 4756, made the coins narrower than the card)
+	-- than the room above the card (coinsBare, issue 4756, made the coins narrower than the card); a small one
+	-- (offerSmall, issue 5134) ends above the card and stands beside the coins themselves
 	local goal = hud("QuestTracker").box()
-	local from = if goal and not boost then math.min(other[1], box(goal)[1]) else other[1]
+	local from = if goal and not boost and mine[4] > box(goal)[2]
+		then math.min(other[1], box(goal)[1]) else other[1]
 	local gap = from - mine[3]
 	local menu = player.PlayerGui:FindFirstChild("SideButtons", true)
 	local under = 0
