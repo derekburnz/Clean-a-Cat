@@ -1317,6 +1317,7 @@ local BOOST = table.freeze({
 	line = 0.07, -- its outline, of the box's side
 	tilt = -10, -- degrees
 })
+Icons.BOOST_WORD_ENDS = 0.9 -- where the word's box ends, of the box's side: the price stands there (offerSmall)
 local function drawBoost(parent: GuiObject, word: string, fade: number): GuiObject
 	local box = Instance.new("Frame")
 	box.Name = "Icon"
@@ -1331,7 +1332,7 @@ local function drawBoost(parent: GuiObject, word: string, fade: number): GuiObje
 	mark.Name = "Word"
 	mark.BackgroundTransparency = 1
 	mark.AnchorPoint = Vector2.new(1, 1)
-	mark.Position = UDim2.fromScale(1.02, 0.9) -- clear of the caption that hangs on the bottom edge
+	mark.Position = UDim2.fromScale(1.02, Icons.BOOST_WORD_ENDS) -- clear of the caption that hangs on the bottom edge
 	mark.Size = UDim2.fromScale(0.78, BOOST.word + 0.08)
 	mark.Rotation = BOOST.tilt
 	mark.Font = Enum.Font.FredokaOne -- Kit.FONT

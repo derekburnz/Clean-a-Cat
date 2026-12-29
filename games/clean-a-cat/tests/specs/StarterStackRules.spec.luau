@@ -99,6 +99,15 @@ return function()
 			end
 		end)
 
+		it("is at least a quarter smaller each way with offerSmall, on every screen", function()
+			for _, short in { true, false } do
+				local was = StarterStackRules.sizes(only("starterStack"), short)
+				local now = StarterStackRules.sizes(only("starterStack", "offerSmall"), short)
+				expect(now.pile + now.side <= 0.75 * (was.pile + was.side)).to.equal(true)
+				expect(now.pile + now.foot <= 0.75 * (was.pile + was.foot)).to.equal(true)
+			end
+		end)
+
 		it("comes round to where it began with no jump", function()
 			local first, again =
 				StarterStackRules.sweep(0), StarterStackRules.sweep(StarterStackRules.STEPS)
