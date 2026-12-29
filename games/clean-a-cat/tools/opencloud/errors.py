@@ -353,8 +353,12 @@ def leaks(text, files):
         r"|- no error came from any version in these days"
     )
     paths = set(files.values())
+    asset = re.compile(r"- ASSET first seen v[0-9?]+: (?:ours (?P<ids>[0-9,]+)|an id not in our files|no id);(?P<words>[a-z0-9 ]*); (?:once|some times|many times)")
     found = []
     for one in text.split("\n"):
+        a = asset.fullmatch(one)
+        if a and set((a["ids"] or "").split(",")) - {""} <= OUR_IDS and set(a["words"].split()) <= set("sound animation mesh image texture decal video font http 401 403 404 409 429 500 503 permission authorized approved denied timeout timed type mismatch archived moderated".split()):
+            continue
         fits = line.fullmatch(one)
         inside = fits and fits["inside"] or WORDS[0]
         ours = set(inside.split(", ")) <= set(WORDS) or (NEVER_COMES in one and (inside in WAITED_NAMES or inside in UNNAMED))
