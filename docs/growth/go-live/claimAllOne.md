@@ -1,0 +1,1 @@
+- `claimAllOne` (issue 5173): Claim all and Open all show from one waiting reward or crate, not two. Works beside `claimAll` and `crateOpenAll`. Client only, no products, uploads or save field. May go live with the live push that carries it.

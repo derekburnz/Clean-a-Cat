@@ -622,3 +622,13 @@ Odds: customer rarity is earned, never bought, so this is not a paid random item
 | `cosmetic.once` | Main Quest 2, Trophies tiers 3, 8, 13 and 18, free Cat Pass 8 this season | a quick start on the set |
 | `crate.bubble.pets` | Bubble Crate gains Flurry, Mitten, Pom, Tassel, Frost, Sleet, Icicle, Jingle, Snowball; rarity chances stay 42, 28, 18, 9, 3 | event pets come from a normal crate |
 | `bells.swap` | 100 bells, 1 free roll or 25 shards = 1 crate, at most 40; the rest 10 coins a bell | one globe roll's price |
+
+## 26. The cat on the bed (issue 5185, switch `bedCat`, off by default; `BedCatRules.luau`)
+
+Derek, 2026-12-29: cats the player has cleaned can take Suds's place on the cat bed "and they give bonuses". The size is the thread's pick: small beside a pet's line, larger for a rarer cat.
+
+| Row | Value | Why |
+|---|---|---|
+| `bed.perk` | one perk per cat, in turn by its place in its rarity's full list: tips, patience, faster wash, rare cats, faster helpers | every rarity has a cat for each kind of bonus, so a player picks what they like |
+| `bed.share` | Common 2%, Uncommon 3%, Rare 4%, Epic 6%, Legendary and Special 8%; Suds none | an Uncommon pet gives 10% and an Epic 20%, so the bed never decides the economy; one cat at a time, under the caps pets and the Index share |
+| `bed.opens` | once the ten Main Quests are done | nothing new in a first session |

@@ -23,6 +23,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local LooksPackRules = require(Shared:WaitForChild("LooksPackRules"))
 local PackPreviewRules = require(Shared:WaitForChild("PackPreviewRules"))
 local SaleRules = require(Shared:WaitForChild("SaleRules"))
+local ShopPageRules = require(Shared:WaitForChild("ShopPageRules"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 local StarterViewRules = require(Shared:WaitForChild("StarterViewRules"))
 local StoreTabRules = require(Shared:WaitForChild("StoreTabRules"))
@@ -282,7 +283,7 @@ end
 -- The launch sale's tag (issue 1032): the real saving of this card, from its struck price and Roblox's price
 -- ("80% off", issue 2689), never a fixed number.
 local function saleWords(entry: StoreTabRules.Entry): string
-	return SaleRules.offWords(entry.was, entry.price) or SaleRules.LABEL
+	return entry.off or SaleRules.LABEL
 end
 
 -- (saleEnds, issue 3062) the sale's end as a plain date on a calm cream chip at the picture's foot: no countdown, no
@@ -597,7 +598,8 @@ local function hero(entry: StoreTabRules.Entry, page: Instance, ctx: Ctx, s: Siz
 		then StarterHero.plan(entry.price, ctx.isOn)
 		else nil
 	local showPic, tileW, tileH, midRoom, withLine = true, 0, 0, 0, false
-	local says = ctx.isOn(ShopViewRules.CHEAP_FLAG) -- (issue 5145) each part says what it does
+	-- (issue 5145) each part says what it does; on the one page only, a tab has no room for it
+	local says = ctx.isOn(ShopViewRules.CHEAP_FLAG) and ShopPageRules.on(ctx.isOn)
 	if starter then
 		local function room(pic: boolean): number
 			-- 14 px clear of the price button, for the last tile's sticker
