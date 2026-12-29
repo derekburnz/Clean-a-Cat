@@ -43,6 +43,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local FiveStarRules = require(Shared:WaitForChild("FiveStarRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local MomentOfferRules = require(Shared:WaitForChild("MomentOfferRules"))
 local PawLess = require(Shared:WaitForChild("PawLess"))
 local RecapCalmRules = require(Shared:WaitForChild("RecapCalmRules"))
 local RecapClaimRules = require(Shared:WaitForChild("RecapClaimRules"))
@@ -60,6 +61,7 @@ local CatWalkOut = require(script.Parent.Parent:WaitForChild("Effects"):WaitForC
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local MomentOffer = require(script.Parent:WaitForChild("MomentOffer"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local RarityTag = require(script.Parent:WaitForChild("RarityTag"))
@@ -364,6 +366,7 @@ type Parts = {
 	rowsList: UIListLayout,
 	foot: Frame,
 	footList: UIListLayout,
+	offerSpot: Frame,
 	total: Frame,
 	totalIcon: Frame,
 	totalText: TextLabel,
@@ -386,6 +389,9 @@ type Parts = {
 
 local parts: Parts? = nil
 local shown: RecapRules.Recap? = nil
+local offerFor: MomentOffer.Offer? = nil -- (momentOffer) the coin pass this recap may offer, picked once as it opens
+local offerTold = false -- it has been on screen
+local OFFER_TILE = 0.6 -- the portrait keeps at least this much of its side beside the offer
 local onClosed: ((how: string?, pick: RecapPickRules.Pick?) -> ())? = nil
 local hidden = false -- a window is open over it (Recap.setHidden)
 local waiting = false -- open, but not drawn until the cat's walk-out has played (Recap.show)
@@ -1216,7 +1222,7 @@ end
 -- (switch recapPick, issue 3195) The waiting cats' pill: outside the card at its right, its bottom level with Next
 -- cat, so the card and the button keep their size and spot. Shown only on a customer's full card, with a cat to pick
 -- (RecapPickRules.faces) and room beside the card (RecapPickRules.layout); built again only when its faces change.
-local function syncPick(p: Parts)
+local function placePick(p: Parts)
 	local function none()
 		if p.pick.Visible then
 			p.pick.Visible = false
@@ -1382,6 +1388,85 @@ local function syncPick(p: Parts)
 	if not p.pick.Visible then
 		p.pick.Visible = true
 	end
+end
+
+-- (switch momentOffer, issue 5142) The next coin pass, with what it would have added to this wash: a small row in the
+-- card's foot, left of the total, in room nothing else uses, so the total, the faces and Claim never move. It may
+-- reach under the portrait where that column ends above the foot. Without the room it does not show.
+local function syncOffer(p: Parts)
+	local offer = offerFor
+	local now = MomentOffer.now()
+	local spot = p.offerSpot
+	local pop = p.card:FindFirstChildOfClass("UIScale") -- mid pop-in the card is drawn small
+	local real = p.cardScale.Scale * (if pop then (pop :: UIScale).Scale else 1)
+	if
+		offer == nil
+		or now == nil
+		or now.key ~= offer.key
+		or shownAs() ~= "card"
+		or not wideNow
+		or real <= 0
+		or p.total.AbsoluteSize.X <= 0
+	then
+		if spot.Visible then
+			spot.Visible = false
+			MomentOffer.draw(spot, nil, "", 0, 0)
+		end
+		return
+	end
+	local footTop = p.foot.AbsolutePosition.Y
+	local card = p.body.AbsolutePosition.X + p.bodyPad.PaddingLeft.Offset * real
+	local left, over = card, 0
+	for _, piece in { p.tileBox, p.name, p.rarityChip, p.newChip } :: { GuiObject } do
+		local past = piece.AbsolutePosition.Y + piece.AbsoluteSize.Y - footTop
+		if piece.Visible and past > 0 then
+			left = math.max(left, piece.AbsolutePosition.X + piece.AbsoluteSize.X + 8 * real)
+			over = math.max(over, past / real)
+		end
+	end
+	-- the room beside three faces, also before they come, so the offer does not go when one does
+	local side = RecapPickWideRules.face(p.next.Size.Y.Offset)
+	local faces = if RecapPickWideRules.on(LiveFlags.isOn) and select(2, Kit.screenScale())
+		then RecapPickWideRules.row(RecapPickRules.MAX, side) + p.footList.Padding.Offset
+		else 0
+	local footRight = p.foot.AbsolutePosition.X + p.foot.AbsoluteSize.X
+	local taken = p.next.Size.X.Offset
+		+ faces
+		+ p.total.AbsoluteSize.X / real
+		+ 2 * p.footList.Padding.Offset
+	local high = p.next.Size.Y.Offset
+	local function place(from: number): TextButton?
+		local room = math.floor((footRight - from) / real - taken)
+		return MomentOffer.draw(spot, offer, MomentOfferRules.RECAP, high, room)
+	end
+	local button = place(left)
+	if button == nil and over > 0 and not RecapBeforeAfter.isOn() then
+		-- a phone's portrait column ends beside the foot: a smaller portrait lifts its chips clear of it
+		local full = p.tileBox.Size.X.Offset
+		local small = math.floor(full - over - 4)
+		if small >= full * OFFER_TILE then
+			button = place(card)
+			if button then
+				p.tileBox.Size = UDim2.fromOffset(small, small)
+			end
+		end
+	end
+	spot.Size = UDim2.fromOffset(0, high)
+	spot.Visible = button ~= nil
+	if button then
+		button.AnchorPoint = Vector2.new(1, 0)
+		button.Position = UDim2.fromScale(1, 0)
+		local told = MomentOffer.onRecap
+		if told and not offerTold then
+			offerTold = true
+			told()
+		end
+	end
+end
+
+local function syncPick(p: Parts)
+	placePick(p)
+	syncOffer(p)
 end
 
 -- (issue 3120) Keeps the whole strip on screen: when it would pass the screen's side (wide stars, big text), the strip
@@ -1942,6 +2027,8 @@ function Recap.show(
 		Recap.close()
 	end
 	shown = recap
+	local forRecap = MomentOffer.forRecap
+	offerFor, offerTold = if forRecap then forRecap(recap) else nil, false
 	onClosed = onClose
 	-- (switch recapPick, issue 3195) a waiting cat comes out of its crate with no word from the line: while this card
 	-- is open its pill looks again twice a second
@@ -2118,6 +2205,10 @@ function Recap.build(root: Frame)
 	foot.LayoutOrder = 4
 	foot.Size = UDim2.fromScale(1, 0)
 	local footList = list(foot, true, 12)
+	-- (momentOffer) no width of its own: the offer hangs off its right edge, left of the total
+	local offerSpot = frame("OfferSpot", foot)
+	offerSpot.LayoutOrder = 0
+	offerSpot.Visible = false
 	local total = frame("Total", foot)
 	total.LayoutOrder = 1
 	total.AutomaticSize = Enum.AutomaticSize.X
@@ -2266,6 +2357,7 @@ function Recap.build(root: Frame)
 		rowsList = rowsList,
 		foot = foot,
 		footList = footList,
+		offerSpot = offerSpot,
 		total = total,
 		totalIcon = totalIcon,
 		totalText = totalText,
@@ -2345,6 +2437,13 @@ function Recap.build(root: Frame)
 	end)
 	stripNext.Activated:Connect(function()
 		Recap.close(nextHow())
+	end)
+	-- (momentOffer) its prompt was closed, the pass was bought or the switch went off: the open card's row goes
+	MomentOffer.onChanged(function()
+		local p = parts
+		if p then
+			syncOffer(p)
+		end
 	end)
 	-- Switched off while open: close it, so the next cat still comes.
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. Recap.FLAG)
