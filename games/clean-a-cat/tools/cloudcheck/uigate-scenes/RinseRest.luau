@@ -6,7 +6,8 @@
 --   * switch on: a rinse is not over in MOST seconds under a finger resting on the side of his face or just beside him
 --   * the same on a cat with the longer wash (washThorough), in MOST_LONG seconds
 --   * switch off: no such rinse stands still (the stall is then not what this scene measures)
---   * a hand that sweeps over him rinses clearly faster or slower with the switch on than off
+--   * a hand that sweeps over him and off his sides rinses slower with the switch on than off, or quicker than a hand
+--     that stays on him: its water now runs on beside him, which saves about a fifth, and never more than that
 -- Built from ThoroughWash.luau. Nothing is drawn, and one size: a rinse is the same work at each.
 local h = ...
 
@@ -257,16 +258,20 @@ return {
 		{
 			"RinseRestSweep",
 			staged(function()
-				local total = {}
-				for index, on in { false, true } do
+				-- the foam lies at random, so each hand gets the same foam
+				local function total(on, hand)
 					h.flag("rinseRest", on)
-					total[index] = 0
-					for _, cat in CATS do
-						total[index] += rinsed(cat[1], cat[2], sweep) or fail(`a sweeping hand never rinsed {cat[1]}`)
+					local sum = 0
+					for index, cat in CATS do
+						math.randomseed(5210 + index)
+						sum += rinsed(cat[1], cat[2], hand) or fail(`a hand on him never rinsed {cat[1]}`)
 					end
+					return sum
 				end
-				if math.abs(total[2] / total[1] - 1) > 0.25 then
-					fail(`a sweeping hand took {total[1]} s without the switch and {total[2]} s with it`)
+				local before, after = total(false, sweep), total(true, sweep)
+				local still = total(true, rest(0.5, 0.5))
+				if after > before * 1.05 or after < still * 0.85 then
+					fail(`a sweeping hand took {before} s without the switch and {after} s with it, a still one {still} s`)
 				end
 			end),
 		},
