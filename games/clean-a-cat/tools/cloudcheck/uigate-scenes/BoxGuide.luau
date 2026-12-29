@@ -14,11 +14,17 @@ local SudsRules = h.UIShim.require("ReplicatedStorage.Shared.SudsRules")
 local RS = game:GetService("ReplicatedStorage")
 local player = game:GetService("Players").LocalPlayer
 
+local EDGE = "LiveFlag_openArrow" -- by attribute: h.flag leaves a switch the dev sizes pin on
 local started = false
+local edgeWas, edgeOff = nil, false
 local scene, body, before, stub = nil, nil, nil, nil
 
 local function finish()
 	ArrowRoom.take("edge", false)
+	if edgeOff then
+		RS:SetAttribute(EDGE, edgeWas)
+		edgeWas, edgeOff = nil, false
+	end
 	player:SetAttribute(SudsRules.BOX_ATTRIBUTE, nil)
 	h.UIShim.advance(0.5)
 	h.flag("boxGuide", false)
@@ -119,6 +125,10 @@ return {
 				if to == nil or Vector3.new(to.X, 0, to.Z).Magnitude > 2 then
 					error("BoxGuide: the floor arrows do not lead to the box", 0)
 				end
+				-- the real OpenArrowController, started by ArrowClear's scenes, would write its own answer every frame
+				edgeWas, edgeOff = RS:GetAttribute(EDGE), true
+				RS:SetAttribute(EDGE, false)
+				h.UIShim.advance(0.1)
 				ArrowRoom.take("edge", true)
 				expectShown(false, "with the edge arrow up")
 				ArrowRoom.take("edge", false)
