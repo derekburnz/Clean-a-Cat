@@ -14,6 +14,7 @@ local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SaveKeep = require(Shared:WaitForChild("SaveKeep"))
 local ShampooFirstRules = require(Shared:WaitForChild("ShampooFirstRules"))
+local ShampooOnRules = require(Shared:WaitForChild("ShampooOnRules"))
 local SupplyRules = require(Shared:WaitForChild("SupplyRules"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
@@ -73,6 +74,17 @@ local function mirror(player: Player)
 	end
 end
 
+-- (switch shampooOn, issue 5159) Bubble Shampoo that was just bought is ready with no press on Use.
+local function turnOn(save: SupplyRules.Save)
+	if not LiveFlags.isOn(ShampooOnRules.FLAG) then
+		return
+	elseif LiveFlags.isOn(SupplyRules.STACK_FLAG) then
+		SupplyRules.readyOne(save, SupplyRules.SHAMPOO, true)
+	else
+		SupplyRules.ready(save, SupplyRules.SHAMPOO)
+	end
+end
+
 local function onReady(player: Player, rawItem: unknown, rawOn: unknown)
 	if not LiveFlags.isOn(SupplyRules.FLAG) or (rawOn ~= nil and type(rawOn) ~= "boolean") then
 		return
@@ -128,6 +140,7 @@ local function onBuy(player: Player, rawItem: unknown)
 	end
 	if shampoo then
 		(save :: any).shampooFirst = true -- before anything else runs, so a second ask pays the full price
+		turnOn(save)
 		if own ~= nil then
 			quietUntil[player] = os.clock() + ShampooFirstRules.QUIET
 		end
@@ -211,6 +224,11 @@ function SupplyService.giveBought(
 		return false
 	end
 	SupplyRules.giveBought(save, uses, price, LiveFlags.isOn(SupplyRules.SHOP_FLAG))
+	for _, entry in uses do
+		if entry.item == SupplyRules.SHAMPOO then
+			turnOn(save)
+		end
+	end
 	WalletService.show(player)
 	mirror(player)
 	return true

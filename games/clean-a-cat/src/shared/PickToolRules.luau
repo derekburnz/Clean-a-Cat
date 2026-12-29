@@ -13,6 +13,8 @@
 -- CREDIT_MAX a pick, so the pick never costs a star. Helpers never come here.
 -- Pure, so tests/specs/PickToolRules.spec.luau covers it; Spa/PickTool and UI/HUD/ToolRow draw it, ScrubController
 -- holds the step and SpaService keeps the clock.
+local ShampooOnRules = require(script.Parent:WaitForChild("ShampooOnRules"))
+
 local PickToolRules = {}
 
 PickToolRules.FLAG = "pickTool"
@@ -32,8 +34,16 @@ PickToolRules.ICON = table.freeze({
 PickToolRules.SPLIT_FLAG = "foamSplit"
 PickToolRules.FOAM_ICON = "SupplySoap"
 
--- A step's picture for the switch reader `isOn`, or nil for a name that is not a step.
-function PickToolRules.icon(step: string, isOn: (flag: string) -> boolean): string?
+-- A step's picture for the switch reader `isOn`, or nil for a name that is not a step. `shampoo`: (shampooOn, issue
+-- 5159) Bubble Shampoo is on, so the lather's picture is its tub.
+function PickToolRules.icon(
+	step: string,
+	isOn: (flag: string) -> boolean,
+	shampoo: boolean?
+): string?
+	if step == "lather" and shampoo then
+		return ShampooOnRules.ICON
+	end
 	if step == "lather" and isOn(PickToolRules.SPLIT_FLAG) then
 		return PickToolRules.FOAM_ICON
 	end

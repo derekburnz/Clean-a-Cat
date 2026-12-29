@@ -9,6 +9,7 @@ local Play = {
 	seconds = 17,
 	selftest = {
 		{ off = { "questTen" }, want = { "the ten: the first quest" } },
+		{ off = { "shampooOn" }, want = { "the ten: Use Bubble Shampoo once it is bought" } },
 		-- only the first three findings are kept, and with the switch off these come first
 		{ off = { "questSteps" }, want = { "the ten: Build opened before the look at the coins is lost" } },
 	},
@@ -154,12 +155,8 @@ function Play.run()
 		shampooUse = function()
 			bot:up("RequestBuySupply", SupplyRules.SHAMPOO)
 			task.wait(1.2)
-			expect("Use Bubble Shampoo once it is bought", bot:attr("GuideAt"), BASE + 3)
-			bot:up("RequestReadySupply", SupplyRules.SHAMPOO, true)
-			task.wait(1)
-			if bot:attr("GuideAt") == BASE + 3 then
-				nextCat() -- used on the next cat
-			end
+			-- (shampooOn, issue 5159) the buy turns it on, which is what the quest asks
+			expect("Use Bubble Shampoo once it is bought", bot:attr("GuideAt"), BASE + 4)
 		end,
 		secondTub = function()
 			save(price("SecondTub"))
@@ -261,7 +258,8 @@ function Play.run()
 	expect("steps without the device", blank, 0)
 	for _, which in Steps.STEPS do
 		-- each detail was seen itself, not filled in by its quest
-		local own = which.kind ~= "shown" and which.kind ~= "goal"
+		-- (but for having the shampoo: with shampooOn the buy is the goal, which fills it in)
+		local own = which.kind ~= "shown" and which.kind ~= "goal" and which.name ~= "q3_has_shampoo"
 		if own and not bot:save().funnel[`quest_steps_v1:did_{which.name}`] then
 			fail("the ten", "a step inside a quest was never seen", which.name)
 		end
