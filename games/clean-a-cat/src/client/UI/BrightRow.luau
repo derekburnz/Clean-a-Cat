@@ -5,6 +5,8 @@
 --
 --   BrightRow.paint(row, face)       gives a row its face and rim; again with another face when its state changes
 --   BrightRow.plate(name, parent)    a white plate for the small words, which stay dark (or green) on it
+--   BrightRow.of(colour)             the face of any colour: lighter at the top, a darker rim (a rarity's)
+--   BrightRow.track(name, parent)    a progress bar: a dark track with a bright "Fill" for UI/RoundFill
 --   BrightRow.PLATE_SIDE             the plate's room at each end, in design px
 local Kit = require(script.Parent:WaitForChild("Kit"))
 
@@ -19,7 +21,13 @@ end
 -- No green, so a green button never sits on its own colour, and no purple (issue 2543).
 BrightRow.TEAL = face("6FE3EA", "1BA9BC", "0E7C8C") -- a helper, as in the Pets menu (issue 5170)
 BrightRow.ORANGE = face("FFB36B", "F9742B", "B84A10") -- something to get now
+BrightRow.YELLOW = face("FFE066", "FFB52E", "C97F0A") -- the one that is picked
+BrightRow.BLUE = face("6FC8FF", "2E8BF0", "1A5FB4") -- one to pick
 BrightRow.GREY = face("DCE6E8", "BFCDD0", "7F9296") -- not yet
+
+-- A bar's empty part and its fill, as the quest cards': 8 to 1 apart.
+BrightRow.TRACK = Color3.fromHex("33141D")
+BrightRow.FILL = Color3.fromHex("5FDD8C")
 
 BrightRow.PLATE_SIDE = 8
 
@@ -38,6 +46,32 @@ function BrightRow.paint(row: GuiObject, look: Face)
 	if edge then
 		edge.Color = look.rim
 	end
+end
+
+-- The colour itself is the foot, so UI/WarmTheme, which keeps the rarity colours, keeps a rarity's face too.
+function BrightRow.of(colour: Color3): Face
+	return {
+		top = colour:Lerp(Kit.WHITE, 0.35),
+		bottom = colour,
+		rim = colour:Lerp(Color3.new(0, 0, 0), 0.4),
+	}
+end
+
+function BrightRow.track(name: string, parent: Instance): Frame
+	local track = Instance.new("Frame")
+	track.Name = name
+	track.BorderSizePixel = 0
+	track.BackgroundColor3 = BrightRow.TRACK
+	Kit.corner(track, UDim.new(0.5, 0))
+	Kit.stroke(track, 2) -- a full bar still has its dark edge on a green row
+	local fill = Instance.new("Frame")
+	fill.Name = "Fill"
+	fill.BorderSizePixel = 0
+	fill.BackgroundColor3 = BrightRow.FILL
+	Kit.corner(fill, UDim.new(0.5, 0))
+	fill.Parent = track
+	track.Parent = parent
+	return track
 end
 
 function BrightRow.plate(name: string, parent: Instance): Frame
