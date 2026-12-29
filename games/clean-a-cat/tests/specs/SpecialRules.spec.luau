@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatRules = require(Shared:WaitForChild("CatRules"))
 local DirtRules = require(Shared:WaitForChild("DirtRules"))
+local DirtStepRules = require(Shared:WaitForChild("DirtStepRules"))
 local RecapRules = require(Shared:WaitForChild("RecapRules"))
 local SpaRules = require(Shared:WaitForChild("SpaRules"))
 local SpecialRules = require(Shared:WaitForChild("SpecialRules"))
@@ -89,7 +90,9 @@ return function()
 
 		it("with specialSoon makes only the first visitor's wash a short one", function()
 			local top = DirtRules.SPECIAL_LEVEL
-			expect(SpecialRules.dirtFor(true, true, top)).to.equal(2)
+			expect(SpecialRules.dirtFor(true, true, top)).to.equal(SpecialRules.SOON_FIRST_DIRT)
+			-- the device goes by the level alone, not by the needs, so it must be one that has no blow dry
+			expect(DirtStepRules.dries(SpecialRules.SOON_FIRST_DIRT, true)).to.equal(false)
 			expect(SpecialRules.dirtFor(false, true, top)).to.equal(top)
 			expect(SpecialRules.dirtFor(true, false, top)).to.equal(top)
 		end)
