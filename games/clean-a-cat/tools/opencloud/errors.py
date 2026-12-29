@@ -109,6 +109,13 @@ def waited_names(src):
 WAITED_NAMES = waited_names(SRC)
 
 
+def text_fits(one):
+    """Only our own words, a version and how often in words."""
+    shape = re.compile(r"- (?:TEXTS newest [0-9]+|TOTAL|TEXT v[0-9?None]+ (?:client|server|other) (?:error|warning|other): (?P<w>[a-z0-9' ]*))(?: \| (?:since [0-9]+|newest|last hour|older): (?:none|under 1 in 100? h|under 1 in 1 h|1 to 5 an h|over 5 an h))*")
+    fits = shape.fullmatch(one)
+    return one == "- (a line of another shape, not shown)" or bool(fits) and set((fits["w"] or "").split()) <= set(TW.split())
+
+
 def kind_of(text):
     return next((kind for kind, pattern in KINDS if re.search(pattern, text, re.I)), OTHER)
 
@@ -218,10 +225,8 @@ def read(api, place, now, days, version, files, say):
             on_new.add(key)
 
     if TEXTS_ON:
-        shape = re.compile(r"- (?:TEXTS newest [0-9]+|TOTAL|TEXT v[0-9?None]+ (?:client|server|other) (?:error|warning|other): (?P<w>[a-z0-9' ]*))(?: \| (?:since [0-9]+|newest|last hour|older): (?:none|under 1 in 100? h|under 1 in 1 h|1 to 5 an h|over 5 an h))*")
         def tellt(line):
-            fits = shape.fullmatch(line)
-            say(line if fits and set((fits["w"] or "").split()) <= set(TW.split()) else "- (a line of another shape, not shown)")
+            say(line if text_fits(line) else "- (a line of another shape, not shown)")
         low = lambda x, *ok: str(x).lower() if str(x).lower() in ok else "other"
         # THROWAWAY: how often each text comes for an hour of play, the last hours and the new version against the older ones
         here = {"dimension": "Place", "values": [place], "operation": "In"}
@@ -403,6 +408,8 @@ def leaks(text, files):
     paths = set(files.values())
     found = []
     for one in text.split("\n"):
+        if text_fits(one):
+            continue
         fits = line.fullmatch(one)
         inside = fits and fits["inside"] or WORDS[0]
         ours = set(inside.split(", ")) <= set(WORDS) or (NEVER_COMES in one and (inside in WAITED_NAMES or inside in UNNAMED))
