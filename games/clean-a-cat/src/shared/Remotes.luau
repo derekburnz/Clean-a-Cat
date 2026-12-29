@@ -22,6 +22,8 @@ Remotes.ClientToServer = {
 	"ReportWash", -- (wash: WashWatchRules.pack's list, or false: no wash on the screen)  12 a second (burst 15); switch
 	-- ownerSpectateWash on, and only from a player the owner is spectating: every value checked (WashWatchRules.read),
 	-- handed to the owner alone; it changes nothing in the game (issue 4754)
+	"ReportWashShow", -- (done: 0 to 20, clean: 0 to 4, foam: 0 to 4, whole numbers)  3 a second (burst 4); switch washShow
+	-- on and a cat in the player's own tub: how far their wash is, shown to the others (WashShowService); changes nothing
 	-- Spa loop (SpaService, behind scrubPrototype). catId must be the player's current cat; order and timing are
 	-- SpaRules' checks on the server. seq numbers the client's reports; the server echoes it in CatStage.
 	"RequestCat", -- ()  1 a second; resends the current dirty cat or hands out a new one
