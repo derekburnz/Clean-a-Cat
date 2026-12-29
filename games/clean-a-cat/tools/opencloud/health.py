@@ -70,6 +70,7 @@ ONBOARDINGS = ("onboarding_v3", "onboarding_v4")
 FUNNELS = [
     ("onboarding_v3", "onboarding_v4"),  # v4 in its place with the switch onboardingV4 on (issue 4601)
     GOALS,
+    ("quest_steps_v1",),  # inside each of the ten quests (switch questSteps, issue 5135)
     ("playtime_v3",),
     ("visit_v1",),
     WASHES,
@@ -1230,6 +1231,8 @@ def read_players(api, now, since, days, say, place="", tally=None):
         check(f"Washes in the first session, step by step ({name})", path(name, CustomField1=["first_session"]))
     for name in GOALS:
         check(f"Main quests, one by one ({name})", path(name))
+    check("Steps inside the ten quests that lose the most players (quest_steps_v1)", lost_most("quest_steps_v1"))
+    check("Steps inside the ten quests, one by one (quest_steps_v1)", path("quest_steps_v1"))
     say("### How far the main quests are by time played")
     for mark in PACE:
         check(mark, pace(mark))
