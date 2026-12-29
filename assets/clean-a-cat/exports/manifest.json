@@ -148959,18 +148959,18 @@
   "objects": [
    "CleanACat_Outfit_PearlCollar"
   ],
-  "triangles": 810,
+  "triangles": 816,
   "budget": 1500,
-  "parts": 33,
+  "parts": 31,
   "size_studs": {
    "x": 0.79,
-   "y": 0.25,
-   "z": 0.97
+   "y": 0.36,
+   "z": 1.02
   },
   "size_roblox": [
    0.79,
-   0.97,
-   0.25
+   1.02,
+   0.36
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -148978,18 +148978,19 @@
    "pass": true,
    "failed": [],
    "warnings": [
-    "pivot"
+    "pivot",
+    "centered"
    ],
    "qa_accepted": {
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "810/1500 tris",
+    "budget": "816/1500 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "515 faces on swatch centers",
+    "uv": "516 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.57 (want 0)",
+    "pivot": "floor at z=-0.62 (want 0)",
     "centered": "footprint center x=-0.00 y=-0.05",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
