@@ -154,7 +154,7 @@ end
 
 -- One rinse: a circling hand does the scrub and the foam, then `rinse` moves the finger. Its seconds, or nil when it is
 -- not over in MOST, or MOST_LONG on a cat with the longer wash (`long`).
-local MOST, MOST_LONG = 6, 25
+local MOST, MOST_LONG = 6, 40
 local catId = 5210
 local function rinsed(kind, dirt, rinse, long)
 	catId += 1
