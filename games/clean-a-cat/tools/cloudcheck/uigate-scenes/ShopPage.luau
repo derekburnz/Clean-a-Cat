@@ -603,6 +603,40 @@ return {
 			end,
 		},
 		{
+			"ShopPagePad",
+			function()
+				-- (padStart, issue 5127) with a controller the Shop opens at its top: the ring starts in view, on no Robux buy
+				local GuiService = game:GetService("GuiService")
+				local UIS = game:GetService("UserInputService")
+				local GamepadNav =
+					h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.GamepadNav")
+				local was = UIS.PreferredInput
+				for _, key in { "gamepadNav", "padKeep", "gamepadSafeBuy", "padStart" } do
+					h.flag(key, true)
+				end
+				GuiService.SelectedObject = nil
+				UIS.PreferredInput = Enum.PreferredInput.Gamepad
+				setup(true)
+				h.UIShim.advance(0.5)
+				local list = page()
+				local at = GuiService.SelectedObject
+				GuiService.SelectedObject = nil
+				UIS.PreferredInput = was
+				if at == nil then
+					fail("the ring starts nowhere")
+				end
+				if at:IsA("GuiButton") and GamepadNav.paid(at) then
+					fail(`the ring starts on {at.Name}, a Robux buy`)
+				end
+				if at:IsDescendantOf(list) then
+					whole(at, list, `the ring's first button, {at.Name},`)
+				end
+				if list.CanvasPosition.Y > 1 then
+					fail("the Shop does not open at its top")
+				end
+			end,
+		},
+		{
 			"ShopPageTells",
 			function()
 				if not listening then

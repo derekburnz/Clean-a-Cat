@@ -123,6 +123,27 @@ return function()
 			expect(GamepadNavViewRules.pick(list, WINDOW)).to.equal(2)
 		end)
 
+		it("stays in view: a tab or the X before a button the list has to scroll to", function()
+			local list: { GamepadNavViewRules.Candidate } = {
+				{ x = 110, y = 100, w = 120, h = 50, paid = true },
+				{ x = 110, y = 900, w = 120, h = 50, far = true },
+				{ x = 640, y = 55, w = 50, h = 50, close = true },
+			}
+			expect(GamepadNavViewRules.pick(list, WINDOW)).to.equal(3)
+			table.insert(list, { x = 110, y = 60, w = 120, h = 50, aside = true })
+			expect(GamepadNavViewRules.pick(list, WINDOW)).to.equal(4)
+		end)
+
+		it("knows a button whose middle is outside its list", function()
+			local list = { x = 100, y = 100, w = 400, h = 300 }
+			expect(GamepadNavViewRules.far({ x = 110, y = 380, w = 50, h = 60 }, list)).to.equal(
+				true
+			)
+			expect(GamepadNavViewRules.far({ x = 110, y = 360, w = 50, h = 60 }, list)).to.equal(
+				false
+			)
+		end)
+
 		it("knows them by name and by the row of tabs", function()
 			expect(GamepadNavViewRules.aside("Rename", false)).to.equal(true)
 			expect(GamepadNavViewRules.aside("Cats", true)).to.equal(true)
