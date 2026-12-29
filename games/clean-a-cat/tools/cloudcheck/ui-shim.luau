@@ -2426,6 +2426,13 @@ end
 -- For server-shim.luau (issue 4457), which turns this client into a server with several players.
 UIShim.world = World
 UIShim.classMethods = CLASS_METHODS
+-- the game has loaded, unless a scene says otherwise (rawset on game): the loading screen asks at start (issue 5062)
+CLASS_METHODS.IsLoaded = {
+	owners = { "DataModel" },
+	fn = function()
+		return true
+	end,
+}
 UIShim.eventNames = EVENT_NAMES
 
 ------------------------------------------------------------------------------------------------------------------
