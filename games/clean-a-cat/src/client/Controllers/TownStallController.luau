@@ -10,6 +10,7 @@
 -- (stallStock, issue 3576) The stock stall: each tile also carries its name, what it is for, how many are left, a
 -- crate's kind (its chances strip) and the Decor Crate's pieces; the card's top line counts down to the next stock
 -- from the server's clock, once a second while the card is open.
+-- (marketMore, issue 5217) A wallpaper's tile shows its Looks picture.
 -- (oneLookCrate, issue 5171) The Decor Crate's row is the Cosmetic Crate: its picture, name and this player's own
 -- chances and luck count, from the attributes the Crates window reads.
 local Players = game:GetService("Players")
@@ -72,6 +73,8 @@ local function pictureOf(item: TownStallRules.Item): string?
 	elseif kind == TownStallRules.SUPPLY then
 		local bundle = TownStallRules.bundle(item.id)
 		return if bundle then bundle.icon else nil
+	elseif kind == TownStallRules.WALLPAPER then
+		return `Theme{item.id}`
 	end
 	return `ShopBuild{item.id}`
 end

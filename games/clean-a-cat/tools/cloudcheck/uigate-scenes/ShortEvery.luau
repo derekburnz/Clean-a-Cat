@@ -50,7 +50,7 @@ end
 
 local function start(coins, keys)
 	h.hud(true)
-	for _, key in { "shortEvery", "shortRed", "warmTheme", "windowFit" } do
+	for _, key in { "shortEvery", "shortRed", "warmTheme", "windowFit", "textSizeFit" } do
 		h.flag(key, true)
 	end
 	for _, key in keys do
