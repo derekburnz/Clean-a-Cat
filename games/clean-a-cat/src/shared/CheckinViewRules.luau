@@ -24,7 +24,7 @@ export type Tile = {
 	icon: string, -- an Icons name: Coins, Gift or Bow
 	what: string, -- "50" for coins, else the reward's own words ("Good crate")
 	got: boolean, -- taken already on this card: a tick
-	today: boolean, -- the one waiting now: it glows
+	today: boolean, -- waiting now: it glows (dayTwoSure: days 1 and 2 can wait together)
 	big: boolean,
 	crate: string?, -- the crate kind when the reward is a crate, for its chance list
 	name: string, -- (checkinShow) the name line: `what`, but a crate with coins is only its name
@@ -380,7 +380,7 @@ function CheckinViewRules.tiles(
 			icon = CheckinViewRules.icon(reward),
 			what = CheckinViewRules.what(reward, week),
 			got = not fresh and day <= days,
-			today = day == ready,
+			today = CheckinRules.waits(day, ready, days),
 			big = day == CheckinViewRules.BIG_DAY,
 			crate = reward.crate,
 			does = CheckinViewRules.does(reward, week),

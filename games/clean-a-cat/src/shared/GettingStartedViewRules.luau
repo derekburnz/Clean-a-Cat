@@ -56,7 +56,10 @@ function GettingStartedViewRules.days(
 	end
 	local dots: { Dot } = {}
 	for day = 1, CheckinRules.DAYS do
-		table.insert(dots, { day = day, got = day <= days, today = day == ready })
+		table.insert(
+			dots,
+			{ day = day, got = day <= days, today = CheckinRules.waits(day, ready, days) }
+		)
 	end
 	local rewards = CheckinRules.rewards(isOn(CheckinRules.PLUS_FLAG), isOn(CheckinRules.BEST_FLAG))
 	local last = rewards[CheckinRules.DAYS]

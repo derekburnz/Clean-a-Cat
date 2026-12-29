@@ -71,6 +71,22 @@ return function()
 			expect(both[1].small).to.equal("After today's gift")
 			expect(both[2].key).to.equal("stay")
 			expect(both[2].heading).to.equal("FREE NOW")
+			-- (dayTwoSure, issue 5297) a new save's next day is paid without today's claim, and only that one
+			local function sure(flag: string): boolean
+				return flag == CheckinRules.SURE_FLAG
+			end
+			local new = input({ checkin = true, ready = 1, days = 0, plus = true, best = true })
+			expect((LeaveLoudRules.tomorrow(new, sure) :: LeaveLoudRules.Hook).heading).to.equal(
+				"TOMORROW"
+			)
+			expect((LeaveLoudRules.hooks(new, sure)[2]).heading).to.equal("FREE NOW")
+			for ready, days in { [1] = 7, [2] = 0, [3] = 2 } do
+				local hook = LeaveLoudRules.tomorrow(
+					input({ checkin = true, ready = ready, days = days, plus = true, best = true }),
+					sure
+				) :: LeaveLoudRules.Hook
+				expect(hook.small).to.equal("After today's gift")
+			end
 			-- the last day waits: the next is day 1 of a new card
 			local last = LeaveLoudRules.tomorrow(
 				input({ checkin = true, ready = 7, days = 6, plus = true, best = true })

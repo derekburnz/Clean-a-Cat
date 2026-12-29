@@ -45,6 +45,15 @@ function CheckinService.lucky(player: Player): boolean
 	return plusOn() and save ~= nil and (save.checkin.lucky or 0) > 0
 end
 
+-- (switch dayTwoSure, issue 5297) the day of the save's first join, on its own calendar as today's is; nil with the
+-- switch off or no first join known (createdStamp off), where nothing changes.
+local function joinedDay(save: SaveSchema.Save): number?
+	if save.createdAt <= 0 or not LiveFlags.isOn(CheckinRules.SURE_FLAG) then
+		return nil
+	end
+	return SaveSchema.day(save, save.createdAt)
+end
+
 local function show(player: Player)
 	local save = DataService.get(player)
 	if save == nil or not LiveFlags.isOn(CheckinRules.FLAG) then
@@ -57,7 +66,8 @@ local function show(player: Player)
 		save.checkin,
 		SaveSchema.day(save, os.time()),
 		Telemetry.played(player) or save.playSeconds,
-		CheckinRules.firstAt(LiveFlags.isOn) -- (dailyGoal) a new save's first gift from the start
+		CheckinRules.firstAt(LiveFlags.isOn), -- (dailyGoal) a new save's first gift from the start
+		joinedDay(save)
 	)
 	if player:GetAttribute(CheckinRules.READY_ATTRIBUTE) ~= ready then
 		player:SetAttribute(CheckinRules.READY_ATTRIBUTE, ready)
@@ -213,18 +223,23 @@ local function onClaim(player: Player)
 	local plus = plusOn()
 	local best = bestOn()
 	local times = CheckinRules.weekTimes(save.checkin.weeks) -- this card's count, before day 7 moves it on
-	local day, reward = CheckinRules.claim(
+	local day, reward, first = CheckinRules.claim(
 		save.checkin,
 		SaveSchema.day(save, os.time()),
 		Telemetry.played(player) or save.playSeconds,
 		plus,
 		best,
-		CheckinRules.firstAt(LiveFlags.isOn)
+		CheckinRules.firstAt(LiveFlags.isOn),
+		joinedDay(save)
 	)
 	if day == nil or reward == nil then
 		return
 	end
-	CheckinService.give(player, save, reward, if plus then times else 1)
+	local week = if plus then times else 1
+	if first then
+		CheckinService.give(player, save, first, week) -- (dayTwoSure) day 1, never claimed, with day 2
+	end
+	CheckinService.give(player, save, reward, week)
 	show(player)
 	-- (switch spaSupplies, issue 1615) day 5 gives a Catnip Bubble Bomb on top; nothing with the switch off, and
 	-- nothing with checkinBest, whose days pay what their cards show
@@ -235,9 +250,11 @@ local function onClaim(player: Player)
 		else nil
 	NetService.notice(
 		player,
-		`Day {day}: {if plus
-			then CheckinRules.claimedText(reward, times)
-			else CheckinRules.claimedText(reward, 1)}!{if supply then ` {supply}` else ""}`,
+		`{if first
+			then `Days 1 and {day}: {CheckinRules.claimedText(first, week)} and `
+			else `Day {day}: `}{CheckinRules.claimedText(reward, week)}!{if supply
+			then ` {supply}`
+			else ""}`,
 		nil,
 		reward.pet -- (dailyRich) its face on the pop-up
 	)
@@ -271,7 +288,14 @@ function CheckinService.Start()
 				show(player)
 			end
 		end)
-	for _, flag in { CheckinRules.PLUS_FLAG, CheckinRules.BEST_FLAG, CheckinRules.CARDS_FLAG } do
+	for _, flag in
+		{
+			CheckinRules.PLUS_FLAG,
+			CheckinRules.BEST_FLAG,
+			CheckinRules.CARDS_FLAG,
+			CheckinRules.SURE_FLAG,
+		}
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()
 				for _, player in Players:GetPlayers() do
