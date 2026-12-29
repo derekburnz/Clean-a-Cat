@@ -27,6 +27,8 @@
 -- new claw, until the stick moves it. And as the hand shows, or a new part starts, a stale selection ring on the HUD
 -- (Give up) is let go, so A is the wash's press and never Give up's.
 -- (switch padBow, issue 5113) the bow is such an aim too, with A and "Press": it is picked with one press, never dragged.
+-- (switch padSticks, issue 5125) the right stick moves the hand too: the close-up holds the camera, so a player who aims
+-- with it, as in most games, saw a hand that did not move. The stick pushed further counts (PadCursorRules.stick).
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -70,6 +72,7 @@ type Parts = {
 local parts: Parts? = nil
 local at: Vector2? = nil
 local stick = Vector2.zero
+local rightStick = Vector2.zero -- (padSticks)
 local listening = false
 local down = false
 local used = 0 -- seconds this cat's hand has moved with the button held
@@ -89,11 +92,15 @@ local function listen()
 	UserInputService.InputChanged:Connect(function(input: InputObject)
 		if input.KeyCode == Enum.KeyCode.Thumbstick1 then
 			stick = Vector2.new(input.Position.X, input.Position.Y)
+		elseif input.KeyCode == Enum.KeyCode.Thumbstick2 then
+			rightStick = Vector2.new(input.Position.X, input.Position.Y)
 		end
 	end)
 	UserInputService.InputEnded:Connect(function(input: InputObject)
 		if input.KeyCode == Enum.KeyCode.Thumbstick1 then
 			stick = Vector2.zero
+		elseif input.KeyCode == Enum.KeyCode.Thumbstick2 then
+			rightStick = Vector2.zero
 		end
 	end)
 end
@@ -319,6 +326,10 @@ function PadCursor.tick(
 	end
 	local was = at
 	local now: Vector2
+	local aimX, aimY = stick.X, stick.Y
+	if LiveFlags.isOn(PadCursorRules.STICKS_FLAG) then
+		aimX, aimY = PadCursorRules.stick(aimX, aimY, rightStick.X, rightStick.Y)
+	end
 	if was == nil then
 		local x, y = PadCursorRules.home(
 			if home then home.X else nil,
@@ -341,7 +352,7 @@ function PadCursor.tick(
 			end
 		end
 	else
-		local x, y = PadCursorRules.step(was.X, was.Y, stick.X, stick.Y, dt, size.X, size.Y)
+		local x, y = PadCursorRules.step(was.X, was.Y, aimX, aimY, dt, size.X, size.Y)
 		if down and (x ~= was.X or y ~= was.Y) then
 			used += dt
 		end
@@ -365,7 +376,7 @@ function PadCursor.tick(
 		elseif aimAt == nil or (aimWorld - aimAt).Magnitude > moved then
 			aimAt, gliding = aimWorld, true
 		end
-		local pushX, pushY = PadCursorRules.push(stick.X, stick.Y)
+		local pushX, pushY = PadCursorRules.push(aimX, aimY)
 		if pushX ~= 0 or pushY ~= 0 then
 			gliding = false
 		end
