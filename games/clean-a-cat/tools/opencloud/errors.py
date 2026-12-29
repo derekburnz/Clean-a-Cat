@@ -172,20 +172,13 @@ def by_hash(api, start, end, place=None, versions=None):
 
 
 def details(api, place, hashes, start, end):
-    """Roblox's record of each error, a batch at a time, with two more tries for a busy server."""
+    """Roblox's record of each error, a batch at a time."""
     found = []
     for at in range(0, len(hashes), BATCH):
         asked = [("messageHashIds", one) for one in hashes[at : at + BATCH]]
         asked += [("placeId", place), ("startTime", stamp(start)), ("endTime", stamp(end))]
         url = f"{DETAILS}{api.universe}/log-details?{urllib.parse.urlencode(asked)}"
-        for attempt in range(3):
-            try:
-                found += api.call("GET", url, api.key).get("values") or []
-                break
-            except ApiError as error:
-                if attempt == 2 or not re.match(r"HTTP (429|5\d\d)|no answer", str(error)):
-                    raise
-                api.wait(20 * (attempt + 1))
+        found += api.patient("GET", url).get("values") or []
     return found
 
 

@@ -55,13 +55,14 @@ permissions:
   contents: read
 
 # No concurrency group on purpose: GitHub sometimes leaves a run queued for up to an hour, and in a group it held every
-# later read (2026-12-29, issue 5105). Reads change nothing, and the scripts wait and ask again when Roblox says too many.
+# later read (2026-12-29, issue 5105). Reads change nothing. Several at once share Roblox's limit, so the scripts
+# wait and ask again when it says too many (issue 5118): that takes minutes, so start them one after another when you can.
 
 jobs:
   read:
     name: Health
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
         with:
