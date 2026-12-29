@@ -1225,7 +1225,7 @@ end
 -- Where a controller's left and right go from each button in `visible`. (switch padOrder, issue 5129) Only along its own
 -- line, as it looks: the menu and the pills at the top right are one list, so Right from Shop went to the gifts and
 -- skipped Build. Past the end of a line Roblox finds the nearest button.
-local function linkSides(visible: { TextButton })
+local function linkSides(visible: { GuiObject })
 	local lines = LiveFlags.isOn("padOrder")
 	if lines then
 		visible = table.clone(visible)
@@ -1234,7 +1234,7 @@ local function linkSides(visible: { TextButton })
 		end)
 	end
 	for index, button in visible do
-		local left: TextButton?, right: TextButton? = visible[index - 1], visible[index + 1]
+		local left: GuiObject?, right: GuiObject? = visible[index - 1], visible[index + 1]
 		if lines then
 			left, right = nil, nil
 			for at, other in visible do
@@ -1245,8 +1245,8 @@ local function linkSides(visible: { TextButton })
 				end
 			end
 		end
-		button.NextSelectionLeft = left
-		button.NextSelectionRight = right
+		button.NextSelectionLeft = left :: any -- nil lets Roblox find it
+		button.NextSelectionRight = right :: any
 	end
 end
 
@@ -1757,7 +1757,7 @@ local function redraw()
 		end
 	end
 	settled = settled or #visible > 0
-	linkSides(visible)
+	linkSides(visible :: any)
 	local noted = false
 	local moreNoted = false
 	local moreAlerted = false -- (crateMenu) a tray button's "!": More's dot says "!" too
