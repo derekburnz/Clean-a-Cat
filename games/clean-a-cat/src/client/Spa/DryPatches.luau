@@ -126,7 +126,7 @@ function DryPatches.begin(cat: Model, coat: { [BasePart]: Color3 }): boolean
 		if
 			coat[part]
 			and part:IsA("Part")
-			and part.Shape == Enum.PartType.Block
+			and (part :: Part).Shape == Enum.PartType.Block
 			and part:FindFirstChildOfClass("SpecialMesh") == nil
 		then
 			table.insert(blocks, part)
@@ -167,12 +167,8 @@ function DryPatches.begin(cat: Model, coat: { [BasePart]: Color3 }): boolean
 					local points: { Vector3 } = { block.CFrame:PointToWorldSpace(at) }
 					for _, x in { -0.25, 0.25 } do
 						for _, y in { -0.25, 0.25 } do
-							table.insert(
-								points,
-								block.CFrame:PointToWorldSpace(
-									at + across * (x * cellWide) + up * (y * cellTall)
-								)
-							)
+							local corner = at + across * (x * cellWide) + up * (y * cellTall)
+							points[#points + 1] = (block.CFrame:PointToWorldSpace(corner))
 						end
 					end
 					local under = covered(shown, block, points)
@@ -241,7 +237,7 @@ end
 
 local function place(patch: Patch): (Vector3, Vector3)
 	local frame = patch.block.CFrame
-	return frame:PointToWorldSpace(patch.at), frame:VectorToWorldSpace(patch.out)
+	return (frame:PointToWorldSpace(patch.at)), (frame:VectorToWorldSpace(patch.out))
 end
 
 local function inView(now: Damp, front: Vector3): number
