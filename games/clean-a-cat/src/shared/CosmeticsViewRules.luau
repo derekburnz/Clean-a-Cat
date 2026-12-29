@@ -344,6 +344,9 @@ function CosmeticsViewRules.tiles(
 			then "on"
 			elseif table.find(owned, id) then "owned"
 			else "locked"
+		if pattern and state == "locked" and not PatternLookRules.sold(id) then
+			continue -- (moreWalls) not for sale while its switch is off
+		end
 		local bells = PassWearRules.isChristmas(kind, id)
 		local entry = if bells then ChristmasRules.itemOf(id) else nil
 		local from = if bells then CosmeticsViewRules.BELL_ICON else CosmeticsViewRules.passIcon()

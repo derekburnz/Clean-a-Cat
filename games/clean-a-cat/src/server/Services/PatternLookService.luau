@@ -33,7 +33,7 @@ local function onBuy(player: Player, rawId: unknown, ...: unknown)
 	end
 	local id = Guard.oneOf(rawId, PatternLookRules.IDS)
 	local save = DataService.get(player)
-	if id == nil or save == nil then
+	if id == nil or save == nil or not PatternLookRules.sold(id) then
 		return
 	end
 	local look = PatternLookRules.get(id) :: PatternLookRules.Look

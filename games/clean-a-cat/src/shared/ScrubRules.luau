@@ -100,6 +100,16 @@ function ScrubRules.rub(state: State, index: number, amount: number, toClear: nu
 	return false
 end
 
+-- (washThorough, issue 5160) Patch `index` comes off by itself. True when it was still on.
+function ScrubRules.clear(state: State, index: number): boolean
+	if state.revealed or state.cleared[index] ~= false then
+		return false
+	end
+	state.cleared[index] = true
+	state.clearedCount += 1
+	return true
+end
+
 -- True once enough patches are cleared for the rest to pop off.
 function ScrubRules.shouldReveal(state: State): boolean
 	return not state.revealed and state.clearedCount >= revealAt(state)
