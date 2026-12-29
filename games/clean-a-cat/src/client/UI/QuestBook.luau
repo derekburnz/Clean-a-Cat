@@ -737,15 +737,16 @@ end
 -- alone, and a red dot with the count while stars or pass rewards wait.
 local function extraPill(parent: Frame, key: Tab, order: number, scale: number)
 	local isAwards = key == "awards"
+	local accent, picture, label = QuestTabs.awardsPill()
 	local pill = tabPill(
 		parent,
 		key,
-		if isAwards then QuestTabsViewRules.AWARDS else QuestTabsViewRules.PASS,
-		if isAwards then QuestTabs.AWARDS_ACCENT else QuestTabs.PASS_ACCENT,
+		if isAwards then label else QuestTabsViewRules.PASS,
+		if isAwards then accent else QuestTabs.PASS_ACCENT,
 		order,
 		scale
 	)
-	pillPic(pill, if isAwards then "Star" else PawLess.icon("quests"), scale)
+	pillPic(pill, if isAwards then picture else PawLess.icon("quests"), scale)
 	local waiting = QuestTabs.waiting(key)
 	if waiting > 0 then
 		local d = frame("Dot", pill)
@@ -927,7 +928,7 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 		else QuestViewRules.weekLeft(os.time())
 	note.TextColor3 = if tab == "today"
 		then TODAY_ACCENT:Lerp(Kit.INK, 0.5)
-		elseif tab == "awards" then QuestTabs.AWARDS_ACCENT:Lerp(Kit.INK, 0.5)
+		elseif tab == "awards" then (QuestTabs.awardsPill()):Lerp(Kit.INK, 0.5)
 		elseif tab == "pass" then QuestTabs.PASS_ACCENT:Lerp(Kit.INK, 0.5)
 		else WEEK_ACCENT:Lerp(Kit.INK, 0.5)
 	-- issue 2735: the line keeps its place on every tab (the Pass tab's is empty), so the window never changes height
@@ -1173,7 +1174,7 @@ local function redrawCards(p: Parts, scale: number, short: boolean)
 		Kit.shrinkToFit(note, s.count)
 		local accent = if tab == "week"
 			then WEEK_ACCENT
-			elseif tab == "awards" then QuestTabs.AWARDS_ACCENT
+			elseif tab == "awards" then (QuestTabs.awardsPill())
 			elseif tab == "pass" then QuestTabs.PASS_ACCENT
 			else TODAY_ACCENT
 		note.TextColor3 = accent:Lerp(Kit.INK, 0.5)
