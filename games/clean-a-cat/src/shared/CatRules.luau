@@ -130,8 +130,79 @@ CatRules.LESS_TIERS = table.freeze({
 		chances = table.freeze({ Common = 25, Uncommon = 30, Rare = 27, Epic = 13, Legendary = 5 }),
 	}),
 }) :: { Tier }
--- A tier number says which table it is from: 1 to #TIERS is TIERS, and the same step of MORE_TIERS is #TIERS higher
--- (and of MIX_TIERS, payBalance's, 2 x #TIERS higher, and of LESS_TIERS, legendLess's, 3 x #TIERS higher).
+-- (switch spaRarer, issue 5218) Derek on 2026-12-29: "make that actually true with each spa tier more rare cats common
+-- more often". Spa Level 1 keeps LESS_TIERS' chances; at every star step Spa Level 2 takes 7 off Common and Spa Level
+-- 3 takes 12, for Rare, Epic and Legendary. At a new spa's stars a Legendary visits 3.5, 5 and 7 in 100 at the three
+-- levels, so twice as often at Level 3. The Rare or better share stays under RUSH_CAP, so Lucky Day still adds to it.
+-- Works on top of payBalance and legendLess (SpaRarerRules.tier); a level costs coins, never Robux.
+CatRules.LEVEL2_TIERS = table.freeze({
+	table.freeze({
+		stars = 0,
+		chances = table.freeze({ Common = 29, Uncommon = 30, Rare = 24, Epic = 12, Legendary = 5 }),
+	}),
+	table.freeze({
+		stars = 15,
+		chances = table.freeze({
+			Common = 24,
+			Uncommon = 30,
+			Rare = 26.5,
+			Epic = 14,
+			Legendary = 5.5,
+		}),
+	}),
+	table.freeze({
+		stars = 40,
+		chances = table.freeze({
+			Common = 18,
+			Uncommon = 30,
+			Rare = 29.5,
+			Epic = 16,
+			Legendary = 6.5,
+		}),
+	}),
+}) :: { Tier }
+CatRules.LEVEL3_TIERS = table.freeze({
+	table.freeze({
+		stars = 0,
+		chances = table.freeze({
+			Common = 24,
+			Uncommon = 30,
+			Rare = 24.5,
+			Epic = 14.5,
+			Legendary = 7,
+		}),
+	}),
+	table.freeze({
+		stars = 15,
+		chances = table.freeze({
+			Common = 19,
+			Uncommon = 30,
+			Rare = 27,
+			Epic = 16.5,
+			Legendary = 7.5,
+		}),
+	}),
+	table.freeze({
+		stars = 40,
+		chances = table.freeze({
+			Common = 13,
+			Uncommon = 30,
+			Rare = 30,
+			Epic = 18.5,
+			Legendary = 8.5,
+		}),
+	}),
+}) :: { Tier }
+-- A tier number says which table it is from: 1 to #TIERS is TIERS, and the same step of the next table in TABLES is
+-- #TIERS higher (MORE_TIERS, then payBalance's MIX_TIERS, legendLess's LESS_TIERS, and spaRarer's two).
+CatRules.TABLES = table.freeze({
+	CatRules.TIERS,
+	CatRules.MORE_TIERS,
+	CatRules.MIX_TIERS,
+	CatRules.LESS_TIERS,
+	CatRules.LEVEL2_TIERS,
+	CatRules.LEVEL3_TIERS,
+}) :: { { Tier } }
 -- The server works it out once (tierFor with the switches) and the board, the Index, the line and the rolls all read
 -- that one number, so a shown chance is the rolled one whichever way the switch stands.
 CatRules.TIER_ATTRIBUTE = "ChanceTier" -- Player attribute the server sets, so the board shows the player's tier
@@ -472,8 +543,13 @@ function CatRules.gradeStars(rarityStars: number, grade: number?): number
 	return grade + math.max(rarityStars - 1, 0)
 end
 
--- The star tier (an index into TIERS) for a spa with `stars` stars; the thresholds times starScale(isOn).
-function CatRules.tierFor(stars: number, isOn: ((flag: string) -> boolean)?): number
+-- The star tier (an index into TIERS) for a spa with `stars` stars; the thresholds times starScale(isOn). `level` is
+-- the Spa Level whose chances count (spaRarer: SpaRarerRules.tier gives it), 1 when nil.
+function CatRules.tierFor(
+	stars: number,
+	isOn: ((flag: string) -> boolean)?,
+	level: number?
+): number
 	local tier = 1
 	local scale = CatRules.starScale(isOn)
 	for index, entry in CatRules.TIERS do
@@ -482,7 +558,9 @@ function CatRules.tierFor(stars: number, isOn: ((flag: string) -> boolean)?): nu
 		end
 	end
 	if isOn ~= nil and isOn(CatRules.BALANCE_FLAG) and isOn(CatRules.LEGEND_LESS_FLAG) then
-		tier += 3 * #CatRules.TIERS -- (legendLess) the same step of LESS_TIERS; it needs payBalance and wins over it
+		-- (legendLess) the same step of LESS_TIERS; it needs payBalance and wins over it. (spaRarer) Or of the Spa
+		-- Level's own table.
+		tier += (2 + math.clamp(level or 1, 1, #CatRules.TABLES - 3)) * #CatRules.TIERS
 	elseif isOn ~= nil and isOn(CatRules.BALANCE_FLAG) then
 		tier += 2 * #CatRules.TIERS -- (payBalance) the same step of MIX_TIERS; it wins over rareMore
 	elseif isOn ~= nil and isOn(CatRules.RARE_MORE_FLAG) then
@@ -491,16 +569,14 @@ function CatRules.tierFor(stars: number, isOn: ((flag: string) -> boolean)?): nu
 	return tier
 end
 
--- A tier number made safe: a whole number within TIERS, MORE_TIERS, MIX_TIERS and LESS_TIERS, else tier 1. For a value read from an
--- attribute.
+-- A tier number made safe: a whole number within TABLES, else tier 1. For a value read from an attribute.
 function CatRules.cleanTier(raw: unknown): number
 	if
 		type(raw) ~= "number"
 		or raw ~= raw
 		or raw % 1 ~= 0
 		or raw < 1
-		or raw
-			> #CatRules.TIERS + #CatRules.MORE_TIERS + #CatRules.MIX_TIERS + #CatRules.LESS_TIERS
+		or raw > #CatRules.TABLES * #CatRules.TIERS
 	then
 		return 1
 	end
@@ -512,19 +588,10 @@ function CatRules.tierStep(tier: number?): number
 	return (CatRules.cleanTier(tier) - 1) % #CatRules.TIERS + 1
 end
 
--- The tier's own entry: TIERS', (rareMore) MORE_TIERS' for a number past #TIERS, or (payBalance) MIX_TIERS' past both.
+-- The tier's own entry, from the table its number is in (TABLES).
 function CatRules.tierEntry(tier: number?): Tier
 	local clean = CatRules.cleanTier(tier)
-	if clean > #CatRules.TIERS + #CatRules.MORE_TIERS + #CatRules.MIX_TIERS then
-		return CatRules.LESS_TIERS[clean - #CatRules.TIERS - #CatRules.MORE_TIERS - #CatRules.MIX_TIERS]
-	end
-	if clean > #CatRules.TIERS + #CatRules.MORE_TIERS then
-		return CatRules.MIX_TIERS[clean - #CatRules.TIERS - #CatRules.MORE_TIERS]
-	end
-	if clean > #CatRules.TIERS then
-		return CatRules.MORE_TIERS[clean - #CatRules.TIERS]
-	end
-	return CatRules.TIERS[clean]
+	return CatRules.TABLES[(clean - 1) // #CatRules.TIERS + 1][CatRules.tierStep(clean)]
 end
 
 -- A live event's rare rush (EventRules, switch liveEvents, issue 1399) as rolls use it: 1 to 2, or 1 for anything

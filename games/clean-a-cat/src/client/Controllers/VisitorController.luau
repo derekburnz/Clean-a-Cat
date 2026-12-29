@@ -16,6 +16,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Moments = require(Shared:WaitForChild("Moments"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+local SpaRarerRules = require(Shared:WaitForChild("SpaRarerRules"))
 local SpecialRules = require(Shared:WaitForChild("SpecialRules"))
 local WalkRules = require(Shared:WaitForChild("WalkRules"))
 
@@ -44,11 +45,21 @@ local function isOwn(figure: Instance): boolean
 	return plot ~= nil and figure:IsDescendantOf(plot)
 end
 
+-- (switch spaRarer, issue 5218) The Legendary that comes after Spa Level 2 wears the visitor's star, glow and chime.
+local function isLegend(figure: Instance): boolean
+	return SpaRarerRules.isCat(
+		LiveFlags.isOn(SpaRarerRules.FLAG),
+		Players.LocalPlayer:GetAttribute(SpaRarerRules.ATTRIBUTE),
+		figure:GetAttribute("CatKind")
+	)
+end
+
 local function onFigure(instance: Instance)
 	if
 		not instance:IsA("Model")
-		or instance:GetAttribute(SpecialRules.FIGURE_ATTRIBUTE) ~= true
-		or not LiveFlags.isOn(SpecialRules.FLAG)
+		or not (isLegend(instance) or (instance:GetAttribute(SpecialRules.FIGURE_ATTRIBUTE) == true and LiveFlags.isOn(
+			SpecialRules.FLAG
+		)))
 	then
 		return
 	end
@@ -61,7 +72,9 @@ local function onFigure(instance: Instance)
 		local kind = figure:GetAttribute("CatKind")
 		local again = visiting ~= nil and visiting == kind
 		visiting = if type(kind) == "string" then kind else nil
-		figures[figure] = true
+		if figure:GetAttribute(SpecialRules.FIGURE_ATTRIBUTE) == true then
+			figures[figure] = true -- the red first time mark is a special visitor's alone
+		end
 		markAll()
 		figure.Destroying:Connect(function()
 			figures[figure] = nil
