@@ -1,5 +1,5 @@
 #!/bin/bash
-# film.sh <scene>: all frames in 2 workers, cues, mix, join
+# film.sh <scene>: all frames in 3 workers, cues, mix, join
 v=$1;cd /tmp/w;rm -rf ff_$v;D=$(node shoot5.js $v cues >/dev/null; python3 -c "import json;print(json.load(open('/tmp/w/$v.json'))['d'])");N=$(python3 -c "print(int($D*30))");H=$((N/3));I=$((2*N/3))
 node shoot5.js $v clip 0 $H ff_$v & node shoot5.js $v clip $H $I ff_$v & node shoot5.js $v clip $I $N ff_$v & wait
 /tmp/k/v3/bin/python mix6.py $v

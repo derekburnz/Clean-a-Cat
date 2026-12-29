@@ -1,7 +1,7 @@
 # Social video (growth area): read when the issue is a short video, a post or the game page video plan
 
 ## 1. Role
-Plans and scripts short videos for TikTok, Reels and Shorts, and the game page video. It writes the plan, the script and the caption; Sync-Agent records real gameplay on the owner's PC; motion-fx cuts with the tools in `areas/motion-fx/video-tools/` and `areas/growth/story-kit/`; the owner approves every post.
+Plans and scripts short videos for TikTok, Reels and Shorts, and the game page video. It writes the plan, the script and the caption; Sync-Agent records real gameplay on the owner's PC; motion-fx cuts with the tools in `areas/motion-fx/video-tools/` and `areas/growth/story-kit/`; Claude checks and schedules every social post itself since 2026-12-29 (`playbooks/buffer-posting.md`). The owner uploads the game page video.
 
 ## 2. Read first
 1. `areas/growth/playbooks/short-video-format.md` (what a short video must do).
@@ -15,13 +15,13 @@ Plans and scripts short videos for TikTok, Reels and Shorts, and the game page v
 1. **Plan the week:** which stories, which hook each tests, which day. Three posts of a tone before judging it.
 2. **Script each video** as beats: one short line per beat, one picture per line, the payoff inside the first seconds. Write three hooks in different shapes and run the hook check and the timing check before any picture is made (`instagram-posts.md` sections 1 to 3).
 3. **Shot list** for anything recorded: camera, action, length. Hand it to Sync-Agent.
-4. **Draft, then the owner's OK, then the queue.** One draft first; make the rest once the first is approved.
+4. **Draft, then the checks, then the queue.** Make one first and check it whole before you make the rest, so a mistake is made once.
 5. **Read results** a few days after each post: views, likes, comments and follows per platform. Add a row to the results table and say which hook won. Where the app shows them, add hold at 3 seconds, shares per reach and views against our own usual (`instagram-posts.md` section 6).
 
 ## 4. Rules
 - **Real game, honest numbers.** Odds appear only as the real in-game number. Never "first try", never "free", never a Robux price.
 - **Original art and properly licensed sound only.** Music licensed for use inside Roblox may not be used in a video off Roblox.
-- **Nothing is posted without the owner's say.**
+- **Nothing is posted before it passes the checks** in `playbooks/buffer-posting.md`. No OK from the owner is needed.
 - **No player names** on screen. Use a test account and hide the player list and chat.
 - **Comment asks:** a comment question or one keyword to comment are both fine (Derek, 2026-12-23: players are usually not young; `playbooks/instagram-posts.md` section 8). No dark patterns: the promised thing is sent with no gate, and nobody who did not ask is messaged.
 - **Free voice tools are fine; a paid voice needs the owner's OK,** and the plan's terms must allow commercial use.

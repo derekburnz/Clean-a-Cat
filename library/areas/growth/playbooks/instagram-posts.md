@@ -154,7 +154,7 @@ A post asks for one word in the comments, and everyone who comments it gets a me
 ## 11. The lines that stay
 These are not about age. The pack itself rules out the first three.
 - **No dark patterns:** no made up deadline or scarcity, no bait and switch, no nagging after a no.
-- **No tool drives the site** to post, comment, follow or message: against Instagram's terms and it gets accounts blocked. Posts go out through Buffer on Derek's say (`buffer-posting.md`); comments, replies and messages are sent by Derek or by Instagram's own keyword tools.
+- **No tool drives the site** to post, comment, follow or message: against Instagram's terms and it gets accounts blocked. Posts go out through Buffer, checked and scheduled by Claude (`buffer-posting.md`); comments, replies and messages are sent by Derek or by Instagram's own keyword tools.
 - **Nothing made up:** no invented numbers, players or results. A missing number is asked for.
 - **Game rules hold in every post:** real odds as the game shows them, never "free" in store text or ads, no player names without their OK.
 - The pack's scripts (hook scorer, beat timer, caption checker, humanizer) are not copied. Sections 1, 3 and 5 are their checks by hand, and `unslop` covers the humanizer. Copying them in is a `tools` issue if hand checks prove slow.
