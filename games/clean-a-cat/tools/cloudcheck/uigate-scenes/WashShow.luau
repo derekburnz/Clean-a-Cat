@@ -210,12 +210,18 @@ local function body(other, camera, sent)
 	if half >= whole or half == 0 then
 		fail(`half scrubbed, {half} of {whole} mud is left`)
 	end
-	local left, right = raised(motors.LeftUpperArm), raised(motors.RightUpperArm)
-	UIShim.advance(0.15)
-	if left < 30 or right < 30 or math.abs(left - raised(motors.LeftUpperArm)) < 1 then
-		fail(
-			`the arms do not rub: {left} and {right} degrees up, then {raised(motors.LeftUpperArm)}`
-		)
+	-- over a whole rub: two looks alone can fall on the same angle, one on each side of the swing's end
+	local low, high = math.huge, -math.huge
+	for _ = 1, 8 do
+		UIShim.advance(0.1)
+		local left, right = raised(motors.LeftUpperArm), raised(motors.RightUpperArm)
+		if left < 30 or right < 30 then
+			fail(`the arms are not at the cat: {left} and {right} degrees up`)
+		end
+		low, high = math.min(low, left), math.max(high, left)
+	end
+	if high - low < 5 then
+		fail(`the arms do not rub: {low} to {high} degrees up`)
 	end
 	show(5, 3, 5, 4, 2)
 	local some = foam(scene)
