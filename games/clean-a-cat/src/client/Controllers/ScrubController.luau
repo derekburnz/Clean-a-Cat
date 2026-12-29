@@ -3174,6 +3174,9 @@ function ScrubController.thoroughTick(v: Visit?)
 	local cat = if v then v.cat else nil
 	local work = if v then v.work else nil
 	local front = if v then v.front else nil
+	if v and v.step == "dry" and v.dry ~= nil then
+		return -- (dryPatches) dryTick has the dot and the turns
+	end
 	if
 		v == nil
 		or cat == nil
@@ -4218,7 +4221,15 @@ function ScrubController.hintSpot(): (Vector3?, CFrame?, Vector3?)
 		-- (switch kidWords, issue 3146) the perfume's press and hold: on the middle of his box, which it fits inside.
 		-- (switch everyTip, issue 3502) the hand dry's press and hold too, and the perfume's without kidWords
 		local box, size = cat.model:GetBoundingBox()
-		return box.Position, box, size
+		local camera = Workspace.CurrentCamera
+		-- (dryPatches) the hand dry's finger is on a place that is still damp
+		local front = v.front
+		local damp = if v.step == "dry"
+				and camera
+				and front
+			then ScrubController.dryPatches().spot(camera.CFrame.Position, front.LookVector)
+			else nil
+		return damp or box.Position, box, size
 	end
 	local rules = require(Shared:WaitForChild("WashScreenRules"))
 	local step = ScrubController.handStep(v)
@@ -4315,6 +4326,9 @@ function ScrubController.dryDone(v: Visit, cat: Cat)
 		return
 	end
 	require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("HandDryer")).stop()
+	local patches = ScrubController.dryPatches()
+	local turned = patches.on()
+	patches.stop()
 	v.dry = nil
 	v.dryAt = nil
 	v.dried = true
@@ -4338,9 +4352,59 @@ function ScrubController.dryDone(v: Visit, cat: Cat)
 			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CatMotion")) :: any
 		pcall(CatMotion.wiggle, cat.model)
 	end
+	if turned then
+		ScrubController.faceFront(v, cat) -- (dryPatches) he was dried from every side: the bow goes on his front
+	end
 	endStroke()
 	setStep(v, nil)
 	nextLater(v, cat)
+end
+
+-- (switch dryPatches, issue 5186) The damp patches of the player's own dry (Spa/DryPatches). A field with its require
+-- inside: this file is near Luau's 200 locals.
+function ScrubController.dryPatches()
+	return require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("DryPatches"))
+end
+
+-- (dryPatches) From the Heartbeat's dry: the air at `spot` for `dt` seconds (nil while no press blows). He turns to the
+-- side that is still damp, and the dot shows a damp place the air is not on. The dry's seconds blown (`blown` of `hold`)
+-- follow the patches, so the bar, the drying coat and the puffs keep step with them.
+function ScrubController.dryTick(
+	v: Visit,
+	cat: Cat,
+	spot: Vector3?,
+	dt: number,
+	blown: number,
+	hold: number
+): number
+	local patches = ScrubController.dryPatches()
+	local SideSpots = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("SideSpots"))
+	local camera = Workspace.CurrentCamera
+	local seat = v.front
+	if camera == nil or seat == nil or v.steppedOut then
+		SideSpots.mark(nil, nil)
+		return blown
+	end
+	local eye, front = camera.CFrame.Position, seat.LookVector
+	if spot then
+		local fill, sideDry = patches.blow(spot, eye, front, dt)
+		blown = math.max(blown, hold * fill)
+		if sideDry then
+			BrushShine.sweep(cat.model) -- that side is done: one shine over him
+		end
+	end
+	local still = turningCat ~= cat.model
+	if still then
+		local yaw = patches.turnTo(front)
+		if yaw then
+			turnBy(v, cat, yaw)
+			still = false
+		end
+	end
+	local at = if still then patches.spot(eye, front) else nil
+	local reach = require(Shared:WaitForChild("DryPatchRules")).REACH
+	SideSpots.mark(v.folder, if at and spot and (at - spot).Magnitude < reach then nil else at)
+	return blown
 end
 
 -- After the fluff: with the Blow Dryer built (StationService places it in this player's plot), the cat sits on
@@ -4396,6 +4460,14 @@ local function dryThenBows(v: Visit, cat: Cat)
 				dropPress() -- a press held over from the brush does not dry: the dry wants its own
 				if damp then
 					setWet(cat, rules.dryWet(0)) -- (drySlow) still damp: the dryer dries it as the bar fills
+				end
+				if
+					damp
+					and v.long -- not one of a new save's first cats
+					and v.front ~= nil
+					and LiveFlags.isOn(require(Shared:WaitForChild("DryPatchRules")).FLAG)
+				then
+					ScrubController.dryPatches().begin(cat.model, cat.coat)
 				end
 				v.dry = 0
 				v.dryAt = os.clock()
@@ -5439,6 +5511,7 @@ local function onCatReady(
 		-- (dryHold, issue 3327) a new cat while the last one's dry still waited: the dryer goes with him
 		v.dry = nil
 		v.dryAt = nil
+		ScrubController.dryPatches().stop()
 		require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("HandDryer")).stop()
 	end
 	-- (recapBeforeAfter) the level he came in at: a cat with no level (dirtLevels off, the kitten) is as dirty as any
@@ -5504,6 +5577,7 @@ local function rollBack(v: Visit, cat: Cat, stage: SpaRules.Stage, strokes: numb
 		v.step = nil
 		v.dry = nil
 		v.dryAt = nil
+		ScrubController.dryPatches().stop()
 		require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("HandDryer")).stop()
 	end
 	setStage(v, stage)
@@ -6396,12 +6470,20 @@ local function enable()
 			local slow = LiveFlags.isOn(rules.SLOW_FLAG)
 			-- (dryOwn, issue 4284) no help at all: only the player's press dries him
 			local waited = if since then os.clock() - since else nil
+			local patchy = ScrubController.dryPatches().on() -- (dryPatches) the damp places say how full the bar is
+			local full = rules.holdSeconds(slow)
 			if rules.blowing(pressed, waited, slow, LiveFlags.isOn(rules.OWN_FLAG)) then
 				v.dryAt = if pressed then os.clock() else nil
 				local spot = if pressed and lastHit then lastHit else cat.model:GetPivot().Position
 				hand.blow(spot)
 				local had = blown
-				blown = rules.blowFor(blown, dt, slow, ScrubController.toolTimes("dryTimes"))
+				local times = ScrubController.toolTimes("dryTimes")
+				if patchy then
+					blown =
+						ScrubController.dryTick(v, cat, spot, math.min(dt, 0.1) * times, had, full)
+				else
+					blown = rules.blowFor(blown, dt, slow, times)
+				end
 				v.dry = blown
 				if slow then
 					setWet(cat, rules.dryWet(blown))
@@ -6418,6 +6500,9 @@ local function enable()
 				end
 			else
 				hand.blow(nil)
+				if patchy then
+					ScrubController.dryTick(v, cat, nil, 0, blown, full)
+				end
 			end
 		end
 		ScrubController.beatTick(v, dt) -- (perfumeBeat, issue 4730) the perfume's circles

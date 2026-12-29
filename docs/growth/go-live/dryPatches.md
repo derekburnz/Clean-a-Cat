@@ -1,0 +1,1 @@
+- `dryPatches` (issue 5186): the blow dry is worked over the whole cat: damp patches, slow on one spot, he turns to the damp side. Needs `handDryer`, `dryHold`, `drySlow` and the code of `washThorough` (its switch may be off). A new save keeps the old dry for its first three cats. No save change. May go live with the next push once it has been looked at on dev.
