@@ -698,8 +698,9 @@ local function fillWords(row: HelperViewRules.Row, s: Sizes, rowW: number, drawn
 		end
 	end
 	say.Text = said
-	local plate = say.Parent
-	if LiveFlags.isOn(BRIGHT_FLAG) and plate and plate:IsA("Frame") then
+	local holder = say.Parent
+	if LiveFlags.isOn(BRIGHT_FLAG) and holder and holder:IsA("Frame") then
+		local plate = holder :: Frame
 		-- (helperBright) the plate is as wide as its words, never an empty white bar
 		local wide = math.min(textW, math.ceil(math.max(widest, measure(shownAs(said), s.say))) + 4)
 		plate.Size = UDim2.fromOffset(wide + plateSides(), plate.Size.Y.Offset)

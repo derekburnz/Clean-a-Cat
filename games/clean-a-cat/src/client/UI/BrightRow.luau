@@ -44,7 +44,7 @@ function BrightRow.paint(row: GuiObject, look: Face)
 	tint.Parent = row
 	local edge = row:FindFirstChildOfClass("UIStroke")
 	if edge then
-		edge.Color = look.rim
+		(edge :: UIStroke).Color = look.rim
 	end
 end
 
