@@ -3262,7 +3262,7 @@ function ScrubController.thoroughRinse(v: Visit, cat: Cat, point: Vector3, norma
 	work.at = os.clock()
 	for _, index in worked do
 		local spot = work.sides[side][index]
-		local puff = (v.workPuffs or {})[`{side}_{index}`]
+		local puff: Model? = (v.workPuffs or {})[`{side}_{index}`]
 		if puff and puff.Parent and not v.popped[puff] then
 			local own = soakScale[puff] or puff:GetScale()
 			soakScale[puff] = own
