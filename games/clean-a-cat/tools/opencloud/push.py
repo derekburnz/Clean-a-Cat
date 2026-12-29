@@ -268,6 +268,16 @@ def read(api, place, now, days, version, say):
     say("### By kind of device, against all half hours before it and beside the older versions in the same half hours")
     for words, kind in KINDS.items():
         check(words, beside(kind))
+    try:  # THROWAWAY
+        say("### Crashes of the last days, where")
+        for words, metric in (("crash", "ClientCrashCount"), ("out of memory", "OomUnexpectedExits")):
+            for back in (24, 72):
+                for cut in ("PlaceVersion", "OperatingSystem", "Platform"):
+                    got = by_key(api.ask({"metric": metric, "granularity": "HalfHour", "breakdown": [cut], "filter": here, "startTime": stamp(now - timedelta(hours=back)), "endTime": stamp(now)}))
+                    tell = [(f"v{k}" if k.isdigit() else k) + (" once" if t < 2 else " a few" if t < 6 else " more") for k, (_, t) in sorted(got.items()) if t > 0 and (k.isdigit() and cut == "PlaceVersion" or k in SYSTEMS or k in ("Phone", "Tablet", "Computer", "Console"))]
+                    say(f"- {words}, {'a day' if back == 24 else 'three days'}, {cut}: {', '.join(tell) or 'none'}")
+    except ApiError:
+        say("- not read")
     say("### Since its first players, every version together")
     check("Server crashes", server_crashes)
     check("Sales", sales)
