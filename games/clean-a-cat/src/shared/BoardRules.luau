@@ -52,7 +52,8 @@ BoardRules.SHOWN_NEWS_FULL = 8 -- (boardUpdates) on the board's screen while no 
 BoardRules.UPDATES_FLAG = "boardUpdates"
 BoardRules.UPDATES_FOLDER = "BoardUpdates"
 BoardRules.SHOWN_IDEAS = 6
-BoardRules.WINDOW_MAX = 30 -- (issue 5191) 12 lost headlines on a day with fifteen updates
+BoardRules.WINDOW_MAX = 36 -- (issue 5191) 12 lost headlines on a day with fifteen updates
+BoardRules.SMALL_MAX = 12 -- of those at most this many small fixes, so a busy day's fixes push no headline off
 BoardRules.NEW_DAYS = 7
 BoardRules.TEXT_MAX = 24
 BoardRules.LINE_MAX = 60
@@ -198,6 +199,16 @@ function BoardRules.clean(raw: unknown): Board
 		end
 		return order[a] < order[b]
 	end)
+	local small = 0
+	for _, news in board.news do
+		small += if news.small then 1 else 0
+	end
+	for at = #board.news, 1, -1 do -- the oldest small fixes past SMALL_MAX
+		if small > BoardRules.SMALL_MAX and board.news[at].small then
+			table.remove(board.news, at)
+			small -= 1
+		end
+	end
 	-- the oldest go first; an event with a last day is kept past the cut, PINNED_MAX of them at most
 	local pinned, index = 0, #board.news
 	local over = #board.news - BoardRules.WINDOW_MAX

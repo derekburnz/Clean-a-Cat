@@ -5,4 +5,5 @@ return {
 	name = "Perfume really sprays",
 	date = "2026-12-29",
 	flag = "perfumeJet",
+	line = "Tap a circle and the bottle sprays pink mist at it.",
 }

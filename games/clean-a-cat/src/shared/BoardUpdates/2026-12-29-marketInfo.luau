@@ -5,4 +5,5 @@ return {
 	name = "Cleaner Market cards",
 	date = "2026-12-29",
 	flag = "marketInfo",
+	small = true,
 }
