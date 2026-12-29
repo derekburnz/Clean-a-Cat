@@ -6,7 +6,7 @@ event purchase_step and the buying funnels. Then who plays: players who spend on
 country, and which buy prompts open and close again.
 
 Read only, with the key and the Analytics Query API of health.py. The log is public: a line is a word, an order or a name of
-ours, never a count, a rate, a time or money.
+ours, never a count, a rate, a time or money, and never that nothing was sold (rule 13, as in push.py).
 
 Needs UNIVERSE_ID and ROBLOX_ANALYTICS_KEY (scope universe.analytics:read). DAYS: how many days back (1 to 27).
 `--selftest` runs without a key or the network.
@@ -95,7 +95,7 @@ def read(api, now, days, say):
         return [found[step] for step in sorted(found, key=step_order)]
 
     def books(metric, granularity="OneDay"):
-        return lambda: "yes, at least one" if total(metric, granularity) > 0 else "none"
+        return lambda: "yes, at least one" if total(metric, granularity) > 0 else NO_DATA
 
     def sold():
         """Whether our own words for a sale agree with Roblox's."""
@@ -105,7 +105,19 @@ def read(api, now, days, say):
             return f"{OK}: both have a sale"
         if theirs > 0:
             return f"{BAD}: Roblox has a sale and we counted none"
-        return f"{LOOK}: we counted a sale and Roblox shows none yet" if ours > 0 else f"{OK}: both say nothing was sold"
+        return f"{LOOK}: we counted a sale that Roblox does not show yet" if ours > 0 else f"{OK}: the two agree"
+
+    def arrives():
+        """Custom events can stop while the funnels go on (issue 4826). ShopTrackService sends both for one prompt."""
+        shown = sum(row[1] for name in FUNNELS for row in funnel(name) if row[0] == "prompt_shown")
+        if shown <= 0:
+            return NO_DATA
+        found = steps("CustomField2").get("prompt", 0)
+        if found <= 0:
+            return f"{BAD}: the funnels have prompts and purchase_step has none, so trust only the funnels"
+        if not any(not word.endswith("NO_VALUE") for word in steps("CustomField3", CustomField2="prompt")):
+            return f"{LOOK}: no purchase_step says where it was asked for, so the lines below can be from before it stopped"
+        return f"{OK}: both have prompts"
 
     def prompts():
         found = steps("CustomField2")
@@ -162,6 +174,7 @@ def read(api, now, days, say):
     check("Robux spent, on Roblox's books (the same hour)", books("ItemMonetizationRevenue", "OneHour"))
     check("Our own count against Roblox's", sold)
     say("### Buy prompts (our event purchase_step)")
+    check("Whether purchase_step still arrives", arrives)
     check("Prompts that opened", prompts)
     check("Opened most for", most("CustomField1", CustomField2="prompt"))
     check("Closed again most for", most("CustomField1", CustomField2="cancelled"))
@@ -186,7 +199,7 @@ def selftest():
         shown = [{"dimension": "x", "value": cut[0], "displayValue": cut[-1]}] if cut else []
         return {"breakdowns": shown, "dataPoints": [{"time": stamp(now), "value": value}]}
 
-    def lines(paid=0, granted=0, prompts=431, fail=None, bad=0):
+    def lines(paid=0, granted=0, prompts=431, places=("shop",), fail=None, bad=0):
         def call(method, url, key, body=None):
             if fail:
                 raise ApiError(fail)
@@ -199,6 +212,8 @@ def selftest():
                 values = [one(3911, "NonSpender"), one(217, "Spender")]
             elif by == "CustomField2":
                 values = [one(prompts, "prompt"), one(prompts - granted, "cancelled"), one(granted, "granted")]
+            elif by == "CustomField3":
+                values = [one(prompts, place) for place in places]
             else:
                 values = [one(299, "StarterPack"), one(132, "CatPass1"), one(77, "Someone4177")]
             return {"done": True, "response": {"values": values}}
@@ -211,16 +226,21 @@ def selftest():
         assert not re.search(r"[0-9]", rest), f"a number got out: {text}"
         return text
 
-    assert "both say nothing was sold" in lines()
+    quiet = lines()
+    assert "Our own count against Roblox's: ok: the two agree" in quiet and quiet.count("books (whole days, about a day behind): " + NO_DATA) == 1, quiet
+    assert not re.search(r"\bnone\b|nothing|no sale", quiet), "that nothing was sold is never told"
+    assert "still arrives: ok: both have prompts" in quiet, quiet
+    assert "the funnels have prompts and purchase_step has none" in lines(prompts=0)
+    assert "no purchase_step says where" in lines(places=("CUSTOM_NO_VALUE",))
     assert "both have a sale" in lines(paid=99, granted=1)
     assert "Roblox has a sale and we counted none" in lines(paid=99)
-    assert "we counted a sale and Roblox shows none yet" in lines(granted=1)
+    assert "we counted a sale that Roblox does not show yet" in lines(granted=1)
     text = lines()
     assert "nearly all closed again, hardly any bought" in text and "StarterPack, then CatPass1, then one with no name" in text, text
     assert "NonSpender nearly all, Spender a few" in text and "some go on to prompt_shown" in text, text
     assert "Prompts that opened: " + NO_DATA in lines(prompts=3)
     assert "Saw the Starter Pack: nearly all" in text and "coins offer comes: hardly any" in text, text
-    assert lines(fail="HTTP 403", bad=11 + len(WHO)).count("could not be read (HTTP 403)") == 11 + len(WHO)
+    assert lines(fail="HTTP 403", bad=12 + len(WHO)).count("could not be read (HTTP 403)") == 12 + len(WHO)
     print("sales self test passed: words, orders and our own names only, with sales, none, one side only and refused.")
 
 

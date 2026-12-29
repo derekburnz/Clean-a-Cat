@@ -5,7 +5,10 @@ Issue 5138. Derek: "the monetization in the game needs to be better formatted on
 Marks: **OFFICIAL** Roblox's own guide. **SEEN** read by us on live or on another game's page. **DEV** what other developers say. **JUDGMENT** our own call.
 
 ## Are purchases counted?
-Yes. Roblox's own books and our events agree: both have a sale in the last 27 days, and both have none in the last day (SEEN, `health.yml` with `sales`, live, Dec 29). Who bought is not known, so it may be one of our own accounts. The gap is in selling, not in counting.
+Partly. Three counts, read on live on Dec 29 (SEEN, `health.yml` with `sales`):
+- **Roblox's own books are the ones to trust.** They do not depend on our code. They show that buying works and that few buy, so the main gap is in selling. Who bought is not known: it may be one of our own accounts.
+- **Our buying funnels still arrive.** `starter_v1` and `shop_v2` show prompts from after December 24.
+- **Our event `purchase_step` has been missing since around December 24.** The funnel's Shop prompts and this event come from the same call, yet not one `purchase_step` with a place has arrived. All our custom events stopped then, most likely on Roblox's side and not confirmed (issue 4826, watched on issue 5096). Until they are back, or we count this one ourselves (issue 5154), only the funnels count prompts.
 
 ## Where players stop (SEEN, live, 27 days)
 - About half of new players are still there at three minutes, which is when the 2x coins button can first show.
@@ -13,7 +16,7 @@ Yes. Roblox's own books and our events agree: both have a sale in the last 27 da
 - A few of those who see the pack open it, most who read it reach the prompt and hardly any buy.
 - Most Shop visits end with no tap on an item.
 - The CatPass prompt opens the most and closes the most, and 2x coins is only fifth.
-- Prompts were few and `purchase_step` stopped arriving around Dec 24, so the order of items is partly chance.
+- The order of items comes from `purchase_step`, so it is from before December 24, and prompts were few: it is partly chance.
 - Most players are not active spenders on Roblox, so even a good shop sells to few of them.
 
 ## What works elsewhere
@@ -42,11 +45,11 @@ The size and the place of the Starter Pack and the 2x price are issue 5134.
 None of this makes many sales while most players leave within minutes. Keeping new players is the bigger lever (issues 5111 and 5112).
 
 ## How to tell if it worked
-Run `health.yml` with `sales` a week after each switch goes on in live and compare the words with this page. We run no A/B tests.
-- 1 and 3: 2x coins moves up in "Opened most for".
+Run `health.yml` with `sales` a week after each switch goes on in live and compare the words with this page. We run no A/B tests. The lines marked * read `purchase_step`, so they can not be judged before issue 5154 is done or the events are back.
+- 1 and 3 *: 2x coins moves up in "Opened most for".
 - 2: "Saw the Starter Pack" goes from "some" to "about half" or better.
 - 4: `shop_v2` goes from "some" to "about half" for a tap.
-- All: fewer prompts are closed again.
+- All *: fewer prompts are closed again.
 
 ## Left alone on purpose
 - No window that opens by itself, no hurry words, no second ask after a closed prompt.
