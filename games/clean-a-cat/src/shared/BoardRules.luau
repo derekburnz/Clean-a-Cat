@@ -168,6 +168,20 @@ function BoardRules.dayOf(raw: unknown): number?
 	return (era * 146097 + doe - 719468) * DAY
 end
 
+-- Takes the oldest small fixes past SMALL_MAX out of `list`, which is newest first.
+local function dropSmall(list: { News })
+	local small = 0
+	for _, news in list do
+		small += if news.small then 1 else 0
+	end
+	for index = #list, 1, -1 do
+		if small > BoardRules.SMALL_MAX and list[index].small then
+			table.remove(list, index)
+			small -= 1
+		end
+	end
+end
+
 -- The cleaned board from the DataStore's value: bad entries are dropped, at most WINDOW_MAX of each kind, news
 -- newest first by date. Anything that is not a board gives an empty one.
 function BoardRules.clean(raw: unknown): Board
@@ -199,16 +213,7 @@ function BoardRules.clean(raw: unknown): Board
 		end
 		return order[a] < order[b]
 	end)
-	local small = 0
-	for _, news in board.news do
-		small += if news.small then 1 else 0
-	end
-	for at = #board.news, 1, -1 do -- the oldest small fixes past SMALL_MAX
-		if small > BoardRules.SMALL_MAX and board.news[at].small then
-			table.remove(board.news, at)
-			small -= 1
-		end
-	end
+	dropSmall(board.news)
 	-- the oldest go first; an event with a last day is kept past the cut, PINNED_MAX of them at most
 	local pinned, index = 0, #board.news
 	local over = #board.news - BoardRules.WINDOW_MAX
