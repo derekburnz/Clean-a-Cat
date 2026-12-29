@@ -55,7 +55,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: health-watch-${{ inputs.version }}-${{ inputs.errors }}
+  group: health
   cancel-in-progress: false
 
 jobs:
