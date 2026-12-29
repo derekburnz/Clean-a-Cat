@@ -42,6 +42,12 @@ local function check(bright: boolean)
 		if (row:FindFirstChild("BrightFace") ~= nil) ~= bright then
 			error(`supplyBright: {item} is {if bright then "pale" else "still strong"}`)
 		end
+		for _, piece in row:GetDescendants() do
+			-- the ink in the letters' holes (UI/TextInkPlugs) stays ink, also when the rows are painted again
+			if piece.Name == "TextInkPlug" and piece.TextColor3.R > 0.9 then
+				error(`supplyBright: "{piece.Text}" on {item} has white letter holes`)
+			end
+		end
 		for _, name in { "Name", "Does" } do
 			local label = row:FindFirstChild(name)
 			local white = math.min(label.TextColor3.R, label.TextColor3.G, label.TextColor3.B) > 0.9
@@ -75,6 +81,7 @@ return {
 			function()
 				h.flag("supplyBright", true)
 				open(0)
+				open(0) -- the rows are kept: painted a second time
 				check(true)
 			end,
 		},

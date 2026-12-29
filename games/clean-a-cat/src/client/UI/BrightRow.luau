@@ -12,6 +12,7 @@
 --   BrightRow.plain(row)             takes the strong look off again: a menu that keeps its rows, its switch now off
 --   BrightRow.PLATE_SIDE             the plate's room at each end, in design px
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local TextInkPlugs = require(script.Parent:WaitForChild("TextInkPlugs"))
 
 local BrightRow = {}
 
@@ -65,7 +66,9 @@ end
 -- Words on a button, a tile, a plate or a bar's track keep their own colour: anything with a fill of its own is left.
 function BrightRow.words(parent: Instance)
 	for _, child in parent:GetChildren() do
-		if child:IsA("TextLabel") and child.BackgroundTransparency >= 1 then
+		if TextInkPlugs.owns(child) then
+			continue -- the ink in a word's letter holes, drawn by UI/TextInk: never made white
+		elseif child:IsA("TextLabel") and child.BackgroundTransparency >= 1 then
 			(child :: TextLabel).TextColor3 = Kit.WHITE
 			if child:FindFirstChildOfClass("UIStroke") == nil then
 				Kit.stroke(child, if child.TextSize < 24 then 2 else 3).Name = INK

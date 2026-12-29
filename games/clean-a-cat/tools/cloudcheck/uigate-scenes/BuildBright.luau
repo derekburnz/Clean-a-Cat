@@ -101,7 +101,11 @@ local function check(state): { [string]: number }
 			error(`buildBright: {item.Name} ({is}) has no strong face`)
 		end
 		for _, label in item.Text:GetDescendants() do
-			if not label:IsA("TextLabel") or label.Text == "" then
+			if
+				not label:IsA("TextLabel")
+				or label.Text == ""
+				or string.sub(label.Name, 1, 7) == "TextInk"
+			then
 				continue
 			end
 			if
