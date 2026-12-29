@@ -39,7 +39,8 @@ PadCursorRules.BOW_MOVED = 0.5 -- studs: a bow bobs on its table, and only one t
 PadCursorRules.HOLD_WORD = "Hold"
 PadCursorRules.PRESS_WORD = "Press"
 -- (padGaps) the parts of a wash done with one press each
-local PRESS_PHASES = table.freeze({ claws = true, photo = true, bowPress = true }) :: { [string]: boolean }
+local PRESS_PHASES =
+	table.freeze({ claws = true, photo = true, bowPress = true }) :: { [string]: boolean }
 
 function PadCursorRules.push(x: number, y: number): (number, number)
 	if x ~= x or y ~= y then

@@ -100,7 +100,8 @@ local function apart()
 end
 
 local function guide()
-	local gui = game:GetService("Players").LocalPlayer.PlayerGui:FindFirstChild("CleanACat_PadCursor")
+	local gui = game:GetService("Players").LocalPlayer.PlayerGui
+		:FindFirstChild("CleanACat_PadCursor")
 	return gui.Guide
 end
 
@@ -147,7 +148,9 @@ local function bowStep()
 	PadCursor.point = real
 	advance(1.5)
 	if ScrubController.stage() ~= "fluffed" then
-		fail(`the bow step never came (stage {ScrubController.stage()}, bar {ScrubController.meter()})`)
+		fail(
+			`the bow step never came (stage {ScrubController.stage()}, bar {ScrubController.meter()})`
+		)
 	end
 end
 
@@ -213,7 +216,9 @@ return {
 				local away = apart()
 				advance(1)
 				if away < PadCursor.RING or math.abs(apart() - away) > PadCursor.RING / 2 then
-					fail(`the stick took the hand {away} px off, and it is {apart()} px off a second later`)
+					fail(
+						`the stick took the hand {away} px off, and it is {apart()} px off a second later`
+					)
 				end
 				press()
 				if ScrubController.stage() == "fluffed" then
@@ -258,7 +263,8 @@ return {
 				local said = nil
 				for _ = 1, 100 do
 					advance(FRAME)
-					local layer = game:GetService("Players").LocalPlayer.PlayerGui:FindFirstChild("ShowHow")
+					local layer = game:GetService("Players").LocalPlayer.PlayerGui
+						:FindFirstChild("ShowHow")
 					for _, item in if layer then layer:GetDescendants() else {} do
 						if item:IsA("TextLabel") and string.find(item.Text, "bow") then
 							said = item.Text
