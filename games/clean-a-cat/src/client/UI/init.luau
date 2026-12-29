@@ -2262,6 +2262,18 @@ function UI.groupTileShown(): boolean
 	return require(script:WaitForChild("HUD"):WaitForChild("GroupTile")).box() ~= nil
 end
 
+-- (boostSooner, issue 5144) Whether a finger or the mouse is down on an offer beside the 2x money's place.
+function UI.offerPressed(): boolean
+	local holder = require(script:WaitForChild("HUD"):WaitForChild("OfferStack")).holder()
+	local pieces: { Instance } = if holder then holder:GetDescendants() else {}
+	for _, piece in pieces do
+		if piece:IsA("GuiButton") and piece.GuiState == Enum.GuiState.Press then
+			return true
+		end
+	end
+	return false
+end
+
 -- (groupAsk) seen() when the tile comes on screen, join() and no() on its two buttons. The UI fires no remote.
 function UI.onGroupTile(handlers: any)
 	require(script:WaitForChild("HUD"):WaitForChild("GroupTile")).on(handlers)

@@ -481,10 +481,14 @@ local function queueFor(player: Player, keepOnly: boolean?): { string }
 	while #q < size and mayJoin(player, #q) do
 		local visitor = visitorPending[player]
 		if visitor then
-			-- a special visitor walks in: always the dirtiest, with the first one's long bar (SpecialRules)
+			-- a special visitor walks in: always the dirtiest, with the first one's long bar (SpecialRules); with
+			-- specialSoon the first one's wash is a short one instead
 			visitorPending[player] = nil
 			local save = DataService.get(player)
-			local first = save ~= nil and save.asks[SpecialRules.FIRST_DONE] ~= true
+			local sooner = LiveFlags.isOn(SpecialRules.SOON_FLAG)
+			local first = save ~= nil
+				and save.asks[SpecialRules.FIRST_DONE] ~= true
+				and not (sooner and SpecialRules.washed(save.index) > 0)
 			local span = if first
 				then HeartRules.FIRST_SPECIAL_SECONDS
 				else HeartRules.SECONDS.Special
@@ -492,10 +496,15 @@ local function queueFor(player: Player, keepOnly: boolean?): { string }
 				span = HeartRules.faster(span) -- (barsFaster) a special's bar too: "rush a special its fine"
 			end
 			local since, lasts = barStart(Workspace:GetServerTimeNow(), span, o)
+			local dirt = SpecialRules.dirtFor(first, sooner, DirtRules.SPECIAL_LEVEL)
+			local needs = rollNeeds(visitor, dirt)
+			if first and sooner then
+				needs = require(Shared:WaitForChild("FirstEpicRules")).needs(needs) -- no blow dry
+			end
 			table.insert(q, visitor)
 			table.insert(o, {
-				needs = rollNeeds(visitor, DirtRules.SPECIAL_LEVEL),
-				dirt = DirtRules.SPECIAL_LEVEL,
+				needs = needs,
+				dirt = dirt,
 				since = since,
 				lasts = lasts,
 				span = span,
@@ -749,6 +758,21 @@ end
 -- station is not built yet. Last, the brush strokes this cat takes (fewer with the Pro Brush), so the client
 -- counts the same strokes as the server.
 local quickCut: { [SpaRules.Cat]: boolean } = setmetatable({}, { __mode = "k" }) :: any -- (brushQuick)
+
+-- (washThorough, issue 5160) Whether `cat` gets the longer wash: never one of a new save's first cats.
+local function thoroughFor(save: any, cat: SpaRules.Cat): boolean
+	if save == nil or cat.mascot then
+		return false
+	end
+	local profile, badges = save.profile, save.badges
+	return require(Shared:WaitForChild("WashThoroughRules")).long(save.stars, {
+		if type(profile) == "table" and type(profile.all) == "table"
+			then profile.all.washes
+			else nil,
+		if type(badges) == "table" then badges.washes else nil,
+	})
+end
+
 local function sendCat(player: Player, cat: SpaRules.Cat)
 	local kind = cat.kind
 	if kind == nil then
@@ -819,7 +843,8 @@ local function sendCat(player: Player, cat: SpaRules.Cat)
 		cat.stray,
 		cat.brushStrokes,
 		dirt,
-		slow
+		slow,
+		thoroughFor(save, cat)
 	)
 end
 
@@ -1569,11 +1594,20 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 	-- A special visitor's cat may leave a crate (switch specialVisitors): always the first of a save, then rarely.
 	if cat.special and LiveFlags.isOn(SpecialRules.FLAG) then
 		local firstDone = save.asks[SpecialRules.FIRST_DONE] == true
-		save.asks[SpecialRules.FIRST_DONE] = true
+		-- (specialSoon) the first one comes in the middle of the first quests, so its crate waits for the next
+		local waits = SpecialRules.crateWaits(
+			firstDone,
+			isNew,
+			SpecialRules.washed(save.index),
+			LiveFlags.isOn(SpecialRules.SOON_FLAG)
+		)
+		if not waits then
+			save.asks[SpecialRules.FIRST_DONE] = true
+		end
 		if player:GetAttribute(SpecialRules.FIRST_ATTRIBUTE) == true then
 			player:SetAttribute(SpecialRules.FIRST_ATTRIBUTE, false) -- (starOnly) the star's red mark goes
 		end
-		if SpecialRules.dropsCrate(firstDone, nextNumber) then
+		if not waits and SpecialRules.dropsCrate(firstDone, nextNumber) then
 			local kind = SpecialRules.CRATE_KIND
 			save.crates[kind] = (save.crates[kind] or 0) + 1
 			player:SetAttribute(SpecialRules.CRATES_ATTRIBUTE, save.crates[kind])
@@ -2291,7 +2325,7 @@ end
 
 -- Once a second (switch specialVisitors): a visitor is due after a while of play, one per spa at a time. The first of
 -- a save comes at about 4:00; the rest 8 to 15 minutes of play after the last one left or was washed (with moreSpecials
--- 2 to 4 minutes after a join, then 5 to 8).
+-- 2 to 4 minutes after a join, then 5 to 8; with specialSoon at 1:50, 1 to 2 and 3 to 5).
 local function tickVisitors()
 	for player in queues do
 		local save = DataService.get(player)
@@ -2316,7 +2350,8 @@ local function tickVisitors()
 				BuildRules.hasVip(save.stations, LiveFlags.isOn),
 				EventService.value("visitors"), -- (liveEvents) a live event's visitors effect
 				LiveFlags.isOn(SpecialRules.MORE_FLAG), -- (issue 4703) sooner after a join, and more often
-				visitedThisSession[player]
+				visitedThisSession[player],
+				LiveFlags.isOn(SpecialRules.SOON_FLAG) -- (issue 5214) a first one at 1:50, and more often still
 			)
 			visitorDue[player] = due
 		end

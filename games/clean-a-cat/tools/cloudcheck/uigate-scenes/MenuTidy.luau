@@ -406,6 +406,8 @@ return {
 			"MenuTidyFull",
 			function()
 				on(DESK)
+				-- the pick pets page with both crews out opens only without it
+				game:GetService("ReplicatedStorage"):SetAttribute("LiveFlag_tripFull", false)
 				h.UI.setExpeditions(away(), 0, crew())
 				local window = open("Expeditions")
 				toBoard(window)

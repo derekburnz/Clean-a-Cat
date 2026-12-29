@@ -7,7 +7,7 @@ For bright, glossy cartoon pictures that our Blender renders do not reach (issue
 - **Ask for no letters.** Its letters differ each time. The script sets "x2" and "+1" in the Shop's font.
 - **Fix with an edit, not a new try.** Give it its own last picture, say "keep the art style, the outline and the background", then name the one thing to change. A new try changes everything.
 - **For a second picture in the same look,** give a finished one as the style reference. Without it the wagon of coins came out as a 3D render.
-- **People:** say no arms, no hands and no blush, a wide bust with a flat bottom edge, and hair low at the side. A bun on top of a round body makes the knob shape the image gate fails.
+- **People:** say no arms, no hands and no blush, a wide bust with a flat bottom edge, and hair low at the side. A bun on top of a round body makes the knob shape the image gate fails. Ask for a slim build, a slender neck and narrow shoulders: from our round busts Flow draws a very wide person, and Derek sent that back (issue 5175). Long sleeves to the flat edge, so no bare arm is cut off.
 - **A golden block with square holes reads as cheese.** Small round pores and white foam make it a sponge.
 - **Check at 96, 48 and 24 px and as a black shape** before the pull request.
 - A call that fails or times out saves nothing: try again, one at a time.
