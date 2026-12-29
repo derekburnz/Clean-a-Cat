@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local DecorCrateRules = require(Shared:WaitForChild("DecorCrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local Signal = require(Shared:WaitForChild("Signal"))
 local TownStallRules = require(Shared:WaitForChild("TownStallRules"))
 
 local BuildService = require(script.Parent:WaitForChild("BuildService"))
@@ -22,6 +23,9 @@ local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 local WalletService = require(script.Parent:WaitForChild("WalletService"))
 
 local DecorCrateService = {}
+
+-- (oneLookCrate, issue 5171) The pieces a player can still get have changed: the Cosmetic Crate holds them too.
+DecorCrateService.poolChanged = Signal.new() :: Signal.Signal<Player>
 
 local rng = Random.new()
 local POOL_SECONDS = 10 -- how often a holder's pieces are looked at again (a build started or finished elsewhere)
@@ -62,6 +66,7 @@ local function show(player: Player)
 		else nil
 	if player:GetAttribute(DecorCrateRules.POOL_ATTRIBUTE) ~= pool then
 		player:SetAttribute(DecorCrateRules.POOL_ATTRIBUTE, pool)
+		DecorCrateService.poolChanged:Fire(player)
 	end
 end
 

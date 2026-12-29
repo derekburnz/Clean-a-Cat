@@ -1,0 +1,1 @@
+- `questRarity` (issue 5172): the Quests window's cards in order of rarity by colour: red, gold, blue, then pale, the crate first. Order only, client only, needs questCards. May go live once checked on dev.

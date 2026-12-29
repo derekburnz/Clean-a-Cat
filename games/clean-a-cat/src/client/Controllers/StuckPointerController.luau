@@ -56,6 +56,7 @@ local GO_FLAG = "stuckGo" -- (issue 4968) the hand waits for Go
 local player = Players.LocalPlayer
 local scrub: any = nil
 local guideGo: ((id: string?) -> ())? = nil -- GuideController.go: what the goal card's Go does
+local waitingCat: (() -> Model?)? = nil -- CarryController.takeCat: the counter cat Take takes (stuckOffCat)
 local goLeads: (() -> boolean)? = nil -- GuideController.leading: Go's floor arrow is up
 local lastUseful = os.clock()
 local usefulSinceShown = false
@@ -206,7 +207,8 @@ function StuckPointerController.check()
 		},
 		ArrowGateRules.during(function(): boolean
 			return StuckPointerController.buttonFor(id) ~= nil
-		end)
+		end),
+		waitingCat
 	)
 end
 
@@ -232,6 +234,8 @@ function StuckPointerController.Init(controllers: { [string]: any })
 	local guide = controllers.GuideController
 	guideGo = if guide then guide.go else nil
 	goLeads = if guide then guide.leading else nil
+	local carry = controllers.CarryController
+	waitingCat = if carry then carry.takeCat else nil
 end
 
 function StuckPointerController.Start()

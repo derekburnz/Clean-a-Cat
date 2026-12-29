@@ -68,6 +68,8 @@ Remotes.ClientToServer = {
 	-- Crates and pets (PetService, behind pets). Every pet id must be one of the player's own.
 	"RequestClaimIndex", -- (key: a milestone key such as "Common.half" or "Index.all")  2 a second; switches catIndex and
 	-- indexMilestones on, save loaded, the save's own stamps reach it and it is not claimed: pays it once (IndexService)
+	"RequestBedCat", -- (cat: a CatRules name or "Suds")  2 a second (burst 3); switch bedCat on, save loaded, the Main
+	-- Quests done, the save's own Index has the cat washed: it sits on the spa's bed and gives its bonus (BedCatService)
 	"RequestGuideClaim", -- ()  4 a second (burst 6); switches guideQuest and guideClaim on, save loaded, the save's own
 	-- current guide step is done (GuideRules.ready): pays its coins once and the next step starts (GuideService)
 	"ReportQuestFinale", -- ()  1 a second (burst 2); switch questFinale on, save loaded, the save's final scene is due: it
@@ -162,6 +164,8 @@ Remotes.ClientToServer = {
 	-- for good and clears it (NotifyAskService, switch notifyAsk)
 	"RequestFavouriteAskSeen", -- ()  1 a second; only while FavouriteAskDue is set: saves the favourite reminder as
 	-- shown for good and clears it (FavouriteAskService, switch favouriteAsk)
+	"RequestTipsOfferSeen", -- ()  1 a second; only while TipsOfferDue is set: saves the "Turn off tips?" card as shown
+	-- for good and clears it (TipsOfferService, switch tipsOffer)
 	"RequestStepMet", -- (id: string)  2 a second; switch firstPointer, save loaded: remembers in the save that the
 	-- player started wash step or spa task `id` (letters only, 2 to 24 long, at most 40 a save), for the first meeting
 	-- pointer; pays and unlocks nothing (MetService, MetRules)

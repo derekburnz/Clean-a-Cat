@@ -1,0 +1,1 @@
+- A wash's pay costs one light frame (payLight, issue 5192): `client/UI/SupplyWindow.luau` (show), `client/UI/HUD/SideButtons.luau` (setAlert); cloud check `tools/cloudcheck/freezecheck.mjs` (the pay after the join, `MOST_PAY`; `--off payLight` shows the old cost).
