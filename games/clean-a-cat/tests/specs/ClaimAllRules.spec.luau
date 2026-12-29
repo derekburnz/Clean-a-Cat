@@ -12,15 +12,20 @@ return function()
 			expect(ClaimAllRules.kind(nil)).to.equal(nil)
 		end)
 
-		it("offers Claim all for two or more rewards with the switch on", function()
+		it("offers Claim all from two rewards, or from one with claimAllOne on", function()
 			local on = function(_flag: string): boolean
 				return true
 			end
-			local off = function(_flag: string): boolean
-				return false
+			local two = function(flag: string): boolean
+				return flag ~= ClaimAllRules.ONE_FLAG
 			end
-			expect(ClaimAllRules.offer(2, on)).to.equal(true)
-			expect(ClaimAllRules.offer(1, on)).to.equal(false)
+			local off = function(flag: string): boolean
+				return flag == ClaimAllRules.ONE_FLAG
+			end
+			expect(ClaimAllRules.offer(2, two)).to.equal(true)
+			expect(ClaimAllRules.offer(1, two)).to.equal(false)
+			expect(ClaimAllRules.offer(1, on)).to.equal(true)
+			expect(ClaimAllRules.offer(0, on)).to.equal(false)
 			expect(ClaimAllRules.offer(5, off)).to.equal(false)
 		end)
 
@@ -38,6 +43,9 @@ return function()
 			expect(ClaimAllRules.questOffer(2, with({ claimAll = true }))).to.equal(true)
 			expect(ClaimAllRules.questOffer(1, with({ questClaimOne = true }))).to.equal(false)
 			expect(ClaimAllRules.offer(1, both)).to.equal(false)
+			local everyOne = with({ claimAll = true, claimAllOne = true })
+			expect(ClaimAllRules.questOffer(1, everyOne)).to.equal(true)
+			expect(ClaimAllRules.questOffer(0, everyOne)).to.equal(false)
 		end)
 
 		it("adds coins up and keeps each other reward once", function()

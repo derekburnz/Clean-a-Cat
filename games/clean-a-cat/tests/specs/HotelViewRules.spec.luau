@@ -279,10 +279,17 @@ return function()
 				},
 				now = 20,
 			})
-			expect(HotelViewRules.claimAllText(view, 20, true)).to.equal(nil)
+			local one, two = function(_: string): boolean
+				return true
+			end, function(_: string): boolean
+				return false
+			end
+			expect(HotelViewRules.claimAllText(view, 20, true, two)).to.equal(nil)
+			expect(HotelViewRules.claimAllText(view, 5, true, one)).to.equal(nil)
+			expect(HotelViewRules.claimAllText(view, 20, true, one) ~= nil).to.equal(true)
 			view.stays["2"] =
 				{ kind = "Cotton", rarity = "Common", hours = 1, minutes = 60, endsAt = 10 } :: any
-			expect(HotelViewRules.claimAllText(view, 20, true)).to.equal("Claim all · 1500 coins")
+			expect(HotelViewRules.claimAllText(view, 20, true, two)).to.equal("Claim all · 1500 coins")
 		end)
 	end)
 
