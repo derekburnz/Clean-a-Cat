@@ -1,0 +1,1 @@
+- `giftBright` (issue 5166) the Gifts tab of the Rewards window as bright colour cards like the Daily tab; needs `giftBoard` and `giftTop` on. Client only, no remote, save or reward change. May go live with the push that carries it, once the page is seen on dev before and after a claim. Off again: the pale gift cards come back.

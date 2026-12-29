@@ -1,0 +1,1 @@
+- A tapped expedition says "Full" while both crews are out (switch `tripFull`, issue 5195): `src/shared/ExpeditionBoardRules.luau` (`full`), drawn by `src/client/UI/ExpeditionBoard.luau` (`sayFull`). Spec `tests/specs/ExpeditionBoardRules.spec.luau`, gate scenes `tools/cloudcheck/uigate-scenes/TripFull.luau`.

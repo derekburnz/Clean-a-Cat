@@ -102,3 +102,19 @@ detail-4-cats-waiting-at-the-counter 72331ad4ea9e, detail-5-pets-from-crates 280
 ## 2026-12-29: the Extra Worker's Shop picture, drawn again (issue 5175)
 - `CleanACat_UI_ShopCard_ExtraWorker.png` at 23db8749: PASS at full size, 96, 48 and 24 px and as a silhouette; sum d1822046 matches the file. A dressed bust in long sleeves, hair low at the side, no hands, no blush, only the "+1" badge.
 - Still to do: its thread uploads it once the line is on main, then the new id in `Icons.luau`.
+
+## 2026-12-29: the Achievements tab's trophy (issue 5174)
+- `CleanACat_Icon_Hud_Trophy.png` on branch claude/project-thread-ny21hc: PASS at full size, 96, 48 and 24 px and as a silhouette; sum 5010b750 matches the file. A wide gold cup with two handles and a white star on a pink base; it reads as a cup at 24 px.
+- Still to do: its thread uploads it once the line is on main, then the id in `Icons.luau`.
+
+## 2026-12-29: PR 5235, close-ups for the Shop's Looks packs (issue 5178)
+- At a30dfcea: Adventure, Dreamy and Stylish PASS at full size, 96, 48 and 24 px; the sums match the files.
+- Royal FAILS: from this side the gold heart under the chin loses its point and is two round balls side by side. It comes back with the heart readable, or without the pendant.
+
+## 2026-12-29: 11 Cat Pass pictures of season 1 (issue 5177)
+- On branch claude/project-thread-ms5rww at 597fdf9b: the Pompom portrait and ten previews, all 11 PASS at full size, 96, 48 and 24 px and the portrait as a silhouette; the sums match the files.
+- Still to do: its thread uploads them, then the ids. Season 2's six paid prizes come as a second set.
+
+## 2026-12-29: PR 5242, 12 wallpaper tiles (issue 5199)
+- At 9da5b130: Theme and Roof for Hearts, Clouds, Daisies, Checkers, Fish and RainbowStripes, all 12 PASS at full size, 96, 48 and 24 px and as silhouettes; the sums match the files.
+- Still to do: the upload once PR 5242 and the lines are on main, then the ids in `Icons.luau`.
