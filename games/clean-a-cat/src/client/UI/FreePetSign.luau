@@ -78,7 +78,7 @@ local function words(name: string, parent: Instance, size: number, outlined: boo
 	label.Text = ""
 	label.TextColor3 = if outlined then Kit.WHITE else INK
 	label.TextScaled = true
-	label.TextWrapped = true
+	label.TextWrapped = true -- stays on: turning it off turns TextScaled off (issue 4861)
 	local cap = Instance.new("UITextSizeConstraint")
 	cap.MinTextSize = 12
 	cap.MaxTextSize = size
@@ -158,11 +158,9 @@ local function build(paper: Frame)
 	local title = words("Title", paper, 42)
 	title.Position = UDim2.fromOffset(RIGHT_X, TITLE_Y)
 	title.Size = UDim2.fromOffset(RIGHT_W, TITLE_H)
-	title.TextWrapped = false
 	local line = words("Line", paper, 36)
 	line.Position = UDim2.fromOffset(RIGHT_X, LINE_Y)
 	line.Size = UDim2.fromOffset(RIGHT_W, LINE_H)
-	line.TextWrapped = false
 	local bar = frame("Bar", paper)
 	bar.Position = UDim2.fromOffset(RIGHT_X + 2, LINE_Y + 2)
 	bar.Size = UDim2.fromOffset(RIGHT_W - 4, LINE_H - 4)
@@ -178,7 +176,6 @@ local function build(paper: Frame)
 	count.AnchorPoint = Vector2.new(0.5, 0.5)
 	count.Position = UDim2.fromScale(0.5, 0.5)
 	count.Size = UDim2.new(1, -20, 1, -10)
-	count.TextWrapped = false
 	count.ZIndex = 2
 
 	-- the button: a picture on a white badge and the words, side by side
@@ -211,10 +208,8 @@ local function build(paper: Frame)
 	-- outline on a button, dark ink on a flat pill
 	local big = words("Words", button, 64, true)
 	big.LayoutOrder = 2
-	big.TextWrapped = false
 	local note = words("Note", button, 40)
 	note.LayoutOrder = 2
-	note.TextWrapped = false
 
 	local tap = Instance.new("TextButton")
 	tap.Name = "Tap"

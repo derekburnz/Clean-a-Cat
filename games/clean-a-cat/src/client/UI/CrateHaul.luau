@@ -139,7 +139,6 @@ local function drawTile(
 		name.TextWrapped = true
 	else
 		Kit.shrinkToFit(name, tier.name)
-		name.TextWrapped = low > tier.name + 4
 	end
 	if tile.rarity then
 		Kit.rarityChip(inside, tile.rarity, tier.word + 6, 3, tier.wide - 12)

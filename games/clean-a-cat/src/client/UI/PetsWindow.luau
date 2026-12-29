@@ -933,7 +933,6 @@ local function drawSlot(
 	end
 	d.Size = UDim2.new(1, 0, 0, if twoRows then 2 * s.say + 6 else s.say + 4)
 	Kit.shrinkToFit(d, s.say)
-	d.TextWrapped = twoRows -- after shrinkToFit, which sets one row
 	BonusPic.decorate(d, picSay, s.say)
 	-- (slotPics) pictures with a number in place of the sentence
 	local bits: { CrateViewRules.SlotBit } = if LiveFlags.isOn(CrateViewRules.SLOT_PICS_FLAG)
