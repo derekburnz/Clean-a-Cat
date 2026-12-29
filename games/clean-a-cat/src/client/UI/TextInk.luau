@@ -31,6 +31,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local TextInkViewRules = require(Shared:WaitForChild("TextInkViewRules"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
+local Kit = require(script.Parent:WaitForChild("Kit"))
 local LookTurns = require(script.Parent:WaitForChild("LookTurns"))
 local TextInkPlugs = require(script.Parent:WaitForChild("TextInkPlugs"))
 
@@ -276,6 +277,7 @@ local function followWords(words: Instance)
 	do
 		words:GetPropertyChangedSignal(property):Connect(again)
 	end
+	words:GetAttributeChangedSignal(Kit.KEPT_SMALL):Connect(again) -- held at a size, or let go (issue 4673)
 	-- (issue 4109) An outline taken off its words (destroyed, or moved away) took nothing with it: the plugs and face
 	-- stayed, in the outline's ink, behind words that had gone back to that same ink (the Supplies prices a player
 	-- could pay were dark blobs). They go with the last outline. On the words, so it goes when they do.

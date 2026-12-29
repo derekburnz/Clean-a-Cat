@@ -109,6 +109,8 @@ local function copy(button: TextButton, label: TextLabel)
 	elseif mine then
 		mine:Destroy()
 	end
+	-- last: UI/TextInk copies the constraint on to the words' face when this changes (issue 4673)
+	label:SetAttribute(Kit.KEPT_SMALL, button:GetAttribute(Kit.KEPT_SMALL))
 end
 
 -- Our own TextTransparency writes on each button that its listener has not seen yet.
@@ -365,6 +367,8 @@ local function follow(piece: Instance, also: string?)
 		for _, property in MIRROR do
 			button:GetPropertyChangedSignal(property):Connect(again)
 		end
+		-- (issue 4673) its words are held at their usual size, or let go: the label's constraint is a copy
+		button:GetAttributeChangedSignal(Kit.KEPT_SMALL):Connect(again)
 		-- a button destroyed before its redraw is not drawn again: a write on it is never heard, so its count in
 		-- `pending` would keep it for the whole session (the quest book's tabs, leakcheck QuestsOpen)
 		button.Destroying:Connect(function()
