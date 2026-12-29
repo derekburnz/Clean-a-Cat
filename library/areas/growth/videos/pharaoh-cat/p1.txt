@@ -1,0 +1,13 @@
+me|0.12|I dug up a cat in my garden!
+me|0.2|He was full of sand.
+me|0.2|So I gave him a bath.
+me|0.2|Scrub, scrub.
+me|0.3|Wait. Is that gold?
+me|0.25|He's a pharaoh cat!
+me|0.3|He asked for a throne.
+me|0.2|He asked for a fan.
+me|0.2|Then he asked for my house.
+me|0.25|So I said no.
+me|0.2|Then he did the sad eyes.
+me|0.35|Now I live in the garden.
+me|0.3|Would you say no to him?
