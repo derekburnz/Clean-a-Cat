@@ -43,7 +43,7 @@ local function rings()
 	screen.Name = "SpecialRuby"
 	screen.Parent = gui()
 	h.UI.specialRuby = screen
-	local wide = math.min(140, workspace.CurrentCamera.ViewportSize.X / 6 - 3)
+	local wide = math.min(116, workspace.CurrentCamera.ViewportSize.X / 6 - 3)
 	for i, cat in CATS do
 		local spot = Instance.new("Frame")
 		spot.Name = cat[2]
