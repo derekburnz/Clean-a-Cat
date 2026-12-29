@@ -22,6 +22,7 @@ The calls are in [preferences/game-and-store.md](../preferences/game-and-store.m
 | Videos show the cat as the game has it | 2026-12-23 | 4121 | "the fluffy model looks weird fix" |
 | Cooler cats in story videos | 2026-12-23 | 4126, 4132 | "start using some of the cooler cats for stories like the fire one" / "i meant use cool cats similar to the ember story... not use ember" / "just stop using pink and rainbow ones over and over" |
 | Story video voice | 2026-12-23 | 4160 | "the voice still sounds like a little reverbed and not proper english talking" / "number 2 adam clean for voice" / "use that from now on" |
+| Social videos are hands off | 2026-12-29 | 5126 | "go with your recommendations and run the game and social medias yourself" |
 | No caps on bells buys | 2026-12-21 | 3751 | "don't put a cap on buying" |
 | Tub look upgrades are instant | 2026-12-21 | 3729 | "make these type of tub upgrades no timer" / "make sure construction areas never ruin minigame scene" |
 | Few buffs per pet | 2026-12-22 | 3873 | "not every pet has to give like all 5 buffs save that for mainly legendary" / "tone down uncommon->epic pets to only be like 2-3 buffs max" |

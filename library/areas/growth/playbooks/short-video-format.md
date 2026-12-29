@@ -46,7 +46,7 @@ No long descriptions. A caption is:
 Derek, 2026-12-22: "make sure to make game name obvious in descriptions of videos". Every caption opens "Clean a Cat on Roblox: " and the hook, then "Game name: Clean a Cat", the link, the search words and the tags with `#cleanacat` first. A YouTube title opens with the name too. What Instagram adds (the 125 character window, one ask): `instagram-posts.md` section 5.
 
 ## Testing hooks
-- **Trial reels:** where an app offers it, post two or three versions of the same video with different openers to non-followers first, and put only the winner on the main page. The owner picks the winner.
+- **Trial reels:** where an app offers it, post two or three versions of the same video with different openers to non-followers first, and put only the winner on the main page. Claude picks the winner (since 2026-12-29).
 - Try each tone (cozy, funny, rare pull) at least three times before judging it.
 - Read results a few days after posting: views, likes, comments and follows per platform, in one table.
 
@@ -86,7 +86,7 @@ Some sites block cloud threads. What works: the owner's signed-in browser, with 
 
 Make voice overs with the voice studio repo, github.com/debpalash/voicestudio (Derek confirmed 2026-11-24), not ElevenLabs. Do not buy or sign up for ElevenLabs.
 What the repo page says (read from the public page, partly a summary, not tested by us): a local app for voice cloning, voice design, dubbing and narration in many languages; the free app needs no account or paid key; it runs on CPU (slower) or GPU; it also lists a CLI, a local API and a Docker image (port 3900, API key). The app code is AGPL-3.0 and each voice model has its own license, so check a model's license before using its voice in a public video. A Pro build and a Cloud plan are paid; we use neither.
-Not yet checked: whether it runs from a cloud thread, which models to pick and their download sizes. Its installer is a pipe-to-shell command, so do not run it blind: read the script first, and try it on a throwaway cloud box or Sync-Agent's PC only with Derek's OK. Until then story-kit's `src/kokoro_voice.py` and `src/revoice.py` stay as they are. Any real person's voice needs their OK, and nothing goes out without Derek's go-ahead.
+Not yet checked: whether it runs from a cloud thread, which models to pick and their download sizes. Its installer is a pipe-to-shell command, so do not run it blind: read the script first, and try it on a throwaway cloud box or Sync-Agent's PC only with Derek's OK. Until then story-kit's `src/kokoro_voice.py` and `src/revoice.py` stay as they are. Any real person's voice needs their OK, and who decides what goes out is in `buffer-posting.md`.
 
 ## Our own results (2026-12-08, `../past-work/niche-video-study-2026-12-08.md`)
 - Story videos did best on TikTok, mechanic hooks ("the blanket that brings you cats") on Instagram, and teasers and plain rarity shots lost everywhere. YouTube views are flat, so judge a video on TikTok and Instagram.

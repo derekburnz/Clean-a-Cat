@@ -1,0 +1,15 @@
+me|.25|My garden statue just ate my sandwich!
+me|.35|Statues do not eat.
+me|.3|So I put it in the bath.
+me|.9|Scrub, scrub.
+me|.3|Wait. It's green!
+me|.45|And gold!
+me|.6|It's a jade cat!
+me|.35|He sat in my garden for a hundred years.
+me|.4|No wonder he was hungry.
+me|.35|So I made him a sandwich.
+me|.35|And another one.
+me|.8|And ninety eight more.
+me|.7|Now he can't move.
+me|.6|He's a statue again.
+me|.3|Would you feed him?
