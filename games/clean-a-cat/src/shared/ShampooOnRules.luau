@@ -35,10 +35,7 @@ end
 -- The same for a player (another player's too: the server's attributes reach every device).
 function ShampooOnRules.wears(player: Player?): boolean
 	return player ~= nil
-		and ShampooOnRules.shows(
-			player:GetAttribute(SupplyRules.READY_ATTRIBUTE),
-			LiveFlags.isOn
-		)
+		and ShampooOnRules.shows(player:GetAttribute(SupplyRules.READY_ATTRIBUTE), LiveFlags.isOn)
 end
 
 return table.freeze(ShampooOnRules)

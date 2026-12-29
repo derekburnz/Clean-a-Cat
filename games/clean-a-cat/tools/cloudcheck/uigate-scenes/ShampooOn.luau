@@ -59,7 +59,14 @@ return {
 			"ShampooOnFoam",
 			function()
 				for _, name in
-					{ "spaSupplies", "supplyStack", "foamCoat", "foamWrap", "foamTidy", "foamSplit" }
+					{
+						"spaSupplies",
+						"supplyStack",
+						"foamCoat",
+						"foamWrap",
+						"foamTidy",
+						"foamSplit",
+					}
 				do
 					h.flag(name, true)
 				end
