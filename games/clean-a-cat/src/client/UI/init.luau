@@ -2256,6 +2256,11 @@ function UI.setGroupTile(view: any)
 	require(script:WaitForChild("HUD"):WaitForChild("GroupTile")).set(view)
 end
 
+-- (packAfterGift, issue 5143) Whether it is on the screen now.
+function UI.groupTileShown(): boolean
+	return require(script:WaitForChild("HUD"):WaitForChild("GroupTile")).box() ~= nil
+end
+
 -- (groupAsk) seen() when the tile comes on screen, join() and no() on its two buttons. The UI fires no remote.
 function UI.onGroupTile(handlers: any)
 	require(script:WaitForChild("HUD"):WaitForChild("GroupTile")).on(handlers)
