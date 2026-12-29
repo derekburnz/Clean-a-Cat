@@ -83,12 +83,6 @@ end
 local TAKE_FLAG = "takePill"
 local PILL_TAKE = "PillTake" -- PromptController.TAKE_ATTRIBUTE
 
--- (switch liftNear, issue 1734, Derek 2026-12-04: "when picking up a cat off counter it seems to appear around spudds
--- area and teleport/transport across the room into my hands") When the lift has no record of where the taken cat sat,
--- it starts from the nearest cat on the counter, else just in front of the player, never from the old line's front
--- spot (SpotQueue1), which with the counter line stands across the room.
-local LIFT_FLAG = "liftNear"
-
 local function takeWords(): string
 	return if LiveFlags.isOn(TAKE_FLAG) then "Take" else "Take cat"
 end
@@ -1458,11 +1452,14 @@ local function inTub()
 	end)
 end
 
--- Where the lift of a taken cat starts when the take did not record where the cat sat: see LIFT_FLAG.
+-- Where the lift of a taken cat starts when the take did not record where the cat sat (issue 1734, Derek 2026-12-04:
+-- "when picking up a cat off counter it seems to appear around spudds area and teleport/transport across the room into
+-- my hands"): the nearest cat on the counter, else just in front of the player. The old line's front spot (SpotQueue1),
+-- which with the counter line stands across the room, only while the player has no body.
 local function liftStart(): CFrame
 	local character = player.Character
 	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
-	if not LiveFlags.isOn(LIFT_FLAG) or root == nil or not root:IsA("BasePart") then
+	if root == nil or not root:IsA("BasePart") then
 		return frontSpot() * CFrame.new(0, CAT_HEIGHT, 0)
 	end
 	local body = (root :: BasePart).CFrame
@@ -1716,7 +1713,7 @@ function CarryController.Start()
 		:Connect(questMoved)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FIRST_ONLY_FLAG)
 		:Connect(unguide)
-	-- (switch helperTubLabel, issue 1335) at a helper tub the carry prompt gives way to that tub's label
+	-- (issue 1335) at a helper tub the carry prompt gives way to that tub's label
 	HelperTubLabel.start(function(): ProximityPrompt?
 		local anchor = prompt
 		local found = if anchor then anchor:FindFirstChildWhichIsA("ProximityPrompt") else nil

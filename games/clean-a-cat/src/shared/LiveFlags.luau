@@ -95,7 +95,6 @@ LiveFlags.KEYS = {
 	"washChecklist", -- a tick list of this cat's wash steps at the left in the step pips' place; the HUD button row steps aside during the wash (UI/HUD/StepList); off by default
 	"spaSign", -- each spa's name on the face of its window sign, "<display name>'s Spa" (Controllers/SpaSignController, #379); off by default
 	"openingReplay", -- testing only: the game's owner gets the opening again on every join, nobody else (SpaService); off by default
-	"carryHold", -- Derek's carry hold from his clip (forearms out at belly height, Effects/Carry) instead of the crossed arms; on in dev, Studio playtests always use it; off by default
 	"openingBox", -- the opening scene: the truck, the bump and the box landing in front of the player (Effects/OpeningScene); off by default
 	"photoCamera", -- Model-Agent's photo camera on a stand (CleanACat_Prop_PhotoCamera) for the photo tap in the tub, instead of the pink block (Controllers/ScrubController); off by default
 	"washView", -- every cat in the tub is washed in the close-up wash view with the avatar hidden, not only Suds in the opening (Spa/WashView, Controllers/ScrubController); off by default
@@ -231,7 +230,6 @@ LiveFlags.KEYS = {
 	"firstPreload", -- the HUD fetches the first session's pictures (Suds, the starter pet, every icon, the cats' clean portraits) as it starts, so "Meet Suds!" and the Starter ad never draw a blank frame (UI/Preload, issue 1183); client only; off by default
 	"bubbleTitle", -- a Suds bubble title too wide for one line steps down at most 4 px and then wraps to two lines at its full size, the card growing to hold them, so "Bring the cat to the tub" is never cut on an iPhone 7 (SudsBubble, BubbleRules.fitTitle, issue 1182); client only; off by default
 	"walkFloor", -- a customer walking from the pavement to their mat steps up onto a kerb or the pavement edge instead of sinking into it (CustomerWalkController, issue 1206); client only; off by default
-	"loafClear", -- an R15 player's carried loaf sits forward and lower, on the forearms in front of the chin instead of pressed into the chest and covering the face (Effects/Carry CLEAR15, issue 1206 item 4); client only; off by default
 	"doneBusy", -- the Check-in card and the ask line wait while a washed cat still sits in the tub after its photo, up to 15 s idle (ScrubController.doneWaiting, issue 1210); client only; off by default
 	"guideHold", -- the Check-in card and the ask line stay shut while the gold guide (the floor trail's arrow and ring, Spa/FloorTrail.isShown) is on screen, so a card that opens by itself never covers the guide on the first customer's walk (CheckinController, AskController, issue 1280); client only, no server or save change; off by default
 	"settingsGrid", -- the Settings card lays its rows out in two columns on every screen wide enough, with a small gap between row cards, and Send feedback beside Reset my game in one row along the bottom, so more fits at once (UI/Settings, issue 1220); client only; off by default
@@ -254,7 +252,6 @@ LiveFlags.KEYS = {
 	"rinseSlow", -- the rinse takes longer (a foam puff shrinks as it soaks and pops after 0.28 s of spray to itself) and the shower is held the right way up, grip down the screen and head spraying down; the spray is shared by the puffs in reach and a finger held still keeps spraying, so the whole rinse takes about twice as long (ScrubController, Spa/ToolOnCat, issues 1273 and 1313); client only; off by default
 	"petWalk", -- a following pet walks instead of gliding: it faces its way, steps its legs in a walk, trot or gallop with a small bob, and breathes and swishes its tail standing (Effects/PetGait, PetController, issue 1279); client only; off by default
 	"tubSplash", -- a cat hopping onto the tub seat lands with a small water splash, and with Reduced Motion takes the seat size at once; a washed cat shrinks back to its waiting size over the hop out (Effects/Carry, Effects/CatWalkOut, issue 1296); client only; off by default
-	"staffClear", -- a helper carrying a loaf holds it out along the arms, clear of their head and hair, at most a little past the hands (Effects/StaffCarry, issue 1322); client only; off by default
 	"washHome", -- when a helper's wash ends, their step in, lean and sideways arms ease back over about half a second instead of jumping back to the stand in one frame (Effects/CustomerMotion, issue 1343); client only; off by default
 	"rollBurst", -- when the pet roll stops, a gold burst of rays and a soft glow show behind the won card, with three small sparkles; Reduced Motion or Less sparkle shows the glow only (Effects/RollBurst, issue 1246); client only; off by default
 	"sleepSmooth", -- a sleeping cat's Z's hang above its head's top in the head's size, show over the cat from every side and fade in and out instead of popping; an idle cat's pose changes start from where it is mid-blend, take longer into and out of sleep and ease more softly (Effects/SleepZ, CatIdle, CatMotion, issue 1384); client only; off by default
@@ -266,7 +263,6 @@ LiveFlags.KEYS = {
 	"buySound", -- spending coins gives one soft low coin pop and a refused ask (the server's "Can't ... yet" toast) one soft low pop, both from files we already have (Audio/BuySounds, issue 1547); client only; off by default
 	"tapSound", -- a tap on any button gives the soft click we already have, unless the tap opens or closes something, which keeps its own sound (Audio/UiSounds, issue 1548); client only; off by default
 	"catRest", -- a cat is put back as built before it is copied or hopped (the carrier set down on the counter, a customer leaving with their cat, the walk out after a wash, the happy hop), so no copy keeps half a pose as its rest: no eyes left part shut or off the head, no cat left sunk or hovering (Effects/CatMotion.atRest, issue 1516); client only; off by default
-	"crateTrot", -- a cat leaving its crate on the counter trots out on its own legs: it turns to the way out, walks facing the way it goes, stops, turns and then sits, in place of the sitting cat sliding and turning as it grew (Effects/CounterCrate, CatWalkOut, issue 1522); client only; off by default
 	"idleLife", -- the cat stretch is one 3.2 s move (up, bow with eyes shut, rock forward, each back leg out behind, stand) in place of a held pose, and a loafing cat has sleepy eyes, a slightly low head and a slow look to each side in turn, as in Cat Cafe (Effects/CatIdle, issue 1528); client only; off by default
 	"buyGuard", -- a buy button ignores a second tap within 0.6 s in the same spot (a helper's Hire then Level up, a Build window slot), so a double tap never buys twice (UI/BuyGuard, BuyGuardRules, issue 1234); client only; off by default
 	"starterAlways", -- DEV ONLY: on the dev experience the Starter Pack shows from the first second of play and its clock never runs out (a fresh 72 hours when it ends), so Derek can always see and test it; the server ignores it on live by the game id (StarterService, issue 1258); never turn on for live; off by default
@@ -292,7 +288,6 @@ LiveFlags.KEYS = {
 	"crateTip", -- the first crate a player ever gets (no pets yet) shows a bobbing gold arrow, a gold glow and "You got a crate! Walk to it and tap Look inside" until it is opened (CrateController, issue 1246, first session); client only; off by default
 	"petRoll", -- opening a crate plays a side scrolling strip of pet cards that slows and stops on the pet the server picked, the cards beside the stop never rarer than it (no near miss), the same 2.4 s for every pet; tap to skip after the first opening (UI/PetRoll, RollRules, issue 1246); client only; off by default
 	"catStash", -- the 20 moreCats cats' models and the Build pieces wait in ServerStorage until a line, a save or a placed piece needs them, so clients join faster and hold less (AssetStashService, issue 1329); server only; off by default
-	"helperTubLabel", -- carrying a cat at the Second, Third or Fourth Tub (the helpers' tubs) shows a "Helper tub" label (or "Hire a helper to wash here") instead of the carry prompt that sent the cat to the player's own tub (Spa/HelperTubLabel, issue 1335); client only; off by default
 	"checkinPlus", -- Design's better check in card: coins that grow each card (x1 to x2.5), the Cute crate, a Lucky Hour of double wash coins, the next bow, two crates and a Star crate on day 7 (CheckinRules, CheckinService, issue 1286); needs checkinCard; off by default
 	"washShowHow", -- when a wash step has gone a while with no progress (4 s before the first stroke, 6 s after), a see-through finger dot with the step's tool plays the motion over the cat: circles to scrub, strokes to brush, a tap on the camera (UI/HUD/ShowHow, ShowHowRules, issue 1232); client only; off by default
 	"oddsLook", -- every odds sign is a percent badge, not a dice, and the "good" crate is called the "Cute crate" wherever a player reads it (Icons.oddsIcon, CrateRules.goodName, issue 1239); the save keeps the kind "good"; client only; off by default
@@ -375,7 +370,6 @@ LiveFlags.KEYS = {
 	"catPoof", -- a washed cat vanishes from the tub in a small sparkle (0.35 s) instead of hopping out and walking back; an owner or window waiting for it still gets it once it has gone (Effects/CatWalkOut, issue 1733); client only; off by default
 	"revealFx", -- when the pet roll stops, the world behind the window blurs for about 1.7 s and confetti in the game's colours falls over the screen; with petCard the blur holds while the reveal card shows; Reduced Motion or Less sparkle: the blur only; opens and offers nothing (Effects/RevealFx, issue 1748, the Effects half; the centred card is the crate window's); client only; off by default
 	"starSplit", -- the recap card's stars are the wash's own and a rarer cat's extra stars show as their own +N pill in its rarity colour (UI/Recap, RecapRules.starSplit, issue 1750); client only; off by default
-	"liftNear", -- a taken cat's lift starts from the nearest counter cat or in front of the player when the take did not record where it sat, never from the old line's front spot across the room (CarryController.liftStart, issue 1734); client only; off by default
 	"washSeal", -- the wash room keeps what it hid hidden every frame, looks for new parts every 0.1 s and hides a part added inside it at once, so carried cats never flash into the wash (WashScreenController, WashScreenRules, issue 1729); client only; off by default
 	"helperMud", -- a helper's cat loses its mud in steps as the helper's bar fills (HelperMudController, DirtRules.helperLevel, issue 1763); client only; off by default
 	"petCard", -- a crate pet's notice shows as the pet reveal card after the roll: the rarity big in its colour, the picture, the name, what it gives and a green Nice! button, on a dark card rimmed in the rarity's colour; it waits for the roll and stays until tapped (RevealRules, UI/RewardPop, issue 1748); client only; first session, so off by default
@@ -621,7 +615,6 @@ LiveFlags.OFF_BY_DEFAULT = {
 	pawdicure = true,
 	proBrush = true,
 	openingBox = true,
-	carryHold = true,
 	worldBackdrop = true,
 	photoCamera = true,
 	washView = true,
@@ -757,7 +750,6 @@ LiveFlags.OFF_BY_DEFAULT = {
 	trackerClear = true,
 	adInfoClear = true,
 	starterStrip = true,
-	loafClear = true,
 	settingsGrid = true,
 	goalArrow = true,
 	introWide = true,
@@ -771,7 +763,6 @@ LiveFlags.OFF_BY_DEFAULT = {
 	rinseSlow = true,
 	petWalk = true,
 	tubSplash = true,
-	staffClear = true,
 	washHome = true,
 	rollBurst = true,
 	sleepSmooth = true,
@@ -783,7 +774,6 @@ LiveFlags.OFF_BY_DEFAULT = {
 	buySound = true,
 	tapSound = true,
 	catRest = true,
-	crateTrot = true,
 	idleLife = true,
 	buyGuard = true,
 	starterAlways = true,
@@ -809,7 +799,6 @@ LiveFlags.OFF_BY_DEFAULT = {
 	crateTip = true,
 	petRoll = true,
 	catStash = true,
-	helperTubLabel = true,
 	checkinPlus = true,
 	washShowHow = true,
 	oddsLook = true,
@@ -904,7 +893,6 @@ LiveFlags.OFF_BY_DEFAULT = {
 	catPoof = true,
 	revealFx = true,
 	starSplit = true,
-	liftNear = true,
 	washSeal = true,
 	helperMud = true,
 	petCard = true,

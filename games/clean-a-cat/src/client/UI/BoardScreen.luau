@@ -138,8 +138,9 @@ local function label(name: string, parent: Instance, size: number, body: boolean
 	return l
 end
 
--- A one-line label that shrinks to fit its box, down to MIN_TEXT, then ends with "...". Kit.shrinkToFit takes the
--- screen's scale, which a world screen does not have, so the board keeps its own sizes.
+-- A one-line label that shrinks to fit its box, down to MIN_TEXT. TextWrapped stays on, or Roblox does not shrink it
+-- (issue 4861). Kit.shrinkToFit takes the screen's scale, which a world screen does not have, so the board keeps its
+-- own sizes.
 local MIN_TEXT = 14
 local function shrink(l: TextLabel, size: number)
 	local limit = Instance.new("UITextSizeConstraint")
@@ -148,8 +149,8 @@ local function shrink(l: TextLabel, size: number)
 	limit.Parent = l
 	l.TextSize = size
 	l.TextScaled = true
-	l.TextWrapped = false
-	l.TextTruncate = Enum.TextTruncate.AtEnd
+	l.TextWrapped = true
+	l.TextTruncate = Enum.TextTruncate.None
 end
 
 local function picture(

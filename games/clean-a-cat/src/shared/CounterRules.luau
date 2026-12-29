@@ -171,7 +171,7 @@ end
 
 -- (switch takeOnSit, issue 3217, round 6 of the wash loop polish) The player's own take need not wait for the crate
 -- to fade: the cat is out and sitting TAKE_EARLY seconds before READY_ATTRIBUTE (Effects/CounterCrate: out at 1.85 s
--- of the 2.4 with crateTrot, 1.6 s without), and the rest is only the empty crate fading. Helpers, the cards and the
+-- of the 2.4), and the rest is only the empty crate fading. Helpers, the cards and the
 -- line's walks keep the whole wait (CounterRules.settled).
 CounterRules.TAKE_EARLY_FLAG = "takeOnSit"
 CounterRules.TAKE_EARLY = 0.5

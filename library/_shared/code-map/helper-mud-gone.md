@@ -1,0 +1,1 @@
+- A helper's cat losing its mud (helperMud, issues 1763 and 5060): `client/Controllers/HelperMudController.luau` (fades each piece's own Transparency, never LocalTransparencyModifier, which the wash screen saves and puts back), rule `shared/DirtRules.luau` (`helperLevel`). Proof: gate scene `HelperMudGone`.

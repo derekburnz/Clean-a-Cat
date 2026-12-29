@@ -99,8 +99,8 @@ CounterCrate.ARRIVED = 0.25 -- studs, flat: the customer counts as on their mat
 CounterCrate.TOTAL = 2.4
 CounterCrate.SET = { 0, 0.5 }
 CounterCrate.DOOR = { 0.5, 0.8 }
-CounterCrate.WALK = { 0.8, 1.6 }
-CounterCrate.FADE = { 1.6, 2.4 }
+CounterCrate.WALK = { 0.75, 1.85 }
+CounterCrate.FADE = { 1.85, 2.4 }
 CounterCrate.LIFT = 0.6 -- studs over the straight line, mid arc
 CounterCrate.BACK = 1.3 -- studs from the cat's spot back towards the customer, where the crate's seat lands
 CounterCrate.BOB = 0.08 -- studs, each step of the walk out
@@ -109,14 +109,11 @@ CounterCrate.REACH = math.rad(50)
 CounterCrate.REACH_SECONDS = 0.7
 CounterCrate.DOOR_DEGREES = 110 -- when the crate has no DoorOpenDegrees
 
--- Switch crateTrot (issue 1522, Derek 2026-12-02: "cats walking out of cat bins when placed on table animation looks
+-- The trot (issue 1522, Derek 2026-12-02: "cats walking out of cat bins when placed on table animation looks
 -- bad"). The walk out was the crate's own sitting cat sliding to its spot in 0.8 s, turning as it slid and growing,
--- with no leg moving. With the switch on, the cat trots out on its own legs: it turns to face the way
+-- with no leg moving. Now the cat trots out on its own legs: it turns to face the way
 -- out, walks facing the way it goes, stops, turns to its sitting cat's facing and only then sits (the real counter cat
--- takes over). The walk gets WALK_TROT of the sequence, the fade the rest.
-CounterCrate.TROT_FLAG = "crateTrot"
-CounterCrate.WALK_TROT = { 0.75, 1.85 }
-CounterCrate.FADE_TROT = { 1.85, 2.4 }
+-- takes over).
 CounterCrate.TROT_GO = { 0.12, 0.74 } -- of the walk: the cat moves between these, turning before and after
 CounterCrate.TROT_TURN_IN = 0.15 -- of the walk: facing the way out by here
 CounterCrate.TROT_EDGE = 0.15 -- of the move: the legs' swing grows in and dies out over this at each end
@@ -146,12 +143,12 @@ local function share(t: number, span: { number }, scale: number): number
 	return math.clamp((t - from) / (to - from), 0, 1)
 end
 
-function CounterCrate.at(t: number, total: number, trot: boolean?): (number, number, number, number)
+function CounterCrate.at(t: number, total: number): (number, number, number, number)
 	local scale = if total > 0 then total / CounterCrate.TOTAL else 1
 	return share(t, CounterCrate.SET, scale),
 		share(t, CounterCrate.DOOR, scale),
-		share(t, if trot then CounterCrate.WALK_TROT else CounterCrate.WALK, scale),
-		share(t, if trot then CounterCrate.FADE_TROT else CounterCrate.FADE, scale)
+		share(t, CounterCrate.WALK, scale),
+		share(t, CounterCrate.FADE, scale)
 end
 
 -- (cardAfterCrate) Whether a counter cat's card may show: always with the switch off; with it on, once the cat is out
@@ -297,7 +294,7 @@ type Entry = {
 	walker: Model?,
 	walkFrom: CFrame?,
 	walkScale: number,
-	-- (crateTrot) the standing copy's legs, its pivot's height over its feet at walkScale, and the heights its feet
+	-- the standing copy's legs, its pivot's height over its feet at walkScale, and the heights its feet
 	-- leave from and land on
 	legs: { CatWalkOut.Leg }?,
 	standHeight: number?,
@@ -368,7 +365,7 @@ local function clean(entry: Entry)
 	local walker = entry.walker
 	if walker then
 		walker:Destroy()
-		CatMotion.release(walker) -- (crateTrot) its motion was held for the trot; nothing is kept for a gone cat
+		CatMotion.release(walker) -- its motion was held for the trot; nothing is kept for a gone cat
 		entry.walker = nil
 	end
 	if entry.crate then
@@ -565,8 +562,7 @@ local function step()
 		end
 		local total = readyAt - setAt
 		local t = now - setAt
-		local trot = sounds().LiveFlags.isOn(CounterCrate.TROT_FLAG)
-		local set, door, walk, fadeShare = CounterCrate.at(t, total, trot)
+		local set, door, walk, fadeShare = CounterCrate.at(t, total)
 		if still then
 			set, door, walk = 1, 1, 1
 		end
@@ -599,16 +595,14 @@ local function step()
 			local walker = entry.walker
 			if walker == nil then
 				local inside = catIn(crate)
-				if inside and trot then
+				if inside then
 					-- the copy's cat idles in the crate (a loaf, a sleep): it gets up, as built, to walk out, and its
 					-- idle motion stays off it from here on
 					CatMotion.hold(inside)
 				end
-				local legs: { CatWalkOut.Leg } = if inside and trot
-					then CatWalkOut.legs(inside)
-					else {}
+				local legs: { CatWalkOut.Leg } = if inside then CatWalkOut.legs(inside) else {}
 				if inside and #legs == 4 then
-					-- (crateTrot) the crate's cat walks out on its own four legs
+					-- the crate's cat walks out on its own four legs
 					local standBox, standSize = inside:GetBoundingBox()
 					local catBox, catSize = cat:GetBoundingBox()
 					local feetFrom = standBox.Position.Y - standSize.Y / 2
@@ -642,7 +636,7 @@ local function step()
 				local travel = if way.Magnitude > 0.2
 					then CFrame.lookAt(Vector3.zero, way).Rotation
 					else spot.Rotation
-				local span = (CounterCrate.WALK_TROT[2] - CounterCrate.WALK_TROT[1])
+				local span = (CounterCrate.WALK[2] - CounterCrate.WALK[1])
 					* (if total > 0 then total / CounterCrate.TOTAL else 1)
 				local bob = CatWalkOut.STAND_BOB
 					* swing
@@ -669,7 +663,7 @@ local function step()
 				local gone = entry.walker
 				if gone then
 					gone:Destroy()
-					CatMotion.release(gone) -- (crateTrot) held for the trot
+					CatMotion.release(gone) -- held for the trot
 					entry.walker = nil
 				end
 				show(cat)

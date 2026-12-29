@@ -153,7 +153,7 @@ local function popCheer(say: string)
 	if steady then
 		Kit.shrinkToFit(p.cheer, CHEER_TEXT - 4)
 	else
-		p.cheer.TextScaled = false
+		p.cheer.TextWrapped = false -- and TextScaled with it
 	end
 	p.cheer.Visible = true
 	p.percent.Visible = false

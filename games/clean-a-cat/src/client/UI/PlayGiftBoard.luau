@@ -643,7 +643,7 @@ local function drawTop(
 	if wideOf(view.headline, t.headline) > midW - captionW then
 		Kit.shrinkToFit(top.headline, t.headline) -- only when the big words truly lack room
 	else
-		top.headline.TextScaled = false
+		top.headline.TextWrapped = false -- and TextScaled with it
 	end
 
 	local playedW = math.floor(t.played * 3.4)

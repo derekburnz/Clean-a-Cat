@@ -12,17 +12,14 @@ return function()
 	end
 
 	describe("carry", function()
-		it("keeps the library's folded-arms pose", function()
-			local p = Carry.pose(Carry.CROSSED.arms)
+		it("fills a pose's missing joints with 0", function()
+			local p = Carry.pose(Carry.POSE.arms)
 			expect(p.shL).to.equal(25)
 			expect(p.elR).to.equal(35)
 			expect(p.neck).to.equal(-12)
 			expect(Carry.pose({}).shL).to.equal(0)
 		end)
-		it("uses Derek's hold behind its switch and always in Studio", function()
-			expect(Carry.chooseHold(false, false)).to.equal(Carry.CROSSED)
-			expect(Carry.chooseHold(true, false)).to.equal(Carry.POSE)
-			expect(Carry.chooseHold(false, true)).to.equal(Carry.POSE)
+		it("uses Derek's hold", function()
 			-- Derek's Catch a Cat Cafe arms (his reference, 2026-11-24): on R6 raised forward 65 and swung 35 in, so
 			-- they reach out at chest height and meet under the cat; head tipped down to him
 			local r6 = Carry.pose(Carry.POSE.arms6)
@@ -35,17 +32,13 @@ return function()
 		it("lays the loaf across the arms, against the chest, head end up", function()
 			local p = Carry.POSE
 			expect(p.loafTurn).to.equal(90)
-			expect(p.hug).to.equal(true)
-			expect(Carry.CROSSED.hug).to.equal(false)
 			expect(p.loafRoll > 0 and p.loafRoll <= 15).to.equal(true)
 			-- #353's head tipped onto his paws stands taller, so the loaf sits lower than a sit to keep it under the chin
-			expect(p.loafGap < p.gap and p.loafGap >= 0).to.equal(true)
+			expect(Carry.CLEAR15.gap < p.gap).to.equal(true)
 			-- R6's block arms: he sits higher on them, below his chin's room (0.8 clear at gap 0)
-			expect(p.loafGap6 > p.loafGap and p.loafGap6 < 0.8).to.equal(true)
-			expect(Carry.CROSSED.loafGap6).to.equal(Carry.CROSSED.loafGap)
+			expect(p.loafGap6 > Carry.CLEAR15.gap and p.loafGap6 < 0.8).to.equal(true)
 			-- R6's loaf sits a little out from the chest, off the climbing arms, but still on them
 			expect(p.loafOut6 > 0 and p.loafOut6 <= 0.5).to.equal(true)
-			expect(Carry.CROSSED.loafOut6).to.equal(0)
 			-- his width faces the chest, not his length: the muddy loaf is 1.38 wide and 1.87 long
 			local size = Vector3.new(1.38, 1.59, 1.87)
 			expect(near(Carry.reach(1, size, true), 0.5 + 0.69 + 0.05)).to.equal(true)

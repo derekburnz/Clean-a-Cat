@@ -1,6 +1,6 @@
 ---
 name: routine-upkeep
-description: "Use when the nightly full check, the nightly dev check or the vault nightly update needs doing, or for the tidy pass, the weekly repeat pass, the daily read of player feedback, the night report after a goodnight or the setup audit every 3 days: the steps to clear each one directly, with no new issue and no sign-off from Derek. Not for feature work or bugs Derek reports (those start as issues)."
+description: "Use when the nightly full check, the nightly dev check or the vault nightly update needs doing, or for the tidy pass, the weekly repeat pass, the daily read of player feedback, the night report after a goodnight, the setup audit every 3 days or the weekly clear-out of old switches: the steps to clear each one directly, with no new issue and no sign-off from Derek. Not for feature work or bugs Derek reports (those start as issues)."
 ---
 
 # Routine upkeep: clear it, no new issue
@@ -72,6 +72,14 @@ Derek, 2026-12-25: "I think we should at least run it every couple days." (issue
 4. Judge each hit: file and line, why it no longer fits, how sure. A rule with a reason, a safety stop or a check a script runs stays. Never drop or soften a call of Derek's; when two disagree the newer one wins and both places say so.
 5. Fix only what is small and sure (a stale name, a line said twice, pressure words with no reason, two rules that disagree with a newer call to settle it): one issue labelled `tools` (this job is the exception to "no new issue"), one PR titled "Setup audit <date>" with the findings as a table, Review-QA as always. First search open PRs for the same files. Never loosen a hook, a permission or a hard rule in this pass, and leave project instructions and memory to the coordinator: those go in the report with your pick.
 6. Report to the coordinator, at most 4 bullets of one sentence: found, fixed, left. Nothing found: no issue, no PR, no report, resolve the thread.
+
+## 9. Old switches out, every 7 days
+Issue 4624: a switch that has long been on for everybody leaves the code, so there are fewer paths to test and less dead code to read. Nothing a player sees changes. One thread, one batch of 6 to 10, one PR titled "Old switches out <date>". Due when the newest such PR is over a week old.
+1. `python3 games/clean-a-cat/tools/switch-age.py --first 24 --skip catPoof`. Take switches that sit together (one screen, one effect), so one Studio look covers them. Leave out a file an open PR changes. `catPoof` stays: the seat check runs with it off.
+2. For each: search the whole repo for the name. Keep the "on" path, then take out the check, the "off" path and what only that path used, the switch file or its two lines in `LiveFlags.luau`, its go-live line, the "off" spec cases, and its name in the gate scenes and in other switches' notes. A scene that turned it off to show the old look goes or shows the new one.
+3. Read each removed helper's callers: an argument or a constant left behind fails late. Run every spec that names a file you changed, not only the ones named after it.
+4. `prepush.sh --screens`, PR, Review-QA, then a Studio look at the merge, since the gate does not see motion or sound.
+5. Leave the stored values in live and dev alone, for good. Servers read only the names in the code, so a leftover does nothing, while a revert or an older version finds its switch still on. So never give a new switch a retired one's name: it would start on.
 
 ## Adding a job here
 A job is routine when it recurs on a schedule or from a bot, its steps are the same each time and it needs no call from Derek. Add it as a section in a small PR and say so in the end report so the coordinator updates project memory. Anything Derek reports himself is never routine: it starts as an issue.
