@@ -971,11 +971,11 @@ function LoadingScreen.start(playerGui: Instance)
 		local visits = player:GetAttribute(StarterRules.VISITS_ATTRIBUTE)
 		local saveWait = LiveFlags.isOn(LoadingScreenRules.SAVE_FLAG)
 		-- (introWait) a first join whose save beat this client: the truck still waits for the game
-		local introHeld = visits ~= nil
+		local introHeld = LiveFlags.isOn(LoadWholeRules.FIRST_FLAG)
+			and LiveFlags.isOn(LoadWholeRules.FLAG)
+			and visits ~= nil
 			and LoadingScreenRules.doneNow(visits)
 			and not game:IsLoaded()
-			and LiveFlags.isOn(LoadWholeRules.FLAG)
-			and LiveFlags.isOn(LoadWholeRules.FIRST_FLAG)
 		if introHeld or LoadingScreenRules.waitsForSave(saveWait, visits) then
 			run(build(playerGui), true, LiveFlags.isOn(LoadingScreenRules.CREEP_FLAG))
 			return
