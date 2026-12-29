@@ -1,0 +1,1 @@
+- Strong Index colours and the count with its bar (indexBright, issue 5180): `client/UI/IndexTabs.luau` (`Bright`, `drawTab`, `drawCard`, `drawHeader`), `client/UI/LegendPill.luau` (`face`), `client/UI/BrightRow.luau` (`of`, `track`), switch `shared/LiveFlagSwitches/indexBright.luau`, gate scene `uigate-scenes/IndexBright.luau`.

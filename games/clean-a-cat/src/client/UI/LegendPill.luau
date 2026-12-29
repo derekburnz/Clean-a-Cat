@@ -8,6 +8,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 
+local BrightRow = require(script.Parent:WaitForChild("BrightRow"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LegendPillRules = require(Shared:WaitForChild("LegendPillRules"))
@@ -36,6 +37,7 @@ export type Args = {
 	nameSize: number,
 	alert: boolean,
 	on: boolean,
+	face: BrightRow.Face?, -- (indexBright, issue 5180) the pill in the rarity's strong colour, words white on it
 }
 
 export type Pill = {
@@ -119,6 +121,9 @@ function LegendPill.draw(a: Args): Pill
 		local fill = frame("Fill", bar)
 		fill.BackgroundTransparency = 0
 		fill.BackgroundColor3 = a.colour
+		if a.face then
+			bar.BackgroundColor3, fill.BackgroundColor3 = BrightRow.TRACK, BrightRow.FILL
+		end
 		RoundFill.set(fill, LegendPillRules.fillShare(a.share)) -- (barRound) inside the round ends
 		fill.Visible = a.share > 0
 		Kit.corner(fill, UDim.new(0.5, 0))
@@ -130,7 +135,22 @@ function LegendPill.draw(a: Args): Pill
 	count.Size = UDim2.fromOffset(layout.count.w, layout.count.h)
 	count.Text = a.count
 
+	local face = a.face
+	if face then
+		BrightRow.paint(button, face)
+		strip.Visible = false -- the whole pill says the colour
+		for _, words in { name, count } do
+			words.TextColor3 = Kit.WHITE
+			Kit.stroke(words, 2)
+		end
+	end
+
 	local function mark(on: boolean)
+		if face then
+			edge.Color = if on then Kit.INK else face.rim
+			edge.Thickness = if on then 4 else 2
+			return
+		end
 		button.BackgroundColor3 = if on then PICKED else Kit.WHITE
 		edge.Color = if on then a.rim else Kit.line()
 		edge.Thickness = if on then 3 else 2
