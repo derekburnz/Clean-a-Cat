@@ -2085,6 +2085,20 @@ local function washing(player: Player): boolean
 	return cat ~= nil and carrying[player] == nil and cat.stage ~= "done"
 end
 
+-- (switch washShow, issue 5237) The cat in the player's own tub while they wash it: its number, its model's name and
+-- its dirt level (0: none). Nil with no cat there and for the prototype's cat without a kind.
+function SpaService.tubCat(player: Player): (number?, string?, number)
+	local cat = cats[player]
+	if cat == nil or not washing(player) then
+		return nil, nil, 0
+	elseif cat.mascot then
+		return cat.id, SudsRules.asset("_Dirty_Sit", hasAsset), 0
+	elseif cat.kind == nil then
+		return nil, nil, 0
+	end
+	return cat.id, `CleanACat_Cat_{cat.kind}_Dirty_Sit`, DirtRules.levelOf(cat.dirt) or 0
+end
+
 -- (switch giveUp, issue 3363) The player gives up the wash of the cat in their tub: it goes back to its owner at the
 -- door, as a cat they have not taken yet (CarryCat "door"), and the wash starts over when they take it again. Only a
 -- customer's cat in mid wash, never the kitten, a stray or a tutorial cat (GiveUpRules.allowed), and only with the

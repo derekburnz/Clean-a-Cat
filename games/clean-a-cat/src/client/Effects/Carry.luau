@@ -317,6 +317,21 @@ local function armFrames(rig: Rig, spec: { [string]: number }): { [Joint]: CFram
 	return out
 end
 
+-- (switch washShow, issue 5237) Turns another player's arms for this device alone: call the answer each PreSimulation
+-- with a spec (degrees, as Carry.REACH) and how much of it shows. nil for a character without shoulders.
+function Carry.arms(character: Model): ((spec: { [string]: number }, weight: number) -> ())?
+	local rig = bind(character)
+	if rig == nil then
+		return nil
+	end
+	return function(spec: { [string]: number }, weight: number)
+		for joint, frame in armFrames(rig, spec) do
+			local j = joint :: any
+			j.Transform = (j.Transform :: CFrame):Lerp(frame, weight)
+		end
+	end
+end
+
 -- Where the cat's base goes this frame: over the higher hand end, clear of the chest. nil without arms.
 -- How far the cat's middle must sit ahead of the chest's middle so he never sinks into it: half the chest, half
 -- the cat along the character's facing, and a small gap. A sit faces out, so his length (Z) runs along the facing;

@@ -579,8 +579,8 @@ jobs:
         timeout-minutes: 4
         run: node finishcheck.mjs --selftest
 
-      # Issue 4031: the leak check with twenty rounds a case (see the job `quick`), and its self test: six cases
-      # that break it on purpose, one per count and one over its build cap (issue 4273), must each be reported.
+      # Issue 4031: the leak check with twenty rounds a case (see the job `quick`), and its self test: seven cases
+      # that break it on purpose, one per count, one over its build cap (issue 4273) and one that never ends (5128), must each be reported.
       - name: Leak check, menus opened and redrawn over and over (twenty rounds)
         timeout-minutes: 15
         run: node leakcheck.mjs
