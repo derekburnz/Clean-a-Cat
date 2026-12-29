@@ -144,3 +144,6 @@ BUBBLES: 1 Bubble Crate
 
 ❤️ Like and ⭐ Favorite for more updates!
 ```
+
+## Christmas event taken out of the description (2026-12-28)
+Winter Bells left the live game with version 127 (switch `bellsGone`, issue 4744), so the page text no longer names it. Derek said yes to taking the Dec 23 line and the Winter Bells words out. Two lines went from `assets/clean-a-cat/store/description-2026-12-10.txt`: `🎄 CHRISTMAS EVENT: Wednesday, Dec 23!` and `🔔 Earn Winter Bells, open advent doors and shop festive looks`. The words "open advent doors" had already gone from the live page earlier that day. "Shop festive looks" went too, because those looks now come from the Cosmetic Crate, which is earned and never sold. Set on live with `store-setup.yml` action description; the title is not touched.
