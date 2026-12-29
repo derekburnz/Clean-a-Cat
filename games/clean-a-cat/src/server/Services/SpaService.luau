@@ -749,6 +749,21 @@ end
 -- station is not built yet. Last, the brush strokes this cat takes (fewer with the Pro Brush), so the client
 -- counts the same strokes as the server.
 local quickCut: { [SpaRules.Cat]: boolean } = setmetatable({}, { __mode = "k" }) :: any -- (brushQuick)
+
+-- (washThorough, issue 5160) Whether `cat` gets the longer wash: never one of a new save's first cats.
+local function thoroughFor(save: any, cat: SpaRules.Cat): boolean
+	if save == nil or cat.mascot then
+		return false
+	end
+	local profile, badges = save.profile, save.badges
+	return require(Shared:WaitForChild("WashThoroughRules")).long(save.stars, {
+		if type(profile) == "table" and type(profile.all) == "table"
+			then profile.all.washes
+			else nil,
+		if type(badges) == "table" then badges.washes else nil,
+	})
+end
+
 local function sendCat(player: Player, cat: SpaRules.Cat)
 	local kind = cat.kind
 	if kind == nil then
@@ -819,7 +834,8 @@ local function sendCat(player: Player, cat: SpaRules.Cat)
 		cat.stray,
 		cat.brushStrokes,
 		dirt,
-		slow
+		slow,
+		thoroughFor(save, cat)
 	)
 end
 
