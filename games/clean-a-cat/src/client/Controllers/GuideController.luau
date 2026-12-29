@@ -65,6 +65,7 @@ local Guide = {
 local GuideController = {}
 
 local scrub: any = nil -- ScrubController: a wash under way (questLeadLate)
+local walkUp: any = nil -- WalkUpController: where a town stand opens (questLeadLate)
 local carry: any = nil -- CarryController, for the cats on the counter (goRealCat)
 
 local player = Players.LocalPlayer
@@ -164,7 +165,14 @@ local function place(spot: string): Vector3?
 		local stand = if stands
 			then stands:FindFirstChild(TownPropRules.NAME_PREFIX .. station)
 			else nil
-		return if stand and stand:IsA("Model") then (stand :: Model):GetPivot().Position else nil
+		if stand == nil or not stand:IsA("Model") then
+			return nil
+		end
+		-- (questLeadLate) the stand opens on the ring beside it, so the arrow ends there
+		local ring: Vector3? = if walkUp and LiveFlags.isOn(Guide.QuestLead.LATE_FLAG)
+			then walkUp.ringOf(stand)
+			else nil
+		return ring or (stand :: Model):GetPivot().Position
 	end
 	-- (noOldCrateArrow, issue 2492) where the held crate is now; no arrow while it is in the Pets window
 	local crateAt = JoinQuiet.crateSpot(LiveFlags.isOn)
@@ -302,6 +310,13 @@ local function inside(window: string, target: GuideViewRules.Target?): GuiObject
 		return if card then findButton(card, target.button) else nil
 	elseif target.slot then
 		-- PetsWindow: with the helper's slot picked, one tap on a pet tile gives it to them
+		-- (questLeadLate) with another slot picked that tap goes elsewhere, so their own slot comes first
+		local own = if guided and Guide.QuestLead.leads(guided.id, false, LiveFlags.isOn)
+			then Guide.Pets.slotSpot(target.slot)
+			else nil
+		if own then
+			return own
+		end
 		return findButton(frame, "Tap", "Put ")
 	elseif target.supply then
 		-- (shampooGoal) SupplyWindow: one row an item, named by its id, holding Buy and Use; Buy while none is held,
@@ -466,6 +481,15 @@ local function checkGuide()
 		return not goalWaits(g.id)
 	end)
 	-- (shelfPages) a held crate: the arrow leads through the crate windows to its Open
+	-- (questLeadLate) Pets also comes back by itself, when the Crates window it led to closes: on the helper's slot too
+	if
+		g.target
+		and g.target.slot
+		and not UI.isOpen(g.window)
+		and Guide.QuestLead.leads(g.id, false, LiveFlags.isOn)
+	then
+		Guide.Pets.pickOnOpen(g.target.slot)
+	end
 	local lit: GuiObject? = if crateLeads(g.id) then crateSpot() else nil
 	if lit then
 		Guide.Arrow.point(lit, "goal", why)
@@ -1027,6 +1051,7 @@ end
 function GuideController.Init(controllers: { [string]: any })
 	carry = controllers.CarryController
 	scrub = controllers.ScrubController
+	walkUp = controllers.WalkUpController
 	Guide.Do.use(controllers.IndexController)
 end
 

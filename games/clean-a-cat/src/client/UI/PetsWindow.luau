@@ -224,6 +224,7 @@ local function countIn(group: CrateViewRules.Group, list: { [number]: boolean })
 end
 
 local picked = CrateRules.PLAYER_SLOT
+local slotTaps: { [string]: GuiObject } = {} -- the tap that picks each open slot, as last drawn (slotSpot)
 local pickOnOpen: string? = nil -- the slot the next open starts on (a helper's pet box in Helpers, issue 929)
 local secondSlot = false -- the Second pet slot pass (Pass_SecondPetSlot): two slots a row
 local placeListeners: { (id: number, slot: string?) -> () } = {}
@@ -1020,6 +1021,7 @@ local function drawSlot(
 	if not row.locked then
 		-- made before the boxes, so a box's own tap (a later sibling's child) sits over it
 		local tap = tapArea(card, `Pick {mine} pet slot`)
+		slotTaps[row.slot] = tap
 		tap.Activated:Connect(function()
 			picked = row.slot
 			PetsWindow.redraw()
@@ -1038,6 +1040,7 @@ local function drawSlot(
 				PetsWindow.redraw()
 			end)
 			local tap1 = tapArea(first, `Pick {mine} pet slot`)
+			slotTaps[row.slot] = tap1
 			tap1.ZIndex = if LiveFlags.isOn(Kit.CHIP_FIT_FLAG) then 6 else 4
 			tap1.Activated:Connect(function()
 				picked = row.slot
@@ -2327,6 +2330,13 @@ end
 -- The next open starts with `slot` picked (it glows), not the player's own: a pet tapped then goes there.
 function PetsWindow.pickOnOpen(slot: string)
 	pickOnOpen = slot
+end
+
+-- (questLeadLate, issue 5167) What to tap so that a pet tapped next goes to `slot`: its own box, or nil when it is picked
+-- already (or has no box to tap).
+function PetsWindow.slotSpot(slot: string): GuiObject?
+	local tap: GuiObject? = slotTaps[slot]
+	return if picked ~= slot and tap and tap.Parent ~= nil then tap else nil -- no parent: its bar was drawn again
 end
 
 function PetsWindow.onPlace(fn: (id: number, slot: string?) -> ())
