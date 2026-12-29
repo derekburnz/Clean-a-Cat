@@ -111,6 +111,8 @@ end
 local function gifts()
 	h.allButtons(true)
 	flags("windowFit", "giftBoard", "giftTop", "playGiftSteps", "claimAll")
+	-- the white tiles with a pill under them: dev has giftBright on, whose coloured cards scene GiftBright checks
+	game:GetService("ReplicatedStorage"):SetAttribute("LiveFlag_giftBright", false)
 	local ladder = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.PlayGiftLadder")
 	ladder.setShown(true)
 	ladder.set(638, 0)
