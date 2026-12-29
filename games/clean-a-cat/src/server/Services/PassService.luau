@@ -31,6 +31,7 @@ local AllPassesRules = require(Shared:WaitForChild("AllPassesRules"))
 local BuilderGoneRules = require(Shared:WaitForChild("BuilderGoneRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local MomentOfferRules = require(Shared:WaitForChild("MomentOfferRules"))
 local OwnerModeRules = require(Shared:WaitForChild("OwnerModeRules"))
 local OwnerTestRules = require(Shared:WaitForChild("OwnerTestRules"))
 local Passes = require(Shared:WaitForChild("Passes"))
@@ -229,7 +230,7 @@ local function check(player: Player, save: SaveSchema.Save)
 	end
 end
 
-local function onRequest(player: Player, rawKey: unknown)
+local function onRequest(player: Player, rawKey: unknown, rawPlace: unknown)
 	if not on() then
 		return
 	end
@@ -266,7 +267,11 @@ local function onRequest(player: Player, rawKey: unknown)
 		warn(`PassService: prompt for {key} failed: {err}`)
 		return
 	end
-	ShopTrackService.purchase(player, key, "prompt")
+	-- (momentOffer) where the row stood that asked, for purchase_step only
+	local place = if LiveFlags.isOn(MomentOfferRules.FLAG)
+		then Guard.oneOf(rawPlace, MomentOfferRules.PLACES)
+		else nil
+	ShopTrackService.purchase(player, key, "prompt", place)
 end
 
 local function onFinished(player: Player, passId: number, bought: boolean)
