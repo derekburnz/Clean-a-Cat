@@ -1,0 +1,1 @@
+- `bedCat` (issue 5185): a washed cat on the bed in the place of Suds, with a small bonus. Needs catIndex, indexTabs, indexOneList, indexLegend and sudsMascot, all on live. Goes live with the push that carries it, once seen on dev. An older server keeps the pick in the save, shows Suds and gives no bonus.

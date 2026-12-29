@@ -49,12 +49,13 @@ function CoinOfferRules.offer(
 	price: (key: string) -> unknown,
 	owns: (key: string) -> boolean,
 	isOn: IsOn,
-	ready: boolean
+	ready: boolean,
+	store: ((key: string) -> unknown)? -- (ownPrice) ShopViewRules.cards
 ): Offer?
 	if not CoinOfferRules.active(isOn) or not ready then
 		return nil
 	end
-	for _, card in ShopViewRules.cards(price, owns, isOn) do
+	for _, card in ShopViewRules.cards(price, owns, isOn, store) do
 		if table.find(CoinOfferRules.RUNGS, card.key) and not card.owned and not card.locked then
 			return {
 				key = card.key,
