@@ -985,7 +985,11 @@ local function finale()
 	end
 
 	-- (issue 4990) reward popups that come with the last quest's pay and in the middle of the scene: they wait out the
-	-- hotel's own scene and the final one, then show one after the other
+	-- hotel's own scene and the final one, then show one after the other. crateNotes (issue 5137) is off here: with it
+	-- a crate is a small note at the side and no popup at all
+	local NOTES = "LiveFlag_crateNotes"
+	local notesWas = ReplicatedStorage:GetAttribute(NOTES)
+	ReplicatedStorage:SetAttribute(NOTES, false)
 	begin(true)
 	before = screens()
 	UIShim.fire(finished.OnClientEvent, STATION_BUILD)
@@ -1013,6 +1017,7 @@ local function finale()
 	UI.closePop()
 	UIShim.advance(1)
 	ended("finale-pop")
+	ReplicatedStorage:SetAttribute(NOTES, notesWas)
 
 	-- a respawn part way
 	begin(true)
@@ -1154,7 +1159,23 @@ local function finale()
 		end
 	end
 	before = screens()
-	check("finale-show:plays", runTo(4), "it never plays")
+	-- (issue 5189) it goes up a few pieces a frame before the scene, never all of it at once
+	local most, stood = 0, 0
+	for _ = 1, 40 do
+		run(FRAME * 10, function()
+			local stage, now = onStage(), 0
+			for _, item in if stage then stage:GetDescendants() else {} do
+				now += if item:IsA("BasePart") then 1 else 0
+			end
+			most = math.max(most, now - stood)
+			stood = now
+		end)
+		if QuestFinale.isPlaying() then
+			break
+		end
+	end
+	check("finale-show:plays", QuestFinale.isPlaying(), "it never plays")
+	check("finale-show:spread", stood > 1500 and most <= 220, `{most} of {stood} parts came in one frame`)
 	UIShim.advance(FRAME) -- its first frame: the camera is on the stage
 	local shown, cutAt, showWords, deaf, live, lowest, highest = 0, nil, nil, true, false, math.huge, 0
 	local lastAt = camera.CFrame.Position
@@ -1201,6 +1222,7 @@ local function finale()
 	check("finale-show:cut", jumps == 1 and cutAt ~= nil and showWords ~= nil and math.abs(cutAt - showWords) < 0.15, `{jumps} cuts, words at {showWords}`)
 	check("finale-show:deaf", deaf, "Skip works before its 3 seconds")
 	check("finale-show:fills", plain == 0 and live, "Skip does not show itself filling up, or never gets full")
+	UIShim.advance(2) -- thrown away a few pieces a frame too
 	check("finale-show:gone", onStage() == nil, "the dream spa is left standing")
 	check("finale-show:own", plotLook() == look, "the player's own spa is not as it was")
 	ended("finale-show")
@@ -1235,6 +1257,7 @@ local function finale()
 			rawset(Comfort, "reducedMotion", realReduced)
 		end
 		UIShim.advance(FRAME * 2)
+		UIShim.advance(2)
 		check(`{key}:gone`, onStage() == nil, "the dream spa is left standing")
 		ended(key)
 		local left = gui:FindFirstChild(Show.GUI)

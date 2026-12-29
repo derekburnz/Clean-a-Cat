@@ -5,7 +5,8 @@
 -- button in the More tray) only the card shows.
 --
 --   StuckPointer.build(playerGui, onGo)   makes it once, hidden, in its own layer; onGo() when the player presses Go
---   StuckPointer.show(button, line)       shows it for `line` ({ text, picture }), the hand over `button` (nil: none)
+--   StuckPointer.show(button, line, why, cat)   shows it for `line` ({ text, picture }), the hand over `button` (nil:
+--                                         none); cat() is the cat waiting to be taken, which the card keeps off
 --   StuckPointer.hide()
 --   StuckPointer.isShown()
 --
@@ -16,8 +17,12 @@
 -- (switch stuckClear, issue 4824) The hand stands on the side of the button where it covers no other button and no
 -- words, as the yellow arrow does (ArrowClearRules.side), and never on a paid button: with no such place only the card
 -- shows. The card keeps off the hand and the HUD's buttons and words.
+--
+-- (switch stuckOffCat, issue 5183, with stuckClear) The card keeps off the cat waiting to be taken as well: it stood over
+-- the cat at the counter on a phone, just above Take. With no place clear of both it stays away while that is so.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ArrowClearRules = require(Shared:WaitForChild("ArrowClearRules"))
@@ -65,7 +70,8 @@ local stays: ((now: number) -> boolean)? = nil -- (arrowGate) whether the hand m
 local pick: ArrowRoom.Pick? = nil -- (stuckClear) the side of the button the hand stands on
 local cardRead = -math.huge -- (stuckClear) when the card's place was worked out
 local cardSize = Vector2.zero -- (stuckClear) and how big the card was then
-local cardMiddle = Vector2.zero -- (stuckClear) the place
+local cardMiddle: Vector2? = nil -- (stuckClear) the place; (stuckOffCat) nil: none, the card is away
+local waitingCat: (() -> Model?)? = nil -- (stuckOffCat) the cat waiting to be taken
 local shownAt = 0
 local stepping: RBXScriptConnection? = nil
 
@@ -85,6 +91,26 @@ end
 
 local function rectOf(g: GuiObject): StuckRules.Rect
 	return { at = g.AbsolutePosition, size = g.AbsoluteSize }
+end
+
+-- (stuckOffCat) Where the waiting cat is on the screen, in AbsolutePosition's space as ArrowRoom's zones are.
+local function catOnScreen(): ArrowClearRules.Zone?
+	local camera = Workspace.CurrentCamera
+	local cat = if waitingCat and LiveFlags.isOn(StuckRules.CAT_FLAG) then waitingCat() else nil
+	if cat == nil or camera == nil then
+		return nil
+	end
+	local box, size = cat:GetBoundingBox()
+	local corners = {}
+	for _, x in { -0.5, 0.5 } do
+		for _, y in { -0.5, 0.5 } do
+			for _, z in { -0.5, 0.5 } do
+				local at = box:PointToWorldSpace(size * Vector3.new(x, y, z))
+				table.insert(corners, (camera:WorldToScreenPoint(at)))
+			end
+		end
+	end
+	return StuckRules.catZone(corners)
 end
 
 -- (stuckClear) What the card keeps off with the hand at `try`: the rest of the HUD, the button and the whole bounce.
@@ -123,10 +149,21 @@ local function placeClear(p: Parts, button: GuiObject?, scale: number, wave: num
 	local gap = ArrowClearRules.GAP * scale
 	local usual = at + card / 2
 	if card ~= cardSize then -- its words were just laid out
-		pick, cardRead, cardSize = nil, -math.huge, card
+		pick, cardRead, cardSize, cardMiddle = nil, -math.huge, card, nil
 	end
+	local cat: ArrowClearRules.Zone? = nil
 	local function room(zones: { ArrowClearRules.Zone }): Vector2?
-		return StuckRules.cardClear(usual, card, viewport, MARGIN * scale, zones, gap)
+		cat = catOnScreen()
+		if cat == nil then
+			return StuckRules.cardClear(usual, card, viewport, MARGIN * scale, zones, gap)
+		end
+		local all = table.clone(zones)
+		table.insert(all, { min = cat.min - origin, max = cat.max - origin, paid = false })
+		return StuckRules.cardOffCat(usual, cardMiddle, card, viewport, MARGIN * scale, all, gap)
+	end
+	local function middle(zones: { ArrowClearRules.Zone }): Vector2?
+		local spot = room(zones)
+		return if spot == nil and cat == nil then usual else spot
 	end
 	local spot: Vector2? = nil
 	if button then
@@ -147,7 +184,7 @@ local function placeClear(p: Parts, button: GuiObject?, scale: number, wave: num
 		)
 		if kept ~= pick then
 			pick = kept
-			cardMiddle = room(withHand(kept, button, origin)) or usual
+			cardMiddle = middle(withHand(kept, button, origin))
 		end
 		local drawn
 		spot, drawn = ArrowRoom.spot(kept, button, origin, wave)
@@ -163,10 +200,13 @@ local function placeClear(p: Parts, button: GuiObject?, scale: number, wave: num
 			zone.min -= origin
 			zone.max -= origin
 		end
-		cardMiddle = room(zones) or usual
+		cardMiddle = middle(zones)
 	end
 	p.hand.Visible = spot ~= nil
-	p.card.Position = UDim2.fromOffset(cardMiddle.X - card.X / 2, cardMiddle.Y - card.Y / 2)
+	-- away is off the screen, not hidden: a hidden card's words are not laid out, so its size would not be known
+	local corner = if cardMiddle then cardMiddle - card / 2 else -2 * (card + Vector2.one)
+	p.card.Position = UDim2.fromOffset(corner.X, corner.Y)
+	p.go.Selectable = cardMiddle ~= nil
 end
 
 -- Places the hand and the card for this frame, `t` seconds after it showed.
@@ -214,8 +254,8 @@ local function place(t: number)
 end
 
 function StuckPointer.hide()
-	target = nil
-	pick, cardRead = nil, -math.huge
+	target, waitingCat = nil, nil
+	pick, cardRead, cardMiddle = nil, -math.huge, nil
 	local connection = stepping
 	if connection then
 		connection:Disconnect()
@@ -229,7 +269,13 @@ function StuckPointer.hide()
 end
 
 -- `why`: can the player do what the hand points at now, is it done (ArrowGateRules): the hand goes, the card stays.
-function StuckPointer.show(button: GuiObject?, line: Line, why: ArrowGateRules.Why)
+-- `cat`: the cat waiting to be taken, nil with none (stuckOffCat).
+function StuckPointer.show(
+	button: GuiObject?,
+	line: Line,
+	why: ArrowGateRules.Why,
+	cat: (() -> Model?)?
+)
 	local p = parts
 	if p == nil then
 		return
@@ -237,6 +283,7 @@ function StuckPointer.show(button: GuiObject?, line: Line, why: ArrowGateRules.W
 	StuckPointer.hide()
 	target = if ArrowGateRules.may(why, LiveFlags.isOn) then button else nil
 	stays = ArrowGateRules.watch(why, LiveFlags.isOn)
+	waitingCat = cat
 	p.title.Text = MainQuestRules.title(LiveFlags.isOn) -- (mainQuest, issue 4175) "Main Quest", else "Next goal"
 	p.say.Text = line.text
 	Icons.draw(line.picture, p.picture)
