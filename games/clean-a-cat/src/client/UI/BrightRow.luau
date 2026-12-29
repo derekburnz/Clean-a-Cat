@@ -65,7 +65,7 @@ end
 -- Words on a button, a tile, a plate or a bar's track keep their own colour: anything with a fill of its own is left.
 function BrightRow.words(parent: Instance)
 	for _, child in parent:GetChildren() do
-		if child:IsA("TextLabel") then
+		if child:IsA("TextLabel") and child.BackgroundTransparency >= 1 then
 			(child :: TextLabel).TextColor3 = Kit.WHITE
 			if child:FindFirstChildOfClass("UIStroke") == nil then
 				Kit.stroke(child, if child.TextSize < 24 then 2 else 3).Name = INK
