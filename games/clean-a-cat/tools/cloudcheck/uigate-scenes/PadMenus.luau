@@ -5,6 +5,7 @@
 --   PadLost      (padLost, issue 5130) a window closes after its ringed button was destroyed: nothing stays selected
 --   PadPopFirst  (padPopFirst, issue 5131) a reward card over an open window: the window takes no selection while it is
 --                up, the card shows A, and the ring is back in the window after it
+--   PadPopPet    (padPopFirst) the pet card's "Nice!" shows A beside its word
 --   PadTidy      (padTidy, issue 5132) no Menu hint while the wash hand shows, and the press rings nothing; a stick held
 --                as the hand shows does not move it at once
 local h = ...
@@ -15,6 +16,7 @@ local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
 local PadMenu = h.UIShim.require(CLIENT .. "UI.PadMenu")
 local PadCursor = h.UIShim.require(CLIENT .. "Spa.PadCursor")
 local RewardPop = h.UIShim.require(CLIENT .. "UI.RewardPop")
+local closePet = nil
 local FLAGS = { "padOrder", "padLost", "padPopFirst", "padTidy" }
 
 local function check(ok, what)
@@ -134,6 +136,33 @@ return {
 			end,
 		},
 		{
+			"PadPopPet",
+			function()
+				-- the pet card's "Nice!" shows A too, clear of its word; it stays up for the picture
+				start("padPopFirst")
+				closePet = RewardPop.show(
+					gui().HUD.Root,
+					{ title = "Mochi", sub = "Rare", icon = "Gift" },
+					nil,
+					nil,
+					{ name = "Mochi", rarity = "Rare", more = "+2% coins" }
+				)
+				h.UIShim.advance(1)
+				local nice = gui():FindFirstChild("Nice", true)
+				local key = nice and nice:FindFirstChild("KeyClose")
+				check(key, "the pet card's button shows no A")
+				check(
+					nice.AbsoluteSize.X >= 100 and key.AbsoluteSize.X > 10,
+					"the pet card is not drawn"
+				)
+				local right = key.AbsolutePosition.X + key.AbsoluteSize.X
+				local word = nice.AbsolutePosition.X
+					+ nice.AbsoluteSize.X / 2
+					- nice.TextBounds.X / 2
+				check(right <= word, `the A lies {right - word} px over "Nice!"`)
+			end,
+		},
+		{
 			"PadTidy",
 			function()
 				start("padTidy")
@@ -172,6 +201,10 @@ return {
 		},
 	},
 	close = function()
+		if closePet then
+			closePet()
+			closePet = nil
+		end
 		GuiService.SelectedObject = nil
 		PadCursor.tick(0.016, false, nil)
 		for _, name in FLAGS do
