@@ -18,7 +18,7 @@ local Play = {
 
 function Play.run()
 	local CatRules, DirtRules = shared("CatRules"), shared("DirtRules")
-	local SpecialRules = shared("SpecialRules")
+	local SpecialRules, DirtStepRules = shared("SpecialRules"), shared("DirtStepRules")
 	local BOMB = SupplyRules.BOMB
 	local SLACK = 60 -- seconds a visitor who is due may wait for a free place in the line
 	saved(801, {
@@ -84,7 +84,7 @@ function Play.run()
 				end
 				bombs = held
 			elseif event == "CatReady" and here and x[2] == here then
-				local short = x[7] == 2 and table.find(x[3], "wet") == nil
+				local short = not DirtStepRules.dries(x[7], true) and table.find(x[3], "wet") == nil
 				if short ~= (name == "New" and washed == 0) then
 					fail(
 						if short then "a later visitor's wash is short" else "the first visitor's wash is not short",

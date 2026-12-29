@@ -234,7 +234,7 @@ What to read after a week on live: how many days it takes to own every build. Th
 | `special.every` | a random 8 to 15 min of play after the first | Now and then | 2026-11-25 |
 | `special.back` with `moreSpecials` (issue 4703) | the first visitor of each later visit: a random 2 to 4 min of play after the join | Derek: "the special cats rarely come and to make it more common". The wait of 8 to 15 min started over at every join, so a 10 minute visit met nobody 7 times in 10 | 2026-12-28 |
 | `special.often` with `moreSpecials` | then a random 5 to 8 min after the last one left or was washed (6.5 on average, was 11.5) | Nearly twice as often in a long visit, still an event | 2026-12-28 |
-| `special.first` with `specialSoon` (issue 5214) | 1:50 of the first session, a few cats after the first customer's Epic (`firstEpic`); dirt level 2 and no blow dry | Derek: "make a scripted special customer early and them more common so people stay seeing cool cats". Most new players who leave do it in minutes one to three, during a wash, so its cat waits in view then and its own wash is short | 2026-12-29 |
+| `special.first` with `specialSoon` (issue 5214) | 1:50 of the first session, a few cats after the first customer's Epic (`firstEpic`); dirt level 1, so no blow dry (level 2 still had it on the player's device) | Derek: "make a scripted special customer early and them more common so people stay seeing cool cats". Most new players who leave do it in minutes one to three, during a wash, so its cat waits in view then and its own wash is short | 2026-12-29 |
 | `special.firstCrate` with `specialSoon` | with the second special washed, not the first | A crate lights up Pets, in the middle of "Hire Jo" and "Use Bubble Shampoo" | 2026-12-29 |
 | `special.back` with `specialSoon` | a random 1 to 2 min of play after a later join | Seen even in a short visit | 2026-12-29 |
 | `special.often` with `specialSoon` | then a random 3 to 5 min after the last one left or was washed | Half as many again as `moreSpecials` | 2026-12-29 |
@@ -247,7 +247,7 @@ What it does to the rest: a special pays about four average customers (section 2
 
 With `specialSoon`, visitors met in one visit to a save past its first one, before and now: 5 min 1.0 and 1.0; 10 min 1.3 and 2.0; 20 min 2.9 and 4.1; 30 min 4.0 and 6.2; 60 min 8.1 and 12.2. A new save meets its first at 1:50, was 4:00.
 
-What that does to the rest: an 11.5 minute stretch meets about 2.5, was 1.8. Each takes the place of one average customer and pays about 100 coins more (section 24), so the stretch pays about 70 coins or 4% more; the new save's first pays less than a later one, being dirt level 2. All the Special page takes about 3 hours of long visits, was 4.7. The daily and weekly special quests pay no more, only sooner. Pay, the 5% crate and every rarity chance stay, so no shown chance changes.
+What that does to the rest: an 11.5 minute stretch meets about 2.5, was 1.8. Each takes the place of one average customer and pays about 100 coins more (section 24), so the stretch pays about 70 coins or 4% more; the new save's first pays less than a later one, being dirt level 1. All the Special page takes about 3 hours of long visits, was 4.7. The daily and weekly special quests pay no more, only sooner. Pay, the 5% crate and every rarity chance stay, so no shown chance changes.
 
 ## 10. Crates and pets
 
