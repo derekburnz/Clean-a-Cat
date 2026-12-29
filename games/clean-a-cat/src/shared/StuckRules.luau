@@ -19,6 +19,7 @@ local StuckRules = {}
 
 StuckRules.FLAG = "stuckPointer"
 StuckRules.CLEAR_FLAG = "stuckClear" -- (issue 4824) the hand stands clear of other buttons and words
+StuckRules.CAT_FLAG = "stuckOffCat" -- (issue 5183) the card stands clear of the cat waiting to be taken, too
 StuckRules.IDLE_SECONDS = 45 -- with nothing useful done, then the hint
 StuckRules.AGAIN_SECONDS = 240 -- the same goal's hint at most once in this long
 StuckRules.SHOW_SECONDS = 15 -- how long the hint stays, if nothing useful happens first
@@ -117,6 +118,70 @@ function StuckRules.cardClear(
 	local half = card / 2
 	local edge = half + Vector2.one * margin
 	return ArrowClearRules.clearOf(at, half, zones, edge, viewport - edge, gap)
+end
+
+-- (stuckOffCat) The box on the screen round a cat's `corners`, each as Camera:WorldToScreenPoint gives it (Z: how far in
+-- front of the camera). nil with one behind the camera: the cat is not in view.
+function StuckRules.catZone(corners: { Vector3 }): ArrowClearRules.Zone?
+	local min, max = Vector2.one * math.huge, Vector2.one * -math.huge
+	for _, corner in corners do
+		if corner.Z <= 0 then
+			return nil
+		end
+		local at = Vector2.new(corner.X, corner.Y)
+		min, max = ArrowClearRules.low(min, at), ArrowClearRules.high(max, at)
+	end
+	return { min = min, max = max, paid = false }
+end
+
+-- (stuckOffCat) cardClear with the cat's zone among `zones`. The card stays at `now`, where it stands, while it
+-- touches none, so it does not hop as the cat breathes or the camera turns a little. cardClear only looks straight up, down
+-- and to the sides of `at`; with the cat in the middle of a phone that is often all taken, so the corners between two
+-- zones are looked at too.
+function StuckRules.cardOffCat(
+	at: Vector2,
+	now: Vector2?,
+	card: Vector2,
+	viewport: Vector2,
+	margin: number,
+	zones: { ArrowClearRules.Zone },
+	gap: number
+): Vector2?
+	if now and StuckRules.cardClear(now, card, viewport, margin, zones, 0) == now then
+		return now
+	end
+	local best = StuckRules.cardClear(at, card, viewport, margin, zones, gap)
+	if best then
+		return best
+	end
+	local room = card / 2 + Vector2.one * gap
+	local least = card / 2 + Vector2.one * margin
+	local most = viewport - least
+	local across, down = { least.X, most.X }, { least.Y, most.Y }
+	for _, zone in zones do
+		for _, x in { zone.min.X - room.X, zone.max.X + room.X } do
+			if x >= least.X and x <= most.X then
+				table.insert(across, x)
+			end
+		end
+		for _, y in { zone.min.Y - room.Y, zone.max.Y + room.Y } do
+			if y >= least.Y and y <= most.Y then
+				table.insert(down, y)
+			end
+		end
+	end
+	for _, x in across do
+		for _, y in down do
+			local spot = Vector2.new(x, y)
+			if
+				(best == nil or (spot - at).Magnitude < ((best :: Vector2) - at).Magnitude)
+				and ArrowClearRules.isClear(spot, card / 2, zones, least, most, gap)
+			then
+				best = spot
+			end
+		end
+	end
+	return best
 end
 
 return table.freeze(StuckRules)
