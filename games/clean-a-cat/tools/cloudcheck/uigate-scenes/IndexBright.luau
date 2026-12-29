@@ -81,6 +81,26 @@ end
 local function check(tabName, rarity)
 	open(tabName, rarity)
 	local row = gui():FindFirstChild("TopRow", true)
+	-- to another tab and back: each tab shows once, and only the picked one is yellow
+	h.UI.showIndexTab(if tabName == "Pets" then "Cosmetics" else "Pets", nil, nil)
+	h.UIShim.advance(0.5)
+	h.UI.showIndexTab(tabName, rarity, nil)
+	h.UIShim.advance(1)
+	local shown = 0
+	for _, button in row.Tabs:GetChildren() do
+		if button:IsA("GuiObject") and button.Visible then
+			shown += 1
+			local tint = (button:FindFirstChild("Face") or button):FindFirstChild("BrightFace")
+			local points = tint.Color.Keypoints
+			local yellow = points[#points].Value:ToHex():upper() == "FFB52E"
+			if yellow ~= (button.Name == tabName) then
+				error(`indexBright: on {tabName} the {button.Name} tab has the wrong colour`, 0)
+			end
+		end
+	end
+	if shown ~= 3 then
+		error(`indexBright: {shown} tabs show`, 0)
+	end
 	for _, name in { "Cats", "Pets", "Cosmetics" } do
 		local button = row.Tabs[name]
 		face(button:FindFirstChild("Face") or button, `the {name} tab`)

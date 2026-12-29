@@ -49,6 +49,26 @@ return {
 			"QueueBright",
 			function()
 				open({ "Muffin", "Cotton", "Patches" }, false)
+				-- opened again the cards are the same ones; with another cat first in line they are drawn anew
+				local gui = game:GetService("Players").LocalPlayer
+					:FindFirstChildOfClass("PlayerGui")
+				local queue = gui.HUD.Root.Queue
+				local before = queue:FindFirstChild("Customer1", true)
+				h.UI.closeAll()
+				h.UIShim.advance(0.3)
+				h.UI.open("Queue")
+				h.UIShim.advance(0.3)
+				if queue:FindFirstChild("Customer1", true) ~= before then
+					error("queueBright: opening the window again built its cards again")
+				end
+				h.UI.closeAll()
+				open({ "Patches", "Cotton", "Muffin" }, false)
+				local name = queue:FindFirstChild("Customer1", true).Head.Who:FindFirstChild("Name")
+				if name.Text ~= "Patches" then
+					error(`queueBright: the first card still says {name.Text}`)
+				end
+				h.UI.closeAll()
+				open({ "Muffin", "Cotton", "Patches" }, false)
 			end,
 		},
 		{

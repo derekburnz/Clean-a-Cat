@@ -640,6 +640,38 @@ local function clearRow(row: GuiObject)
 	end
 end
 
+-- (queueBright) Everything the cards are drawn from but the screen, as one text.
+local function lineKey(): string
+	local out: { string } = {
+		tostring(Comfort.textAdded()),
+		tostring(Comfort.textScale()),
+		tostring(LiveFlags.isOn(BIG_ROWS_FLAG)),
+		tostring(LiveFlags.isOn("menuTidy")),
+	}
+	local function add(value: any)
+		if type(value) ~= "table" then
+			table.insert(out, tostring(value))
+			return
+		end
+		local names = {}
+		for name in value do
+			table.insert(names, tostring(name))
+		end
+		table.sort(names)
+		for _, name in names do
+			table.insert(out, name)
+			local inner = value[name]
+			add(if inner == nil then value[tonumber(name)] else inner)
+		end
+	end
+	add(cards)
+	add(pickable)
+	return table.concat(out, "|")
+end
+
+local drawnKey = "" -- what the cards on show were drawn from
+local tallest = 0 -- design px: the tallest of them
+
 local function redraw()
 	local p = parts
 	if p == nil then
@@ -692,11 +724,22 @@ local function redraw()
 	p.headText.Text = if #cards == 0 then "No one is waiting yet" else headline
 
 	p.rowList.Padding = UDim.new(0, s.gap)
-	clearRow(p.row)
-	table.clear(bars)
-	local tallest = 0
-	for _, card in cards do
-		tallest = math.max(tallest, drawCard(card, p.row, s, short, stacked))
+	-- (queueBright) the same line as last drawn stays: opening the window again builds nothing
+	local key = if LiveFlags.isOn(BRIGHT_FLAG)
+		then `{scale}|{short}|{tiny}|{stacked}|{lineKey()}`
+		else ""
+	if key == "" or key ~= drawnKey then
+		clearRow(p.row)
+		table.clear(bars)
+		tallest = 0
+		for _, card in cards do
+			tallest = math.max(tallest, drawCard(card, p.row, s, short, stacked))
+		end
+		drawnKey = key
+	else
+		for _, entry in bars do
+			showBar(entry) -- the hearts drained while the window was shut
+		end
 	end
 	local bar = if scrolls then SCROLL_BAR + 4 else 0
 	p.row.Size = UDim2.new(1, 0, 0, tallest + s.room + (if tiny and scrolls then 0 else 4) + bar)

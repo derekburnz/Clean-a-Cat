@@ -360,6 +360,7 @@ local Keep = {
 	pages = {} :: { [string]: KeptPage },
 	legends = {} :: { [string]: { [string]: KeptButton } },
 	tabs = {} :: { [string]: { key: string, button: TextButton } },
+	tabsBright = false, -- (indexBright) each tab is kept twice, picked and not: a tap builds neither again
 	claimKey = "",
 }
 local backBound = false
@@ -2151,7 +2152,8 @@ redraw = function()
 	local tabW = if bare
 		then math.floor((inner - besideClose - topTaken - GAP * (tabCount - 1)) / tabCount)
 		else s.tabW
-	if not keeping or next(Keep.tabs) == nil then
+	if not keeping or next(Keep.tabs) == nil or Keep.tabsBright ~= Bright.on() then
+		Keep.tabsBright = Bright.on()
 		clear(p.tabsRow)
 		table.clear(Keep.tabs)
 	end
@@ -2169,15 +2171,26 @@ redraw = function()
 		local key = `{name == tab}|{counted.have}|{counted.total}|{tabW}|{rowH}|{LiveFlags.isOn(
 			TabPics.FLAG
 		)}|{Thin.now}|{Thin.pictures}|{Thin.counts}|{Thin.name}|{Comfort.textAdded()}|{Bright.on()}`
-		local old = Keep.tabs[name]
+		local slot = name
+		if Bright.on() then
+			slot = `{name}/{name == tab}`
+			local other = Keep.tabs[`{name}/{name ~= tab}`]
+			if other then
+				other.button.Visible = false
+				other.button.Name = Keep.HIDDEN
+			end
+		end
+		local old = Keep.tabs[slot]
 		if old and old.key == key then
+			old.button.Name = name
+			old.button.Visible = true
 			continue -- (indexKeep) the same tab as last drawn stays
 		elseif old then
 			old.button:Destroy()
 		end
 		local button = drawTab(name, counted.have, counted.total, order, tabW, p.tabsRow)
 		if keeping then
-			Keep.tabs[name] = { key = key, button = button }
+			Keep.tabs[slot] = { key = key, button = button }
 		end
 	end
 	local tabsW = if bare then inner - besideClose - topTaken else tabCount * (tabW + GAP)

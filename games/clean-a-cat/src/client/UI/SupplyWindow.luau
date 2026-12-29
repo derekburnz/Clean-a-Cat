@@ -173,6 +173,16 @@ local function fillOdds(row: Row, height: number, tight: boolean?)
 	if box == nil then
 		return
 	end
+	-- (supplyBright) the same odds as last drawn stay, with their outlines
+	local parts = { tostring(LiveFlags.isOn(BRIGHT_FLAG)), tostring(height), tostring(tight) }
+	for _, odd in shownOdds do
+		table.insert(parts, `{odd.rarity}={odd.percent}`)
+	end
+	local key = table.concat(parts, "|")
+	if LiveFlags.isOn(BRIGHT_FLAG) and box:GetAttribute("Drawn") == key then
+		return
+	end
+	box:SetAttribute("Drawn", key)
 	for _, child in box:GetChildren() do
 		if child:IsA("GuiObject") then
 			child:Destroy()
