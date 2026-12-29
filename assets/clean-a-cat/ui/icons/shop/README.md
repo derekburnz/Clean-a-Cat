@@ -14,7 +14,7 @@ the ink outline all round). Render, don't edit by hand.
 | `CleanACat_UI_Shop_ThankYou.png` | Thank You (the product ThankYou): a gold heart set in a low mint cushion, the Shop card's gold heart (#2527) |
 | `CleanACat_UI_Shop_Builder2.png` | the second builder: the builder with his toolbox and "+1" |
 | `CleanACat_UI_Shop_GoldenSponge.png` | the golden sponge with sparkles |
-| `CleanACat_UI_Shop_ExtraWorker.png` | the Extra Worker pass: Lou with "+1" (never Jo's picture, #1036) |
+| `CleanACat_UI_Shop_ExtraWorker.png` | the Extra Worker pass: Lou with "+1" (never Jo's picture, #1036); since #5175 the game and the buy prompt use `CleanACat_UI_ShopCard_ExtraWorker.png` |
 | `CleanACat_UI_Shop_PetSlot2.png` | the second pet slot: two pets with "+1" |
 | `CleanACat_UI_Shop_StarterPet.png` | the starter pack (#1090): Midas the golden pet, whole, wings out, with sparkles. Never a sponge (Derek) |
 
@@ -26,6 +26,7 @@ pictures with a thick ink outline, `CleanACat_UI_ShopCard_<Name>.png`: `Coins2x`
 `PackAdventure`, `PackDreamy`. They stand beside the `CleanACat_UI_Shop_` pictures above and do not replace them: today's
 Shop keeps its pictures until the one page Shop (#4752) turns on behind its switch.
 Uploaded to the group on 2026-12-28 (run 52225922465); their ids are `ShopCard<Name>` in `Icons.luau`.
+`ExtraWorker` was drawn again on 2026-12-29 (#5175): a slim, cute girl with Lou's skin, side ponytail and uniform (run 52586498772).
 
 Drawn by Google Flow (Nano Banana) from our own pictures above, so each shows what the pass gives, then cut out, brightened
 and badged by `blender/shop_cutout.py`. Change one by drawing it again and running that script, never by hand. How to ask

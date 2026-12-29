@@ -27,6 +27,7 @@ export type Area = {
 	rim: number, -- how thick the rim is
 	grid: boolean, -- the neon grid in place of the rays
 	faint: boolean,
+	corner: number?, -- its round corners, CORNER when not given
 }
 -- A plate from `x`, `y` (its top) in the card. `measure` is the longest text its picture must leave room for.
 export type Box = {
@@ -205,7 +206,7 @@ end
 
 function BrightCard.paint(card: GuiObject, look: Look, area: Area)
 	shade(card, look[1], look[2])
-	Kit.corner(card, UDim.new(0, CORNER))
+	Kit.corner(card, UDim.new(0, area.corner or CORNER))
 	local edge = Kit.stroke(card, area.rim)
 	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	edge.Color = look[3]
