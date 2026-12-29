@@ -1,0 +1,1 @@
+- Sparkles as a cat comes clean (issue 5054, switch cleanSparkle): `client/Effects/CleanSparkle.luau`, presets `cleanSparkle` and `cleanSparkleFar` in `client/Effects/Presets.luau`, played by `client/Controllers/EffectsController.luau` (CatClean) and `client/Effects/HelperPuff.luau`. Proof: `tests/specs/CleanSparkle.spec.luau`; how it looks, by eye in Studio.

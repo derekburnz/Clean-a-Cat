@@ -234,6 +234,7 @@ function PlusCard.build(root: Instance): Frame
 
 	w.layer:GetPropertyChangedSignal("Visible"):Connect(redraw)
 	Players.LocalPlayer:GetAttributeChangedSignal(PlusRules.ATTRIBUTE):Connect(redraw)
+	Window.onTextSize(w.layer, redraw)
 	local camera = Workspace.CurrentCamera
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)

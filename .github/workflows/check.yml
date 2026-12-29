@@ -270,10 +270,9 @@ jobs:
     needs: plan
     if: needs.plan.outputs.skip != 'true'
     runs-on: ubuntu-latest
-    # 30 on pull requests and pushes (issue 4526: 24 before, and a green run took 20). The full set also runs the self tests,
-    # the longer play check and the line checks: 17 to 21 minutes, and past 24 on a slow machine, which stopped it one
-    # second after its last test passed (issue 4520). So it gets 40, like `motion` below.
-    timeout-minutes: ${{ needs.plan.outputs.full == 'true' && 40 || 30 }}
+    # 40, like `motion` below. A run takes 15 to 31 minutes by how fast its machine is, and lower limits stopped good
+    # runs (24 in issues 4520 and 4526, 30 in issue 5079).
+    timeout-minutes: 40
     permissions:
       contents: read
       pull-requests: read # (issue 4236) the vault checks read the pull request's body
@@ -281,7 +280,16 @@ jobs:
       run:
         working-directory: ${{ env.GAME_DIR }}/tools/cloudcheck
     steps:
+      # (issue 5079) a checkout once hung for the job's whole 30 minutes: stopped after 3 (it takes seconds), tried again
       - uses: actions/checkout@v5
+        id: checkout
+        timeout-minutes: 3
+        continue-on-error: true
+        with:
+          ref: ${{ inputs.commit }}
+      - name: Check out again if that failed or hung
+        if: steps.checkout.outcome != 'success'
+        uses: actions/checkout@v5
         with:
           ref: ${{ inputs.commit }}
 
@@ -589,7 +597,11 @@ jobs:
   # Issue 4705: at the largest text size the shortest phone hit the 120 minute limit and the phone took 108, so those two
   # sizes run two parts on a machine: four machines and two.
   # That is 31 machines; 37 jobs have been seen running at once here (2026-12-21), so pull requests still get theirs.
-  # A size too slow again: more parts and machines (DEV_PARTS in uigate.mjs), not a longer limit.
+  # Issue 5075: one of those quarters hit the limit again. A part alone on a machine ran no faster than two side by
+  # side, so more machines for the same parts would not have helped. Two thirds of a scene's time went on one walk of
+  # the tree before every layout (ui-shim.luau, `layers`); without it a part takes about half as long.
+  # A size too slow again: time a scene's steps first (open, watch, close), then smaller parts (DEV_PARTS in
+  # uigate.mjs), not a longer limit.
   ui:
     name: UI gate, ${{ matrix.machine.name }}
     needs: plan

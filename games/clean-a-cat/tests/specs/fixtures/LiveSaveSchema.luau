@@ -1,6 +1,6 @@
 --!strict
 -- FIXTURE, not game code: src/shared/SaveSchema.luau as the build on live has it.
--- Live build: 4efe1f9d06eb7a6007abf195e16f2d1679b91747
+-- Live build: df91417d43bd4c6c9e6cd98639451419c6499ae8
 -- Written by tools/live-save-fixture.sh; never edit by hand. tests/specs/SaveCompat.spec.luau reads it.
 -- SaveSchema: what one player's save holds, and how an old save is brought up to date. Pure (no Roblox services),
 -- so tests/specs/SaveSchema.spec.luau checks it.
@@ -237,6 +237,13 @@ export type Save = {
 	-- slots "s1" to "s6", one entry per buy; read with TownStallRules.cleanBuys.
 	decorCrates: number?, -- (switch decorCrates, issue 3582) Decor Crates held, 0 to DecorCrateRules.MAX. Not in a new
 	-- save; nil until the first one. Read with DecorCrateRules.clean.
+	-- (switch bellsGone, issue 4744; BellSwapRules) true once the bells, globe rolls, presents and shards left in this save
+	-- became Cosmetic Crates and coins. Nil until then; an old server keeps it untouched.
+	bellsSwapped: boolean?,
+	-- (switch cosmeticCrates, issue 4743; CosmeticCrateRules) Cosmetic Crates held, 0 to 99, and the crates opened in a
+	-- row with no Legendary, 0 to 19. Nil until the first crate; an old server keeps both untouched.
+	cosmeticCrates: number?,
+	cosmeticLuck: number?,
 	friendWash: { day: number, count: number }?, -- (switch friendWash, issue 2059) friend washes this player finished
 	-- today at friends' tubs: the player's calendar day (SaveSchema.day) and the count, at most FriendWashRules.DAY_CAP.
 	-- Not in a new save; read with FriendWashRules.clean.

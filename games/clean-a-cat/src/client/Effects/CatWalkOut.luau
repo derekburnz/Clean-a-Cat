@@ -11,7 +11,7 @@
 --   ground  (Sync-Agent's sweep on 56601b4) the trot follows the floor under it, within FOLLOW of the line. The hop
 --           keeps its own arc and lands at the way out's height: the tub is one box to a ray, so rays under the hop
 --           (#1208) raised it to 4.7 studs and landed it on the box's top, 0.7 over the tiles (Sync on a77e3e6)
---   stand   (switch catWalkStand, Derek 2026-11-26: "cat should switch to the walking animation/model ... not bouncing
+--   stand   (Derek 2026-11-26: "cat should switch to the walking animation/model ... not bouncing
 --           while sitting animation") the copy is the cat's standing model (Assets.CleanACat_Cat_<Cat>, the model's Cat
 --           attribute) with its worn bow moved to the standing head's BowSlot, and its legs step in a trot: the
 --           diagonal pairs (front 1 with back 2) swing LEG_SWING either way, tucked still during the hop. A cat whose
@@ -29,7 +29,7 @@
 --   CatWalkOut.at(t, walkSeconds) -> (hop, walk, fade)   pure: each step's share (0 to 1) at `t` seconds
 --   CatWalkOut.walkSeconds(distance) -> number   pure: the trot's length for `distance` studs
 --   CatWalkOut.left() -> number                  seconds until every walk-out playing now has faded (0 when none);
---                                                the recap card waits for it with recapAfterWalk (issue 1175)
+--                                                the recap card waits for it (issue 1175)
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -55,7 +55,6 @@ CatWalkOut.MAX_WALK = 4
 CatWalkOut.FADE = 0.7
 CatWalkOut.BOB = 0.12
 CatWalkOut.STEP_HZ = 3.2
-CatWalkOut.STAND_FLAG = "catWalkStand"
 CatWalkOut.POOF_FLAG = "catPoof"
 CatWalkOut.POOF_FADE = 0.35 -- (catPoof) seconds the cat takes to vanish from the tub
 CatWalkOut.POOF = "revealSparkle"
@@ -158,15 +157,6 @@ local function poofOn(): boolean
 	return ok and on == true
 end
 
-local function standOn(): boolean
-	local ok, on = pcall(function()
-		local LiveFlags =
-			require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags")) :: any
-		return LiveFlags.isOn(CatWalkOut.STAND_FLAG)
-	end)
-	return ok and on == true
-end
-
 -- (switch tubSplash, issue 1296; Design: "the reverse, taking a washed cat out, shrinks back the same way") the size
 -- the cat shrinks to over the hop out of the tub: CounterRules.CAT_SCALE, as it waited; nil with the switch off.
 CatWalkOut.SHRINK_FLAG = "tubSplash"
@@ -254,7 +244,7 @@ local function legsOf(copy: Model): { Leg }
 	return legs
 end
 
--- For Effects/CounterCrate's walk out of the crate (switch crateTrot, issue 1522): the same legs.
+-- For Effects/CounterCrate's walk out of the crate (issue 1522): the same legs.
 CatWalkOut.legs = legsOf
 
 -- Writes `legs` under the copy's frame `cf`, `walked` seconds into a trot. `size` is the copy's scale now over its
@@ -306,7 +296,7 @@ function CatWalkOut.play(cat: Model, to: CFrame, arrive: (() -> ())?)
 	end
 	local copy: Model = cloned
 	local legs: { Leg } = {}
-	if standOn() and not poofOn() then
+	if not poofOn() then
 		local stand = standingCopy(copy)
 		if stand then
 			copy:Destroy()

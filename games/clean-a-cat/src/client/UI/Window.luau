@@ -1760,7 +1760,8 @@ function Window.new(name: string, title: string, badgeIcon: string, root: Instan
 	-- (tabFrameFirst) a card padded to its group's frame keeps its size when what it holds grows or shrinks (a list
 	-- trimmed to the room, a tab of its own tapped), so nothing placed it again: Upgrade's own tabs left the card
 	-- where Window.fit put it, 5 px low. What it holds is watched too.
-	stack:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+	-- (settleLoop, issue 5085) keepOnScreen scales it with the card, and trims or grows the list in it
+	stack:GetPropertyChangedSignal("AbsoluteSize"):Connect(Settle.wrap(function()
 		if
 			layer.Visible
 			and card.Size.Y.Offset ~= 0
@@ -1768,7 +1769,9 @@ function Window.new(name: string, title: string, badgeIcon: string, root: Instan
 		then
 			keepOnScreen(w)
 		end
-	end)
+	end, function(): boolean
+		return LiveFlags.isOn(Settle.FLAG)
+	end))
 	-- (windowBack, issue 2733) marks when the X was pressed, so UI can tell an X close (back to the parent window)
 	-- from a tap outside (closes all)
 	close.Activated:Connect(function()
@@ -1945,6 +1948,18 @@ local function groupWidth(w: Window, width: number): number
 		end
 	end
 	return widest
+end
+
+-- (bigTextTrue, issue 4673) `draw()` runs when the player picks another text size in Roblox's menu while a window's
+-- `layer` shows: words it holds at their usual size (Kit.keepText and the like) kept the size worked out for the one
+-- before, 1 px tall after Largest, until the window was opened again. A window that keeps its drawing has
+-- Comfort.textAdded in its key.
+function Window.onTextSize(layer: GuiObject, draw: () -> ())
+	Comfort.onTextScaleChanged(function()
+		if layer.Visible and LiveFlags.isOn(Comfort.TRUE_FLAG) then
+			draw()
+		end
+	end)
 end
 
 -- Sizes in design pixels for the current screen. `shift` moves the card below the middle (TOPBAR_SHIFT by default);

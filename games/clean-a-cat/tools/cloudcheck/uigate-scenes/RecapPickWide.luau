@@ -52,7 +52,7 @@ end
 
 local function switches(wide)
 	for _, name in
-		{ "recapCard", "recapCalm", "recapNextFit", "dirtLevels", "rarityMark", "recapPick" }
+		{ "recapCard", "recapCalm", "dirtLevels", "rarityMark", "recapPick" }
 	do
 		h.flag(name, true)
 	end

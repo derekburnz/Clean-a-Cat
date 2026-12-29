@@ -81,6 +81,21 @@ local function farSparkle(count: number): Emitter
 	return out
 end
 
+-- (cleanSparkle, issue 5054) The sparkles as a cat comes clean, from just in front of it (Effects/CleanSparkle): gold,
+-- so they show on a pale coat and on the wall, and thrown wide enough to pass the cat's sides. They shrink away more
+-- than they fade. `spread` stays under 90, so none flies back into the cat.
+local function cleanSparkle(count: number, size: number): Emitter
+	local out = sparkle(count)
+	out.color = { GOLD_LIGHT, GOLD }
+	out.size = { size, 0 }
+	out.transparency = { 0, 0.3 }
+	out.lifetime = { 0.7, 1 }
+	out.speed = { 4, 7 }
+	out.spread = 65
+	out.lightEmission = 0
+	return out
+end
+
 local function droplets(count: number): Emitter
 	return {
 		texture = "",
@@ -284,6 +299,8 @@ local Presets: { [Tier]: { [string]: Emitter } } = {
 		mudChunks = mud(4),
 		revealSparkle = sparkle(6),
 		epicSparkle = farSparkle(6),
+		cleanSparkle = cleanSparkle(6, 0.5),
+		cleanSparkleFar = cleanSparkle(6, 1),
 		shakeDroplets = droplets(6),
 		furPuff = fur(4),
 		bowHearts = hearts(3),
@@ -301,6 +318,8 @@ local Presets: { [Tier]: { [string]: Emitter } } = {
 		mudChunks = mud(6),
 		revealSparkle = sparkle(8),
 		epicSparkle = farSparkle(8),
+		cleanSparkle = cleanSparkle(8, 0.5),
+		cleanSparkleFar = cleanSparkle(8, 1),
 		shakeDroplets = droplets(10),
 		furPuff = fur(6),
 		bowHearts = hearts(3),

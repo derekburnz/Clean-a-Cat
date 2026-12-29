@@ -1,7 +1,7 @@
 --!strict
 -- HelperTubLabel: the Second, Third and Fourth Tubs are the helpers' tubs (Design 2026-11-30, issue 1335). Standing at
 -- one with a cat in their arms, the player saw the carry's "Put in tub" prompt (its reach covers the helper tub) and E
--- sent the cat to their own tub with no word why. With the switch helperTubLabel on, while the player carries a cat
+-- sent the cat to their own tub with no word why. While the player carries a cat
 -- and is nearer a built helper tub than their own tub's seat (within REACH of it), the carry prompt is off and a short
 -- label over that tub reads "Helper tub", or "Hire a helper to wash here" while no helper is hired. Away from it the
 -- prompt comes back as it was. Client only; nothing is sent.
@@ -14,13 +14,11 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
 
 local HelperTubLabel = {}
 
-HelperTubLabel.FLAG = "helperTubLabel"
 HelperTubLabel.REACH = 8 -- studs from a helper tub's middle where its label takes over from the carry prompt
 HelperTubLabel.TUBS = table.freeze({ "SecondTub", "ThirdTub", "FourthTub" }) :: { string }
 HelperTubLabel.HELPER_TEXT = "Helper tub"
@@ -109,12 +107,7 @@ function HelperTubLabel.start(carryPrompt: () -> ProximityPrompt?, carrying: () 
 			local character = player.Character
 			local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
 			local p = carryPrompt()
-			if
-				not LiveFlags.isOn(HelperTubLabel.FLAG)
-				or not carrying()
-				or root == nil
-				or not root:IsA("BasePart")
-			then
+			if not carrying() or root == nil or not root:IsA("BasePart") then
 				gui.Enabled = false
 				unmute()
 				continue

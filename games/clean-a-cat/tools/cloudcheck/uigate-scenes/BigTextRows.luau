@@ -184,7 +184,6 @@ return {
 				})
 				h.UI.open("SnowGlobe")
 				h.UIShim.advance(0.6)
-				GuiService.PreferredTextSize = before
 				local corner = nil
 				for _, piece in gui():GetDescendants() do
 					if piece.Name == "Corner" and piece:FindFirstChild("Have") then
@@ -195,6 +194,8 @@ return {
 				local odds = corner.Parent.Chances.Odds
 				local over = right(odds) - have.AbsolutePosition.X
 				local size = odds:FindFirstChildWhichIsA("TextLabel", true).TextSize
+				-- last: an open window draws again at the size it is put back to (issue 4673)
+				GuiService.PreferredTextSize = before
 				if over > 0 or size > 20 then
 					error(
 						`BigTextRows: Odds draws at {size} and reaches {over} px past the bells' left edge`,

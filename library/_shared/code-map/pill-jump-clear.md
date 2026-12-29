@@ -1,0 +1,1 @@
+- World pills keep off the phone's jump button (switch `pillJumpClear`, issue 5093): how far a pill moves up `src/client/Spa/PillLayout.luau` (`lift`, `ease`, spec `tests/specs/PillLayout.spec.luau`), `clearJump` in `src/client/Controllers/PromptController.luau`. Gate scene `PillJumpClear` (`tools/cloudcheck/uigate-scenes/PillJumpClear.luau`).

@@ -29,6 +29,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
 local ButtonPic = require(script.Parent:WaitForChild("ButtonPic"))
+local GamepadNav = require(script.Parent:WaitForChild("GamepadNav"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Window = require(script.Parent:WaitForChild("Window"))
@@ -76,6 +77,8 @@ local SCREEN_MARGIN = 64
 local SHORT_SHIFT = -40 -- design px above the middle on a short screen: the phone's keyboard comes up from below
 local MIN_TAP = 44 -- real px
 local NOTE_EDGE = 8 -- design px above and below the note's words
+local NOTE_TALL = 16000 -- design px: the note's own height, room for a full text of empty lines at the largest text
+local KEY_BAR = 32 -- real px above a phone's keys that the keyboard's bar covers and Roblox leaves out (about 28)
 local PIC_SIDE = 8 -- design px left of a choice's picture, and between it and the words
 local PIC_ROOM = 10 -- design px a choice is taller than its picture
 
@@ -121,7 +124,6 @@ type Parts = {
 	grid: Frame,
 	choices: { [string]: TextButton },
 	holder: ScrollingFrame,
-	under: UIPadding,
 	box: TextBox,
 	send: TextButton,
 }
@@ -188,10 +190,12 @@ local function picture(button: TextButton, id: string, on: boolean, s: Sizes)
 	shownWords.TextSize = if textFirst() then s.tagText else s.choiceText
 end
 
--- Scrolls the note so the line being typed is seen, above a phone's keyboard too. The part of the box behind the
--- keyboard becomes room under the text (`under`) instead of the box's own least height, so the end of the scroll is
--- always the last line standing on the keyboard. Scrolls only with the cursor at the end of the text.
-local function keepLineSeen(holder: ScrollingFrame, under: UIPadding, box: TextBox)
+-- Sets how far the note scrolls, and scrolls it so the line being typed is seen, above a phone's keyboard too (the part
+-- of the box behind the keyboard is added under the text). Follows only with the cursor at the end of the text.
+-- The canvas is set by hand from the text's own height, in a box always tall enough for all of it: with
+-- AutomaticCanvasSize and the box's AutomaticSize together, Roblox stopped growing the box once it filled the holder,
+-- so the lines after that showed nowhere (Studio, issue 5033).
+local function keepLineSeen(holder: ScrollingFrame, box: TextBox)
 	local high, design = holder.AbsoluteSize.Y, holder.Size.Y.Offset
 	if high <= 0 or design <= 0 then
 		return
@@ -200,15 +204,16 @@ local function keepLineSeen(holder: ScrollingFrame, under: UIPadding, box: TextB
 	local keyTop: number? = nil
 	if textFirst() and box:IsFocused() and UserInputService.OnScreenKeyboardVisible then
 		-- from the whole screen's top; AbsolutePosition counts from under the top bar
-		keyTop = UserInputService.OnScreenKeyboardPosition.Y - GuiService:GetGuiInset().Y
+		keyTop = UserInputService.OnScreenKeyboardPosition.Y - GuiService:GetGuiInset().Y - KEY_BAR
 	end
-	local least = (box.TextSize + 2 * NOTE_EDGE) * scale
+	local edges = 2 * NOTE_EDGE * scale
+	local least = box.TextSize * scale + edges
 	local seen = FeedbackRules.seenAbove(holder.AbsolutePosition.Y, high, keyTop, least)
-	local shown = math.floor(seen / scale + 0.01)
-	box.Size = UDim2.new(1, 0, 0, shown)
-	under.PaddingBottom = UDim.new(0, design - shown)
+	local past = math.max(0, box.TextBounds.Y + edges - seen) -- real px of the text that do not fit
+	holder.CanvasSize =
+		UDim2.fromOffset(0, if past > 0 then math.ceil((high + past) / scale) else 0)
 	if box:IsFocused() and box.CursorPosition > #box.Text then
-		holder.CanvasPosition = Vector2.new(0, holder.AbsoluteCanvasSize.Y) -- past the end: Roblox stops it there
+		holder.CanvasPosition = Vector2.new(0, past)
 	end
 end
 
@@ -256,14 +261,21 @@ local function redraw()
 	p.box.TextEditable = not (typing and full)
 	local boxHigh = math.max(if typing then s.bigBox else s.box, tap)
 	p.holder.Size = UDim2.new(1, 0, 0, boxHigh)
-	-- the box's least height: it grows with its text and the holder scrolls (less while a keyboard covers it)
-	p.box.Size = UDim2.new(1, 0, 0, boxHigh)
-	keepLineSeen(p.holder, p.under, p.box)
+	keepLineSeen(p.holder, p.box)
 	p.box.TextSize = s.boxText
 	p.box.PlaceholderText = if not typing
 		then PlainWordsRules.now(FeedbackCard.HINT) -- each time the card is laid out, so it follows the switch
 		elseif full then FeedbackCard.FULL
 		else FeedbackCard.ASKS[picked or ""] or FeedbackCard.ASK
+	-- the box is taller than it looks, so a gamepad's way past it is set by hand
+	local first = p.choices[FeedbackRules.CHOICES[1]]
+	p.box.NextSelectionDown = if typing then first else p.send
+	p.send.NextSelectionUp = if typing then first else p.box
+	if typing then
+		for _, button in p.choices do
+			button.NextSelectionUp, button.NextSelectionDown = p.box, p.send
+		end
+	end
 	p.send.Size = UDim2.new(1, 0, 0, math.max(s.button, tap))
 	p.send.TextSize = s.text
 	if LiveFlags.isOn("feedbackSendPics") then
@@ -424,7 +436,6 @@ function FeedbackCard.build(root: Instance): Frame
 	holder.BackgroundColor3 = Kit.WHITE
 	holder.BorderSizePixel = 0
 	holder.CanvasSize = UDim2.new()
-	holder.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	holder.ScrollingDirection = Enum.ScrollingDirection.Y
 	holder.ScrollBarThickness = 6
 	holder.ScrollBarImageColor3 = Kit.INK_SOFT
@@ -437,7 +448,7 @@ function FeedbackCard.build(root: Instance): Frame
 
 	local box = Instance.new("TextBox")
 	box.Name = "Note"
-	box.AutomaticSize = Enum.AutomaticSize.Y
+	box.Size = UDim2.new(1, 0, 0, NOTE_TALL)
 	box.BackgroundTransparency = 1
 	box.ClearTextOnFocus = false
 	box.MultiLine = true
@@ -454,17 +465,26 @@ function FeedbackCard.build(root: Instance): Frame
 	boxPad.PaddingTop, boxPad.PaddingBottom = UDim.new(0, NOTE_EDGE), UDim.new(0, NOTE_EDGE)
 	boxPad.Parent = box
 	box.Parent = holder
-	local under = Instance.new("UIPadding")
-	under.Name = "UnderText"
-	under.Parent = holder
+	-- a gamepad's ring follows the box's real height, far past the card, so the holder's own edge turns gold instead
+	local noRing = Instance.new("Frame")
+	noRing.BackgroundTransparency = 1
+	box.SelectionImageObject = noRing
+	local edgeInk, edgeWide = boxEdge.Color, boxEdge.Thickness
+	box.SelectionGained:Connect(function()
+		edgeInk, edgeWide = boxEdge.Color, boxEdge.Thickness
+		boxEdge.Color, boxEdge.Thickness = GamepadNav.RING, GamepadNav.RING_PX
+	end)
+	box.SelectionLost:Connect(function()
+		boxEdge.Color, boxEdge.Thickness = edgeInk, edgeWide
+	end)
 	local function follow()
-		keepLineSeen(holder, under, box)
+		keepLineSeen(holder, box)
 	end
 	box:GetPropertyChangedSignal("TextBounds"):Connect(follow)
 	box:GetPropertyChangedSignal("CursorPosition"):Connect(follow)
 	box.Focused:Connect(follow)
 	box.FocusLost:Connect(follow)
-	holder:GetPropertyChangedSignal("AbsoluteCanvasSize"):Connect(follow) -- the room under the text is there now
+	holder:GetPropertyChangedSignal("AbsoluteCanvasSize"):Connect(follow) -- the canvas has its new length now
 	UserInputService:GetPropertyChangedSignal("OnScreenKeyboardVisible"):Connect(follow)
 	UserInputService:GetPropertyChangedSignal("OnScreenKeyboardPosition"):Connect(follow)
 	box:GetPropertyChangedSignal("Text"):Connect(function()
@@ -487,7 +507,6 @@ function FeedbackCard.build(root: Instance): Frame
 		grid = grid,
 		choices = choices,
 		holder = holder,
-		under = under,
 		box = box,
 		send = sendButton,
 	}
@@ -505,6 +524,7 @@ function FeedbackCard.build(root: Instance): Frame
 				window.layer.Visible = false
 			end
 		end)
+	Window.onTextSize(window.layer, redraw)
 	local camera = Workspace.CurrentCamera
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)

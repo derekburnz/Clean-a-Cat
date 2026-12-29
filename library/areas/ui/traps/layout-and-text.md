@@ -8,15 +8,20 @@ Read when you lay out or resize a window, a list, a card or text. Add a new trap
 - **`AbsolutePosition` is below the top inset,** even when the gui ignores it. Add the inset for anything placed from a world position.
 - **`ScreenInsets = None` puts text under the notch.**
 - **Scroll canvas numbers are on-screen pixels** under a UIScale. An opening window pops from 85% to full size, so a list scrolled as it opens ends short (issue 4752: 140 px on a phone). Hold the place until the list's drawn size stands still (`scrollTo` in `UI/ShopPage`). The gate's shim does this only with `UIShim.canvasInScreenPx`.
+- **A growing TextBox in a ScrollingFrame stops growing** (issue 5033, seen in Studio, not in the gate). With `AutomaticCanvasSize` on the frame and `AutomaticSize` on the box, lines past the frame's height show nowhere. Give the box a fixed tall height and set `CanvasSize` from its `TextBounds` (`keepLineSeen` in `UI/FeedbackCard`).
 - **SurfaceGui axes differ from the part's.** On a default part's Top face the canvas top left is the part's (-X, +Z) corner, canvas +X runs along -Z and +Y along +X. Probe before drawing.
 - **A board's SurfaceGui in the world is not under the PlayerGui,** so `warmTheme` never recolours it and `Kit.INK` stays purple. Give world board text the warm ink itself (`UI/BoardReadView`, issue 3315). Three rows is what reads from a walk away on the What's new board (5.4 by 5 studs).
 
 **Text size**
 - **`Kit.minText`'s floor is screen pixels** (issues 3888, 4517). A UIScale does not scale it: a bare 19 draws at 19 px on a phone, a third too large for its box. Switch `textFloorTrue` sets it for the screen with `Kit.floorPx()` (14 on a phone, 19 at 1280 x 720, 25 at 1920 x 1080); give a floor of your own that number too. The gate counts it the same way.
   - In a tight box use `Kit.shrinkToFit` or `UI/SmallFit`. Call `SmallFit.keep` before you set the words (issue 4615): `TextInkPlugs` copies the size floor when the words change, so a later call leaves copies at 19 px behind words of 14.
+- **`TextWrapped = false` turns `TextScaled` off** (measured, issue 4861): the words then stand at their `TextSize` and are cut or run out of their box. Turning `TextScaled` on turns `TextWrapped` on. So never write `TextWrapped = false` after `Kit.shrinkToFit`; to stop a label shrinking, write only that, and give it a `TextSize` of its own: without one its words stand tiny at Roblox's default (the free pet sign's "Claim"), which `cut` fails too.
+  - Shrunk words take the largest size that fits with no word broken. One line needs a box less than twice the text floor tall, or a long name may take two.
+  - At the floor Roblox leaves out the last word with no "...", or breaks a lone word. `TextFits` reads true for a broken one. The gate's `cut` check fails both.
 - **Roblox's bigger text setting adds screen pixels, it does not multiply** (measured, issue 4512): Large 4, Larger 10, Largest 14, after every UIScale. Words of 14 px double on a phone and hide the picture they stand on.
   - `TextBounds` knows it. `TextSize` and `TextService:GetTextSize` do not. Never divide a TextSize by `Comfort.textScale()`.
   - Words on or beside a picture: `TextRoom.hold(piece)`. A count in a dot or sticker: `Kit.keepSmall(label, size)`. A box sized round words: `Kit.drawnSize(size)`.
+  - The player can change it with a window open (issue 4673): a new window calls `Window.onTextSize(layer, redraw)`, and one that keeps its drawing has `Comfort.textAdded()` in its key. `Kit.keepSmall` follows by itself. Scenes `TextSizeTurn*`.
   - Gate size: `a06bigdev`.
 - **A wrapped label grown by AutomaticSize can flip a fitted window between two scales** (gate `jitter`, issue 2815). Give the text a height in design px from `TextService:GetTextSize` with about 1.2 slack.
 - **Short screens (705 x 338):** tighten rows to the tap size plus 2 and put secondary lines inline before you cut content.

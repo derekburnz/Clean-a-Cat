@@ -32,6 +32,8 @@
 --   handle.waiting() -> Vector3?   where the closed box stands while it waits to be opened: landed, not opened yet,
 --                                   the camera back with the player and its big arrow off the screen; else nil
 --   handle.closedAt() -> Vector3?  the same with its big arrow in sight too (switch boxWalkOpen: it opens on a walk up)
+--   handle.arrowMeets(min, max, keep) -> boolean   whether the box's big arrow stands on that part of the screen (px),
+--                                   or within `keep` px of it (switch boxTipClear)
 --   handle.destroy()   removes everything this scene made and gives the camera back
 --   OpeningScene.arrowBob(t, still) -> number   pure: how far the box arrow (switch boxArrow) bobs up at scene time t
 --   OpeningScene.holdCamera(getOrigin) -> release   holds the camera from the moment a new save's box is known, before
@@ -101,6 +103,7 @@ export type Handle = {
 	placeIn: (target: Vector3 | CFrame, onDone: (() -> ())?, endScale: number?) -> (),
 	waiting: () -> Vector3?,
 	closedAt: () -> Vector3?,
+	arrowMeets: (min: Vector2, max: Vector2, keep: number) -> boolean,
 	destroy: () -> (),
 }
 
@@ -113,6 +116,7 @@ OpeningScene.BUMP_NAME = BUMP_NAME -- Gameplay clears it once Suds is inside
 OpeningScene.FOV_FLAG = "introWide"
 OpeningScene.ARROW_FLAG = "boxArrow"
 OpeningScene.SHOT_FOV = SHOT_FOV
+OpeningScene.WARM_NAME = "CleanACat_BoxArrowWarm"
 
 function OpeningScene.arrowBob(t: number, still: boolean): number
 	if still then
@@ -325,6 +329,28 @@ local function partRests(model: Model): { PartRest }
 		end
 	end
 	return list
+end
+
+-- (boxSure) Draws the arrow's picture from the scene's start, 1 px and all but see-through under everything, as
+-- UI/Preload does: no preload has it by then, so its first draw, at the landing, came in seconds after the box.
+local function warmArrow(): ScreenGui?
+	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if playerGui == nil or not LiveFlags.isOn(TruckDrop.FLAG_SURE) then
+		return nil
+	end
+	local layer = Instance.new("ScreenGui")
+	layer.Name = OpeningScene.WARM_NAME
+	layer.ResetOnSpawn = false
+	layer.DisplayOrder = -1000
+	local label = Instance.new("ImageLabel")
+	label.Name = "Warm"
+	label.BackgroundTransparency = 1
+	label.Size = UDim2.fromOffset(1, 1)
+	label.ImageTransparency = 0.99
+	label.Image = Icons.IMAGES.Pointer
+	label.Parent = layer
+	layer.Parent = playerGui
+	return layer
 end
 
 local function attributeNumber(model: Model, name: string, default: number): number
@@ -562,6 +588,7 @@ function OpeningScene.play(origin: CFrame, options: Options?): Handle
 	local peek = findAttachment(box, "Peek")
 
 	folder.Parent = Workspace
+	local arrowWarm = warmArrow()
 
 	-- Sounds: the rumble follows the truck, the rest play where they happen.
 	local rumble = Audio.loop("truckRumble", truckBody)
@@ -576,6 +603,9 @@ function OpeningScene.play(origin: CFrame, options: Options?): Handle
 	-- It also holds at 0 until the game has finished loading: Sync-Agent saw short frames with nothing drawn for up to
 	-- 1.46 s after the start, the truck model already there, so the first frame seen had it 12 studs into its drive.
 	local loaded = game:IsLoaded()
+	-- (boxSure) real seconds since then, and whether they ran out: long frames move the clock from there on
+	local waited = 0
+	local overdue = false
 	local holdingShot = useShot and Workspace.CurrentCamera ~= nil
 	local function shotCamera(): Camera?
 		local cam = Workspace.CurrentCamera -- re-read: a respawn can replace it
@@ -789,10 +819,20 @@ function OpeningScene.play(origin: CFrame, options: Options?): Handle
 			lastFrame = now
 		end
 		local dt = now - lastFrame
-		if dt <= STALL then
+		if dt <= STALL or overdue then
 			clock += math.min(dt, MAX_STEP)
 		end
 		lastFrame = now
+		if loaded and not overdue then
+			waited += math.min(dt, TruckDrop.SURE.step)
+			if waited >= TruckDrop.SURE.seconds and LiveFlags.isOn(TruckDrop.FLAG_SURE) then
+				overdue = true
+				if clock < shotEnd() then
+					clock = shotEnd()
+					last = math.max(last, TruckDrop.rollEnd() - 0.01) -- only the box's last thud is heard
+				end
+			end
+		end
 		local t = clock
 		for _, name in TruckDrop.eventsBetween(last, t) do
 			event(name, t)
@@ -920,10 +960,7 @@ function OpeningScene.play(origin: CFrame, options: Options?): Handle
 			end
 			-- He leaves the box as the loaf body (Model-Agent's #323) when it is there, base where the sitting one's was,
 			-- so the lift starts in the box; the sitting body (and anything parented to it) goes. Else he stays sitting.
-			-- Only under Derek's hold (its switch): the first, crossed hold stays as tested, with the sitting body.
-			local loafAsset = if Carry.holdPose() == Carry.POSE
-				then findAsset({ LOAF_ASSET })
-				else nil
+			local loafAsset = findAsset({ LOAF_ASSET })
 			local held: Carry.Held = "sit"
 			if loafAsset then
 				local loaf = loafAsset:Clone() :: Model
@@ -958,6 +995,9 @@ function OpeningScene.play(origin: CFrame, options: Options?): Handle
 			held.placeIn(target, onDone, endScale)
 		end,
 		closedAt = closedAt,
+		arrowMeets = function(min: Vector2, max: Vector2, keep: number): boolean
+			return pointer ~= nil and pointer.meets(min, max, keep)
+		end,
 		waiting = function(): Vector3?
 			if pointer and pointer.seen() then
 				return nil -- the arrow on the box shows it: one arrow at a time (issue 4642)
@@ -978,6 +1018,9 @@ function OpeningScene.play(origin: CFrame, options: Options?): Handle
 			rumble.stop()
 			dropArrow()
 			giveCameraBack("scene ended early")
+			if arrowWarm then
+				arrowWarm:Destroy()
+			end
 			folder:Destroy()
 		end,
 	}

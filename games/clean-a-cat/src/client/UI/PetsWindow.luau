@@ -333,12 +333,6 @@ local function list(parent: Instance, horizontal: boolean, gap: number): UIListL
 	return layout
 end
 
-local function screenWidth(scale: number): number
-	local camera = Workspace.CurrentCamera
-	local width = if camera then camera.ViewportSize.X else 1280
-	return width / scale
-end
-
 local function screenHeight(scale: number): number
 	local camera = Workspace.CurrentCamera
 	local height = if camera then camera.ViewportSize.Y else 720
@@ -922,6 +916,17 @@ local function drawSlot(
 		say = string.match(say, "^Empty") or say
 		d.Text = say
 	end
+	if row.pet and row.pet2 and boxes == 2 then
+		-- (issue 4861) beside two boxes on a small phone "Clover +5%, Angler +18%" needs three rows and lost "+18%": the
+		-- numbers alone there, since the boxes show whose they are
+		local tall = TextService:GetTextSize(say, s.say, Kit.FONT, Vector2.new(textW, 1000)).Y
+		if tall > 2.5 * s.say then
+			for _, pet in { row.pet, row.pet2 } do
+				say = string.gsub(say, `{pet.kind} %+`, "+", 1)
+			end
+			d.Text = say
+		end
+	end
 	-- (bonusPics) a line with two pets' bonuses ("+20% tips, +10% rare") gets no picture, as in the crate's list,
 	-- since one picture would speak for only the first half
 	local picSay = if string.find(say, ",", 1, true) then "" else say
@@ -933,7 +938,6 @@ local function drawSlot(
 	end
 	d.Size = UDim2.new(1, 0, 0, if twoRows then 2 * s.say + 6 else s.say + 4)
 	Kit.shrinkToFit(d, s.say)
-	d.TextWrapped = twoRows -- after shrinkToFit, which sets one row
 	BonusPic.decorate(d, picSay, s.say)
 	-- (slotPics) pictures with a number in place of the sentence
 	local bits: { CrateViewRules.SlotBit } = if LiveFlags.isOn(CrateViewRules.SLOT_PICS_FLAG)
@@ -1533,7 +1537,7 @@ function PetsWindow.redraw()
 	end
 	local scale, short = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
-	local width = math.min(Window.wide(s.width, p.window), screenWidth(scale) - SCREEN_MARGIN)
+	local width = math.min(Window.wide(s.width, p.window), Kit.screenWidth(scale) - SCREEN_MARGIN)
 	-- (roomFill) what the card holds is drawn again: its room is not read until Window.filled
 	Window.fillPause(p.window)
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)

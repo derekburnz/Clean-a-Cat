@@ -913,7 +913,12 @@ function ShopPage.draw(grid: Frame, ctx: Ctx)
 		bare = bare and #one.entries == 0
 	end
 	-- UI/Window grows a list by its rows out of sight; the empty page has none, so it asks for the height the cards take
-	shown.scroll:SetAttribute(Window.TALLEST_ATTR, if bare then ALWAYS_TALL else nil)
+	-- (not on a phone: there the page is drawn at the height it keeps, and a list that asks for more is cut to the room
+	-- again and again while its holder stays, so the window was never put in its place and its X stood on the coins)
+	shown.scroll:SetAttribute(
+		Window.TALLEST_ATTR,
+		if bare and not ctx.short and not ctx.tiny then ALWAYS_TALL else nil
+	)
 	if bare then
 		local empty = frame("Empty", shown.scroll)
 		empty.Position = UDim2.fromOffset(SIDE, TOP)

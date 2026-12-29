@@ -1,0 +1,1 @@
+- `cleanSparkle` (issue 5054): needs nothing. Changes the look of the first wash (light sparkles in front of the clean cat). Client only, no save field. Seen in Studio on 2026-12-28 (PC and phone size), so it goes on with the live push that carries it.

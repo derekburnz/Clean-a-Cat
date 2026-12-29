@@ -1017,6 +1017,7 @@ local function signature(scale: number, width: number, height: number): string
 		tostring(width),
 		tostring(height),
 		tostring(#pets),
+		tostring(Comfort.textAdded()),
 		tostring(#results),
 		if first then `{first.key}{first.coins}` else "",
 	}, "|")

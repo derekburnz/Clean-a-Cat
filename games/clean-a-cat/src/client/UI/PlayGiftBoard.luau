@@ -50,7 +50,6 @@ local TAKEN_FILL = Color3.fromHex("F4EEE7")
 local SOFT_PINK = Color3.fromHex("FFF3F5")
 -- (giftAllPic, issue 4263, off by default) Claim all shows the gift picture beside its words
 local ALL_PIC_FLAG = "giftAllPic"
-local MIN_TAP = 44 -- real px
 
 -- Design px: full, then short (a phone held sideways).
 local SIZES = {
@@ -246,10 +245,6 @@ local function label(name: string, parent: Instance): TextLabel
 	l.TextColor3 = Kit.INK
 	l.Parent = parent
 	return l
-end
-
-local function tapSize(size: number): number
-	return math.max(size, math.ceil(MIN_TAP / Kit.screenScale()))
 end
 
 local function gradient(parent: Instance, top: Color3, bottom: Color3): UIGradient
@@ -546,7 +541,7 @@ local function drawTop(
 	showOldStrip(board, false)
 	top.root.Visible = true
 
-	local claimH = tapSize(t.claimH)
+	local claimH = Kit.tapSize(t.claimH)
 	local middleH = t.headline + 8 + math.max(t.bar, t.played + 4)
 	local stripH = math.max(t.pic + 2 * t.pad + 8, middleH + 2 * t.pad, claimH + 2 * t.pad)
 	board.strip.Size = UDim2.fromOffset(width, stripH)
@@ -643,7 +638,7 @@ local function drawTop(
 	if wideOf(view.headline, t.headline) > midW - captionW then
 		Kit.shrinkToFit(top.headline, t.headline) -- only when the big words truly lack room
 	else
-		top.headline.TextScaled = false
+		top.headline.TextWrapped = false -- and TextScaled with it
 	end
 
 	local playedW = math.floor(t.played * 3.4)
@@ -681,7 +676,7 @@ local function drawStrip(
 		showOldStrip(board, true)
 	end
 	local strip = PlayGiftBoardRules.strip(seconds, got)
-	local allH = tapSize(s.pill + 10)
+	local allH = Kit.tapSize(s.pill + 10)
 	local stripH = math.max(s.strip, allH + 6)
 	board.strip.Size = UDim2.fromOffset(width, stripH)
 

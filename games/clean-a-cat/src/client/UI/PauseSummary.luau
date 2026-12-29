@@ -87,7 +87,7 @@ local function label(
 	l.Font = font
 	l.TextColor3 = colour
 	l.TextScaled = true
-	l.TextWrapped = true
+	l.TextWrapped = true -- stays on: turning it off turns TextScaled off (issue 4861)
 	l.TextXAlignment = Enum.TextXAlignment.Left
 	local limit = Instance.new("UITextSizeConstraint")
 	limit.MinTextSize = 14
@@ -154,11 +154,7 @@ local function row(parent: Instance, order: number): RowParts
 	words.Size = UDim2.new(0.68, -10, 0.84, 0)
 	words.Parent = frame
 	local big = label("Big", words, Kit.FONT, Kit.INK, 40)
-	big.Size = UDim2.fromScale(1, 0.5)
-	big.TextWrapped = false
 	local small = label("Small", words, Kit.FONT, Kit.INK_SOFT, 24)
-	small.Position = UDim2.fromScale(0, 0.52)
-	small.Size = UDim2.fromScale(1, 0.46)
 	local dots = Instance.new("Frame")
 	dots.Name = "Dots"
 	dots.BackgroundTransparency = 1
@@ -230,7 +226,12 @@ local function drawRow(r: RowParts, data: PauseSummaryRules.Row?)
 	end
 	local fill = data.fill
 	r.bar.Visible = fill ~= nil
-	r.small.Size = if fill ~= nil then UDim2.fromScale(1, 0.28) else UDim2.fromScale(1, 0.46)
+	-- the longer of the two gets three lines at the text floor on the narrowest card (1280 px wide, issue 4861): "window
+	-- cats, while you're away" lost its last word there
+	local split = if fill ~= nil then 0.57 else 0.43
+	r.big.Size = UDim2.fromScale(1, split - 0.01)
+	r.small.Position = UDim2.fromScale(0, split)
+	r.small.Size = UDim2.fromScale(1, if fill ~= nil then 0.21 else 1 - split)
 	RoundFill.set(r.barFill, fill or 0) -- (barRound) inside the round ends
 end
 
@@ -245,7 +246,6 @@ local function strip(name: string, parent: Instance): (Frame, Frame, TextLabel)
 	pic.AnchorPoint = Vector2.new(0, 0.5)
 	pic.Position = UDim2.new(0, 8, 0.5, 0)
 	local words = label("Words", f, Kit.FONT, Kit.INK, 40)
-	words.TextWrapped = false
 	words.TextXAlignment = Enum.TextXAlignment.Center
 	words.AnchorPoint = Vector2.new(1, 0.5)
 	f.Parent = parent
@@ -387,7 +387,6 @@ function PauseSummary.build(playerGui: Instance, hud: ScreenGui?)
 	local number = label("Number", visitCard, Kit.FONT, Kit.TICK_STRONG, 96)
 	number.LayoutOrder = 2
 	number.Size = UDim2.fromScale(1, 0.18)
-	number.TextWrapped = false
 	number.TextXAlignment = Enum.TextXAlignment.Center
 	local edge = Instance.new("UIStroke")
 	edge.Color = Kit.WHITE

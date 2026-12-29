@@ -44,7 +44,6 @@ local function switches()
 			"recapCard",
 			"recapCalm",
 			"recapBeforeAfter",
-			"recapNextFit",
 			"dirtLevels",
 			"rarityMark",
 			"recapPick",

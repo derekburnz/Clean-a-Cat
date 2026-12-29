@@ -14,7 +14,7 @@
 -- A take or a drop by hand is as before.
 --
 -- Photo to the recap card (1.84 to 2.07 s). With the switch on (and washNoWait, whose rules it shortens):
---   * the print ticks out over PRINT_SECONDS (0.84 s with quickerPrint), the same five ticks
+--   * the print ticks out over PRINT_SECONDS (0.84 s without this), the same five ticks
 --   * the cat starts leaving LEAVE_BEFORE seconds before the print's end, about as the flash fades (it left at the
 --     print's end, 1.2 s at most after the photo)
 --   * the card draws CARD_BEFORE seconds before the print's end, while the cat walks out beside it (it waited for

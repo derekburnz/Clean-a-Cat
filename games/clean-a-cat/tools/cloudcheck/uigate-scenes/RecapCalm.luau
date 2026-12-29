@@ -28,7 +28,7 @@ end
 
 local function switches()
 	for _, name in
-		{ "recapCard", "recapCalm", "recapBeforeAfter", "recapNextFit", "rewardPop", "toastCards" }
+		{ "recapCard", "recapCalm", "recapBeforeAfter", "rewardPop", "toastCards" }
 	do
 		h.flag(name, true)
 	end

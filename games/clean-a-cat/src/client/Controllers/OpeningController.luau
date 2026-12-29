@@ -22,6 +22,7 @@
 -- It starts the instant it can (Derek: hook them instantly, no standing still): the server marks the box as the save
 -- loads, and on a plot the box's spot is known without the character, so the shot starts without waiting for it.
 -- The console says how long after the join the truck started, to measure on a phone.
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -35,6 +36,7 @@ local BoxPointRules = require(Shared:WaitForChild("BoxPointRules"))
 local BoxWalkRules = require(Shared:WaitForChild("BoxWalkRules"))
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local LoadWholeRules = require(Shared:WaitForChild("LoadWholeRules"))
 local OpeningTipRules = require(Shared:WaitForChild("OpeningTipRules"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
@@ -49,6 +51,7 @@ local ControlHold = require(Client:WaitForChild("Spa"):WaitForChild("ControlHold
 local FloorTrail = require(Client:WaitForChild("Spa"):WaitForChild("FloorTrail"))
 local OpeningScene = require(Client:WaitForChild("Effects"):WaitForChild("OpeningScene"))
 local PromptFocus = require(Client:WaitForChild("Spa"):WaitForChild("PromptFocus"))
+local TipLine = require(Client:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("TipLine"))
 local UI = require(Client:WaitForChild("UI"))
 local WashView = require(Client:WaitForChild("Spa"):WaitForChild("WashView"))
 
@@ -75,6 +78,9 @@ local TIP_FLAG = OpeningTipRules.BOX_FLAG
 -- seconds from the scene's start to the frame the box is still on the ground and the camera is the player's again
 -- (TruckDrop.BEATS.settle and .done; with no shot the box has landed by then too)
 local TIP_OPEN_AFTER = 5.1
+-- (switch introWait, issue 5062) the scene itself is asked instead, this often: its clock stands still while the game
+-- loads, so on a slow device the tip came with no box there
+local DOWN_EVERY = 0.1
 
 local function pickTip(arrowSeen: boolean?)
 	return OpeningTipRules.pick(LiveFlags.isOn, arrowSeen)
@@ -211,6 +217,28 @@ local function clearOpenTip()
 	if openTipShown then
 		openTipShown = false
 		UI.setTip(nil)
+	end
+end
+
+-- (switch boxTipClear, issue 5094) While `scene`'s box waits closed, its tip is hidden where the box's big arrow meets it.
+local function keepTipClear(scene: OpeningScene.Handle)
+	local hid = false
+	local min, max = Vector2.zero, Vector2.zero -- where the tip stands on the screen, read while it is drawn
+	while handle == scene and openTipShown do
+		local pill = TipLine.shown()
+		if pill and pill.Visible then
+			min = pill.AbsolutePosition + GuiService:GetGuiInset()
+			max = min + pill.AbsoluteSize
+		end
+		local tip = OpeningTipRules.open(
+			LiveFlags.isOn,
+			scene.arrowMeets(min, max, if hid then BoxPointRules.KEEP else BoxPointRules.GAP)
+		)
+		if (tip.hidden == true) ~= hid then
+			hid = tip.hidden == true
+			UI.setTip(tip)
+		end
+		RunService.PreRender:Wait()
 	end
 end
 
@@ -696,24 +724,54 @@ local function play()
 		end
 		spot = landing(root :: BasePart, character)
 	end
-	local scene = OpeningScene.play(spot :: CFrame, { shot = true, onTap = onTap })
+	local boxWaits = LiveFlags.isOn(LoadWholeRules.FIRST_FLAG)
+	local reported = false
+	local function reportLanded()
+		if not reported then
+			reported = true
+			Remotes.event("ReportStep"):FireServer("box_landed")
+		end
+	end
+	local function openBox()
+		if boxWaits then
+			reportLanded() -- opened before the camera was back: the box is down all the same, and this comes first
+		end
+		onTap()
+	end
+	local scene = OpeningScene.play(spot :: CFrame, { shot = true, onTap = openBox })
 	handle = scene
 	releaseHold = nil -- the scene has the camera now
 	sayStarted()
 	if LiveFlags.isOn(BoxWalkRules.FLAG) then
-		task.spawn(watchWalkUp, scene, onTap)
+		task.spawn(watchWalkUp, scene, openBox)
 	end
 	-- (cleanFunnels, issue 2304) onboarding_v3's truck_arrived and box_landed; the server logs them only where the
 	-- save stands, so a replay or a rejoin before the tap moves nothing
 	Remotes.event("ReportStep"):FireServer("truck_arrived")
 	-- (boxTip) "1/3 Open the box" once the box is down and the camera is back, while it is still shut
-	task.delay(TIP_OPEN_AFTER, function()
+	local function boxDown()
 		if handle == scene and boxState() == true then
-			Remotes.event("ReportStep"):FireServer("box_landed")
+			reportLanded()
 		end
 		if handle == scene and boxState() == true and LiveFlags.isOn(TIP_FLAG) then
 			UI.setTip(OpeningTipRules.open(LiveFlags.isOn))
 			openTipShown = true
+			if LiveFlags.isOn(OpeningTipRules.BOX_CLEAR_FLAG) then
+				task.spawn(keepTipClear, scene)
+			end
+		end
+	end
+	if not boxWaits then
+		task.delay(TIP_OPEN_AFTER, boxDown)
+		return
+	end
+	task.spawn(function()
+		while handle == scene and boxState() == true do
+			if scene.closedAt() then
+				boxDown()
+				return
+			end
+			task.wait(DOWN_EVERY)
 		end
 	end)
 end

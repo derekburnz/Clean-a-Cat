@@ -87,8 +87,8 @@ function WashToolRules.stepTool(
 	has: (string) -> boolean
 ): string?
 	if step == "claws" then
-		-- (switch clipperSoft, issue 1732) the small friendly trimmer, once it is in the game
-		return levelled("Clipper", ClawSnipRules.clipper(isOn, has), owns, isOn, has)
+		-- (issue 1732) the small friendly trimmer, once it is in the game
+		return levelled("Clipper", ClawSnipRules.clipper(has), owns, isOn, has)
 	elseif step == "rinse" then
 		return levelled("Shower", WashToolRules.SHOWER, owns, isOn, has) -- (washMeter) spray the foam off
 	elseif step == LaterStepRules.PERFUME then

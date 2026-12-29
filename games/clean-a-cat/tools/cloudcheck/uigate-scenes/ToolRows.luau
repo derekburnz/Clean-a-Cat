@@ -23,7 +23,7 @@ end
 
 local OWNED = { BubbleSoap = true, ProBrush = true, BrushL3 = true, ShowerL2 = true }
 
-local function open()
+local function open(owned: { [string]: boolean })
 	for _, name in FLAGS do
 		h.flag(name, true)
 	end
@@ -33,7 +33,7 @@ local function open()
 	h.UI.setBuild(
 		BuildViewRules.builds({}, {}, 1000, isOn),
 		BuildViewRules.upgrades(isOn, function(id: string): boolean
-			return OWNED[id] == true
+			return owned[id] == true
 		end, "Ribbon")
 	)
 	h.UI.open("Build")
@@ -44,7 +44,28 @@ return {
 		{
 			"ToolRowsUpgrades",
 			function()
-				open()
+				open(OWNED)
+			end,
+		},
+		{
+			-- (issue 5098) the longest "what it does" line, the Super Sponge's, beside a wide price, scrolled into view
+			"ToolRowsSays",
+			function()
+				h.flag("toolSteep", true)
+				h.flag("bigBuild", true)
+				open({ BubbleSoap = true, ProBrush = true })
+				local gui = game:GetService("Players").LocalPlayer
+					:FindFirstChildOfClass("PlayerGui")
+				local row = gui:FindFirstChild("tool_SpongeL3", true)
+				local list = row and row:FindFirstAncestorWhichIsA("ScrollingFrame")
+				if list == nil then
+					error("ToolRows: no Super Sponge row in the Tools tab")
+				end
+				h.UIShim.advance(1 / 20, 1 / 20)
+				list.CanvasPosition = Vector2.new(
+					0,
+					row.AbsolutePosition.Y - list.AbsolutePosition.Y + list.CanvasPosition.Y - 8 -- room for its outline
+				)
 			end,
 		},
 	},
@@ -52,5 +73,7 @@ return {
 		for _, name in FLAGS do
 			h.flag(name, false)
 		end
+		h.flag("toolSteep", false)
+		h.flag("bigBuild", false)
 	end,
 }

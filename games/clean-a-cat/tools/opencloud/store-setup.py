@@ -31,6 +31,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -347,8 +348,10 @@ def make(kind, wanted, keys, universe, confirm, summary):
 # every server and allPasses is on (Derek's word on live); the PR that turns it on takes its key out of this set.
 # Dev (issue 2475): its id is on main since PR 2525, so on dev it is made and priced like any pass (regular-prices
 # with only AllPasses puts it on sale there). Live (2026-12-09, Derek's word "turn on whatever needed for live"): made
-# as 2113995724, its id in AllPassesRules, so the hold is lifted everywhere and the set is empty.
-OFF_SALE_UNTIL_SWITCH: set = set()
+# as 2113995724, its id in AllPassesRules, so its hold is lifted everywhere.
+# Second Builder (issue 5091): the pass left the game with builderGone (issue 4735) and was taken off sale on live on
+# 2026-12-28. No switch brings it back, so it stays here and a price run on live never puts it on sale again.
+OFF_SALE_UNTIL_SWITCH: set = {"SecondBuilder"}
 
 
 def held_off_sale(our_key):
@@ -774,6 +777,45 @@ def main():
     sys.exit(0 if ok else 1)
 
 
+def selftest_off_sale():
+    """Issue 5091, no network: a fake pass list takes set_prices' changes. On live a price run leaves Second Builder
+    off sale, whether its price changes or not, and still puts another off sale pass on sale."""
+    global request, list_all
+    kept, bad = (request, list_all, time.sleep), []
+    wanted = pick(PASSES, {"SecondBuilder", "Lou"})
+    try:
+        time.sleep = lambda _: None
+        for sale in (False, True):
+            for moved in (0, 1):  # already at the target price, and one Robux away from it
+                have = {
+                    str(n): [entry[1], (sale_price(entry[2], entry[0]) if sale else entry[2]) + moved, False]
+                    for n, entry in enumerate(wanted, 1)
+                }
+
+                def fake_list(_key, _base):
+                    FOR_SALE_OF.update({ident: row[2] for ident, row in have.items()})
+                    return 200, [(row[0], ident, row[1]) for ident, row in have.items()], {}
+
+                def fake_request(_method, url, _key, body=None, _ctype=None, **_):
+                    text = body.decode() if isinstance(body, bytes) else str(body)
+                    row = have[url.rsplit("/", 1)[1]]
+                    row[1] = int(re.search(r'name="price"\s+(\d+)', text).group(1))
+                    row[2] = re.search(r'name="isForSale"\s+(\w+)', text).group(1) == "true"
+                    return 200, {}
+
+                list_all, request = fake_list, fake_request
+                FOR_SALE_OF.clear()
+                os.environ["TARGET"] = "live"
+                fine = set_prices("passes", wanted, [("x", "x")], "1", "yes", [], sale)
+                on_sale = {entry[0]: have[str(n)][2] for n, entry in enumerate(wanted, 1)}
+                if not fine or on_sale != {"SecondBuilder": False, "Lou": True}:
+                    bad.append(f"live, sale={sale}, price off by {moved}: ok {fine}, on sale {on_sale}")
+    finally:
+        request, list_all, time.sleep = kept
+        FOR_SALE_OF.clear()
+    return bad
+
+
 def selftest():
     """No network: main() runs with set_prices swapped for a recorder, and the cases of issue 4243 are checked."""
     global set_prices
@@ -817,11 +859,13 @@ def selftest():
             bad.append(f"sale-prices with an unknown key: exit {code}, {len(made)} price calls (want exit 1, none)")
     finally:
         set_prices = real
+    bad += selftest_off_sale()
     for line in bad:
         print(f"store-setup selftest FAILED: {line}")
     if bad:
         sys.exit(1)
-    print("store-setup selftest passed (6 cases): a sale price run that names no keys changes nothing.")
+    print("store-setup selftest passed (10 cases): a sale price run that names no keys changes nothing, "
+          "and no price run on live puts Second Builder on sale.")
 
 
 if __name__ == "__main__":

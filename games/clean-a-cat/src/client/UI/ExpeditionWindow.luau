@@ -22,6 +22,7 @@ local ExpeditionBoardRules = require(Shared:WaitForChild("ExpeditionBoardRules")
 local ExpeditionRules = require(Shared:WaitForChild("ExpeditionRules"))
 local ExpeditionViewRules = require(Shared:WaitForChild("ExpeditionViewRules"))
 
+local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local ExpeditionBoard = require(script.Parent:WaitForChild("ExpeditionBoard"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -250,6 +251,7 @@ local function signature(scale: number, width: number): string
 		tostring(scale),
 		tostring(width),
 		tostring(#pets),
+		tostring(Comfort.textAdded()),
 	}, "|")
 end
 
@@ -805,6 +807,7 @@ function ExpeditionWindow.build(root: Instance): Frame
 			end)
 		end
 	end)
+	Window.onTextSize(window.layer, redraw)
 	return window.layer
 end
 

@@ -26,7 +26,7 @@ return function()
 			expect(CounterRules.takeable("soon", 0, true)).to.equal(true)
 		end)
 
-		it("never before the cat is out of its crate (1.85 s of the 2.4 with crateTrot)", function()
+		it("never before the cat is out of its crate (1.85 s of the 2.4)", function()
 			expect(CounterRules.SETTLE_SECONDS - CounterRules.TAKE_EARLY >= 1.85).to.equal(true)
 		end)
 

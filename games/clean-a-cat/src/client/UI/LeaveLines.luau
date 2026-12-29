@@ -64,8 +64,7 @@ local function line(name: string, parent: Instance, anchorY: number): TextLabel
 	label.Size = UDim2.fromScale(WIDTH, BAND)
 	label.Font = Kit.FONT
 	label.TextColor3 = Kit.WHITE
-	label.TextScaled = true
-	label.TextWrapped = false
+	label.TextScaled = true -- turns TextWrapped on: turning that off would stop the shrinking (issue 4861)
 	label.Text = ""
 	local limit = Instance.new("UITextSizeConstraint")
 	limit.MinTextSize = 14

@@ -1,7 +1,7 @@
 --!nocheck
 -- StudioFits (issues 3002, 3003, 3006; Studio device QA on 2026-12-12). Each scene fails (a script error, which the
 -- gate counts) when its fix does not hold:
---   RecapNextFit (switch recapNextFit): a customer's recap with Next cat beside the total keeps Next cat inside the card.
+--   RecapNextFit (issue 3002): a customer's recap with Next cat beside the total keeps Next cat inside the card.
 --   HelpersShortCoins (switch helperShort): Hire and Level up with 0 coins, drawn grey (a look check, no error of its own).
 --   GamepadSafeBuy (switch gamepadSafeBuy): with a gamepad, no window selects a Robux buy first (the Starter pack's
 --     "99 Robux · Get pack" was the first pick).
@@ -31,7 +31,6 @@ return {
 		{
 			"RecapNextFit",
 			function()
-				h.flag("recapNextFit", true)
 				h.recap(true)
 				h.UIShim.advance(1)
 				local nextCat = find("NextCat")
@@ -42,7 +41,7 @@ return {
 					if right > edge + 0.5 then
 						error(
 							string.format(
-								"recapNextFit: Next cat ends at x %.1f past the card's %.1f",
+								"RecapNextFit: Next cat ends at x %.1f past the card's %.1f",
 								right,
 								edge
 							)

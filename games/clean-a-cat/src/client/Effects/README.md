@@ -16,7 +16,7 @@ Client-only, cosmetic effects. Owner: Motion-FX-Agent (vfx-animator). What each 
 | `FurRipple.luau` | The blow dry's gentle fur ripple (switch `furRipple`, issue 4176): pure wave rules with specs, and the follower that hands the dryer's air line to `BrushShine`, which draws the ripple in the coat's colours. No instances, no particles; none with Reduced Motion |
 | `Attention.luau` | A HUD button that asks to be pressed (the starter pack, PR 493 spec): a few 1.00 to 1.08 bobs (default 3) with three sparkle stars popping in turn, then still with one star. Never loops; the caller owns the visit limit. `Attention.start(button, bobs?)` returns `{ stop }` |
 
-`Controllers/EffectsController.luau` binds Moments. Live switches: `scrubEffects`, `revealEffects`, `fluffEffects`, `catMotion`, `dryEffects` and `openingBox`, all off by default.
+`Controllers/EffectsController.luau` binds Moments. Live switches: `fluffEffects`, `catMotion` and `openingBox`, all off by default.
 
 Cat motion finds cats by the `Cat` attribute on the cat Model, so the placeholder `PH_Cat` never moves. Phones move at most 4 cats at 30 updates a second, PC 10 at 60; past 30 studs half that, past 60 studs none.
 
