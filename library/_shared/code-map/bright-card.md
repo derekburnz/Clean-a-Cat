@@ -1,0 +1,1 @@
+- Bright card look shared by menus (issue 5166): `client/UI/BrightCard.luau` (colours, rays, neon grid, white outlined words that fit, the plate at a card's foot), used by `client/UI/DailyCards.luau`. No switch of its own: each menu that uses it has one. Proven by the gate scenes `tools/cloudcheck/uigate-scenes/DailyCards.luau`.

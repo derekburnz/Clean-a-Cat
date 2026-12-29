@@ -13,6 +13,7 @@ local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local CatPassRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CatPassRules"))
 local CatRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CatRules"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
@@ -93,6 +94,21 @@ local function fetch(ids: { string })
 		end
 		task.wait(PreloadRules.BATCH_GAP)
 	end
+end
+
+-- (switch shopScroll, issue 5176) the Shop's pictures below its first view stay drawn for the whole visit, so the first
+-- scroll never waits for Roblox to make one ready.
+Preload.SHOP_LAYER = "ShopPictures"
+local function warmShop()
+	local ids = PreloadRules.pageList(Icons.IMAGES, CatPassRules.now())
+	local missing: { string } = {}
+	for _, id in ids do
+		if not fetched[id] then
+			table.insert(missing, id)
+		end
+	end
+	fetch(missing)
+	warm(ids, Preload.SHOP_LAYER, nil)
 end
 
 -- (switch windowPreload, issue 3649) once the join batch is in: every other clean portrait and pet picture the windows
@@ -208,6 +224,9 @@ function Preload.start()
 			loaded[(label :: ImageLabel).Image] = true
 			fetched[(label :: ImageLabel).Image] = true
 			label:Destroy()
+		end
+		if cards and LiveFlags.isOn(PreloadRules.SCROLL_FLAG) then
+			warmShop()
 		end
 		if LiveFlags.isOn(PreloadRules.WINDOW_FLAG) then
 			preloadWindows(loaded)
