@@ -1456,6 +1456,7 @@ end
 function UI.setWashMeter(fraction: number?, step: string?)
 	HUD.setMeter(fraction, step)
 	ShowHow.meter(step) -- (stepHint) the lather and the rinse are two minigames
+	require(script:WaitForChild("HUD"):WaitForChild("PressHint")).step(step) -- (tapRub) it rubs where the step does
 	if fraction ~= nil and fraction > 0 then
 		ShowHow.progress()
 		-- (washUiFixes, issue 3166) the "hold to clean" hand waits while the bar moves
