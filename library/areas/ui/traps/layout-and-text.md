@@ -21,6 +21,7 @@ Read when you lay out or resize a window, a list, a card or text. Add a new trap
 - **Roblox's bigger text setting adds screen pixels, it does not multiply** (measured, issue 4512): Large 4, Larger 10, Largest 14, after every UIScale. Words of 14 px double on a phone and hide the picture they stand on.
   - `TextBounds` knows it. `TextSize` and `TextService:GetTextSize` do not. Never divide a TextSize by `Comfort.textScale()`.
   - Words on or beside a picture: `TextRoom.hold(piece)`. A count in a dot or sticker: `Kit.keepSmall(label, size)`. A box sized round words: `Kit.drawnSize(size)`.
+  - The player can change it with a window open (issue 4673): a new window calls `Window.onTextSize(layer, redraw)`, and one that keeps its drawing has `Comfort.textAdded()` in its key. `Kit.keepSmall` follows by itself. Scenes `TextSizeTurn*`.
   - Gate size: `a06bigdev`.
 - **A wrapped label grown by AutomaticSize can flip a fitted window between two scales** (gate `jitter`, issue 2815). Give the text a height in design px from `TextService:GetTextSize` with about 1.2 slack.
 - **Short screens (705 x 338):** tighten rows to the tap size plus 2 and put secondary lines inline before you cut content.

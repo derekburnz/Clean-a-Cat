@@ -36,6 +36,8 @@ SOME, MANY = 2, 50  # times it happened: once, some, many
 ROOTS = {"ServerScriptService.Server": "server", "ReplicatedStorage.Shared": "shared", "PlayerScripts.Client": "client"}
 PLACE = rf"(?P<root>{'|'.join(map(re.escape, ROOTS))})(?P<rest>(?:\.[\w ]+)*)"
 IN_MESSAGE = re.compile(rf"\A(?:[^\n:]*\.)?{PLACE}:(?P<line>[0-9]{{1,5}})(?![0-9])")
+# A listener that calls itself too deep has no stack trace: the text ends "function on line 1763 in Players.<name>.PlayerScripts.Client.UI.Window"
+IN_LISTENER = re.compile(rf"function on line (?P<line>[0-9]{{1,5}}) in (?:[^\n:]*\.)?{PLACE}(?![\w.])", re.I)
 IN_TRACE = re.compile(rf"(?:Starter)?{PLACE}(?:', Line |, line |:)(?P<line>[0-9]{{1,5}})(?![0-9])", re.I)
 
 # (what the log says, what the error's text holds). The first that fits.
@@ -132,7 +134,7 @@ def where(message, trace, files):
     """"src/server/Main.server.luau:42", from the error's own start or else the first of our scripts in its stack trace.
 
     With neither, the file alone when the text starts with its name, as our own warnings do ("DataService: ...")."""
-    at = IN_MESSAGE.search(message)
+    at = IN_MESSAGE.search(message) or IN_LISTENER.search(message)
     frames = ([at] if at else []) + list(IN_TRACE.finditer(trace))
     roots = {root.lower(): folder for root, folder in ROOTS.items()}
     for frame in frames:
@@ -249,6 +251,8 @@ def selftest():
         (4, 120, name, name, f"{name} said ServerScriptService.Server.Main:90210", f"{name} 90210"),
         (2, 120, "Server", "Warning", f"[DataService] {name}: Event depth 90210", ""),
         (2, 120, "Server", "Warning", f"{name}: hello", ""),
+        (6, 120, "Client", "Error",
+         f"Maximum event re-entrancy depth exceeded for Object.AbsoluteSizeChanged in the function on line 1763 in {client}.UI.Window", ""),
     ]  # fmt: skip
 
     def world(table=usual, fail=None, sent=True, busy=0):
@@ -305,6 +309,7 @@ def selftest():
     assert f"- warning, device, {NOT_OURS}: {NEVER_COMES} (remote), some times" in old, text
     assert f"- warning, device, {NOT_OURS}: {NEVER_COMES} (LiveFlags), some times" in old, text
     assert f"- warning, device, {NOT_OURS}: {NEVER_COMES} (HumanoidRootPart), some times" in old, text
+    assert "- error, device, src/client/UI/Window.luau:1763: called itself too deep, some times" in new, text
     assert "- warning, server, src/server/Services/DataService.luau: other (event, depth), some times" in new, text
     assert "Main.client.luau:498" in old and "Main.client.luau:498" not in new, text
     assert "New since v121\n- error, server, src/server/Main.server.luau:88" in lines(121), "a version by hand"

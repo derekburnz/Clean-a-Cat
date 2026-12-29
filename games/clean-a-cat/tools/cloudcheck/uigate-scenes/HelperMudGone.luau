@@ -140,8 +140,9 @@ local function run()
 	for _, name in SWITCHES do
 		ReplicatedStorage:SetAttribute("LiveFlag_" .. name, switches[name])
 	end
+	-- the controllers stay started for every scene after this one, so a method the test world lacks keeps its stand-in
 	for name in own do
-		methods[name] = before[name]
+		methods[name] = before[name] or methods[name]
 	end
 	WashCamera.enter = enter
 	if plots then

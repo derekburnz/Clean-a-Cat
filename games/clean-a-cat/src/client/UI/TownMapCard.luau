@@ -823,6 +823,9 @@ function TownMapCard.build(root: Instance, playerGui: Instance): Frame
 	homeButton = b
 	homeGui = gui
 
+	Window.onTextSize(window.layer, function()
+		redraw()
+	end)
 	local camera = Workspace.CurrentCamera
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()

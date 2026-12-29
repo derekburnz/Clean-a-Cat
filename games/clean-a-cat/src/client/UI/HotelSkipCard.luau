@@ -111,6 +111,7 @@ function HotelSkipCard.build(root: Instance): Frame
 			redraw()
 		end
 	end)
+	Window.onTextSize(window.layer, redraw)
 	for _, flag in { HotelSkipRules.FLAG, BuildRules.ALL_NOW_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()
