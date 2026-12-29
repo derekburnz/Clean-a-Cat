@@ -24,6 +24,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GapTidyRules = require(Shared:WaitForChild("GapTidyRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local MomentOfferRules = require(Shared:WaitForChild("MomentOfferRules"))
 local RoomFillRules = require(Shared:WaitForChild("RoomFillRules"))
 local SupplyRules = require(Shared:WaitForChild("SupplyRules"))
 local SupplyViewRules = require(Shared:WaitForChild("SupplyViewRules"))
@@ -31,6 +32,7 @@ local SupplyViewRules = require(Shared:WaitForChild("SupplyViewRules"))
 local ButtonPic = require(script.Parent:WaitForChild("ButtonPic"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local MomentOffer = require(script.Parent:WaitForChild("MomentOffer"))
 local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local ShortLook = require(script.Parent:WaitForChild("ShortLook"))
 local Window = require(script.Parent:WaitForChild("Window"))
@@ -265,6 +267,7 @@ local function redraw()
 		) + 2 * COUNT_EDGE
 	end
 	local countRoom = if byUse then countCol + COUNT_BY_GAP else 0
+	local offer = MomentOffer.now() -- (momentOffer, issue 5142) beside the first price the player is short of coins for
 	for _, row in p.rows do
 		growRow(row, grow)
 		local shop = LiveFlags.isOn(SupplyRules.SHOP_FLAG)
@@ -301,6 +304,34 @@ local function redraw()
 		row.count.Size = UDim2.fromOffset(0, COUNT)
 		row.pic.Position = UDim2.fromOffset(picX, (rowH - s.pic) / 2)
 		local textW = inner - textX - taken - 20
+		local price: number = info.price or 0
+		local first = shownFirst
+		if first ~= nil and row.item == SupplyRules.SHAMPOO then
+			price = first :: number
+		end
+		local room = SupplyRules.count(shownHeld, row.item) + (info.pack or 0) <= SupplyRules.MAX
+		local buttonH = math.min(rowH - math.min(edge, 6), math.max(tap, 52))
+		local buttonY = (rowH - buttonH) / 2
+		-- (momentOffer) left of Buy, in what the words leave: one line of them on a phone, else two
+		local wants = info.pack ~= nil and room and shownCoins < price and not oddsInline
+		local keeps = math.max(
+			TextService:GetTextSize(info.name, s.name, Kit.FONT, Vector2.new(1000, 100)).X,
+			TextService:GetTextSize(info.does, s.text, Kit.FONT, Vector2.new(10000, 1000)).X
+				* (if short then 1 else 0.6)
+		)
+		local made = MomentOffer.draw(
+			row.frame,
+			if wants then offer else nil,
+			MomentOfferRules.SUPPLIES,
+			buttonH,
+			math.floor(textW - keeps - 16)
+		)
+		if made then
+			made.AnchorPoint = Vector2.new(1, 0)
+			made.Position = UDim2.fromOffset(textX + textW, buttonY)
+			textW -= made.Size.X.Offset + 12
+			offer = nil
+		end
 		-- (issue 2398) the "x7" stands right after the name, not on the picture: a word over a picture hides it
 		local countW = math.ceil(
 			TextService:GetTextSize(row.count.Text, COUNT_TEXT, Kit.FONT, Vector2.new(1000, 100)).X
@@ -328,8 +359,6 @@ local function redraw()
 		row.name.Position = UDim2.fromOffset(textX, nameY)
 		row.name.Size = UDim2.fromOffset(nameW, s.name + 4)
 		Kit.shrinkToFit(row.name, s.name)
-		local buttonH = math.min(rowH - math.min(edge, 6), math.max(tap, 52))
-		local buttonY = (rowH - buttonH) / 2
 		local useX = if sideUse then 10 else inner - 10 - buttons
 		row.count.AnchorPoint = Vector2.new(0, 0)
 		if byUse then
@@ -415,13 +444,6 @@ local function redraw()
 			buy.Size = UDim2.fromOffset(buyW, buttonH)
 			buy.Position = UDim2.fromOffset(inner - 10 - buyW, buttonY)
 			buy.TextSize = 22
-			local price: number = info.price or 0
-			local first = shownFirst
-			if first ~= nil and row.item == SupplyRules.SHAMPOO then
-				price = first :: number
-			end
-			local room = SupplyRules.count(shownHeld, row.item) + (info.pack or 0)
-				<= SupplyRules.MAX
 			-- (shortEvery, issue 4017) too few coins is the clear red; a full shelf stays pale
 			local red = room and shownCoins < price and ShortLook.every()
 			if red then
@@ -671,6 +693,11 @@ function SupplyWindow.build(root: Instance): Frame
 			end
 		end)
 	Window.onTextSize(window.layer, redraw)
+	MomentOffer.onChanged(function()
+		if window.layer.Visible then
+			redraw()
+		end
+	end)
 	local camera = Workspace.CurrentCamera
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)
