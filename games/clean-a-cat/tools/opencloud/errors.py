@@ -114,14 +114,6 @@ def in_words(text):
     return f" ({', '.join(words)})" if words else ""
 
 
-# (throwaway look) the signal that went round in a loop: a name from this list only
-SIGNALS = (
-    "AbsoluteSizeChanged AbsolutePositionChanged AbsoluteContentSizeChanged AbsoluteSize AbsolutePosition AbsoluteContentSize "
-    "AbsoluteCanvasSize AbsoluteCanvasSizeChanged TextBounds TextBoundsChanged Changed AttributeChanged ViewportSize ViewportSizeChanged CanvasPosition Text Size "
-    "Position Visible DescendantAdded DescendantRemoving ChildAdded ChildRemoved Event StateChanged Enabled"
-).split()
-
-
 def said(text):
     """The kind, and for "other" the words of ours the text holds: "other (event, depth)"."""
     kind = kind_of(text)
@@ -133,9 +125,6 @@ def said(text):
             return f"{kind} ({waits[2]})"
         places = [place for place in re.findall(r"\w+", waits[1]) if place in UNDER]
         return f"{kind} ({NOT_IN_CODE} under {places[-1] if places else 'somewhere else'})"
-    if kind == "called itself too deep":
-        hits = [w for w in re.findall(r"\w+", text) if w in SIGNALS]
-        return f"{kind} (LOOK {'stack' if 'stack overflow' in text.lower() else 'signal'} {' '.join(hits[:4]) or 'not in the list'})"
     return kind + (in_words(text) if kind == OTHER else "")
 
 
@@ -204,17 +193,6 @@ def read(api, place, now, days, version, files, say):
         first = one.get("firstSeenPlaceVersion")
         message = str(one.get("message") or "")
         side = {"client": "device", "server": "server"}.get(str(one.get("logSource")).lower(), "unknown side")
-        if said(message).startswith("called itself"):
-            hourly = api.ask({"metric": "ErrorCount", "granularity": "OneHour", "filter": [{"dimension": "MessageHash", "values": [str(one.get("id"))], "operation": "In"}], "startTime": stamp(start.replace(minute=0)), "endTime": stamp(now.replace(minute=0))})
-            when = sorted(p["time"][5:13] for q in hourly for p in q.get("dataPoints") or [] if (p.get("value") or 0) > 0)
-            say(f"LOOK first {first} hours UTC {' '.join(when)}")
-            say(f"LOOK {said(message)}; trace has our words: {' '.join(sorted({w for w in re.findall(r'[A-Za-z]+', str(one.get('stacktrace') or '')) if w in {f.split('.')[-1] for f in files}}))}")
-            for cut, known in (("OperatingSystem", ("iOS", "Android", "Windows", "OSX", "PlayStation", "Xbox")), ("PlaceVersion", ("123", "124", "125", "126", "127"))):
-                try:
-                    got = api.ask({"metric": "ErrorCount", "granularity": "None", "breakdown": [cut], "filter": [{"dimension": "MessageHash", "values": [str(one.get("id"))], "operation": "In"}], "startTime": stamp(start), "endTime": stamp(now)})
-                    say(f"LOOK {cut}: {' '.join(k for k in by_key(got) if k in known)}")
-                except ApiError as error:
-                    say(f"LOOK {cut} refused")
         level = "warning" if str(one.get("logSeverity")).lower() == "warning" else "error"
         key = (level, side, where(message, str(one.get("stacktrace") or ""), files), said(message))
         into = new if isinstance(first, int) and first >= version else old
@@ -350,7 +328,6 @@ def selftest():
 
 
 def leaks(text, files):
-    text = "\n".join(line for line in text.split("\n") if "LOOK" not in line)
     """The lines that hold anything but our own words, a file of ours with a line number, a kind and a version."""
     kinds = "|".join(re.escape(kind) for kind in [kind for kind, _ in KINDS] + [OTHER])
     line = re.compile(
