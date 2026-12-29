@@ -81,6 +81,15 @@ local function set(slot: number, tier: number?)
 	away[slot] = if #kept > 0 then kept else nil
 end
 
+-- The show pieces out of plot `slot` now, standing where they stood (FinaleShowService copies them).
+function SpaShowService.away(slot: number): { Instance }
+	local pieces: { Instance } = {}
+	for _, entry in away[slot] or {} :: { Away } do
+		table.insert(pieces, entry.piece)
+	end
+	return pieces
+end
+
 -- The tier `player`'s spa shows now, or nil for every piece.
 local function tierFor(player: Player): number?
 	if not (LiveFlags.isOn(SpaTierRules.FLAG) and LiveFlags.isOn(BuildLineRules.FLAG)) then

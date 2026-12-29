@@ -173,6 +173,10 @@ local function onJoined(player: Player)
 			state.joinedAt = os.clock()
 		end
 	end)
+	local save = DataService.get(player)
+	if save then
+		onLoaded(player, save) -- the save was in before this heard of the join: the services start in no fixed order
+	end
 end
 
 -- (quitWhen, issue 5114) quit_when, once both halves of it are in: the step (atStep) and the leave (onLeft).

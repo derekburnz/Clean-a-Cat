@@ -114,6 +114,14 @@ local function pass(level: number, owned: boolean?)
 	}
 end
 
+local PACK_PARTS =
+	{ "DoubleCoins", "TripleCoins", "SecondPetSlot", "Lou", "GoldenSponge", "SecondBuilder" }
+local partPrices: { [string]: any } = {}
+for _, key in PACK_PARTS do
+	partPrices[key] = game:GetService("ReplicatedStorage"):GetAttribute(`PassPrice_{key}`)
+end
+local cheap = false -- shopCheapFirst for the scenes of its own
+
 local function setup(pack: boolean, sale: boolean?, owned: boolean?)
 	shown = true
 	h.storeTabsState(pack)
@@ -122,6 +130,8 @@ local function setup(pack: boolean, sale: boolean?, owned: boolean?)
 	end
 	h.flag("launchSale", sale == true)
 	h.flag("shopPage", true)
+	-- the attribute itself: under dev's switches h.flag cannot turn one off
+	game:GetService("ReplicatedStorage"):SetAttribute("LiveFlag_shopCheapFirst", cheap)
 	h.UIShim.setLastInput(nil)
 	h.UI.setShop(cardsOf(function(key)
 		return owned == true or key == "Lou"
@@ -268,6 +278,60 @@ local function top(pack: boolean, sale: boolean?, owned: boolean?)
 	end
 end
 
+-- (shopCheapFirst, issue 5145) the pack and the lone 2x card with its price stand whole in the first view on every
+-- screen, in that order, with nothing cut; each part of the pack says what it does.
+local function cheapTop(pack: boolean, sale: boolean?)
+	cheap = true
+	setup(pack, sale)
+	cheap = false
+	-- as live: no greyed 3x card (tripleWait), so 2x is alone in its row
+	local cards = cardsOf(function(key)
+		return key == "Lou"
+	end, sale == true)
+	for index = #cards, 1, -1 do
+		if cards[index].key == "TripleCoins" then
+			table.remove(cards, index)
+		end
+	end
+	h.UI.setShop(cards)
+	h.UIShim.advance(0.5)
+	local list = page()
+	oneHeight(list)
+	local coins = list.Boosts:FindFirstChild("DoubleCoins", true) or fail("no 2x card")
+	whole(coins, list, "the 2x card")
+	whole(coins:FindFirstChild("Buy", true) or fail("2x has no price"), list, "the 2x price")
+	if
+		coins:FindFirstChild("What", true).Text ~= "Every wash pays double"
+		and coins:FindFirstChild("What", true).Text ~= "Your washes pay double"
+	then
+		fail("the 2x card does not say what it does")
+	end
+	if pack then
+		local card = list.Featured:FindFirstChild("StarterPack", true)
+		whole(card, list, "the Starter Pack")
+		local inside = card:FindFirstChild("Inside", true) or fail("the pack shows no parts")
+		for _, part in inside:GetChildren() do
+			if part:IsA("Frame") then
+				whole(
+					part:FindFirstChild("Does") or fail(`{part.Name} says nothing`),
+					card,
+					part.Name
+				)
+			end
+		end
+		for _, name in { "Buy", "Save", "TimeLeft" } do
+			local piece = card:FindFirstChild(name, true)
+			if piece then
+				whole(piece, card, `the pack's {name}`)
+			end
+		end
+	end
+	if list.CatPass.Position.Y.Offset < list.Passes.Position.Y.Offset then
+		fail("the CatPass stands over the passes")
+	end
+	return list
+end
+
 local function at(id: string, pack: boolean?, sale: boolean?)
 	setup(pack == true, sale)
 	h.UI.showShopTab(id)
@@ -286,6 +350,64 @@ end
 
 return {
 	scenes = {
+		{
+			"ShopCheapTop",
+			function()
+				cheapTop(true)
+			end,
+		},
+		{
+			"ShopCheapSaleTime",
+			function()
+				-- the fullest first view: the sale's tags and the pack's 20 minutes
+				h.flag("starterTwenty", true)
+				local clock = game:GetService("Workspace")
+				player:SetAttribute("StarterEndsAt", clock:GetServerTimeNow() + 1175)
+				-- the parts' own prices, for the "Save N Robux" chip over the button
+				local storage = game:GetService("ReplicatedStorage")
+				for _, key in PACK_PARTS do
+					storage:SetAttribute(`PassPrice_{key}`, 99)
+				end
+				local list = cheapTop(true, true)
+				if list.Featured:FindFirstChild("Save", true) == nil then
+					fail("the pack does not say what it saves")
+				end
+			end,
+		},
+		{
+			"ShopCheapNoPack",
+			function()
+				cheapTop(false)
+			end,
+		},
+		{
+			"ShopCheapPasses",
+			function()
+				local list = cheapTop(true, true)
+				grows(list)
+				h.UI.showShopTab("Passes")
+				landed(list, "Passes")
+				for _, key in { "GoldenSponge", "SecondPetSlot" } do
+					local card = list.Passes:FindFirstChild(key, true)
+					whole(
+						card:FindFirstChild("What", true) or fail(`{key} says nothing`),
+						card,
+						key
+					)
+				end
+			end,
+		},
+		{
+			"ShopCheapCatPass",
+			function()
+				-- the HUD's CatPass and Codes ways in land on their own sections
+				local list = cheapTop(true)
+				h.UI.showShopTab("Codes")
+				landed(list, "Codes")
+				h.UI.showShopTab("CatPass")
+				landed(list, "CatPass")
+			end,
+		},
 		{
 			"ShopPageTop",
 			function()
@@ -537,6 +659,11 @@ return {
 			shown = false
 			tall = nil
 			h.flag("shopPage", false)
+			h.flag("shopCheapFirst", false)
+			for _, key in PACK_PARTS do
+				game:GetService("ReplicatedStorage")
+					:SetAttribute(`PassPrice_{key}`, partPrices[key])
+			end
 			h.flag("starterTwenty", false)
 			player:SetAttribute("StarterEndsAt", ends)
 			h.UI.setCatPass(nil, nil, false)

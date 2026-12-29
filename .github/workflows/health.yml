@@ -10,7 +10,8 @@
 # game, or only sooner on the clock (issue 4825, system_gap.py). `system` console: both consoles against each other kind of device (issue 5113).
 # With `version` and without `errors` it holds that place version against the ones before it: is a live push worse than what it
 # replaced (issue 4841, push.py).
-# Scripts: games/clean-a-cat/tools/opencloud/health.py, ads.py, errors.py, system_gap.py and push.py. The key is OWNER_KEY (scope universe.analytics:read).
+# With `sales` it says whether anything is sold, on Roblox's books and in our own count, and where buyers stop (issue 5138, sales.py).
+# Scripts: games/clean-a-cat/tools/opencloud/health.py, ads.py, errors.py, system_gap.py, push.py and sales.py. The key is OWNER_KEY (scope universe.analytics:read).
 name: health
 
 on:
@@ -35,6 +36,10 @@ on:
         default: false
       errors:
         description: "Name the script errors instead, over the last `days`: script, line and kind, new since `version` first"
+        type: boolean
+        default: false
+      sales:
+        description: "Does the game sell instead, over the last `days`: Roblox's own books against our count, prompts, the buying funnels and who plays"
         type: boolean
         default: false
       version:
@@ -78,18 +83,19 @@ jobs:
           python3 -I games/clean-a-cat/tools/opencloud/errors.py --selftest
           python3 -I games/clean-a-cat/tools/opencloud/system_gap.py --selftest
           python3 -I games/clean-a-cat/tools/opencloud/push.py --selftest
+          python3 -I games/clean-a-cat/tools/opencloud/sales.py --selftest
 
       - name: Read it
         env:
           UNIVERSE_ID: ${{ inputs.target == 'dev' && (vars.ROBLOX_DEV_UNIVERSE_ID || '10778775478') || (vars.ROBLOX_UNIVERSE_ID || '10778773655') }}
           PLACE_ID: ${{ inputs.target == 'dev' && (vars.ROBLOX_DEV_PLACE_ID || '111265803618777') || (vars.ROBLOX_PLACE_ID || '79301459457383') }}
           ROBLOX_ANALYTICS_KEY: ${{ secrets.OWNER_KEY }}
-          # health.py with `since`: our own counts (issue 4826), a DataStore read with the key feedback.yml reads with
+          # health.py with `since` and sales.py: our own counts (issues 4826 and 5154), a DataStore read with the key feedback.yml reads with
           TALLY_KEY: ${{ inputs.target == 'dev' && (secrets.ROBLOX_GROUP_KEY || secrets.ROBLOX_PUBLISH_KEY || secrets.OWNER_KEY) || (secrets.ROBLOX_PUBLISH_KEY || secrets.OWNER_KEY) }}
           DAYS: ${{ inputs.days }}
           SINCE: ${{ inputs.since }}
           VERSION: ${{ inputs.version }}
           SYSTEM: ${{ inputs.system }}
           PROBE: ${{ inputs.probe && '--probe' || '' }}
-          SCRIPT: ${{ inputs.errors && 'errors.py' || inputs.ads && 'ads.py' || inputs.since != '' && inputs.system != 'all' && 'system_gap.py' || inputs.version != '' && 'push.py' || 'health.py' }}
+          SCRIPT: ${{ inputs.sales && 'sales.py' || inputs.errors && 'errors.py' || inputs.ads && 'ads.py' || inputs.since != '' && inputs.system != 'all' && 'system_gap.py' || inputs.version != '' && 'push.py' || 'health.py' }}
         run: python3 -I "games/clean-a-cat/tools/opencloud/$SCRIPT" $PROBE

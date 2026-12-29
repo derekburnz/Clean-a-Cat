@@ -4925,6 +4925,12 @@ local function isPress(input: InputObject): boolean
 		or ScrubController.pad.key(input) -- the right trigger; (padWash) A too while the wash hand shows
 end
 
+-- (padTidy) the result card is up (its strip leaves the next wash in view)
+function ScrubController.recapUp(): boolean
+	local recap = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Recap"))
+	return recap.isOpen() and not recap.stripShown()
+end
+
 -- (padWash, issue 3262) Once a frame: whether the gamepad's wash hand shows (a cat in the close-up, the player not
 -- stepped out, no window open, the last input a gamepad) and where the cat is, for its first place.
 function ScrubController.padTick(dt: number)
@@ -4932,6 +4938,9 @@ function ScrubController.padTick(dt: number)
 	local cat = if v then v.cat else nil
 	local closeUp = v ~= nil and cat ~= nil and WashView.active()
 	local want = ScrubController.pad.wants(closeUp, v ~= nil and v.steppedOut)
+	if want and LiveFlags.isOn("padTidy") and ScrubController.recapUp() then
+		want = false -- (padTidy, issue 5132) no hand and no hints on the result card
+	end
 	local active = activeInput
 	ScrubController.pad.pressed(active ~= nil and ScrubController.pad.key(active))
 	-- (padGaps, issue 3707) the part of the wash for the hand's guide, and the next claw for the hand to ease onto

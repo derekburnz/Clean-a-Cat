@@ -54,9 +54,11 @@ local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
 local EquipNow = require(script.Parent:WaitForChild("EquipNow"))
 local EquipNowRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("EquipNowRules"))
+local GamepadNav = require(script.Parent:WaitForChild("GamepadNav"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local PadKey = require(script.Parent:WaitForChild("PadKey"))
 local PetRoll = require(script.Parent:WaitForChild("PetRoll"))
 local Pop = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("Pop"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
@@ -488,6 +490,23 @@ function RewardPop.show(
 		hint.TextColor3 = Kit.CREAM
 		hint.TextTransparency = 0.15
 		hintLabel = hint
+		if
+			LiveFlags.isOn(GamepadNav.POP_FLAG)
+			and LiveFlags.isOn(RewardPop.PAD_FLAG)
+			and Comfort.input() == Enum.PreferredInput.Gamepad
+		then
+			-- (padPopFirst) the button that closes it, left of the words
+			local key =
+				PadKey.new(Enum.KeyCode.ButtonA, math.max(24, hint.TextSize * 1.3), "KeyClose")
+			key.AnchorPoint = Vector2.new(1, 0.5)
+			key.ZIndex = hint.ZIndex
+			key.Parent = hint
+			local function beside()
+				key.Position = UDim2.new(0.5, -hint.TextBounds.X / 2 - 8, 0.5, 0)
+			end
+			hint:GetPropertyChangedSignal("TextBounds"):Connect(beside)
+			beside()
+		end
 	end
 	if lively then
 		-- (rewardBurst) dark berry words on the white card, no ink outline (high contrast for kids)
@@ -841,6 +860,10 @@ function RewardPop.show(
 		)
 		-- a newer pop takes this one's layer away without closing it: never leave A and B bound
 		back.Destroying:Connect(unbindPad)
+		-- (padPopFirst, issue 5131) an open window behind took the selection back, and A pressed it
+		GamepadNav.hold(function(): boolean
+			return not closed and back.Parent ~= nil
+		end)
 		selectEquip() -- (equipNow) the selection let go above goes to the Equip now button
 	end
 	close = function()
