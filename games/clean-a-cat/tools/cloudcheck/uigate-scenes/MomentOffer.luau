@@ -328,7 +328,7 @@ local function supplies(coins)
 	h.UIShim.advance(1)
 end
 local SUPPLIES =
-	{ "spaSupplies", "supplyRow", "supplyShop", "supplyCountByUse", "shortRed", "shortEvery" }
+	{ "spaSupplies", "supplyRow", "supplyShop", "warmTheme", "windowFit", "shortRed", "shortEvery" }
 
 return {
 	scenes = {
@@ -374,10 +374,12 @@ return {
 				end
 				supplies(60)
 				local one = row("Supplies", WINDOW_SAYS)
-				if one == nil then
+				if one then
+					beside("Supplies", one)
+				elseif workspace.CurrentCamera.ViewportSize.X >= 700 then
+					-- (Supplies on its own, as no game has it now, leaves a small phone no room)
 					error("MomentOffer: no row in Supplies")
 				end
-				beside("Supplies", one)
 			end,
 		},
 		{
