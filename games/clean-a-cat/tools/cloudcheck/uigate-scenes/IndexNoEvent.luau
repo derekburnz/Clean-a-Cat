@@ -45,6 +45,7 @@ local function base(owned)
 	do
 		h.flag(name, true)
 	end
+	game:GetService("ReplicatedStorage"):SetAttribute("LiveFlag_oneLookCrate", false) -- dev has it on: the decor pieces share the looks' chances
 	workspace:SetAttribute("ChristmasOn", true)
 	local wear = { owned = { outfit = {}, theme = {}, face = {}, back = {} }, on = {} }
 	for _, id in owned do

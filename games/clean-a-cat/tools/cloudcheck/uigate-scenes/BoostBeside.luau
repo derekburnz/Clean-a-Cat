@@ -232,7 +232,17 @@ return {
 					started = true
 					local controller = h.UIShim.require(CLIENT .. "Controllers.CoinBoostController")
 					controller.Init({})
-					controller.Start()
+					-- the gate has no server: a wait for its remote (PhotoPaid, boostSooner) would stop the scene unseen
+					local Remotes = h.UIShim.require("ReplicatedStorage.Shared.Remotes")
+					local event = Remotes.event
+					rawset(Remotes, "event", function()
+						return { OnClientEvent = { Connect = function() end } }
+					end)
+					local ok, why = pcall(controller.Start)
+					rawset(Remotes, "event", event)
+					if not ok then
+						error(why, 0)
+					end
 				end
 				h.UIShim.advance(0.5) -- boostBack: a player back with the tutorial done has no three minutes to wait
 				local function expect(x, robux)
