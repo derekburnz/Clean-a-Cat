@@ -881,6 +881,12 @@ local function finale()
 		check(`{key}:once`, not QuestFinale.isPlaying() and told == 1, "it played a second time")
 	end
 
+	-- the cases down to "the dream spa" play the player's own spa: what shows with finaleShow off, or when it never came
+	local Show = need("ReplicatedStorage.Shared.FinaleShowRules")
+	local SHOW = `LiveFlag_{Show.FLAG}`
+	local showWas = ReplicatedStorage:GetAttribute(SHOW)
+	ReplicatedStorage:SetAttribute(SHOW, false)
+
 	-- nothing due, or something else going on: it waits
 	begin(false)
 	before = screens()
@@ -1062,6 +1068,194 @@ local function finale()
 	UIShim.advance(4)
 	rawset(Comfort, "reducedMotion", realReduced)
 	ended("finale-still")
+
+	-- the dream spa (finaleShow, issue 5136; Derek, 2026-12-29: "a quick scene of the spa upgrading and going to tier 3
+	-- ... their actual spa doesn't change to that stage" and "make them wait at least 3 seconds"): the server's own copy,
+	-- handed over as FinaleShowService does. It goes up in waves, cuts inside to the words, Skip is deaf for 3 seconds,
+	-- and the player's own plot has the same parts in the same colours before, during and after.
+	ReplicatedStorage:SetAttribute(SHOW, true)
+	local Service = need(SERVICES .. "FinaleShowService")
+	local FinaleStage = need(EFFECTS .. "FinaleStage")
+	local function plotLook(): string
+		local parts, sum = 0, 0
+		for _, item in plot:GetDescendants() do
+			if item:IsA("BasePart") then
+				local c, at = item.Color, item.Position
+				parts += 1
+				sum += (c.R * 3 + c.G * 5 + c.B * 7) * parts % 97 + (at.X + at.Y * 2 + at.Z * 3) % 89
+					+ item.Transparency + item.LocalTransparencyModifier
+			end
+		end
+		return string.format("%d %.3f", parts, sum)
+	end
+	local function hand(missing: boolean?): Instance?
+		local spa, parts = Service.make(slot)
+		if spa == nil then
+			return nil
+		end
+		local holder = Instance.new("ScreenGui")
+		holder.Name = Show.GUI
+		holder.Enabled = false
+		holder:SetAttribute(Show.PARTS, if missing then parts + 1 else parts)
+		spa.Parent = holder
+		holder.Parent = gui
+		return holder
+	end
+	local function onStage(): Model?
+		return Workspace:FindFirstChild(Show.MODEL)
+	end
+
+	begin(true)
+	local look = plotLook()
+	local holder = hand()
+	check("finale-show:made", holder ~= nil, "the server makes no dream spa")
+	local spa = holder and holder:FindFirstChild(Show.MODEL)
+	if spa then
+		local waves: { [number]: number } = {}
+		local names: { [string]: boolean } = {}
+		local parts = 0
+		for _, item in spa:GetDescendants() do
+			names[item.Name] = true
+			parts += if item:IsA("BasePart") then 1 else 0
+			local wave = item:GetAttribute(Show.WAVE)
+			if wave then
+				waves[wave] = (waves[wave] or 0) + 1
+			end
+			if item:IsA("LuaSourceContainer") or item:IsA("ProximityPrompt") or #item:GetTags() > 0 then
+				check("finale-show:plain", false, `{item.Name} still works in the copy`)
+			end
+		end
+		for wave = 1, Show.WAVES do
+			check(`finale-show:wave{wave}`, (waves[wave] or 0) > 0, `nothing comes with wave {wave} of the upgrade`)
+		end
+		check("finale-show:light", parts < 2800, `{parts} parts: too many for a weak phone`)
+		for _, want in {
+			"CleanACat_Station_Tub_Gold", "CleanACat_NPC_Staff_Jo", "CleanACat_NPC_Staff_Sam", "CleanACat_NPC_Staff_Lou",
+			"CleanACat_NPC_Customer_Pearl", "CleanACat_Pet_King", "CleanACat_Cat_Cotton_Sit", "Chandelier_SpotChandelier",
+			"SpaSign3_SpotDoorSign", "CleanACat_Theme_Royal_Decor", "FinaleGround",
+		} do
+			check(`finale-show:{want}`, names[want] == true, `no {want} in the dream spa`)
+		end
+		-- a camera in a part, or with one right before it
+		for shot in Show.WAYS do
+			for u = 0, 1, 0.125 do
+				local eye = Show.pose(shot, u).Position
+				for _, item in spa:GetDescendants() do
+					if item:IsA("BasePart") and item.Transparency < 1 then
+						local at = item.CFrame:PointToObjectSpace(eye)
+						local half = item.Size / 2
+						local gap = Vector3.new(math.max(math.abs(at.X) - half.X, 0), math.max(math.abs(at.Y) - half.Y, 0), math.max(math.abs(at.Z) - half.Z, 0)).Magnitude
+						if gap <= 1.5 then
+							check("finale-show:clear", false, `the {shot} camera is {gap} studs from {item.Name}`)
+						end
+					end
+				end
+			end
+		end
+	end
+	before = screens()
+	check("finale-show:plays", runTo(4), "it never plays")
+	UIShim.advance(FRAME) -- its first frame: the camera is on the stage
+	local shown, cutAt, showWords, deaf, live, lowest, highest = 0, nil, nil, true, false, math.huge, 0
+	local lastAt = camera.CFrame.Position
+	local jumps, plain = 0, 0
+	for i = 1, 200 do
+		UIShim.advance(FRAME)
+		if not QuestFinale.isPlaying() then
+			break
+		end
+		shown = i * FRAME
+		if (camera.CFrame.Position - lastAt).Magnitude > 4 then
+			jumps += 1
+			cutAt = shown
+		end
+		lastAt = camera.CFrame.Position
+		local stage = onStage()
+		if stage then
+			local pieces = 0
+			for _, child in stage:GetChildren() do
+				pieces += if child:GetAttribute(Show.WAVE) then 1 else 0
+			end
+			lowest = math.min(lowest, pieces)
+			highest = math.max(highest, pieces)
+		end
+		local card = layer(Card.NAME)
+		if card and card.Words.Title.Visible and not showWords then
+			showWords = shown
+		end
+		local button = skipButton()
+		if button and i % 8 == 0 and shown < 2.8 then
+			UIShim.fire(UIShim.eventOf(button, "Activated"))
+			UIShim.advance(0)
+			deaf = deaf and QuestFinale.isPlaying()
+			plain += if button:FindFirstChild("Fill") then 0 else 1
+		elseif button and shown > 3.1 then
+			live = live or button:FindFirstChild("Fill") == nil
+		end
+		if i == 60 then
+			check("finale-show:theirs", plotLook() == look, "the player's own spa changes during the scene")
+		end
+	end
+	check("finale-show:long", shown > 4 and shown < 5.6, `it lasts {shown} seconds`)
+	check("finale-show:upgrade", lowest == 0 and highest > 5, `{lowest} to {highest} pieces of the upgrade on the stage`)
+	check("finale-show:cut", jumps == 1 and cutAt ~= nil and showWords ~= nil and math.abs(cutAt - showWords) < 0.15, `{jumps} cuts, words at {showWords}`)
+	check("finale-show:deaf", deaf, "Skip works before its 3 seconds")
+	check("finale-show:fills", plain == 0 and live, "Skip does not show itself filling up, or never gets full")
+	check("finale-show:gone", onStage() == nil, "the dream spa is left standing")
+	check("finale-show:own", plotLook() == look, "the player's own spa is not as it was")
+	ended("finale-show")
+	if holder then
+		holder:Destroy()
+	end
+
+	-- Skip once it is full; a respawn; Reduced Motion
+	for _, case in { "skip", "respawn", "still" } do
+		local key = `finale-show-{case}`
+		begin(true)
+		hand()
+		before = screens()
+		if case == "still" then
+			rawset(Comfort, "reducedMotion", function()
+				return true
+			end)
+		end
+		check(`{key}:plays`, runTo(4), "it never plays")
+		UIShim.advance(3.2)
+		check(`{key}:stage`, onStage() ~= nil, "the dream spa does not stand")
+		if case == "skip" then
+			UIShim.fire(UIShim.eventOf(skipButton(), "Activated"))
+			check(`{key}:ends`, not QuestFinale.isPlaying(), "a press on a full Skip does not end it")
+		elseif case == "respawn" then
+			UIShim.fire(player.CharacterAdded, player.Character)
+		else
+			local eye = camera.CFrame.Position
+			UIShim.advance(0.5)
+			check(`{key}:still`, (camera.CFrame.Position - eye).Magnitude < 0.001, "the picture moves in Reduced Motion")
+			UIShim.advance(2)
+			rawset(Comfort, "reducedMotion", realReduced)
+		end
+		UIShim.advance(FRAME * 2)
+		check(`{key}:gone`, onStage() == nil, "the dream spa is left standing")
+		ended(key)
+		local left = gui:FindFirstChild(Show.GUI)
+		if left then
+			left:Destroy()
+		end
+	end
+
+	-- a part of it never arrives: the player's own spa plays instead, after a short wait
+	begin(true)
+	local late = hand(true)
+	before = screens()
+	check("finale-show-late:waits", not runTo(3), "it plays before the dream spa is whole")
+	check("finale-show-late:plays", runTo(8), "it never plays when the dream spa does not arrive")
+	check("finale-show-late:own", onStage() == nil and camera.CFrame.Position.Y < 200, "half a dream spa shows")
+	UIShim.advance(7)
+	ended("finale-show-late")
+	if late then
+		late:Destroy()
+	end
+	ReplicatedStorage:SetAttribute(SHOW, showWas)
 
 	rawset(Remotes, "event", realEvent)
 	rawset(UI, "toast", realToast)

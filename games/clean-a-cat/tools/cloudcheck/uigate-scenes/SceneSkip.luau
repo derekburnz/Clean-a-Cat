@@ -134,6 +134,40 @@ return {
 			end,
 		},
 		{
+			-- (finaleShow, issue 5136; Derek, 2026-12-29: "have the skip button show itself loading in ... and make them wait
+			-- at least 3 seconds") half full for the picture: a press does nothing until it is full
+			"SceneSkipFill",
+			function()
+				h.hud(true)
+				local function filling(seconds)
+					skips = 0
+					away()
+					shown = module().show(function()
+						skips += 1
+					end, seconds)
+					return gui():FindFirstChild("SceneSkip").Skip
+				end
+				local skip = filling(3)
+				for _ = 1, 28 do
+					h.UIShim.advance(0.1)
+					h.UIShim.fire(h.UIShim.eventOf(skip, "Activated"))
+				end
+				if skips ~= 0 or skip:FindFirstChild("Fill") == nil then
+					fail("Skip works, or looks ready, before its 3 seconds")
+				end
+				h.UIShim.advance(0.4)
+				if skip:FindFirstChild("Fill") then
+					fail("Skip never gets full")
+				end
+				h.UIShim.fire(h.UIShim.eventOf(skip, "Activated"))
+				if skips ~= 1 then
+					fail("a full Skip does nothing")
+				end
+				filling(30)
+				h.UIShim.advance(12)
+			end,
+		},
+		{
 			"SceneSkipPad",
 			function()
 				draw(true)

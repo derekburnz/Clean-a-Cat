@@ -10,7 +10,8 @@
 # game, or only sooner on the clock (issue 4825, system_gap.py). `system` console: both consoles against each other kind of device (issue 5113).
 # With `version` and without `errors` it holds that place version against the ones before it: is a live push worse than what it
 # replaced (issue 4841, push.py).
-# Scripts: games/clean-a-cat/tools/opencloud/health.py, ads.py, errors.py, system_gap.py and push.py. The key is OWNER_KEY (scope universe.analytics:read).
+# With `sales` it says whether anything is sold, on Roblox's books and in our own count, and where buyers stop (issue 5138, sales.py).
+# Scripts: games/clean-a-cat/tools/opencloud/health.py, ads.py, errors.py, system_gap.py, push.py and sales.py. The key is OWNER_KEY (scope universe.analytics:read).
 name: health
 
 on:
@@ -35,6 +36,10 @@ on:
         default: false
       errors:
         description: "Name the script errors instead, over the last `days`: script, line and kind, new since `version` first"
+        type: boolean
+        default: false
+      sales:
+        description: "Does the game sell instead, over the last `days`: Roblox's own books against our count, prompts, the buying funnels and who plays"
         type: boolean
         default: false
       version:
@@ -78,6 +83,7 @@ jobs:
           python3 -I games/clean-a-cat/tools/opencloud/errors.py --selftest
           python3 -I games/clean-a-cat/tools/opencloud/system_gap.py --selftest
           python3 -I games/clean-a-cat/tools/opencloud/push.py --selftest
+          python3 -I games/clean-a-cat/tools/opencloud/sales.py --selftest
 
       - name: Read it
         env:
@@ -91,5 +97,5 @@ jobs:
           VERSION: ${{ inputs.version }}
           SYSTEM: ${{ inputs.system }}
           PROBE: ${{ inputs.probe && '--probe' || '' }}
-          SCRIPT: ${{ inputs.errors && 'errors.py' || inputs.ads && 'ads.py' || inputs.since != '' && inputs.system != 'all' && 'system_gap.py' || inputs.version != '' && 'push.py' || 'health.py' }}
+          SCRIPT: ${{ inputs.sales && 'sales.py' || inputs.errors && 'errors.py' || inputs.ads && 'ads.py' || inputs.since != '' && inputs.system != 'all' && 'system_gap.py' || inputs.version != '' && 'push.py' || 'health.py' }}
         run: python3 -I "games/clean-a-cat/tools/opencloud/$SCRIPT" $PROBE

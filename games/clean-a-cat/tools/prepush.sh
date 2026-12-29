@@ -245,6 +245,7 @@ tests_one() {
 	# (issue 4841) one place version against the ones before it: words only
 	# shellcheck disable=SC2086
 	$PY -I "$GAME/tools/opencloud/push.py" --selftest
+	$PY -I "$GAME/tools/opencloud/sales.py" --selftest
 	# (issue 4361) GitHub refuses a label whose description is over 100 characters, after the merge
 	# shellcheck disable=SC2086
 	$PY -I "$ROOT/.github/scripts/labels-check.py"
