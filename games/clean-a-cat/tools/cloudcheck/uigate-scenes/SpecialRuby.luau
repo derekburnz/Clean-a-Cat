@@ -66,8 +66,11 @@ local function queue()
 	h.flag("specialRuby", true)
 	h.flag("queueWindow", true)
 	local QueueViewRules = h.UIShim.require("ReplicatedStorage.Shared.QueueViewRules")
-	local cards =
-		QueueViewRules.cards({ "LilacCloud", "Starcoat", "Bathtile" }, h.indexEntries(), {})
+	local cards = QueueViewRules.cards(
+		{ "LilacCloud", "Starcoat", "Bathtile" },
+		h.indexEntries(),
+		{}
+	)
 	h.UI.setQueue(cards, QueueViewRules.headline(cards, 1), {})
 	h.UI.open("Queue")
 	wantRuby(

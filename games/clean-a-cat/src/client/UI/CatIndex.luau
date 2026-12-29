@@ -56,11 +56,7 @@ local CAPTION_FLOOR = 16 -- design px: a card caption's smallest words (12 real 
 -- A rarity's outline in the Index: its rim or colour, with Special's own pink while indexCalm is on (until specialRuby
 -- gives Special one colour everywhere).
 local function rarityEdge(rarity: string): Color3?
-	if
-		rarity == "Special"
-		and LiveFlags.isOn(CALM_FLAG)
-		and not LiveFlags.isOn(Kit.RUBY_FLAG)
-	then
+	if rarity == "Special" and LiveFlags.isOn(CALM_FLAG) and not LiveFlags.isOn(Kit.RUBY_FLAG) then
 		return CALM_SPECIAL
 	end
 	return Kit.rarityEdge(rarity)
