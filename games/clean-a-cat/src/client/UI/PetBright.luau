@@ -7,10 +7,11 @@
 --   PetBright.tile(tile, rarity, canFuse)        a pet's card in its rarity's colour: light rays behind the pet, its
 --                                                name in white with a dark outline, its bonuses on one white plate
 --   PetBright.aim(tile)                          the rays start at the pet again, once its picture moved or grew
---   PetBright.slot(card, locked, picked)         the bar of who has a pet: teal, a gold rim on the picked one
+--   PetBright.slot(card, locked, picked)         the bar of who has a pet: teal, its words as on a card,
+--                                                a gold rim on the picked one
 --   PetBright.box(edge)                          the rim of the picked pet box on a bar
 --   PetBright.empty(card, edge)                  a free place in the list: a soft pink, darker than the window
---   PetBright.words(label, on, ink, small)       white words with a dark outline, or `ink` words again when off
+--   PetBright.words(label, on, ink)              white words with a dark outline, or `ink` words again when off
 --   PetBright.crates(card, line, on)             the row of crates to open: orange, or white again when off
 --
 -- Only colours: PetsWindow draws and places every piece as before, then hands it here. Nothing moves.
@@ -55,7 +56,7 @@ local CLIP = 5 -- the rays stop this far inside the edge, where the round corner
 local BARS = 6 -- each crosses the whole card, so twice as many rays
 local REACH = 1200 -- longer than any card is from corner to corner, twice
 local RAY = 26
-local INK_LINE, INK_LINE_SMALL = 3, 2 -- the words' outline: names, and the smaller words under them
+local INK_LINE = 3
 
 function PetBright.on(): boolean
 	return LiveFlags.isOn(PetBright.FLAG)
@@ -71,12 +72,12 @@ local function shade(piece: GuiObject, colours: Look)
 	tint.Parent = piece
 end
 
-function PetBright.words(label: TextLabel, on: boolean, ink: Color3, small: boolean?)
+function PetBright.words(label: TextLabel, on: boolean, ink: Color3)
 	local line = label:FindFirstChild("BrightLine") :: UIStroke?
 	if on then
 		label.TextColor3 = Kit.WHITE
 		if line == nil then
-			Kit.stroke(label, if small then INK_LINE_SMALL else INK_LINE).Name = "BrightLine"
+			Kit.stroke(label, INK_LINE).Name = "BrightLine"
 		end
 	elseif line then
 		line:Destroy()
@@ -192,10 +193,22 @@ function PetBright.slot(card: Frame, locked: boolean, picked: boolean)
 	if locked or text == nil then
 		return -- a locked bar is pale: its words stay dark
 	end
-	for _, piece in text:GetDescendants() do
-		if piece:IsA("TextLabel") then
-			PetBright.words(piece :: TextLabel, true, Kit.INK, piece.Name ~= "Who")
-		end
+	local who = text:FindFirstChild("Who")
+	if who then
+		PetBright.words(who :: TextLabel, true, Kit.INK)
+		local name = who :: TextLabel
+		name.ZIndex += 1 -- its outline lies over the plate's edge
+	end
+	local says = text:FindFirstChild("Says") :: TextLabel?
+	if says then
+		-- what the pet gives stays dark, on white as on the pets' own cards (an outline on each number would be ten
+		-- pieces a word)
+		says.BackgroundTransparency = 0
+		says.BackgroundColor3 = Kit.WHITE
+		Kit.corner(says, UDim.new(0, 8))
+		local air = Kit.stroke(says, 3)
+		air.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		air.Color = Kit.WHITE
 	end
 end
 

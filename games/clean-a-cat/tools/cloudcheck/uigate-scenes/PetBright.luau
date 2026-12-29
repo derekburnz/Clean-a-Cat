@@ -120,6 +120,9 @@ end
 
 local function readable(label, behind, least, what)
 	local line = label:FindFirstChildOfClass("UIStroke")
+	if line and line.ApplyStrokeMode == Enum.ApplyStrokeMode.Border then
+		line = nil -- the rim of the box the words stand on, not an outline of the words
+	end
 	local got = Rules.contrast(label.TextColor3, if line then line.Color else behind)
 	if line then
 		-- white words read by their dark line, which has to stand out from the card too
@@ -172,7 +175,14 @@ local function check(columns, want)
 			local colours = bar:FindFirstChild("Bright").Color.Keypoints
 			for _, piece in bar.Text:GetDescendants() do
 				if piece:IsA("TextLabel") and piece.Text ~= "" and SAID[piece.Name] then
-					readable(piece, colours[#colours].Value, 3, `{bar.Name}'s "{piece.Text}"`)
+					readable(
+						piece,
+						if piece.Name == "Who" or bar.Text.Says.BackgroundTransparency > 0
+							then colours[#colours].Value
+							else bar.Text.Says.BackgroundColor3,
+						3,
+						`{bar.Name}'s "{piece.Text}"`
+					)
 				end
 			end
 		end

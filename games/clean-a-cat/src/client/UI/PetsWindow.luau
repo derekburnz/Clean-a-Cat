@@ -756,7 +756,7 @@ local function drawSlot(
 	s: Sizes,
 	container: GuiObject,
 	rowW: number
-)
+): Frame
 	local card = frame(`Slot{order}`, container)
 	card.LayoutOrder = order
 	card.Size = UDim2.new(1, 0, 0, s.slotH)
@@ -1045,6 +1045,7 @@ local function drawSlot(
 			end)
 		end
 	end
+	return card
 end
 
 -- (petsQuick, issue 3352) A pet tile is kept between redraws and drawn again only when something it shows changed:
@@ -1378,9 +1379,60 @@ local function tileSig(group: CrateViewRules.Group, ctx: string): string
 	)}|{table.concat(group.slots, ",")}|{countIn(group, away)}|{countIn(group, outOn)}`
 end
 
-local function clear(container: Instance)
+-- (petBright, issue 5170) A slot's bar is kept between redraws as a pet's tile is, by its place in the list, and drawn
+-- again only when something it shows changed: in the bright look a bar is more pieces, and every new pet drew all of them.
+local barCache: { [number]: { bar: Frame, sig: string } } = {}
+
+local function barSig(row: CrateViewRules.SlotRow, s: Sizes, rowW: number): string
+	local shown = if row.helper then HelperFace.shown(row.helper) else nil
+	local parts: { string } = {
+		row.slot,
+		row.slot2 or "",
+		row.who,
+		row.helper or "",
+		if row.helper then names[row.helper] or "" else "",
+		if shown then `{shown.look}:{shown.smock}` else "",
+		tostring(row.locked),
+		if row.pet then `{row.pet.kind}:{row.pet.star}` else "",
+		if row.pet2 then `{row.pet2.kind}:{row.pet2.star}` else "",
+		DeviceWords.say(PlainWordsRules.now(row.say)),
+		if row.slot == picked then "1" elseif row.slot2 == picked then "2" else "",
+		tostring(renamable),
+		tostring(s.who),
+		tostring(s.slotH),
+		tostring(s.pencil),
+		tostring(s.say),
+		tostring(rowW),
+		tostring((Kit.screenScale())),
+		tostring(Kit.keepText(18)),
+		tostring(Kit.gain()),
+		tostring(Kit.line()),
+		PawLess.icon("pet"),
+	}
+	for _, bit in CrateViewRules.slotBits(row.slot, row.pet, row.pet2, LiveFlags.isOn) do
+		table.insert(parts, `{bit.icon} {bit.text}`)
+	end
+	for _, flag in
+		{
+			FACES_FLAG,
+			YOU_FACE_FLAG,
+			FIT_FLAG,
+			Kit.CHIP_FIT_FLAG,
+			CrateViewRules.SLOT_PICS_FLAG,
+			"menuTidy",
+			"helperModelFaces",
+			"bonusPics",
+			"epicLilac",
+		}
+	do
+		table.insert(parts, tostring(LiveFlags.isOn(flag)))
+	end
+	return table.concat(parts, "|")
+end
+
+local function clear(container: Instance, keep: { [Instance]: boolean }?)
 	for _, child in container:GetChildren() do
-		if child:IsA("GuiObject") then
+		if child:IsA("GuiObject") and not (keep and keep[child]) then
 			child:Destroy()
 		end
 	end
@@ -1993,7 +2045,6 @@ function PetsWindow.redraw()
 	if not pickedOk then
 		picked = CrateRules.PLAYER_SLOT
 	end
-	clear(p.slots)
 	p.slotList.Padding = UDim.new(0, s.slotGap)
 	-- (slotsClose, issue 4146) on a tablet or a PC the bars grow into the list's room (growBars): their insides are
 	-- laid out for the width a bar keeps at its largest. Not with no pet at all: the window is empty but for the
@@ -2012,12 +2063,32 @@ function PetsWindow.redraw()
 			list = p.slots,
 		}
 		else nil
+	local barW = rightW - SLOTS_EDGE
+	if barMost and barMost > 1 then
+		barW = math.floor(barW / barMost * PetEvenRules.BAR_WORDS)
+	end
+	local sigs: { string } = {}
+	local same: { [Instance]: boolean } = {}
 	for index, row in rows do
-		local barW = rightW - SLOTS_EDGE
-		if barMost and barMost > 1 then
-			barW = math.floor(barW / barMost * PetEvenRules.BAR_WORDS)
+		sigs[index] = `{barSig(row, s, barW)}|{barMost}`
+		local kept = barCache[index]
+		if PetBright.on() and kept and kept.sig == sigs[index] and kept.bar.Parent == p.slots then
+			same[kept.bar] = true
+		else
+			barCache[index] = nil
 		end
-		drawSlot(row, index, s, p.slots, barW)
+	end
+	clear(p.slots, same)
+	for index, row in rows do
+		if barCache[index] == nil then
+			local bar = drawSlot(row, index, s, p.slots, barW)
+			if PetBright.on() then
+				barCache[index] = { bar = bar, sig = sigs[index] }
+			end
+		end
+	end
+	for index = #rows + 1, #barCache do
+		barCache[index] = nil
 	end
 	local slotsH = #rows * s.slotH + math.max(#rows - 1, 0) * s.slotGap + 8
 	local slotsRoom = if totalsOn then room - (p.totals.Size.Y.Offset + 8) else room
