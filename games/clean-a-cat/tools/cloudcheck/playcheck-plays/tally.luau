@@ -80,7 +80,7 @@ function Play.run()
 	last:leave(false)
 	Server.close("EventTallyService") -- the last player left, so the server closes with counts not yet written
 	check("after the server closed")
-	for _, name in { "session_end", "leave_where", "quit_point", "shop_visit", "shop_tab", "step_time" } do
+	for _, name in { "session_end", "leave_where", "quit_point", "quit_when", "shop_visit", "shop_tab", "step_time" } do
 		local found = false
 		for _, entry in Server.telemetry do
 			found = found or entry.name == name

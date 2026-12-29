@@ -44,9 +44,10 @@ local function below()
 	local tag = button.Caption
 	local top, bottom = tag.AbsolutePosition.Y, tag.AbsolutePosition.Y + tag.AbsoluteSize.Y
 	for _, piece in button.IconBox:GetDescendants() do
-		if piece:IsA("GuiObject") then
+		-- the pictures and the word; an empty holder covers nothing (offerSmall, issue 5134)
+		if piece:IsA("ImageLabel") or piece:IsA("TextLabel") then
 			local ends = piece.AbsolutePosition.Y + piece.AbsoluteSize.Y
-			if ends > top then
+			if ends > top + 0.5 then -- less than a pixel is rounding
 				error(string.format("boostPriceBelow: the price is %.1f px over %s", ends - top, piece.Name))
 			end
 		end

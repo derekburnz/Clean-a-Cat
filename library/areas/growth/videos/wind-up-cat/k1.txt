@@ -1,0 +1,14 @@
+me|0.12|I found this rusty cat in the trash!
+me|0.2|He did not move at all.
+me|0.2|So I gave him a bath.
+me|0.2|Scrub, scrub.
+me|0.3|Wait. Is that a gear?
+me|0.25|He's a wind up cat!
+me|0.3|So I gave him one turn.
+me|0.2|He can walk!
+me|0.3|So I gave him ten turns.
+me|0.2|Way too fast!
+me|0.3|He cleaned my whole spa.
+me|0.3|Then he ran out.
+me|0.3|So I wind him up every day.
+me|0.3|Would you keep him?

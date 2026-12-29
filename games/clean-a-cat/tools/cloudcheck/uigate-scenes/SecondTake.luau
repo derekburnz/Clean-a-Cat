@@ -67,6 +67,8 @@ local function part(layer, name)
 end
 
 local function start(quest)
+	-- set straight: at the dev sizes h.flag keeps a pinned switch on
+	game:GetService("ReplicatedStorage"):SetAttribute("LiveFlag_takeNoWords", false) -- these words are what it measures
 	h.UIShim.setProjecting(true)
 	h.hud(true)
 	for _, name in ON do

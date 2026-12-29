@@ -643,6 +643,19 @@ local function waitsForClaim(id: string): boolean
 	return rules.waits(id, guideAt, UI.claimButton() ~= nil, LiveFlags.isOn)
 end
 
+-- (leadCalm) Whether card `id` waits for a quest that leads by itself: its arrow is on a button of the screen, or that
+-- button is lit (UI/HireSpot).
+function BubbleController.waitsForLead(id: string): boolean
+	local rules = require(Shared:WaitForChild("LeadCalmRules"))
+	if not LiveFlags.isOn(rules.FLAG) then
+		return false
+	end
+	local spot = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HireSpot"))
+	local expected = spot.expected()
+	local leading = spot.isShown() or (expected ~= nil and Guide.Arrow.pointed() == expected)
+	return rules.waits(id, leading, LiveFlags.isOn)
+end
+
 -- The ask's turn came (askQueue): the bubble due now, if one still is, up for at most ASK_UP_SECONDS.
 local function showAsked()
 	local bubble = if chaining or UI.bubbleShown() then nil else due()
@@ -655,7 +668,7 @@ local function showAsked()
 		ask.skip(ASK)
 		return
 	end
-	if waitsForClaim(bubble.id) then
+	if waitsForClaim(bubble.id) or BubbleController.waitsForLead(bubble.id) then
 		ask.skip(ASK)
 		return
 	end
@@ -710,6 +723,9 @@ local function check()
 	end
 	if waitsForClaim(bubble.id) then
 		return -- (cardAfterClaim) the first quest's Claim comes before any guide card
+	end
+	if BubbleController.waitsForLead(bubble.id) then
+		return -- (leadCalm) so does a quest that leads by itself
 	end
 	if ask ~= nil and ask.on() and not BubbleRules.OPENING[bubble.id] then
 		if ask.shown() ~= ASK then

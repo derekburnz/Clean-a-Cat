@@ -217,7 +217,7 @@ return {
 				local camera = workspace.CurrentCamera
 				local size = camera.ViewportSize
 				camera.ViewportSize = Vector2.new(1, 1)
-				h.UI.toast("2 more gift crates for being in our group!", "info")
+				h.UI.toast("The Rainbow bow is yours! Thank you for playing", "info")
 				h.UIShim.advance(0.5)
 				local early = h.UI.popShown()
 				camera.ViewportSize = size

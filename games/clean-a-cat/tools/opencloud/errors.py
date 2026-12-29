@@ -4,7 +4,8 @@
 Read only, with the key and the Analytics Query API of health.py. The Actions log of this repo is public and an error's text
 can hold a player's name, so no text from Roblox is ever printed. A line is put together only from: the path of a file that is
 in this checkout, a line number, a kind from KINDS, a place version (v120) and our own words. "New" is an error first seen
-in VERSION or later. A line number is the one in the build that sent it, not in main.
+in VERSION or later. An older one says "on v120 or newer too" when VERSION or a newer one still sends it. A line number is
+the one in the build that sent it, not in main.
 
 Needs UNIVERSE_ID, PLACE_ID and ROBLOX_ANALYTICS_KEY (scope universe.analytics:read). DAYS: how many days back (1 to 27).
 VERSION: new since this place version (empty: the newest one an error came from, so give it after a push: a build with no
@@ -152,45 +153,50 @@ def often(count):
     return "many times" if count >= MANY else "some times" if count >= SOME else "once"
 
 
-def newest_version(api, place, start, end):
-    """The newest place version an error came from. (Roblox does not give this game its players by version yet.)"""
+def versions_seen(api, place, start, end):
+    """The place versions an error came from. (Roblox does not give this game its players by version yet.)"""
     here = [{"dimension": "Place", "values": [place], "operation": "In"}]
     body = {"metric": "ErrorCount", "granularity": "None", "breakdown": ["PlaceVersion"], "filter": here}
     found = by_key(api.ask({**body, "startTime": stamp(start), "endTime": stamp(end)}))
-    return max((int(key) for key, (_, total) in found.items() if key.isdigit() and total > 0), default=None)
+    return sorted(int(key) for key, (_, total) in found.items() if key.isdigit() and total > 0)
+
+
+def by_hash(api, start, end, place=None, versions=None):
+    """How often each error came, on these versions of a place only when given. (Roblox takes no version without its place.)"""
+    body = {"metric": "ErrorCount", "granularity": "None", "breakdown": ["MessageHash"]}
+    if versions:
+        only = {"Place": [place], "PlaceVersion": [str(one) for one in versions]}
+        body["filter"] = [{"dimension": one, "values": values, "operation": "In"} for one, values in only.items()]
+    seen = by_key(api.ask({**body, "startTime": stamp(start), "endTime": stamp(end)}))
+    return {one: total for one, (_, total) in seen.items() if re.fullmatch(r"-?[0-9]+", one) and total > 0}
 
 
 def details(api, place, hashes, start, end):
-    """Roblox's record of each error, a batch at a time, with two more tries for a busy server."""
+    """Roblox's record of each error, a batch at a time."""
     found = []
     for at in range(0, len(hashes), BATCH):
         asked = [("messageHashIds", one) for one in hashes[at : at + BATCH]]
         asked += [("placeId", place), ("startTime", stamp(start)), ("endTime", stamp(end))]
         url = f"{DETAILS}{api.universe}/log-details?{urllib.parse.urlencode(asked)}"
-        for attempt in range(3):
-            try:
-                found += api.call("GET", url, api.key).get("values") or []
-                break
-            except ApiError as error:
-                if attempt == 2 or not re.match(r"HTTP (429|5\d\d)|no answer", str(error)):
-                    raise
-                api.wait(20 * (attempt + 1))
+        found += api.patient("GET", url).get("values") or []
     return found
 
 
 def read(api, place, now, days, version, files, say):
     """Says the errors new since a version, then the older ones that still happen."""
     start = now - timedelta(days=days)
-    version = version or newest_version(api, place, start, now)
-    if version is None:
+    versions = versions_seen(api, place, start, now)
+    if not versions and version is None:
         say("- no error came from any version in these days")
         return
-    body = {"metric": "ErrorCount", "granularity": "None", "breakdown": ["MessageHash"]}
-    seen = by_key(api.ask({**body, "startTime": stamp(start), "endTime": stamp(now)}))
-    counts = {one: total for one, (_, total) in seen.items() if re.fullmatch(r"-?[0-9]+", one) and total > 0}
+    version = version or versions[-1]
+    counts = by_hash(api, start, now)
+    # An older error that a fix should have ended: does it still come from the new version, or only from servers before it?
+    since = [one for one in versions if one >= version]
+    still = by_hash(api, start, now, place, since) if since else {}
     hashes = sorted(counts, key=lambda one: (-counts[one], one))
     # One line for each place in the code, kind and side, however many texts it came in
-    new, old = {}, {}
+    new, old, on_new = {}, {}, set()
     for one in details(api, place, hashes[:MOST], start, now):
         first = one.get("firstSeenPlaceVersion")
         message = str(one.get("message") or "")
@@ -199,6 +205,8 @@ def read(api, place, now, days, version, files, say):
         key = (level, side, where(message, str(one.get("stacktrace") or ""), files), said(message))
         into = new if isinstance(first, int) and first >= version else old
         into[key] = into.get(key, 0) + counts.get(str(one.get("id")), 1)
+        if str(one.get("id")) in still:
+            on_new.add(key)
 
     def script(key):
         return (*key[:2], key[2].split(":")[0], key[3])
@@ -218,7 +226,7 @@ def read(api, place, now, days, version, files, say):
 
     moved = "; the same script and kind was there before, so maybe only its text or line changed"
     tell(f"New since v{version}", new, lambda key: moved if script(key) in before else "")
-    tell(f"From before v{version}, still seen in these days", old, lambda _: "")
+    tell(f"From before v{version}, still seen in these days", old, lambda key: f"; on v{version} or newer too" if key in on_new else "")
     if len(hashes) > MOST:
         say("- the rarest errors were left out of this read")
 
@@ -278,6 +286,9 @@ def selftest():
             assert asked["metric"] == "ErrorCount"
             if asked["breakdown"] == ["MessageHash"]:
                 values = {str(at): row[0] for at, row in enumerate(table)}
+                if asked.get("filter"):  # only the older error on line 498 still comes from the new version
+                    assert [one["values"] for one in asked["filter"]] == [["5"], ["120"]], asked
+                    values = {str(at): 1 for at, row in enumerate(table) if "Main:498" in row[4]}
             else:
                 assert asked["filter"][0]["values"] == ["5"]
                 values = {"119": 3, "120": 4177, "121": 0} if sent else {}
@@ -311,6 +322,7 @@ def selftest():
     assert f"- warning, device, {NOT_OURS}: {NEVER_COMES} (HumanoidRootPart), some times" in old, text
     assert "- error, device, src/client/UI/Window.luau:1763: called itself too deep, some times" in new, text
     assert "- warning, server, src/server/Services/DataService.luau: other (event, depth), some times" in new, text
+    assert "Main.client.luau:498: attempt to index nil, many times; on v120 or newer too" in old and text.count("newer too") == 1, text
     assert "Main.client.luau:498" in old and "Main.client.luau:498" not in new, text
     assert "New since v121\n- error, server, src/server/Main.server.luau:88" in lines(121), "a version by hand"
     assert lines(table=[]).count("- none") == 2
@@ -337,7 +349,7 @@ def leaks(text, files):
     kinds = "|".join(re.escape(kind) for kind in [kind for kind, _ in KINDS] + [OTHER])
     line = re.compile(
         rf"- (?:error|warning), (?:device|server|unknown side), (?P<at>{re.escape(NOT_OURS)}|{re.escape(GONE)}|(?P<path>[^:]+?)(?::[0-9]{{1,5}})?): "
-        rf"(?:{kinds}|(?:{OTHER}|{NEVER_COMES}) \((?P<inside>[A-Za-z0-9_, ]+)\)), (?:once|some times|many times)(?:; the same script and kind was there before, so maybe only its text or line changed)?"
+        rf"(?:{kinds}|(?:{OTHER}|{NEVER_COMES}) \((?P<inside>[A-Za-z0-9_, ]+)\)), (?:once|some times|many times)(?:; the same script and kind was there before, so maybe only its text or line changed|; on v[0-9]+ or newer too)?"
     )
     plain = re.compile(
         r"### New since v[0-9]+|### From before v[0-9]+, still seen in these days|- none|- and more that happen less often"

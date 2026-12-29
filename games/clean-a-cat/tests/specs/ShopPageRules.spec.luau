@@ -93,6 +93,45 @@ return function()
 			expect(sections[4].entries[1].wide).to.equal(true)
 		end)
 
+		it(
+			"puts 2x Coins under the Starter Pack and the CatPass after the passes (shopCheapFirst)",
+			function()
+				expect(LiveFlags.isOnForAll("shopCheapFirst")).to.equal(false)
+				local flags = table.clone(ON) :: any
+				flags.shopCheapFirst = true
+				local cheap = only(flags)
+				local sections = ShopPageRules.sections(input(), cheap)
+				expect(ids(sections)).to.equal("Featured Boosts Passes CatPass Packs Codes")
+				expect(keys(sections[2])).to.equal("DoubleCoins")
+				local noPack = ShopPageRules.sections(input({ starter = "none" }), cheap)
+				expect(ids(noPack)).to.equal("Boosts Passes CatPass Packs Codes")
+				local noSeason = ShopPageRules.sections(input({ catPass = false }), cheap)
+				expect(ids(noSeason)).to.equal("Featured Boosts Passes Packs Codes")
+				-- with 2x owned the next step leads its section
+				local owned = input({ passes = { card("DoubleCoins", true), card("TripleCoins") } })
+				expect(keys(ShopPageRules.sections(owned, cheap)[2])).to.equal(
+					"TripleCoins DoubleCoins"
+				)
+				expect(table.concat(ShopPageRules.always(cheap, true), " ")).to.equal(
+					"Boosts Passes CatPass Packs Codes"
+				)
+				-- the same cards at the same prices, only in another order
+				local function priced(list: { ShopPageRules.Section }): { string }
+					local out: { string } = {}
+					for _, section in list do
+						for _, entry in section.entries do
+							table.insert(out, `{entry.key} {entry.price} {entry.was} {entry.each}`)
+						end
+					end
+					table.sort(out)
+					return out
+				end
+				expect(table.concat(priced(sections), "|")).to.equal(
+					table.concat(priced(ShopPageRules.sections(input(), isOn)), "|")
+				)
+			end
+		)
+
 		it("leaves out a section with nothing in it", function()
 			local rests = input({ starter = "none", catPass = false, packs = "none" })
 			expect(ids(ShopPageRules.sections(rests, isOn))).to.equal("Boosts Passes Codes")

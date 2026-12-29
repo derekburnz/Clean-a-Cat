@@ -840,10 +840,12 @@ function SideButtons.onChanged(fn: () -> ())
 		ROW.flag,
 		CoinBoostViewRules.PRICE_FLAG, -- (boostPrice) a flip dresses the coin boost button's price
 		CoinBoostViewRules.BELOW_FLAG, -- (boostPriceBelow) and moves it under the picture
+		CoinBoostViewRules.CLOSE_FLAG, -- (offerSmall) and up close under the "x2"
 		CoinBoostViewRules.RAINBOW_FLAG, -- (starterStack) its word and price in rainbow colours, with no pill
 		MenuIcons.FLAG,
 		MenuIcons.NAME_FLAG,
 		DECLUTTER_FLAG,
+		"padOrder",
 	}
 	for _, spec in SideButtons.BUTTONS do
 		table.insert(names, spec.flag)
@@ -1111,7 +1113,13 @@ local function dress(entry: Button, look: string, size: number)
 		and LiveFlags.isOn(CoinBoostViewRules.BELOW_FLAG)
 	if below then
 		local picture = math.floor(size * CoinBoostViewRules.BELOW_PICTURE)
-		local under = picture + PRICE.rim + 1
+		local under = CoinBoostViewRules.priceTop(
+			LiveFlags.isOn,
+			picture,
+			PRICE.rim,
+			Icons.BOOST_WORD_ENDS,
+			rainbow
+		)
 		entry.iconBox.AnchorPoint = Vector2.new(0.5, 0)
 		entry.iconBox.Position = UDim2.fromScale(0.5, 0)
 		entry.iconBox.Size = UDim2.fromOffset(picture, picture)
@@ -1221,6 +1229,34 @@ local function stepLines(indent: number, from: number)
 end
 
 -- (hudQuick) The quick menu on the left and the pills on top; nothing else shows, and there is no More button or tray.
+-- Where a controller's left and right go from each button in `visible`. (switch padOrder, issue 5129) Only along its own
+-- line, as it looks: the menu and the pills at the top right are one list, so Right from Shop went to the gifts and
+-- skipped Build. Past the end of a line Roblox finds the nearest button.
+local function linkSides(visible: { GuiObject })
+	local lines = LiveFlags.isOn("padOrder")
+	if lines then
+		visible = table.clone(visible)
+		table.sort(visible, function(a: GuiObject, b: GuiObject)
+			return a.LayoutOrder < b.LayoutOrder
+		end)
+	end
+	for index, button in visible do
+		local left: GuiObject?, right: GuiObject? = visible[index - 1], visible[index + 1]
+		if lines then
+			left, right = nil, nil
+			for at, other in visible do
+				if other.Parent == button.Parent and at < index then
+					left = other
+				elseif other.Parent == button.Parent and at > index and right == nil then
+					right = other
+				end
+			end
+		end
+		button.NextSelectionLeft = left :: any -- nil lets Roblox find it
+		button.NextSelectionRight = right :: any
+	end
+end
+
 local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short: boolean)
 	scale.Scale = screenScale
 	trayOpen = false
@@ -1506,10 +1542,7 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 		holder.Visible = pillCount > 0 and not aside and not picturesHeld()
 	end
 	settled = settled or #visible > 0
-	for index, button in visible do
-		button.NextSelectionLeft = visible[index - 1]
-		button.NextSelectionRight = visible[index + 1]
-	end
+	linkSides(visible)
 	r.Visible = count > 0 and not aside and not picturesHeld()
 	-- (phoneMenu) the offer tiles stand far enough apart for their two words, as the menu's neighbours do
 	local offerGap = base
@@ -1731,10 +1764,7 @@ local function redraw()
 		end
 	end
 	settled = settled or #visible > 0
-	for index, button in visible do
-		button.NextSelectionLeft = visible[index - 1]
-		button.NextSelectionRight = visible[index + 1]
-	end
+	linkSides(visible :: any)
 	local noted = false
 	local moreNoted = false
 	local moreAlerted = false -- (crateMenu) a tray button's "!": More's dot says "!" too

@@ -10,7 +10,8 @@ Read only, with the key and the Analytics Query API of health.py. The log is pub
 rate or a time. How big a gap is, is a word too (SIZES), and "not sure" is a gap that chance could make.
 
 Needs UNIVERSE_ID and ROBLOX_ANALYTICS_KEY. SINCE: a UTC minute, read by whole days up to now. SYSTEM: Roblox's name of it (iOS, Android,
-Windows, OSX, Xbox, PlayStation). `--selftest` runs without a key or the network.
+Windows, OSX, Xbox, PlayStation), or console: both consoles together against each other kind of device, step by step through
+the opening, and whether each day says the same (issue 5113). `--selftest` runs without a key or the network.
 """
 
 import os
@@ -265,6 +266,122 @@ def read(api, since, now, system, say):
     return failed
 
 
+def read_console(api, since, now, days, say):
+    """(issue 5113) Consoles against the other kinds of device. One system alone is often too few players there. Loss is told
+    step by step, of those who reached the step before, so one bad step does not show again at every later one."""
+    day = timedelta(days=1)
+    kinds = ("console", "phone", "tablet", "computer", "unknown")  # field 1 of both funnels
+    failed = 0
+
+    def funnel(name, kind, start, end):
+        body = {"metric": "FunnelUserTotalCount", "granularity": "None", "breakdown": ["FunnelStep"]}
+        body["filter"] = [{"dimension": cut, "values": [value], "operation": "In"} for cut, value in (("FunnelName", name), ("CustomField1", kind))]
+        return by_key(api.ask({**body, "startTime": stamp(start), "endTime": stamp(end)}))
+
+    def lost(steps, one, two):
+        whole = steps.get(one, ("", 0))[1]
+        return max(whole - steps.get(two, ("", 0))[1], 0), whole
+
+    def versus(sides, one, two):
+        mine, others = lost(sides["console"], one, two), {kind: lost(sides[kind], one, two) for kind in kinds[1:4]}
+        told = [f"all others {says(*mine, *(sum(side[at] for side in others.values()) for at in (0, 1)))}"]
+        return "; ".join(told + [f"{kind} {says(*mine, *side)}" for kind, side in others.items()])
+
+    def crowd(count):
+        return "too few" if count < FEW else "few" if count < SOME else "enough" if count < 4 * SOME else "many"
+
+    midnight = since.replace(hour=0, minute=0)
+    kept = {}
+
+    def left(second, by="Platform", start=midnight, end=now, **cuts):
+        """{the breakdown's value: (new players gone before `second` of their first session, all of them)}. Asked once."""
+        key = (second, by, start, repr(cuts))
+        if key not in kept:
+            found = []
+            for at in ("0", second):
+                body = {"metric": "TotalSessionsEndedInBucket", "granularity": "OneDay", "breakdown": [by]}
+                body["filter"] = [
+                    {"dimension": cut, "values": [value], "operation": "In"} for cut, value in {"SessionTimeBucket": at, **cuts}.items()
+                ]
+                found.append(by_key(api.ask({**body, "startTime": stamp(start), "endTime": stamp(end)})))
+            there, later = found
+            kept[key] = {name: (max(whole - later.get(name, ("", 0))[1], 0), whole) for name, (_, whole) in there.items()}
+        return kept[key]
+
+    def the_console(sides):
+        return next((name for name in sides if "console" in name.lower()), None)
+
+    def before(second):
+        """Did consoles get worse, or the others better?"""
+        sides, old = left(second), left(second, start=midnight - timedelta(days=days), end=midnight)
+        return "; ".join(f"{called(name)} {says(*side, *old[name])}" for name, side in sides.items() if name in old)
+
+    def crowd_alike(second, by):
+        """Consoles against each other kind of device with the groups of a crowd held alike."""
+        sides = left(second)
+        mine = the_console(sides)
+        if mine is None:
+            return "no console player"
+        groups, told = left(second, by, Platform=mine), []
+        for name in (name for name in sides if name != mine and sides[name][1] >= FEW):
+            other = left(second, by, Platform=name)
+            told.append(f"{called(name)} {alike([(*groups[one], *other[one]) for one in groups if one in other])}")
+        return "; ".join(told)
+
+    def roblox(second):
+        sides = left(second)
+        mine = the_console(sides)
+        if mine is None:
+            return "no console player"
+        others = [side for name, side in sides.items() if name != mine]
+        told = [f"{called(name)} {says(*sides[mine], *side)}" for name, side in sides.items() if name != mine]
+        return f"{crowd(sides[mine][1])} console players; all others {says(*sides[mine], *map(sum, zip(*others)))}; " + "; ".join(told)
+
+    def line(label, work):
+        nonlocal failed
+        try:
+            say(f"- {label}: {work()}")
+        except ApiError as error:
+            failed += 1
+            say(f"- {label}: could not be read ({error})")
+        except (KeyError, TypeError, ValueError, AttributeError, IndexError):
+            failed += 1
+            say(f"- {label}: could not be read (an answer in a shape this script does not know)")
+
+    def path(name, last, start=JOINED):
+        def work():
+            sides = {kind: funnel(name, kind, since, now) for kind in kinds}
+            names = {step: found[step][0] for found in sides.values() for step in found if step.isdigit()}
+            steps = [step for step in sorted(names, key=int) if int(start) <= int(step) <= last]
+            told = [f"{', '.join(f'{kind} {crowd(sides[kind].get(start, ("", 0))[1])}' for kind in kinds)}"]
+            told += [f"\n  - lost at {safe(names[two])}: {versus(sides, one, two)}" for one, two in zip(steps, steps[1:])]
+            return "".join(told)
+
+        return work
+
+    def daily():
+        told, at = [], since
+        while at < now:
+            end = min(at + day, now)
+            sides = {kind: funnel("playtime_v3", kind, at, end) for kind in kinds[:4]}
+            told.append(f"\n  - {at:%b} {at.day}: {versus(sides, JOINED, MARKS[0])}")
+            at = end
+        return "".join(told)
+
+    say("### Roblox's own numbers, whole days")
+    for second in ("30", "60", "180"):
+        line(f"Gone before {second} seconds", lambda second=second: roblox(second))
+    for second in ("60", "180"):
+        line(f"Gone before {second} seconds, each kind of device against its own days before", lambda second=second: before(second))
+        for word, by in (("age", "AgeGroupV2"), ("gender", "Gender")):  # Roblox refuses the country here
+            line(f"Gone before {second} seconds with {word} held alike, console against", lambda s=second, by=by: crowd_alike(s, by))
+    say("### Our funnels, of those who reached the step before")
+    line("By minutes, players at the start", path("playtime_v3", 8))
+    line("By steps of the opening, players at the start", path("onboarding_v4", 25))
+    line("Gone within the first minute, day by day", daily)
+    return failed
+
+
 def selftest():
     """Made up answers: a gap of the crowd and one of the clock are told from a real one, and no number reaches a line."""
     assert says(400, 1000, 200, 1000) == "far more"
@@ -313,6 +430,38 @@ def selftest():
     told = dict(one.split(": ", 1) for one in lines if one.startswith("- "))
     assert "Android far more" in told["- By minutes, since joining"], told
     assert "more" not in told["- By steps, since joining"], told
+
+    class Pads(Made):
+        """Consoles lose many more at the first rub and nowhere else."""
+
+        def ask(self, body):
+            by = body["breakdown"][0]
+            cuts = {one["dimension"]: one["values"][0] for one in body["filter"]}
+            if by not in ("FunnelStep", "Platform"):
+                counts = {"US": 7313}
+            elif by == "Platform":
+                counts = {"Console": 7313, "Phone": 7313}
+            else:
+                counts = {str(step): 7313 for step in range(1, 26)}
+                if cuts.get("CustomField1") == "console":
+                    counts |= {step: 3137 for step in counts if int(step) >= 9}
+            names = {name: f"step_{chr(96 + int(name))}" if name.isdigit() else name for name in counts}
+            return [
+                {
+                    "breakdowns": [{"dimension": by, "value": name, "displayValue": names[name]}],
+                    "dataPoints": [{"time": "2026-12-26T00:00:00Z", "value": count}],
+                }
+                for name, count in counts.items()
+            ]
+
+    for world in (Pads(), Empty()):
+        lines = []
+        assert read_console(world, now - timedelta(days=2), now, 3, lines.append) == 0, lines
+        text = "\n".join(lines)
+        assert not re.search(r"[0-9]{3,}|[0-9][.,%]", re.sub(r"before [0-9]+ seconds", "", text)), text
+        if isinstance(world, Pads):
+            opening = next(one for one in lines if "steps of the opening" in one).split("\n")
+            assert [one for one in opening if "more" in one] == [one for one in opening if "at step_i:" in one] != [], opening
     print("system gap self test passed: the clock, the crowd and the steps told apart, words only.")
 
 
@@ -320,8 +469,8 @@ def main():
     if "--selftest" in sys.argv:
         return selftest()
     system = os.environ.get("SYSTEM") or "iOS"
-    if system not in SYSTEMS:
-        sys.exit(f"SYSTEM is one of {', '.join(SYSTEMS)}")
+    if system not in (*SYSTEMS, "console"):
+        sys.exit(f"SYSTEM is one of {', '.join(SYSTEMS)}, console")
     try:
         since = datetime.strptime(os.environ.get("SINCE", ""), "%Y-%m-%dT%H:%M").replace(tzinfo=timezone.utc)
     except ValueError:
@@ -329,7 +478,9 @@ def main():
     print(f"## New players on {system} since {stamp(since)}, against the other systems, in words", flush=True)
     api = Api(os.environ["UNIVERSE_ID"], os.environ["ROBLOX_ANALYTICS_KEY"])
     try:
-        failed = read(api, since, datetime.now(timezone.utc), system, lambda line: print(line, flush=True))
+        now, say = datetime.now(timezone.utc), lambda line: print(line, flush=True)
+        days = int(os.environ.get("DAYS") or 3)
+        failed = read_console(api, since, now, days, say) if system == "console" else read(api, since, now, system, say)
     except ApiError as error:
         sys.exit(f"Could not be read ({error})")
     if failed:

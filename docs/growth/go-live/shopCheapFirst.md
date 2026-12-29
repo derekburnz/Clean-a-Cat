@@ -1,0 +1,1 @@
+- `shopCheapFirst` (the Shop goes Starter Pack, 2x Coins, passes, then the CatPass, with a plain benefit on each card, issue 5145): client only, needs `shopPage`, changes no price. May go live with the next live push once it is checked on dev.

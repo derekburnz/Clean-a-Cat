@@ -7,6 +7,7 @@
 -- tests/specs/PadCursorRules.spec.luau covers it.
 --
 --   PadCursorRules.push(x, y) -> (x, y)     the stick with its dead zone taken out and a soft start, each -1 to 1
+--   PadCursorRules.stick(leftX, leftY, rightX, rightY) -> (x, y)   (padSticks, issue 5125) the stick pushed further
 --   PadCursorRules.step(x, y, stickX, stickY, dt, width, height) -> (x, y)
 --       where the hand is after `dt` seconds of the stick at (stickX, stickY) (up is +y, as Roblox reports it), kept
 --       EDGE px inside a screen `width` by `height`; the speed is a share of the screen's height, so a TV and a
@@ -25,6 +26,7 @@
 local PadCursorRules = {}
 
 PadCursorRules.FLAG = "padWash"
+PadCursorRules.STICKS_FLAG = "padSticks"
 PadCursorRules.DEAD = 0.18 -- of the stick's throw: a worn stick at rest never drifts the hand
 PadCursorRules.SPEED = 0.8 -- screen heights a second at full throw: the cat is crossed in about half a second
 PadCursorRules.SOFT = 1.6 -- the throw's power: small pushes are slower, for the claws and the bows
@@ -34,10 +36,13 @@ PadCursorRules.PRESS = "ButtonA"
 PadCursorRules.LEARNED = 3 -- seconds of moving the hand with the button held after which a hold guide goes
 PadCursorRules.PRESSES = 2 -- presses after which a press guide goes
 PadCursorRules.BEAT = "beat" -- (perfumeBeat) the perfume's rhythm game: the hand does not show, its buttons still press
+PadCursorRules.BOW = "bowPress" -- (padBow, issue 5113) the bow, picked with one press; "bow" keeps the hold guide
+PadCursorRules.BOW_MOVED = 0.5 -- studs: a bow bobs on its table, and only one that went further is a new aim
 PadCursorRules.HOLD_WORD = "Hold"
 PadCursorRules.PRESS_WORD = "Press"
 -- (padGaps) the parts of a wash done with one press each
-local PRESS_PHASES = table.freeze({ claws = true, photo = true }) :: { [string]: boolean }
+local PRESS_PHASES =
+	table.freeze({ claws = true, photo = true, bowPress = true }) :: { [string]: boolean }
 
 function PadCursorRules.push(x: number, y: number): (number, number)
 	if x ~= x or y ~= y then
@@ -50,6 +55,18 @@ function PadCursorRules.push(x: number, y: number): (number, number)
 	local share = math.min((throw - PadCursorRules.DEAD) / (1 - PadCursorRules.DEAD), 1)
 	local size = share ^ PadCursorRules.SOFT
 	return x / throw * size, y / throw * size
+end
+
+function PadCursorRules.stick(
+	leftX: number,
+	leftY: number,
+	rightX: number,
+	rightY: number
+): (number, number)
+	if rightX * rightX + rightY * rightY > leftX * leftX + leftY * leftY then
+		return rightX, rightY
+	end
+	return leftX, leftY
 end
 
 local function keep(value: number, room: number): number

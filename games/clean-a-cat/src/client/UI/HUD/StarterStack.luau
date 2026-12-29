@@ -31,11 +31,6 @@ local StarterStack = {}
 
 export type View = { pieces: { StarterStackRules.Piece }, price: number, time: string? }
 
--- design px. `side` is the room right of the pile that the "i" stands in, `foot` how far the price hangs under it.
-type Sizes = { pile: number, side: number, foot: number, words: number, dot: number }
-local FULL: Sizes = { pile = 148, side = 26, foot = 26, words = 46, dot = 32 }
-local SMALL: Sizes = { pile = 104, side = 20, foot = 18, words = 33, dot = 26 }
-
 local NAME = "StarterStack"
 local WHO = "starter" -- its name with OfferStack.guest
 local TAP = 46 -- real px: the least tap either way
@@ -121,18 +116,20 @@ local function drawPile(p: Parts, pieces: { StarterStackRules.Piece })
 end
 
 -- Sizes everything for the screen; returns the piece's height in design px.
-local function lay(p: Parts, s: Sizes, scale: number): number
+local function lay(p: Parts, s: StarterStackRules.Sizes, scale: number): number
 	local height = s.pile + s.foot
 	p.card.Size = UDim2.fromOffset(s.pile + s.side, height)
 	p.face.Size = UDim2.fromOffset(s.pile, height)
 	p.pile.Size = UDim2.fromOffset(s.pile, s.pile)
-	for _, words in { p.time, p.price } do
-		words.TextSize = s.words
-		Kit.keepSmall(words, s.words)
-	end
+	p.time.TextSize = s.time
+	Kit.keepSmall(p.time, s.time)
+	p.price.TextSize = s.price
+	Kit.keepSmall(p.price, s.price)
 	local tap = math.max(40, math.ceil(TAP / scale))
 	p.info.Size = UDim2.fromOffset(tap, tap)
+	p.info.Position = UDim2.new(1, OUT, 0, -s.up)
 	p.dot.Size = UDim2.fromOffset(s.dot, s.dot)
+	p.dot.Position = UDim2.new(1, -OUT, 0, s.up)
 	p.dot.TextSize = math.floor(s.dot * 0.72)
 	Kit.keepSmall(p.dot, p.dot.TextSize)
 	return height
@@ -259,13 +256,11 @@ local function build(root: GuiObject, buy: (input: InputObject?) -> (), info: ()
 	more.AutoButtonColor = false
 	more.BackgroundTransparency = 1
 	more.AnchorPoint = Vector2.new(1, 0)
-	more.Position = UDim2.new(1, OUT, 0, -OUT)
 	more.ZIndex = 4
 	more:SetAttribute("Says", "Starter Pack: what's inside")
 	local dot = Instance.new("TextLabel")
 	dot.Name = "Dot"
 	dot.AnchorPoint = Vector2.new(1, 0)
-	dot.Position = UDim2.new(1, -OUT, 0, OUT)
 	dot.BackgroundColor3 = Kit.WHITE
 	dot.Font = Kit.FONT
 	dot.Text = "i"
@@ -320,7 +315,8 @@ function StarterStack.show(view: View?)
 	Rainbow.paint(p.price, true)
 	p.card.Visible = true
 	OfferStack.guest(stacked, WHO)
-	OfferStack.stand(p.root, p.card, p.scale, lay(p, if short then SMALL else FULL, scale), stacked)
+	local high = lay(p, StarterStackRules.sizes(LiveFlags.isOn, short), scale)
+	OfferStack.stand(p.root, p.card, p.scale, high, stacked)
 end
 
 function StarterStack.build(root: GuiObject, buy: (input: InputObject?) -> (), info: () -> ())

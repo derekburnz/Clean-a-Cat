@@ -12,6 +12,8 @@
 --   Passes    Every Pass on top while it can be bought, then the other passes, then Thank You
 --   Packs     the looks packs
 --   Codes     always last
+-- Switch shopCheapFirst (issue 5145; Derek 2026-12-29: "2x money and starter packs did well normally"): the coin boosts
+-- and the passes come before the CatPass, and a phone's first view holds the Starter Pack and the whole 2x card.
 -- Pure, so tests/specs/ShopPageRules.spec.luau covers it.
 local LooksPackRules = require(script.Parent:WaitForChild("LooksPackRules"))
 local StoreTabRules = require(script.Parent:WaitForChild("StoreTabRules"))
@@ -19,6 +21,7 @@ local StoreTabRules = require(script.Parent:WaitForChild("StoreTabRules"))
 local ShopPageRules = {}
 
 ShopPageRules.FLAG = "shopPage"
+ShopPageRules.CHEAP_FLAG = "shopCheapFirst"
 ShopPageRules.SEEN_AFTER = 1 -- seconds half a section stays on screen before it counts as seen
 
 type IsOn = (flag: string) -> boolean
@@ -33,6 +36,11 @@ local TITLES: { [string]: string } = {
 	Codes = "Codes",
 }
 local ORDER = { "Featured", "CatPass", "Boosts", "Passes", "Packs", "Codes" }
+local CHEAP_ORDER = { "Featured", "Boosts", "Passes", "CatPass", "Packs", "Codes" }
+
+local function orderOf(isOn: IsOn): { string }
+	return if isOn(ShopPageRules.CHEAP_FLAG) then CHEAP_ORDER else ORDER
+end
 
 -- Cards side by side in a section (a wide card has its row alone).
 local ACROSS: { [string]: number } = { Boosts = 3, Passes = 2, Packs = 2 }
@@ -52,7 +60,7 @@ function ShopPageRules.sections(given: StoreTabRules.Input, isOn: IsOn): { Secti
 	input.buyersFirst = true -- Thank You ends the Passes section
 	input.tidyGrid = true -- an owned Every Pass is one of the owned cards
 	local out: { Section } = {}
-	for _, id in ORDER do
+	for _, id in orderOf(isOn) do
 		local entries: { StoreTabRules.Entry } = {}
 		if id == StoreTabRules.FIRST then
 			local starter = StoreTabRules.starterEntry(input)
@@ -95,7 +103,7 @@ end
 -- The sections every player can scroll to (ShopVisits: "All tabs"). The Starter Pack's is not one, as it leaves.
 function ShopPageRules.always(isOn: IsOn, catPass: boolean): { string }
 	local out: { string } = {}
-	for _, id in ORDER do
+	for _, id in orderOf(isOn) do
 		local there = if id == StoreTabRules.FIRST
 			then false
 			elseif id == "CatPass" then catPass

@@ -6,6 +6,7 @@
 --                    box_landed come only once the box is down and the camera is back
 --   IntroWaitNever   never loaded: the loading screen still goes at its limit, and no tip points at a box that is not there
 --   IntroWaitSaveIn  the save is in before the client starts and the game is not loaded: the loading screen shows too
+--   IntroWaitSkip    Skip while it waits for the game: the screen goes at once and stays away, and the tip still waits
 --   IntroWaitQuick   loaded at once: the loading screen, the box and the camera are no later than without the switch,
 --                    and a tap on the box before the camera is back still reports box_landed ahead of the opening
 local h = ...
@@ -116,6 +117,7 @@ local function join(saveFirst)
 			"boxWalkOpen",
 			"loadingScreen",
 			"skipClean",
+			"skipNow",
 			"saveWait",
 			"joinFast",
 			"loadWhole",
@@ -241,6 +243,24 @@ return {
 				play(12, seen)
 				expect(seen.gone and seen.gone >= 4, "the loading screen left a still street", seen)
 				expect(seen.gone <= 5, "the loading screen stays after the truck can drive", seen)
+				boxFirst(seen)
+			end,
+		},
+		{
+			"IntroWaitSkip",
+			function()
+				join(false)
+				local seen = play(2, {})
+				expect(not seen.gone, "the loading screen left a still street", seen)
+				local front =
+					player:FindFirstChildOfClass("PlayerGui"):FindFirstChild("LoadingScreenFront")
+				h.UIShim.fire(h.UIShim.eventOf(front:FindFirstChild("Skip", true), "Activated"))
+				h.UIShim.advance(1 / 60)
+				expect(not screenUp(), "Skip leaves the loading screen up while it waits", seen)
+				play(4, seen)
+				expect(not screenUp(), "the loading screen came back after Skip", seen)
+				loadedNow = true
+				play(12, seen)
 				boxFirst(seen)
 			end,
 		},
