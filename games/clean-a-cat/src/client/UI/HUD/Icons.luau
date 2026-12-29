@@ -283,6 +283,13 @@ Icons.IMAGES = {
 	ThemePicnicPlaid = "rbxassetid://104528492785580",
 	ThemeDiamonds = "rbxassetid://75586565597558",
 	ThemePawPrints = "rbxassetid://82207800602575",
+	-- (moreWalls, issue 5199) group upload run 52597224362
+	ThemeHearts = "rbxassetid://86155669049176",
+	ThemeClouds = "rbxassetid://124994889150272",
+	ThemeDaisies = "rbxassetid://103211760250848",
+	ThemeCheckers = "rbxassetid://78948430953454",
+	ThemeFish = "rbxassetid://120034835791656",
+	ThemeRainbowStripes = "rbxassetid://138311294513113",
 	-- (petAccessories, issue 2996) the accessory pictures, group uploads of 2026-12-13 (Review-QA run 49064649550);
 	-- Snow goggles' and the Cozy cape's Winter Bells tiles use their own pictures (the cape's third drawing, PR 3022).
 	OutfitBandana = "rbxassetid://120469347870920",
@@ -363,6 +370,13 @@ Icons.IMAGES = {
 	RoofPicnicPlaid = "rbxassetid://108662134042380",
 	RoofDiamonds = "rbxassetid://116409503631978",
 	RoofPawPrints = "rbxassetid://140591494252011",
+	-- (moreWalls, issue 5199) group upload run 52597224362
+	RoofHearts = "rbxassetid://80325493189353",
+	RoofClouds = "rbxassetid://111522160301925",
+	RoofDaisies = "rbxassetid://128842429341681",
+	RoofCheckers = "rbxassetid://96508587384952",
+	RoofFish = "rbxassetid://107496068392511",
+	RoofRainbowStripes = "rbxassetid://110105735309998",
 	BellsSantaHat = "rbxassetid://133536134954789",
 	BellsKnitScarf = "rbxassetid://96839142388489",
 	BellsReindeerAntlers = "rbxassetid://113148718530460",
