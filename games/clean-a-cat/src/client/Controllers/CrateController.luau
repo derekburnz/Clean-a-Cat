@@ -178,6 +178,9 @@ end
 -- since the gift's message or the notice may land just after the crate; with all off it shows at once, as before.
 -- `came`: (crateLineRight) the crates that came just now, by kind.
 local function firstLine(kind: string, came: CrateLineRules.Counts)
+	if LiveFlags.isOn("crateNotes") then
+		return -- (issue 5137) every crate has its own side note (CrateNoteController)
+	end
 	local ToastRules = require(Shared:WaitForChild("ToastRules"))
 	local icon = CrateRules.icon(kind) -- (popRight) that crate's own picture
 	local gift = LiveFlags.isOn(GiftOnceRules.FLAG)
