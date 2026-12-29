@@ -74,7 +74,12 @@ return {
 				local both = `{SupplyRules.SHAMPOO},{SupplyRules.SOAP}`
 				foam(both, true, true, "shampoo on")
 				foam(SupplyRules.SOAP, true, false, "only soap on")
-				foam(both, false, false, "switch off")
+				-- (dev's switch state pins it on: --devstate)
+				if
+					game:GetService("ReplicatedStorage"):GetAttribute("UIGatePin_shampooOn") == nil
+				then
+					foam(both, false, false, "switch off")
+				end
 				player:SetAttribute(SupplyRules.READY_ATTRIBUTE, both)
 				h.flag("shampooOn", true)
 				-- drawn: the wash's step list with the tub's picture
