@@ -155,7 +155,7 @@ Icons.IMAGES = {
 	StaffSmockButter = "rbxassetid://101863168843687",
 	StaffSmockSage = "rbxassetid://114632986185194",
 	-- the shop's big card pictures (issues 1030 and 1031, Model-Agent): their x2, x3 or +1 is drawn in the picture
-	ShopExtraWorker = "rbxassetid://72323313233502", -- no blush (issue 1140); was 95165289753902
+	ShopExtraWorker = "rbxassetid://78948647848298", -- the slim girl (issue 5175), as ShopCardExtraWorker; was 72323313233502
 	-- 2x and 3x remade so the two look apart (issue 1122): two coin stacks, and a chest
 	ShopCoins2x = "rbxassetid://71955337810834",
 	ShopCoins3x = "rbxassetid://118344697143431",
@@ -301,7 +301,7 @@ Icons.IMAGES = {
 	ShopCardCoins3x = "rbxassetid://89182507880535",
 	ShopCardCoins4x = "rbxassetid://130650752174566",
 	ShopCardPetSlot2 = "rbxassetid://140533191353279",
-	ShopCardExtraWorker = "rbxassetid://115818497565448",
+	ShopCardExtraWorker = "rbxassetid://78948647848298", -- a slim, cute girl (issue 5175); was 115818497565448
 	ShopCardGoldenSponge = "rbxassetid://113456423630516",
 	ShopCardEveryPass = "rbxassetid://135751097091060",
 	ShopCardCatPass1 = "rbxassetid://83521600234073",
