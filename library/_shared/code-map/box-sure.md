@@ -1,0 +1,1 @@
+- The opening's box lands within 10 s on a very slow device (switch `boxSure`, issue 5063): the limit is `SURE` in `src/client/Effects/TruckDrop.luau` (spec `tests/specs/TruckDrop.spec.luau`), the clock is `frame` in `src/client/Effects/OpeningScene.luau`. Gate scenes `BoxSureSlow`, `BoxSureHitch`, `BoxSureSame` (`tools/cloudcheck/uigate-scenes/BoxSure.luau`).
