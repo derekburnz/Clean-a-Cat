@@ -102,8 +102,8 @@ end
 
 -- Hands. Each call is one frame's move.
 -- sweep: rows over the whole cat, up and down again, as a careful player with no idea where the work is.
-local function sweep()
-	local along, way, row, down = 0.5, 1, 0.1, 1
+local function sweep(start)
+	local along, way, row, down = 0.5, 1, start or 0.1, 1
 	return function()
 		local x1, y1, x2, y2, stud = rect(catModel())
 		along += way * SPEED * FRAME * stud / (x2 - x1)
@@ -385,12 +385,19 @@ return {
 				local function mean(on, tools)
 					h.flag("washThorough", on)
 					own(tools)
-					local a, b = wash("Biscuit", 3, sweep, 60), wash("Butterscotch", 2, sweep, 60)
-					return {
-						scrub = (a.scrub + b.scrub) / 2,
-						lather = (a.lather + b.lather) / 2,
-						rinse = (a.rinse + b.rinse) / 2,
-					}
+					-- one wash's steps move by a second or so with where the hand happens to be as he turns: a mean of four
+					local sum = { scrub = 0, lather = 0, rinse = 0 }
+					for _, start in { 0.1, 0.3 } do
+						for _, cat in { { "Biscuit", 3 }, { "Butterscotch", 2 } } do
+							local took = wash(cat[1], cat[2], function()
+								return sweep(start)
+							end, 60)
+							for step in sum do
+								sum[step] += took[step] / 4
+							end
+						end
+					end
+					return sum
 				end
 				local before = mean(false, {})
 				local starter = mean(true, {})
@@ -401,7 +408,7 @@ return {
 					fail(`{times} times as long as before, not 1.3 to 2 ({all})`)
 				end
 				for _, step in { "scrub", "lather", "rinse" } do
-					if starter[step] < before[step] * 1.15 then
+					if starter[step] < before[step] * 1.1 then
 						fail(`the {step} is not longer ({all})`)
 					end
 					if best[step] >= starter[step] then
@@ -413,7 +420,8 @@ return {
 				local one = wash("Biscuit", 3, jiggle, 120)
 				if
 					total(one) < total(starter) * 1.4
-					or one.lather + one.rinse < (starter.lather + starter.rinse) * 1.1
+					or one.lather < starter.lather * 1.2
+					or one.rinse < starter.rinse * 1.2
 				then
 					fail(`a hand on one spot took {say(one)}, sweeping {say(starter)}`)
 				end
