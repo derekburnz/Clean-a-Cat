@@ -28,5 +28,5 @@ What a study of short videos that spread taught about format, and why each rule 
 - Word by word subtitles in the centre, in the game's own colours, with one coloured word.
 - Aim for 25 to 40 seconds.
 - End card: the game icon, a join line and a kid friendly comment question.
-- Use trial reels to test two or three hooks for the same video. Posts still go out only on the owner's say.
+- Use trial reels to test two or three hooks for the same video. Who decides on a post: `buffer-posting.md`.
 - Captions: the game's name, the link, 3 to 5 plain search words and tags.
