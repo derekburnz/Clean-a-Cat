@@ -157,28 +157,26 @@ return {
 					.require("StarterPlayer.StarterPlayerScripts.Client.UI.EventBoothWindow")
 					.setGacha(true)
 				h.UIShim.advance(0.5)
-				GuiService.PreferredTextSize = before
 				local card = gui():FindFirstChild("SnowCrateRow", true)
 					or gui():FindFirstChild("SnowCrate", true)
 				local odds = card:FindFirstChild("Odds", true)
+				local over, text = nil, nil
 				for _, item in card:GetDescendants() do
 					if item:IsA("TextLabel") and string.find(item.Text, "Epic or better") then
-						local over = item.AbsolutePosition.X
+						text = item.Text
+						over = item.AbsolutePosition.X
 							+ item.AbsoluteSize.X
 							- odds.AbsolutePosition.X
-						if over > 0.5 or string.find(item.Text, "A pet!") then
-							error(
-								string.format(
-									'BigSpotsBooth: "%s" ends %.0f px past Odds',
-									item.Text,
-									over
-								)
-							)
-						end
-						return
+						break
 					end
 				end
-				error("BigSpotsBooth: no chance on the Snow Crate")
+				-- last: an open window draws again at the size it is put back to (issue 4673)
+				GuiService.PreferredTextSize = before
+				if over == nil then
+					error("BigSpotsBooth: no chance on the Snow Crate")
+				elseif over > 0.5 or string.find(text, "A pet!") then
+					error(string.format('BigSpotsBooth: "%s" ends %.0f px past Odds', text, over))
+				end
 			end,
 		},
 	},
