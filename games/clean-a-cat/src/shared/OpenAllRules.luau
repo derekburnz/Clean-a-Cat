@@ -33,11 +33,7 @@ export type Haul = {
 
 -- Whether the button shows: enough crates held (ClaimAllRules.least: two, or one with claimAllOne on), and a pet owned,
 -- so the first crate ever keeps its roll.
-function OpenAllRules.shows(
-	held: number,
-	hasPet: boolean,
-	isOn: (flag: string) -> boolean
-): boolean
+function OpenAllRules.shows(held: number, hasPet: boolean, isOn: (flag: string) -> boolean): boolean
 	return hasPet and held >= ClaimAllRules.least(isOn)
 end
 
