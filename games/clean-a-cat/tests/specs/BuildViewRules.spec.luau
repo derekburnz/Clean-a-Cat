@@ -300,32 +300,29 @@ return function()
 			)
 		end)
 
-		it(
-			"says what every tool does, a level 3 not the same as its level 2 (issue 5098)",
-			function()
-				local ToolRules = require(Shared:WaitForChild("ToolRules"))
-				local seen: { [string]: string } = {}
-				local missing: { string } = {}
-				for _, id in ToolRules.IDS do
-					local does = BuildViewRules.doesOf({
-						kind = "tool",
-						id = id,
-						name = id,
-						say = "",
-						state = "buy",
-						icon = "Build",
-					})
-					if does == nil then
-						table.insert(missing, id)
-					elseif seen[does] then
-						error(`{id} says the same as {seen[does]}: {does}`)
-					else
-						seen[does] = id
-					end
+		it("says what every tool does, a level 3 not the same as its level 2 (issue 5098)", function()
+			local ToolRules = require(Shared:WaitForChild("ToolRules"))
+			local seen: { [string]: string } = {}
+			local missing: { string } = {}
+			for _, id in ToolRules.IDS do
+				local does = BuildViewRules.doesOf({
+					kind = "tool",
+					id = id,
+					name = id,
+					say = "",
+					state = "buy",
+					icon = "Build",
+				})
+				if does == nil then
+					table.insert(missing, id)
+				elseif seen[does] then
+					error(`{id} says the same as {seen[does]}: {does}`)
+				else
+					seen[does] = id
 				end
-				expect(table.concat(missing, " ")).to.equal("")
 			end
-		)
+			expect(table.concat(missing, " ")).to.equal("")
+		end)
 
 		it("is empty without the Tools board switch", function()
 			expect(#BuildViewRules.upgrades(flags({ "bowTiers" }), function(): boolean
