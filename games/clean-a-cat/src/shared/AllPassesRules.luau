@@ -191,7 +191,7 @@ function AllPassesRules.card(
 	end
 	-- (ownPrice, issue 5146) the saving is worked out in store prices, as the server does before a prompt. A player whose
 	-- price is another one sees its percent alone (offer)
-	local store = storeOf or priceOf
+	local store: (key: string) -> number? = if storeOf then storeOf else priceOf
 	local full = store(AllPassesRules.KEY)
 	local value = AllPassesRules.value(keys, made, owns, isOn, store, full)
 	if value == nil then
