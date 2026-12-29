@@ -1840,13 +1840,18 @@ end
 -- (rewardsOne, issue 3529) `window` may also be a Rewards tab with no button (Gift): the Rewards button's "!"
 -- is lit while any of its tabs waits (RewardsOneRules.lit); each tab's own "!" stays its own (SideButtons.waiting).
 function SideButtons.setAlert(window: string, on: boolean)
+	local changed = (ownAlert[window] == true) ~= on
 	ownAlert[window] = on
 	for _, entry in buttons do
 		if entry.spec.window == window or entry.spec.window == RewardsOneRules.LEAD then
-			entry.alert.Visible = alertLit(entry.spec.window)
+			local lit = alertLit(entry.spec.window)
+			changed = changed or entry.alert.Visible ~= lit
+			entry.alert.Visible = lit
 		end
 	end
-	redraw()
+	if changed or not LiveFlags.isOn("payLight") then -- (payLight, issue 5192) as it was: nothing to lay out
+		redraw()
+	end
 end
 
 -- True while button `window` shows its own red "!" or a note: what a window's picture tab mirrors (UI/WindowTabs).

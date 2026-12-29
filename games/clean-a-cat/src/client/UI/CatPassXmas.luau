@@ -61,6 +61,7 @@ export type Look = {
 	bigPicture: string, -- the next big reward's picture, or its kind's when it has none yet
 	wardrobe: boolean, -- (passWear) the outfits and themes page shows: its rows are Pets and Spa
 	waiting: number,
+	freeLabel: Color3?, -- (passBright) the row labels keep their boxes and pictures outside the event, Free in this colour
 }
 
 type Label = {
@@ -418,10 +419,18 @@ function CatPassXmas.apply(parts: Parts, on: boolean, look: Look)
 	parts.body.BackgroundColor3 = PANEL
 	parts.bodyCorner.Parent = if on then parts.body else nil
 
-	drawLabel(parts.free, on, if look.wardrobe then "Pets" else "Gift", look.tileH, look.labelText)
+	local labels = on or look.freeLabel ~= nil
+	parts.free.fill = look.freeLabel or FREE_FILL
+	drawLabel(
+		parts.free,
+		labels,
+		if look.wardrobe then "Pets" else "Gift",
+		look.tileH,
+		look.labelText
+	)
 	drawLabel(
 		parts.paid,
-		on,
+		labels,
 		if look.wardrobe then "Build" else "Crown",
 		look.tileH,
 		look.labelText

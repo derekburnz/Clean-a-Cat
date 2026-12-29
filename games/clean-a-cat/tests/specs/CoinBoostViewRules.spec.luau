@@ -172,6 +172,24 @@ return function()
 			end
 		)
 
+		it(
+			"comes with the second paid wash or the tutorial's end with boostSooner (5144)",
+			function()
+				local soon =
+					only("coinBoostButton", "passes", "coinLadder", "quadCoins", "boostSooner")
+				local ready = CoinBoostViewRules.ready
+				expect(ready(soon, false, 1)).to.equal(false)
+				expect(ready(soon, false, 2)).to.equal(true)
+				expect(ready(soon, true, 0)).to.equal(true)
+				expect(ready(ON, false, 9)).to.equal(false)
+				expect(CoinBoostViewRules.boost(price, owning(), soon, true, 60, 60)).to.be.ok()
+				expect(CoinBoostViewRules.boost(price, owning(), ON, true, 60, 60)).to.equal(nil)
+				expect(CoinBoostViewRules.boost(price, owning(), soon, false, LATE)).to.equal(nil)
+				local all = owning("DoubleCoins", "TripleCoins", "QuadCoins")
+				expect(CoinBoostViewRules.boost(price, all, soon, true, LATE)).to.equal(nil)
+			end
+		)
+
 		it("stops after 2x when the ladder is off, and needs a price", function()
 			local noLadder = only("coinBoostButton", "passes")
 			expect(CoinBoostViewRules.boost(price, owning("DoubleCoins"), noLadder, true, LATE)).to.equal(

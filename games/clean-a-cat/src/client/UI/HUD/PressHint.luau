@@ -14,6 +14,8 @@
 --   PressHint.newStep()                      (washUiFixes) a new step: the bar has not moved yet
 --   PressHint.stroked()                      (recapCalm) a finger or the button is down on the wash: the hand waits
 --                                            until the strokes stop, whatever the bar does
+--   PressHint.step(name)                     (tapRub, issue 5169) the wash meter's step: in the scrub, the foam and the
+--                                            brush the pressed hand rubs, as a press held still does nothing there
 --
 -- On a mouse `at` follows the hover; on a phone it is where the finger lifted off the cat, and stays until the next
 -- touch. It only shows: it is not pressable and never takes a touch.
@@ -25,6 +27,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PressHintRules = require(Shared:WaitForChild("PressHintRules"))
 local RecapCalmRules = require(Shared:WaitForChild("RecapCalmRules"))
+local TapRubRules = require(Shared:WaitForChild("TapRubRules"))
 local WashUiFixesRules = require(Shared:WaitForChild("WashUiFixesRules"))
 
 local Comfort = require(script.Parent.Parent:WaitForChild("Comfort"))
@@ -47,6 +50,7 @@ local restAt: Vector2? = nil
 local restSince: number? = nil
 local movedAt: number? = nil -- (washUiFixes, issue 3166) when the step's bar last moved; nil before it moves
 local strokedAt: number? = nil -- (recapCalm, issue 3182) when the player last stroked the cat; nil before a stroke
+local meterStep: string? = nil -- (tapRub) the wash meter's step
 local shownFor = 0
 local shown = false
 
@@ -99,9 +103,17 @@ local function step(dt: number)
 		then 0.5 + 0.5 * math.sin(shownFor * math.pi) -- Reduced Motion: a slow press in place
 		else PressHintRules.pressed(shownFor)
 	local see = PressHintRules.seeThrough(shownFor, STRONGEST)
+	local rubX, rubY = 0, 0
+	if TapRubRules.rubs(meterStep) and LiveFlags.isOn(TapRubRules.FLAG) then
+		-- (tapRub, issue 5169) down on the fur and rubbing; with Reduced Motion it stays the slow press in place
+		if not Comfort.reducedMotion() then
+			rubX, rubY = TapRubRules.hand(meterStep, shownFor)
+			pressed = 1
+		end
+	end
 	local side = HAND * scale * (1 - 0.1 * pressed)
 	local dip = HAND * scale * PressHintRules.DIP * (1 - pressed)
-	p.holder.Position = UDim2.fromOffset(at.X, at.Y)
+	p.holder.Position = UDim2.fromOffset(at.X + rubX * side, at.Y + rubY * side)
 	-- the fingertip (the turned hand's top middle) sits on the spot when pressed, and lifts a little below it between
 	-- presses, so it reads as a push down onto the cat
 	p.hand.Size = UDim2.fromOffset(side, side)
@@ -144,6 +156,11 @@ end
 -- still, so the hand flashed between strokes; it now waits RecapCalmRules.STROKING after the last stroke.
 function PressHint.stroked()
 	strokedAt = os.clock()
+end
+
+-- (tapRub) The wash meter's step (WashMeter.STEPS), nil with no bar.
+function PressHint.step(name: string?)
+	meterStep = name
 end
 
 function PressHint.showing(): boolean
