@@ -36,17 +36,25 @@ PassPitchRules.PICS = table.freeze({
 	Peach = "rbxassetid://98430913105402",
 	Lilac = "rbxassetid://108265436892906",
 	Pompom = "rbxassetid://123906571359036",
-	-- season 2, Starry Nights (issue 4803; redrawn in issue 4859, group upload of 2026-12-28)
-	RainbowCloud = "rbxassetid://89079948421765",
-	Rainbow = "rbxassetid://85831538841498",
-	StarShades = "rbxassetid://122952715653956",
-	StarryNight = "rbxassetid://80234960904778",
-	StargazerHat = "rbxassetid://71314950169206",
+	-- season 2, Starry Nights (issue 4803): the paid ones redrawn close up (issue 5177, group
+	-- upload of 2026-12-29, run 52606588767), the free ones of issue 4859
+	RainbowCloud = "rbxassetid://117985795454287",
+	Rainbow = "rbxassetid://74181715970007",
+	StarShades = "rbxassetid://106705040524477",
+	StarryNight = "rbxassetid://85023447722219",
+	StargazerHat = "rbxassetid://98871064993347",
 	MoonCollar = "rbxassetid://115387172303722",
 	Moonbeam = "rbxassetid://92590869309084",
 	NightCap = "rbxassetid://114349867866622",
 	ShootingStar = "rbxassetid://130889420311964",
-	Snooze = "rbxassetid://112444643179451",
+	Snooze = "rbxassetid://73810711116248",
+}) :: { [string]: string }
+
+-- The season's paid pet alone, large, for the CatPass menu's paid panel (UI/PassPanel). "" or none: the panel shows the
+-- pet's portrait. Not PetWhole_, whose pictures are fitted to a circle.
+PassPitchRules.PETS = table.freeze({
+	Pompom = "rbxassetid://133062664909690",
+	Snooze = "rbxassetid://71230950299685",
 }) :: { [string]: string }
 
 local SHOWN =
