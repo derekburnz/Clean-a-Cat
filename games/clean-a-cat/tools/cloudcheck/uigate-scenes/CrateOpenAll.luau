@@ -3,7 +3,7 @@
 -- so that people can just skip everything and give them a summary of what they got from it"). The real controller, its
 -- cards from the player's own attributes. Each scene fails on a miss.
 --   CrateOpenAll      Open all in the Crates window's title band with five crates held
---   CrateOpenAllOne   one crate held: no Open all
+--   CrateOpenAllOne   one crate held: no Open all (claimAllOne off; on is ClaimAllOne's)
 --   CrateOpenAllWait  tapped: it says "..." and the cards stay as they were until the answer
 --   CrateHaulFew      the summary of three crates, in the cards' place, no Open all; no tag on a picture (issue 4652)
 --   CrateHaulMany     100 crates: every kind of pet, decor and coins, the list scrolled to its end
@@ -130,6 +130,7 @@ return {
 		{
 			"CrateOpenAllOne",
 			function()
+				game:GetService("ReplicatedStorage"):SetAttribute("LiveFlag_claimAllOne", false) -- dev has it on
 				open({ normal = 1 }, 0)
 				check(not shown(), "Open all with one crate held")
 			end,

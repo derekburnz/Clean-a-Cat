@@ -160,6 +160,21 @@ return function()
 			end
 		)
 
+		it("(shopScroll, issue 5176) names the Shop page's lower pictures, each once", function()
+			local CatPassRules = require(Shared:WaitForChild("CatPassRules")) :: any
+			local shop =
+				{ ShopCardCoins2x = "two", ShopCardThankYou = "", PreviewPet_RoyalPack = "royal" }
+			expect(table.concat(Preload.pageList(shop, 0), ",")).to.equal("two,royal") -- between seasons
+			local season = CatPassRules.SEASONS[1]
+			local list = Preload.pageList(shop, season.startsAt)
+			expect(#list > 2).to.equal(true) -- and what the season's paid track shows
+			local seen: { [string]: boolean } = {}
+			for _, id in list do
+				expect(id ~= "" and not seen[id]).to.equal(true)
+				seen[id] = true
+			end
+		end)
+
 		it("fetches a player's face at the Town map card's size", function()
 			expect(Preload.face(42)).to.equal("rbxthumb://type=AvatarHeadShot&id=42&w=150&h=150")
 		end)

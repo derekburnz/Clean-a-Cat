@@ -8,8 +8,13 @@
 --   FoamDrop.drop(cat)                    drops BLOBS blobs from the lower coat to the floor round the cat
 --   FoamDrop.at(t, still) -> (fall, squash, seen)   pure: at `t` seconds, how far down (0 at the coat, 1 on the
 --                                         floor), how flat (1 round, SQUASH flat) and how see-through (0 to 1)
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
+
+local ShampooOnRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ShampooOnRules"))
 
 local Effects = require(script.Parent)
 
@@ -76,6 +81,9 @@ function FoamDrop.drop(cat: Model)
 	folder.Name = "CleanACat_FoamDrop"
 	folder.Parent = Workspace
 	local skip: { Instance } = { cat, folder }
+	local mint = ShampooOnRules.wears(Players.LocalPlayer) -- (shampooOn, issue 5159)
+	local white = if mint then ShampooOnRules.TONES[1] else WHITE
+	local blush = if mint then ShampooOnRules.TONES[2] else BLUSH
 	local blobs: { Blob } = {}
 	local radius = math.max(size.X, size.Z) / 2
 	local lowY = box.Position.Y - size.Y * 0.15
@@ -95,7 +103,7 @@ function FoamDrop.drop(cat: Model)
 		part.CanTouch = false
 		part.CastShadow = false
 		part.Material = Enum.Material.SmoothPlastic
-		part.Color = if i % 3 == 0 then BLUSH else WHITE
+		part.Color = if i % 3 == 0 then blush else white
 		part.Size = Vector3.new(s, s, s)
 		part.Transparency = 1
 		-- a sphere mesh, so the blob can flatten (a Ball part keeps all three sizes equal)
