@@ -8,13 +8,18 @@
 -- attributes, so the card's chances are this player's own.
 -- (oneLookCrate, issue 5171) The crate holds the decor pieces too: DecorCrateService says which this player can still get
 -- and builds the one won. A build that fails puts the crate back. The Market sells the crate (TownStallService, `sells`).
+-- (firstWalls, issue 5200) A player with no patterned wallpaper gets one from their next crate (FirstWallRules): it goes
+-- into the save as a bought one does and waits to be put on.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local CosmeticCrateRules = require(Shared:WaitForChild("CosmeticCrateRules"))
+local FirstWallRules = require(Shared:WaitForChild("FirstWallRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PatternLookRules = require(Shared:WaitForChild("PatternLookRules"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local DecorCrateService = require(script.Parent:WaitForChild("DecorCrateService"))
@@ -39,6 +44,15 @@ local function ownedOf(player: Player, save: any): { string }
 		else looks
 end
 
+-- The looks owned as the chance list reads them: with the mark while the next crate is the wallpaper one.
+local function listOf(player: Player, save: any): { string }
+	local owned = ownedOf(player, save)
+	if FirstWallRules.due(CatPassRules.clean(save.catPass).wear) then
+		table.insert(owned, FirstWallRules.MARK)
+	end
+	return owned
+end
+
 local function put(player: Player, attribute: string, value: any)
 	if player:GetAttribute(attribute) ~= value then
 		player:SetAttribute(attribute, value)
@@ -53,7 +67,7 @@ local function show(player: Player)
 		put(player, CosmeticCrateRules.LUCK_ATTRIBUTE, nil)
 		return
 	end
-	local owned = ownedOf(player, save)
+	local owned = listOf(player, save)
 	local luck = CosmeticCrateRules.luck(save.cosmeticLuck, save.bellsGacha)
 	-- the count last: a client that draws on it reads the other two as they are now
 	put(player, CosmeticCrateRules.OWNED_ATTRIBUTE, table.concat(owned, ","))
@@ -122,7 +136,7 @@ local function openOne(player: Player, save: any): (string?, { string })
 		return nil, {}
 	end
 	save.cosmeticCrates = held - 1
-	local owned = ownedOf(player, save)
+	local owned = listOf(player, save)
 	local luck = CosmeticCrateRules.luck(save.cosmeticLuck, save.bellsGacha)
 	local prize, after = CosmeticCrateRules.roll(owned, luck, rng:NextNumber())
 	if CosmeticCrateRules.decorOf(prize) and not DecorCrateService.build(player, prize) then
@@ -132,6 +146,10 @@ local function openOne(player: Player, save: any): (string?, { string })
 	save.cosmeticLuck = after
 	if CosmeticCrateRules.lookOf(prize) then
 		addLook(save, prize)
+	elseif FirstWallRules.isWall(prize) then
+		local pass = CatPassRules.clean(save.catPass)
+		PatternLookRules.give(pass.wear, prize)
+		save.catPass = pass
 	end
 	Telemetry.event(
 		player,
@@ -148,6 +166,8 @@ local function wear(player: Player, looks: { string })
 		local look = CosmeticCrateRules.lookOf(id)
 		if look then
 			PassWearService.gotten(player, look.kind, id, CosmeticCrateRules.SOURCE)
+		elseif FirstWallRules.isWall(id) then
+			PassWearService.refresh(player) -- in the window's lists, not on: the player puts it on
 		end
 	end
 	if #looks > 0 and ChristmasRules.on() then
@@ -221,7 +241,9 @@ function CosmeticCrateService.Start()
 	DataService.onLoaded:Connect(show)
 	PassWearService.got:Connect(show) -- a look got elsewhere: its chance goes to the others at once
 	DecorCrateService.poolChanged:Connect(show) -- (oneLookCrate) a piece built elsewhere: the same
-	for _, flag in { CosmeticCrateRules.FLAG, CosmeticCrateRules.ONE_FLAG } do
+	local flags = { CosmeticCrateRules.ONE_FLAG, FirstWallRules.FLAG }
+	table.move(FirstWallRules.NEEDS, 1, #FirstWallRules.NEEDS, #flags + 1, flags) -- CosmeticCrateRules.FLAG too
+	for _, flag in flags do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()
 				for _, player in Players:GetPlayers() do

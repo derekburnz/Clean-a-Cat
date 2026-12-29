@@ -1193,7 +1193,8 @@ local function redraw(ahead: boolean)
 	end
 end
 
-function CrateShelf.spot(): GuiObject?
+-- `kind`: (firstWalls) that card alone; nil: the first held pet crate.
+function CrateShelf.spot(kind: string?): GuiObject?
 	local w = window
 	if w == nil or not w.layer.Visible or not LiveFlags.isOn(ShelfPageRules.FLAG) then
 		return nil
@@ -1202,7 +1203,8 @@ function CrateShelf.spot(): GuiObject?
 	local out: number? = nil -- the first held crate out of view
 	for index, card in cards do
 		local f: GuiObject? = cardFrames[index]
-		if card.count <= 0 or card.decor ~= nil or card.looks ~= nil or f == nil then
+		local other = if kind then card.kind ~= kind else card.decor ~= nil or card.looks ~= nil
+		if card.count <= 0 or other or f == nil then
 			continue -- (decorCrates, cosmeticCrates) no pet crate: the goal does not count it
 		end
 		if arrows == nil or arrows.sees(index) then
