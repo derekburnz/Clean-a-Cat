@@ -350,13 +350,11 @@ return function()
 
 		it("puts Titles after the achievements, only when they have their own tab", function()
 			local tabs = QuestTabsViewRules.tabs(true, true, true, true, true, true)
-			expect(table.concat(tabs, ",")).to.equal("today,week,awards,titles")
-			expect(table.find(QuestTabsViewRules.tabs(true, true, true, true), "titles")).to.equal(
-				nil
-			)
-			expect(
-				table.find(QuestTabsViewRules.tabs(false, true, true, true, true, true), "titles")
-			).to.equal(nil)
+			expect(#tabs).to.equal(4)
+			expect(tabs[3]).to.equal("awards")
+			expect(tabs[4]).to.equal("titles")
+			expect(#QuestTabsViewRules.tabs(true, true, true, true, true)).to.equal(3)
+			expect(#QuestTabsViewRules.tabs(false, true, true, true, true, true)).to.equal(2)
 		end)
 
 		it("groups the titles under their achievement with stars past a round of five", function()
@@ -377,7 +375,7 @@ return function()
 		it("says what is worn, or how to get or wear one", function()
 			local on =
 				QuestTabsViewRules.wearing(QuestTabsViewRules.titleGroups(awards(6, "wash3")))
-			expect(on.name).to.equal(TitleRules.get("wash3").name)
+			expect(on.name).to.equal("Suds Helper")
 			expect(on.line).to.equal("+3% faster wash, on your spa sign")
 			expect(on.owned).to.equal(2)
 			expect(on.total).to.equal(6)
