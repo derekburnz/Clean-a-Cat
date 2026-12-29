@@ -9,7 +9,7 @@ local Supply = h.UIShim.require("ReplicatedStorage.Shared.SupplyRules")
 local function open(coins: number)
 	h.hud(true)
 	for _, key in
-		{ "supplyCountByUse", "spaSupplies", "supplyRow", "supplyShop", "supplyUsing", "warmTheme" }
+		{ "supplyCountByUse", "spaSupplies", "supplyRow", "supplyShop", "supplyUsing", "warmTheme", "windowFit" }
 	do
 		h.flag(key, true)
 	end
