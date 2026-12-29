@@ -75,7 +75,8 @@ return {
 					check(shop.NextSelectionRight == build, "Right from Shop is not Build")
 				end
 				for _, button in shop.Parent.Parent:GetDescendants() do
-					if button:IsA("GuiButton") then
+					-- a hidden one keeps its links of before, and nothing selects it
+					if button:IsA("GuiButton") and button.Visible then
 						for _, to in { button.NextSelectionLeft, button.NextSelectionRight } do
 							check(
 								to.Parent == button.Parent,
