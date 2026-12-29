@@ -113,7 +113,9 @@ local function check(built, level: number, coins: number)
 	end
 	local strip = find("RarerCats", card)
 	if strip == nil then
-		local line = find("Rarer", card)
+		local name = find("Name", card)
+		local named = name and string.find(name.Text, "more rare cats", 1, true)
+		local line = find("Rarer", card) or (if named then name else nil)
 		if line == nil then
 			if find("Side", gui) then
 				print(`spaRarer: no room for the cats beside Spa Level {level}'s list`)

@@ -937,8 +937,10 @@ local function drawTierBar(row: BuildViewRules.Row, s: Sizes, holder: Frame, wid
 	then
 		height = math.max(height, s.name + s.say * 2 + 40) -- room for the "Next:" line under the bar
 	end
-	if row.brings then
-		-- (spaRarer, issue 5218) room for one more line of words
+	-- (spaRarer, issue 5218) that rarer cats come has a line of its own; on a short screen the name says it, as one more
+	-- line there put the window's X over the coin pill
+	local _, short = Kit.screenScale()
+	if row.brings and not short then
 		height = math.max(height, s.name + s.say * 3 + 48)
 	end
 	local card = frame(`{row.kind}_{row.id}`, holder)
@@ -1062,7 +1064,7 @@ local function drawTierBar(row: BuildViewRules.Row, s: Sizes, holder: Frame, wid
 	name.LayoutOrder = 1
 	name.Size = UDim2.new(1, 0, 0, s.name + 4)
 	Kit.shrinkToFit(name, s.name)
-	if row.brings then
+	if row.brings and not short then
 		local more = words("Rarer", middle, s.say)
 		more.LayoutOrder = 4
 		more.FontFace = Kit.BODY_FACE
@@ -1076,7 +1078,7 @@ local function drawTierBar(row: BuildViewRules.Row, s: Sizes, holder: Frame, wid
 	if LiveFlags.isOn(TierClearRules.STEP_FLAG) then
 		title = TierClearRules.step(title) -- (rightWords) "Spa Level 1 → 2": rows below are locked until 2
 	end
-	name.Text = title
+	name.Text = if row.brings and short then `{title}: {string.lower(SpaRarerRules.SAY)}` else title
 	local say = words("Says", middle, s.say)
 	say.LayoutOrder = 3
 	say.FontFace = Kit.BODY_FACE
@@ -1724,7 +1726,12 @@ function redraw()
 		then
 			sideWide = wide
 			sideGood = BuildSide.Rules.good(fixed, count)
-				+ (if tierRow.brings then RarerCats.high(wide - EDGE_ROOM * 2 - 12, true) else 0)
+				-- not on a short screen: a taller window there puts its X over the coin pill
+				+ (
+					if tierRow.brings and not short
+						then RarerCats.high(wide - EDGE_ROOM * 2 - 12, true)
+						else 0
+				)
 		end
 	end
 	local take = if sideWide > 0 then sideWide + BuildSide.Rules.GAP else 0
