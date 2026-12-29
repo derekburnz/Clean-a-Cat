@@ -21,6 +21,7 @@ local FLAGS = {
 local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
 
 local function start()
+	game:GetService("ReplicatedStorage"):SetAttribute("LiveFlag_crateNotes", false) -- (issue 5137) no crate pops up with it
 	for _, name in FLAGS do
 		h.flag(name, true)
 	end
@@ -80,7 +81,10 @@ return {
 				h.UIShim.advance(1.2)
 				local back = pop()
 				assert(back, "PopRight: no popup for a Royal Crate")
-				assert(shows(back, "CrateRoyal"), "PopRight: the Royal Crate's popup shows another crate")
+				assert(
+					shows(back, "CrateRoyal"),
+					"PopRight: the Royal Crate's popup shows another crate"
+				)
 				h.UIShim.advance(6)
 			end,
 		},
@@ -103,8 +107,12 @@ return {
 			function()
 				start()
 				local ToastCard = h.UIShim.require(CLIENT .. "UI.ToastCard")
-				local picture = ToastCard.pictureOf("CatPass level 1! A reward waits.", "CatPassTicket")
-				assert(picture and picture.name == "CatPassTicket", "PopRight: the level toast has no picture")
+				local picture =
+					ToastCard.pictureOf("CatPass level 1! A reward waits.", "CatPassTicket")
+				assert(
+					picture and picture.name == "CatPassTicket",
+					"PopRight: the level toast has no picture"
+				)
 				assert(
 					ToastCard.pictureOf("Hello there", "NoSuchIcon") == nil,
 					"PopRight: an unknown icon draws a stand-in"

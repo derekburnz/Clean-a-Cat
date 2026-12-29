@@ -60,21 +60,25 @@ export type Item = {
 	key: string, -- a Passes key
 	name: string,
 	what: string,
+	does: string, -- (shopCheapFirst) what it does in a word or two, under its picture on the Shop's card
 	icon: string, -- an Icons name
 	badge: string?, -- "x2", "+1"
 	price: number?, -- the pass's own Robux price, nil while unknown
 	note: string?, -- shown in place of a price on a card that has none of its own (Midas)
 }
 
-local LOOK: { [string]: { name: string, what: string, icon: string, badge: string? } } = {
+type Look = { name: string, what: string, does: string, icon: string, badge: string? }
+local LOOK: { [string]: Look } = {
 	GoldenSponge = {
 		name = "Golden Sponge",
 		what = "Gold bubbles, +20% on hand washes",
+		does = "+20% coins",
 		icon = "ShopGoldenSponge",
 	},
 	SecondPetSlot = {
 		name = "2nd pet slot", -- short enough for the small phone Shop card (issue 838)
 		what = "One more pet for you and each helper",
+		does = "+1 pet slot",
 		icon = "ShopPetSlot2",
 		badge = "+1",
 	},
@@ -83,17 +87,20 @@ local LOOK: { [string]: { name: string, what: string, icon: string, badge: strin
 	SecondBuilder = {
 		name = "Second Builder",
 		what = "Two builds at the same time",
+		does = "2 builds",
 		icon = "ShopBuilder2",
 	},
 	-- (builderGone, issue 4735) the Extra Worker in the Second Builder's place; the picture carries its own +1
 	Lou = {
 		name = "Extra Worker",
 		what = "One more helper to wash cats",
+		does = "+1 helper",
 		icon = "ShopExtraWorker",
 	},
 	DoubleCoins = {
 		name = "2x Coins",
 		what = "Double coins on cats you wash by hand",
+		does = "Double pay",
 		icon = "ShopCoins2x",
 		badge = "x2",
 	},
@@ -101,6 +108,7 @@ local LOOK: { [string]: { name: string, what: string, icon: string, badge: strin
 	TripleCoins = {
 		name = "3x Coins",
 		what = "Triple coins on cats you wash by hand",
+		does = "Triple pay",
 		icon = "ShopCoins3x",
 		badge = "x3",
 	},
@@ -129,6 +137,7 @@ function StarterViewRules.items(
 				what = if key == "GoldenSponge"
 					then Passes.spongeText(look.what, isOn)
 					else Passes.coinsText(look.what, isOn), -- (coinsAll) 2x Coins: "every cat"
+				does = Passes.spongeText(look.does, isOn),
 				icon = look.icon,
 				badge = look.badge,
 				price = whole(price(key)),
@@ -144,6 +153,7 @@ function StarterViewRules.petItem(): Item
 		key = "Midas",
 		name = "Midas",
 		what = "A golden pet that shines",
+		does = "Gold pet",
 		icon = StarterViewRules.PET_ICON,
 		badge = "Bonus",
 		price = nil,

@@ -2638,6 +2638,21 @@ local function holdPop(toast: Toast, show: () -> ())
 	end)
 end
 
+-- (crateNotes, issue 5137) Whether crate notes wait: the wash and the moment after it, the recap card, the final scene,
+-- a roll, a reward pop up or the loading screen. A window or a cat in the arms does not matter: a note stops nothing.
+function pops.notesHeld(): boolean
+	local PopsWaitRules = require(Shared:WaitForChild("PopsWaitRules"))
+	local finale = pops.finale
+	return washFocus
+		or popShown
+		or Recap.isOpen()
+		or PetRoll.isPlaying()
+		or PopsWaitRules.afterWash(pops.washOff, os.clock())
+		or require(script:WaitForChild("LoadingScreen")).up()
+		or (finale ~= nil and finale())
+end
+require(script:WaitForChild("CrateNote")).setHeld(pops.notesHeld)
+
 -- (popRight, issue 3892) Whether notice `text` only says where to open a crate while a crate window is up.
 function pops.needless(text: string): boolean
 	local ToastRules = require(Shared:WaitForChild("ToastRules"))
@@ -2713,7 +2728,14 @@ local function showNextToast()
 	-- (rewardBurst, issue 2568) every claim's reward is the lively pop too: check-in, Play gifts, achievements, the
 	-- Cat Index, CatPass, Free Rewards and Claim all, known by their words or by a tap on Claim just before
 	local BurstRules = require(Shared:WaitForChild("RewardBurstRules"))
-	local burst = LiveFlags.isOn(BurstRules.FLAG)
+	-- (crateNotes, issue 5137) a crate that came is a side note; what else the notice gives is the small card
+	local NoteRules = require(Shared:WaitForChild("CrateNoteRules"))
+	local noted = LiveFlags.isOn(NoteRules.FLAG)
+		and NoteRules.sortOf(nextToast.text, nextToast.kind) ~= nil
+	if noted then
+		pop = nil
+	end
+	local burst = LiveFlags.isOn(BurstRules.FLAG) and not noted
 	local sound: string? = nil
 	if
 		burst
@@ -2907,15 +2929,9 @@ recapOpened = function()
 	close() -- its onClosed shows the next notice: this one again, which now waits
 end
 
--- `icon`: the cat a notice is about, whose portrait the card shows (switch toastCards, ToastCard).
-function UI.toast(text: string, kind: ("info" | "warning")?, icon: string?)
-	if toastLabel == nil then
-		return
-	end
-	if require(Shared:WaitForChild("QuestQuietRules")).drops(text, LiveFlags.isOn) then
-		return -- (questQuiet, issue 4635) a finished quest says so on its card and in the Quests window only
-	end
-	table.insert(toastQueue, { text = text, kind = kind, icon = icon })
+-- Puts a notice in the line, and shows it at once when nothing holds it.
+local function lineUp(toast: Toast)
+	table.insert(toastQueue, toast)
 	while #toastQueue > TOAST_QUEUE do
 		table.remove(toastQueue, 1)
 	end
@@ -2925,6 +2941,29 @@ function UI.toast(text: string, kind: ("info" | "warning")?, icon: string?)
 	if not toastBusy and not washFocus and not calm then
 		showNextToast()
 	end
+end
+
+-- `icon`: the cat a notice is about, whose portrait the card shows (switch toastCards, ToastCard).
+function UI.toast(text: string, kind: ("info" | "warning")?, icon: string?)
+	if toastLabel == nil then
+		return
+	end
+	if require(Shared:WaitForChild("QuestQuietRules")).drops(text, LiveFlags.isOn) then
+		return -- (questQuiet, issue 4635) a finished quest says so on its card and in the Quests window only
+	end
+	local toast: Toast = { text = text, kind = kind, icon = icon }
+	-- (crateNotes, issue 5137) a notice that only tells of a crate: its side note says it. The count may land just after
+	-- the words, so it is asked a moment later; with no note after all (a crate from before the join) the words show.
+	local NoteRules = require(Shared:WaitForChild("CrateNoteRules"))
+	if LiveFlags.isOn(NoteRules.FLAG) and NoteRules.sortOf(text, kind) == "only" then
+		task.delay(NoteRules.BEAT, function()
+			if not require(script:WaitForChild("CrateNote")).told() then
+				lineUp(toast)
+			end
+		end)
+		return
+	end
+	lineUp(toast)
 end
 
 -- (popupHold, issue 2064) True while the big reward popup or the pet card is up.

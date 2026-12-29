@@ -1,8 +1,8 @@
 --!nocheck
--- RecapCalm (issue 3182, switch recapCalm): a special visitor's recap with its crate popup waiting behind it, and the
+-- RecapCalm (issue 3182, switch recapCalm): a special visitor's recap with a reward popup waiting behind it, and the
 -- popup once the card has closed. The first scene shows a common cat's card, then the special visitor's (more rows,
 -- a bigger total), and fails (a script error, which the gate counts) when Next cat's corner moved between the two or
--- when the crate popup is up over the card. The second fails when the popup never shows after the card closes.
+-- when the reward popup is up over the card. The second fails when the popup never shows after the card closes.
 local h = ...
 
 local function find(name)
@@ -27,9 +27,7 @@ local function find(name)
 end
 
 local function switches()
-	for _, name in
-		{ "recapCard", "recapCalm", "recapBeforeAfter", "rewardPop", "toastCards" }
-	do
+	for _, name in { "recapCard", "recapCalm", "recapBeforeAfter", "rewardPop", "toastCards" } do
 		h.flag(name, true)
 	end
 	h.hud(true)
@@ -93,7 +91,7 @@ return {
 				common()
 				local first = corner()
 				special()
-				h.UI.toast("Jade left you a crate! Tap it to open", "info", "Jade")
+				h.UI.toast("The Gold bow is yours!", "info")
 				local second = corner()
 				-- On the shortest phone (705 x 338) the two cards cannot share one line: the tall card's top stops
 				-- under the coin pill and the small card's bottom stops at the screen's, 9 px apart. A fifth of the
@@ -112,7 +110,7 @@ return {
 					)
 				end
 				if h.UI.popShown() then
-					error("recapCalm: the crate popup is up over the recap card")
+					error("recapCalm: the reward popup is up over the recap card")
 				end
 			end,
 		},
@@ -121,15 +119,15 @@ return {
 			function()
 				switches()
 				special()
-				h.UI.toast("Jade left you a crate! Tap it to open", "info", "Jade")
+				h.UI.toast("The Gold bow is yours!", "info")
 				h.UIShim.advance(1.5)
 				if h.UI.popShown() then
-					error("recapCalm: the crate popup is up over the recap card")
+					error("recapCalm: the reward popup is up over the recap card")
 				end
 				h.UI.closeAll() -- the card closes: now the popup shows
 				h.UIShim.advance(2) -- (popsWait, on in dev's state) once the player has stood free a moment
 				if not h.UI.popShown() then
-					error("recapCalm: the crate popup never showed after the recap closed")
+					error("recapCalm: the reward popup never showed after the recap closed")
 				end
 			end,
 		},
