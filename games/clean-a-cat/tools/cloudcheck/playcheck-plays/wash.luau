@@ -9,7 +9,6 @@ local Play = {
 	minutes = { quick = 10, full = 25 },
 	selftest = {
 		{
-			seed = "4", -- both faults are rare in a play: seed 1 no longer meets the first one
 			off = { "photoSure", "washOwn" },
 			want = { "a finished wash never paid", "the time stars do not fit" },
 		},
