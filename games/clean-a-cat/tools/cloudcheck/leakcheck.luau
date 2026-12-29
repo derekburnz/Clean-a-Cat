@@ -118,7 +118,7 @@ end, function()
 	rest()
 	ui().closeAll()
 	rest()
-end, 430)
+end, 135)
 
 -- Index: opened and closed; a new stamp while it is open; its tabs tapped
 case("IndexOpen", function()
@@ -210,7 +210,7 @@ windows("WindowsA", {
 	{ "Stall", "MarketRoom", 10 }, -- (marketKeep, issue 4288) keeps its cards: it built 553 an open
 	{ "Settings", "Settings", 40 },
 	{ "Feedback", "Feedback", 10 },
-	{ "Helpers", "Helpers", 160 },
+	{ "Helpers", "Helpers", 10 }, -- (helperBright, issue 5179) keeps its rows: it built 208 an open
 	{ "Cosmetics", "LooksEasyOutfits", 35 },
 	{ "TownMap", "TownMapAllPins", 130 },
 })

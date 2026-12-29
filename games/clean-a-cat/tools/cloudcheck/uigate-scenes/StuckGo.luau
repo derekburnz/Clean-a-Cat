@@ -18,6 +18,7 @@ local Guide = h.UIShim.require(CLIENT .. "Controllers.GuideController")
 local Stuck = h.UIShim.require(CLIENT .. "Controllers.StuckPointerController")
 local CarryRules = h.UIShim.require(SHARED .. "CarryRules")
 local GuideRules = h.UIShim.require(SHARED .. "GuideRules")
+local LiveFlags = h.UIShim.require(SHARED .. "LiveFlags")
 local SpaLayout = h.UIShim.require(SHARED .. "SpaLayout")
 local StuckRules = h.UIShim.require(SHARED .. "StuckRules")
 local TownPropRules = h.UIShim.require(SHARED .. "TownPropRules")
@@ -159,6 +160,9 @@ return {
 				check(Guide.leading(), "Go shows no arrow to the Market")
 				check(not idle(WALK), "the card is in front of Go's arrow")
 				check(Guide.leading(), "Go's arrow went on the way")
+				if LiveFlags.isOn("questLeadLate") then
+					return -- (issue 5167) the arrow to the Market is back by itself, so the card rightly stays away
+				end
 				FloorTrail.hide()
 				check(not idle(WAIT - 5), "the card came right after Go's arrow")
 				-- another guide's arrow, elsewhere, is not Go's
