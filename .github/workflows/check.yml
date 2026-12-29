@@ -437,6 +437,7 @@ jobs:
           python3 -I "$GAME_DIR/tools/opencloud/errors.py" --selftest
           python3 -I "$GAME_DIR/tools/opencloud/system_gap.py" --selftest
           python3 -I "$GAME_DIR/tools/opencloud/push.py" --selftest
+          python3 -I "$GAME_DIR/tools/opencloud/sales.py" --selftest
 
       # Issue 4556: the morning report may call work cut off only when it is, and never leaves a part out.
       - name: Night report self test
