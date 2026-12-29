@@ -176,36 +176,6 @@ def details(api, place, hashes, start, end):
     return found
 
 
-# (throwaway look, issue 5085) every word printed is from this list or a file name of ours; any other word is "?"
-LOOK_WORDS = set(
-    (
-        "maximum event re entrancy reentrancy depth exceeded for object while running connected function stack overflow begin end script line "
-        "absolutesizechanged absolutepositionchanged absolutecontentsizechanged textboundschanged players playerscripts client coregui corepackages "
-        "robloxgui starterplayer starterplayerscripts corescript plugin packages builtin unknown exhausted allowed execution time timeout was "
-        "limit in on at of the a to local uilayout frame textlabel"
-    ).split()
-)
-
-
-def look(api, one, message, first, files, start, now, say):
-    ours = {f.split(".")[-1] for f in files}
-    trace = str(one.get("stacktrace") or "")
-    def safe(text):
-        return " ".join(w if w.lower() in LOOK_WORDS or w in ours else "?" for w in re.findall(r"[A-Za-z_]+", text)[:60])
-    say(f"LOOK kind {kind_of(message)}; first {first if isinstance(first, int) else '-'}; at {where(message, trace, files)}")
-    say(f"LOOK message: {safe(message)}")
-    say(f"LOOK trace {'empty' if not trace.strip() else 'there'}: {safe(trace)}")
-    here = [{"dimension": "MessageHash", "values": [str(one.get("id"))], "operation": "In"}]
-    try:
-        hourly = api.ask({"metric": "ErrorCount", "granularity": "OneHour", "filter": here, "startTime": stamp(start.replace(minute=0)), "endTime": stamp(now.replace(minute=0))})
-        when = sorted(p["time"][5:13] for q in hourly for p in q.get("dataPoints") or [] if (p.get("value") or 0) > 0)
-        say(f"LOOK hours UTC {' '.join(when[:40])}")
-        got = by_key(api.ask({"metric": "ErrorCount", "granularity": "None", "breakdown": ["OperatingSystem"], "filter": here, "startTime": stamp(start), "endTime": stamp(now)}))
-        say(f"LOOK system {' '.join(k for k in got if k in ('iOS', 'Android', 'Windows', 'OSX', 'PlayStation', 'Xbox'))}")
-    except ApiError:
-        say("LOOK refused")
-
-
 def read(api, place, now, days, version, files, say):
     """Says the errors new since a version, then the older ones that still happen."""
     start = now - timedelta(days=days)
@@ -223,8 +193,6 @@ def read(api, place, now, days, version, files, say):
         first = one.get("firstSeenPlaceVersion")
         message = str(one.get("message") or "")
         side = {"client": "device", "server": "server"}.get(str(one.get("logSource")).lower(), "unknown side")
-        if kind_of(message) == "called itself too deep" or (side == "device" and kind_of(message) == "ran over the time limit"):
-            look(api, one, message, first, files, start, now, say)
         level = "warning" if str(one.get("logSeverity")).lower() == "warning" else "error"
         key = (level, side, where(message, str(one.get("stacktrace") or ""), files), said(message))
         into = new if isinstance(first, int) and first >= version else old
@@ -360,7 +328,7 @@ def selftest():
 
 
 def leaks(text, files):
-    text = "\n".join(one for one in text.split("\n") if not one.startswith("LOOK"))
+    """The lines that hold anything but our own words, a file of ours with a line number, a kind and a version."""
     kinds = "|".join(re.escape(kind) for kind in [kind for kind, _ in KINDS] + [OTHER])
     line = re.compile(
         rf"- (?:error|warning), (?:device|server|unknown side), (?P<at>{re.escape(NOT_OURS)}|{re.escape(GONE)}|(?P<path>[^:]+?)(?::[0-9]{{1,5}})?): "
