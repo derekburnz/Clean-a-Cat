@@ -29,6 +29,7 @@ local spot: any = nil -- HireSpotController
 local declined = false -- the X was tapped: the tile goes at once, before the server's answer
 local told: { [string]: boolean } = {} -- "shown" and "open", each sent once a visit
 local seenAt: number? = nil -- os.clock() when the tile first came on screen this visit
+local ignoredFor = 0 -- (packAfterGift) seconds on screen since the last tap (GroupAskRules.ignored)
 local claims = 0 -- (groupGift) taps on Claim so far: only the last one's answer counts
 
 local function sync()
@@ -65,6 +66,7 @@ local function tellOnce(report: GroupAskRules.Report)
 end
 
 local function join(closed: ((asked: boolean) -> ())?)
+	ignoredFor = 0
 	Remotes.event(GroupAskRules.REMOTE):FireServer("join")
 	gift.joinThenVerify(true, closed)
 end
@@ -133,6 +135,7 @@ function GroupAskController.Start()
 			sync()
 		end,
 		open = function()
+			ignoredFor = 0
 			UI.groupGiftNote(nil)
 			UI.open(GroupGiftRules.WINDOW)
 			tellOnce("open")
@@ -155,6 +158,19 @@ function GroupAskController.Start()
 		spot.onAhead(sync)
 	end
 	sync()
+	-- (packAfterGift, issue 5143) the seconds it is really on this screen: never in a wash or under a window
+	task.spawn(function()
+		while true do
+			local passed = task.wait(1)
+			if LiveFlags.isOn(GroupAskRules.PASS_FLAG) then
+				local tell
+				ignoredFor, tell = GroupAskRules.ignored(ignoredFor, UI.groupTileShown(), passed)
+				if tell then
+					Remotes.event(GroupAskRules.REMOTE):FireServer("ignored")
+				end
+			end
+		end
+	end)
 end
 
 return GroupAskController
