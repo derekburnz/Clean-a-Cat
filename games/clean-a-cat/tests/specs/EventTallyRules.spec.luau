@@ -11,6 +11,9 @@ return function()
 			expect(Rules.row("shop_tab", { "Codes", "went_to" }, "phone")).to.equal(
 				"shop_tab|Codes|went_to||"
 			)
+			expect(Rules.row("purchase_step", { "CatPass1", "cancelled", "other" }, "phone")).to.equal(
+				"purchase_step|CatPass1|cancelled|other|"
+			)
 			expect(Rules.row("leave_where", nil, "phone")).to.equal("leave_where||||")
 		end)
 
