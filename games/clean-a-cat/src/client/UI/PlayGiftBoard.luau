@@ -13,6 +13,9 @@
 -- a press, as the server takes one claim a second. The whole card of the gift to take is the button, so the tap
 -- target is big on a phone. The UI never fires a remote: Claim calls onClaim, and PlayGiftController asks the server.
 --
+-- (giftBright, issue 5166) The cards and the strip in the Daily page's look: strong colours, rays and big prizes, drawn
+-- by UI/PlayGiftBright. A pressed Claim shows Claimed at once there, and goes back if the server does not agree.
+--
 --   PlayGiftBoard.build(body, onClaim, onClaimAll) -> Board   the parts, hidden, inside the window's body
 --   PlayGiftBoard.draw(board, seconds, got, short, width, fill?) today's state at `width` design px, the grid's cards
 --                                                               `fill` design px taller in all (tabFill); shows the
@@ -31,10 +34,12 @@ local PlayGiftTopRules = require(Shared:WaitForChild("PlayGiftTopRules"))
 local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
 local SmallFitRules = require(Shared:WaitForChild("SmallFitRules"))
 
+local BrightCard = require(script.Parent:WaitForChild("BrightCard"))
 local ButtonPic = require(script.Parent:WaitForChild("ButtonPic"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local PlayGiftBright = require(script.Parent:WaitForChild("PlayGiftBright"))
 local SmallFit = require(script.Parent:WaitForChild("SmallFit"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
@@ -107,6 +112,12 @@ local SIZES = {
 	},
 }
 type Sizes = typeof(SIZES.full)
+-- (giftBright) design px beside SIZES: the card's words, its second line, its foot and rims
+local BRIGHT = {
+	full = { name = 24, line = 19, foot = 22, footTall = 38, rim = 3, claimRim = 6 },
+	short = { name = 22, line = 19, foot = 19, footTall = 30, rim = 3, claimRim = 5 },
+	tiny = { name = 22, line = 19, foot = 19, footTall = 28, rim = 2, claimRim = 4 },
+}
 -- (smallFit) design px: the picture and the amount beside it on a phone's card
 local BESIDE_PIC = 44
 local BESIDE_WORDS = 24
@@ -156,6 +167,8 @@ local TOP_SIZES = {
 type TopSizes = typeof(TOP_SIZES.full)
 
 type TopParts = {
+	bright: boolean, -- (giftBright) made in the bright look
+	thing: TextLabel?, -- (giftBright) what the card's number counts
 	root: Frame,
 	card: Frame,
 	cardStroke: UIStroke,
@@ -191,6 +204,9 @@ type CardParts = {
 	state: string?, -- the state last drawn, so the picture is drawn again only when it fades or comes back
 }
 
+-- (giftBright) a card in the bright look: only its button stays, PlayGiftBright draws what is in it
+type BrightParts = { button: TextButton, clock: PlayGiftBright.Clock? }
+
 export type Board = {
 	root: Frame,
 	strip: Frame,
@@ -211,6 +227,7 @@ export type Board = {
 	shadePic: Frame,
 	shadeIcon: string?,
 	cards: { CardParts },
+	brights: { BrightParts }, -- (giftBright) in place of `cards` while the switch is on
 	top: TopParts?, -- (giftTop) made on the first draw with the switch on
 	ladder: { PlayGiftRules.Step }?, -- the ladder the cards were made for
 	nextIcon: string?,
@@ -222,7 +239,7 @@ export type Board = {
 		width: number,
 		fill: number,
 	}?,
-	press: { at: number?, got: number?, rest: number },
+	press: { at: number?, got: number?, rest: number, all: boolean },
 	allMode: { on: boolean },
 	onClaim: () -> (),
 	onClaimAll: () -> (),
@@ -267,6 +284,7 @@ local function press(board: Board, all: boolean)
 	board.press.at = now
 	board.press.got = if last then last.got else 0
 	board.press.rest = now
+	board.press.all = all
 	if all then
 		board.onClaimAll()
 	else
@@ -278,7 +296,13 @@ local function press(board: Board, all: boolean)
 	end)
 end
 
-local function makeCard(board: Board, index: number): CardParts
+-- (giftBright) needs the strip of giftTop
+local function isBright(): boolean
+	return LiveFlags.isOn(PlayGiftBoardRules.BRIGHT_FLAG) and LiveFlags.isOn(PlayGiftTopRules.FLAG)
+end
+
+-- A card's button, which takes the gift while it is the one to take.
+local function cardButton(board: Board, index: number): TextButton
 	local button = Instance.new("TextButton")
 	button.Name = `Gift{index}`
 	button.LayoutOrder = index
@@ -287,6 +311,21 @@ local function makeCard(board: Board, index: number): CardParts
 	button.BackgroundColor3 = Kit.WHITE
 	button.BorderSizePixel = 0
 	button.Parent = board.grid
+	button.Activated:Connect(function()
+		local cards = PlayGiftBoardRules.cards(
+			if board.last then board.last.seconds else 0,
+			if board.last then board.last.got else 0
+		)
+		local view = cards[index]
+		if view and view.state == "claim" then
+			press(board, false)
+		end
+	end)
+	return button
+end
+
+local function makeCard(board: Board, index: number): CardParts
+	local button = cardButton(board, index)
 	Kit.corner(button, UDim.new(0, 16))
 	local stroke = Kit.stroke(button, 2)
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
@@ -328,17 +367,6 @@ local function makeCard(board: Board, index: number): CardParts
 	tick.ZIndex = button.ZIndex + 2
 	Icons.draw("Check", tick)
 
-	button.Activated:Connect(function()
-		local cards = PlayGiftBoardRules.cards(
-			if board.last then board.last.seconds else 0,
-			if board.last then board.last.got else 0
-		)
-		local view = cards[index]
-		if view and view.state == "claim" then
-			press(board, false)
-		end
-	end)
-
 	return {
 		button = button,
 		stroke = stroke,
@@ -355,12 +383,21 @@ local function makeCard(board: Board, index: number): CardParts
 	}
 end
 
+local function rowsOf(): number
+	return math.max(1, math.ceil(#PlayGiftRules.steps() / PlayGiftBoardRules.COLUMNS))
+end
+
 -- The cards for the ladder in play, made again only when the ladder itself changes (switch playGiftSteps).
 local function ensureCards(board: Board)
 	local steps = PlayGiftRules.steps()
-	if board.ladder == steps then
+	local bright = isBright()
+	if board.ladder == steps and bright == (#board.brights > 0) then
 		return
 	end
+	for _, card in board.brights do
+		card.button:Destroy()
+	end
+	table.clear(board.brights)
 	for _, card in board.cards do
 		card.button:Destroy()
 	end
@@ -368,6 +405,10 @@ local function ensureCards(board: Board)
 	board.ladder = steps
 	board.nextIcon = nil
 	for index in steps do
+		if bright then
+			board.brights[index] = { button = cardButton(board, index), clock = nil }
+			continue
+		end
 		local card = makeCard(board, index)
 		card.minutes.Text = PlayGiftRules.minutesText(index)
 		card.what.Text = PlayGiftBoardRules.what(index)
@@ -377,7 +418,8 @@ end
 
 -- (giftTop, issue 3528) the strip's own parts, made once on the first draw with the switch on so an off switch costs
 -- nothing: the next gift's card, the countdown over the bar with the time played under it, and Claim.
-local function buildTop(board: Board): TopParts
+-- (giftBright) White outlined words straight on the strip's own colours, with no tile behind the picture.
+local function buildTop(board: Board, bright: boolean): TopParts
 	local root = frame("Top", board.strip)
 	root.Size = UDim2.fromScale(1, 1)
 	root.ZIndex = board.strip.ZIndex + 1
@@ -466,7 +508,28 @@ local function buildTop(board: Board): TopParts
 	waitText.TextColor3 = Kit.INK_SOFT
 	Kit.minText(waitText)
 
+	local thing: TextLabel? = nil
+	if bright then
+		card.BackgroundTransparency = 1
+		cardStroke.Enabled = false
+		local made = label("Thing", card)
+		made.AnchorPoint = Vector2.new(0, 0.5)
+		made.TextXAlignment = Enum.TextXAlignment.Left
+		thing = made
+		played.Font = Kit.FONT
+		for _, words in { what, made, caption, headline, played } do
+			words.TextColor3 = Kit.WHITE
+			Kit.stroke(words, 3)
+		end
+		local edge = barBack:FindFirstChildOfClass("UIStroke") :: UIStroke?
+		if edge then
+			edge.Color = Kit.INK
+		end
+	end
+
 	local top: TopParts = {
+		bright = bright,
+		thing = thing,
 		root = root,
 		card = card,
 		cardStroke = cardStroke,
@@ -515,6 +578,30 @@ local function showOldStrip(board: Board, on: boolean)
 	end
 end
 
+-- (giftBright) beside the strip's picture: how many ("25") over what they are ("coins"), both at the left.
+local function drawTopWords(top: TopParts, index: number?, t: TopSizes, wide: number)
+	local thing = top.thing
+	if thing == nil then
+		return
+	end
+	thing.Visible = index ~= nil
+	if index == nil then
+		return
+	end
+	local says = PlayGiftBoardRules.words(index)
+	local amount = BrightCard.choose(says.amount, t.played, wide)
+	local under = BrightCard.choose(says.thing, t.played, wide)
+	local two = under ~= amount
+	local at = top.what.Position
+	local up = if two then math.floor(t.played * 0.6) else 0
+	top.what.Position = UDim2.new(at.X, UDim.new(0.5, -up))
+	BrightCard.put(top.what, amount, t.what, wide)
+	thing.Visible = two
+	thing.Position = UDim2.new(at.X, UDim.new(0.5, math.floor(t.what * 0.6)))
+	thing.Size = UDim2.fromOffset(wide, t.played + 6)
+	BrightCard.put(thing, under, t.played, wide)
+end
+
 -- (giftTop) the strip as the next gift's card: [picture and what it gives] [caption and big countdown over the bar,
 -- time played beside the bar] [Claim]. Claim is green and takes the oldest gift (or all of them) once one waits,
 -- gray with a clock while the clock runs, and gone once every gift is taken.
@@ -531,8 +618,16 @@ local function drawTop(
 		then TOP_SIZES.tiny
 		elseif short then TOP_SIZES.short
 		else TOP_SIZES.full
+	local bright = isBright()
 	local made = board.top
-	local top: TopParts = if made then made else buildTop(board)
+	if made and made.bright ~= bright then
+		made.root:Destroy()
+		made = nil
+		if not bright then
+			PlayGiftBright.plain(board.strip)
+		end
+	end
+	local top: TopParts = if made then made else buildTop(board, bright)
 	board.top = top
 	local waitCount = PlayGiftRules.waiting(seconds, got)
 	local view = PlayGiftTopRules.top(seconds, got, ClaimAllRules.offer(waitCount, LiveFlags.isOn))
@@ -549,7 +644,7 @@ local function drawTop(
 	-- the next gift's card: its picture fills the tile's height, what it gives beside it
 	local cardH = stripH - 2 * t.pad
 	local picS = math.min(t.pic, cardH - 8)
-	local whatW = math.floor(t.what * 3.2)
+	local whatW = math.floor(t.what * (if bright then 3.8 else 3.2))
 	local cardW = picS + whatW + 22
 	top.card.Position = UDim2.new(0, t.pad, 0.5, 0)
 	top.card.Size = UDim2.fromOffset(cardW, cardH)
@@ -563,6 +658,18 @@ local function drawTop(
 	top.card.BackgroundColor3 = if ready then GOLD_FILL elseif done then TAKEN_FILL else Kit.WHITE
 	top.cardStroke.Color = if ready then GOLD_EDGE elseif done then Kit.line() else GOLD_EDGE
 	top.cardStroke.Thickness = if ready then 4 else 3
+	if bright then
+		local steps = #PlayGiftRules.steps()
+		local index = view.index or steps
+		PlayGiftBright.strip(board.strip, index, index == steps, done, {
+			width = width,
+			tall = stripH,
+			x = t.pad + (if done then cardW / 2 else 8 + picS / 2),
+			y = stripH / 2,
+			side = picS,
+		})
+		drawTopWords(top, view.index, t, whatW)
+	end
 	local icon = "Check"
 	if view.index then
 		local step = PlayGiftRules.steps()[view.index]
@@ -634,7 +741,7 @@ local function drawTop(
 	top.headline.Size = UDim2.fromOffset(math.max(40, midW - captionW), lineH)
 	top.headline.TextSize = t.headline
 	top.headline.Text = view.headline
-	top.headline.TextColor3 = if ready then GREEN_EDGE else Kit.INK
+	top.headline.TextColor3 = if bright then Kit.WHITE elseif ready then GREEN_EDGE else Kit.INK
 	if wideOf(view.headline, t.headline) > midW - captionW then
 		Kit.shrinkToFit(top.headline, t.headline) -- only when the big words truly lack room
 	else
@@ -672,6 +779,7 @@ local function drawStrip(
 		return drawTop(board, width, seconds, got, pending, last.tiny, last.short)
 	end
 	if board.top then
+		PlayGiftBright.plain(board.strip)
 		board.top.root.Visible = false
 		showOldStrip(board, true)
 	end
@@ -747,6 +855,44 @@ local function drawStrip(
 	return stripH
 end
 
+local function brightSizes(board: Board): typeof(BRIGHT.full)
+	local last = board.last
+	return if last and last.tiny
+		then BRIGHT.tiny
+		elseif last and last.short then BRIGHT.short
+		else BRIGHT.full
+end
+
+-- (giftBright) The grid in the Daily page's look. A pressed Claim shows Claimed until the server's count has moved.
+local function drawBright(
+	board: Board,
+	cellW: number,
+	cellH: number,
+	views: { PlayGiftBoardRules.CardView },
+	pending: boolean,
+	grey: boolean
+)
+	local b = brightSizes(board)
+	local room: PlayGiftBright.Room = {
+		width = cellW,
+		tall = cellH,
+		name = b.name,
+		line = b.line,
+		foot = b.foot,
+		footTall = b.footTall,
+		rim = b.rim,
+		claimRim = b.claimRim,
+		grey = grey,
+	}
+	for _, view in PlayGiftBoardRules.pressed(views, pending, board.press.all) do
+		local card = board.brights[view.index]
+		if card then
+			card.clock = PlayGiftBright.draw(card.button, view, room, card.clock)
+			card.button.AutoButtonColor = view.state == "claim"
+		end
+	end
+end
+
 local function drawCards(
 	board: Board,
 	s: Sizes,
@@ -764,10 +910,15 @@ local function drawCards(
 		layout.CellSize = UDim2.fromOffset(cardW, s.cardH)
 		layout.CellPadding = UDim2.fromOffset(s.gap, s.gap)
 	end
-	local rows = math.ceil(#board.cards / columns)
+	local rows = rowsOf()
 	local gridH = rows * s.cardH + math.max(0, rows - 1) * s.gap
 	board.grid.Size = UDim2.fromOffset(width, gridH)
 
+	if #board.brights > 0 then
+		local views = PlayGiftBoardRules.cards(seconds, got)
+		drawBright(board, cardW, s.cardH, views, pending, comeBack)
+		return gridH
+	end
 	local resting = os.clock() - board.press.rest < PlayGiftBoardRules.CLAIM_GAP
 	local pillW = cardW - 16
 	local smallFit = SmallFit.on()
@@ -880,15 +1031,22 @@ local function drawShade(board: Board, s: Sizes, width: number, gridH: number, o
 	end
 	board.shade.Position = board.grid.Position
 	board.shade.Size = UDim2.fromOffset(width, gridH)
-	local h = s.pill + 10
+	-- (giftBright) right across the last row's plates, so none looks out beside it
+	local bright = #board.brights > 0
+	local foot = if bright then brightSizes(board).footTall else s.pill
+	local h = foot + 10
 	local banner = board.shadeBanner
-	banner.Size = UDim2.new(0.8, 0, 0, h)
-	banner.Position = UDim2.new(0.5, 0, 1, -5 - math.floor(s.pill / 2))
+	banner.Size = UDim2.new(if bright then 1 else 0.8, 0, 0, h)
+	banner.Position =
+		UDim2.new(0.5, 0, 1, -(if bright then BrightCard.PAD else 5) - math.floor(foot / 2))
 	local pic = h - 8
 	board.shadePic.Size = UDim2.fromOffset(pic, pic)
 	board.shadePic.Position = UDim2.new(0, 10, 0.5, 0)
 	board.shadeText.Size = UDim2.new(1, -(pic + 28), 1, 0)
 	board.shadeText.Position = UDim2.fromOffset(pic + 18, 0)
+	board.shadeText.TextXAlignment = if bright
+		then Enum.TextXAlignment.Center
+		else Enum.TextXAlignment.Left
 	board.shadeText.TextSize = s.pillText
 	Kit.shrinkToFit(board.shadeText, s.pillText)
 	if board.shadeIcon == nil then
@@ -911,7 +1069,7 @@ redraw = function(board: Board)
 		-- (giftTop) on a phone the next gift's card is taller than the old strip (its Claim keeps a 44 px tap): the
 		-- grid's cards give that height back, so the window is no taller than before and stays on a short phone's
 		-- screen (UI gate PlayGiftsCard at a06dev and smallphonedev: 4 to 5 px past the bottom)
-		local rows = math.max(1, math.ceil(#board.cards / PlayGiftBoardRules.COLUMNS))
+		local rows = rowsOf()
 		local trim = math.min(TOP_TRIM_MAX, math.ceil((stripH - s.strip) / rows))
 		local trimmed = table.clone(s)
 		trimmed.cardH = s.cardH - trim
@@ -919,7 +1077,7 @@ redraw = function(board: Board)
 	end
 	-- (smallFit) decided before the fill below, so a tab's frame settling never moves the amounts about
 	local beside = SmallFitRules.beside(s.cardH, s.minutes, s.pic, s.what, s.pill)
-	local rows = math.max(1, math.ceil(#board.cards / PlayGiftBoardRules.COLUMNS))
+	local rows = rowsOf()
 	local per = math.floor(last.fill / rows)
 	if per > 0 then
 		-- (tabFill, issue 3595) the grid's cards take the room the Rewards window's frame leaves under the board
@@ -1050,10 +1208,11 @@ function PlayGiftBoard.build(body: Instance, onClaim: () -> (), onClaimAll: () -
 		shadePic = shadePic,
 		shadeIcon = nil,
 		cards = {},
+		brights = {},
 		ladder = nil,
 		nextIcon = nil,
 		last = nil,
-		press = { at = nil, got = nil, rest = -math.huge },
+		press = { at = nil, got = nil, rest = -math.huge, all = false },
 		allMode = { on = false },
 		onClaim = onClaim,
 		onClaimAll = onClaimAll,
@@ -1085,7 +1244,7 @@ function PlayGiftBoard.draw(
 	}
 	board.root.Visible = true
 	redraw(board)
-	local rows = math.max(1, math.ceil(#board.cards / PlayGiftBoardRules.COLUMNS))
+	local rows = rowsOf()
 	return math.floor((fill or 0) / rows) * rows
 end
 

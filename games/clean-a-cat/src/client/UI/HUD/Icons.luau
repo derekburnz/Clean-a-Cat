@@ -28,7 +28,7 @@ Icons.IMAGES = {
 	-- empty with a grey edge (library/areas/ui/tools/recap_star.py); upload run 52188154023
 	StarBig = "rbxassetid://119743016995956",
 	StarEmpty = "rbxassetid://114754636685306",
-	Trophy = "", -- (achieveLook, issue 5174) the Achievements tab (library/areas/ui/tools/trophy.py)
+	Trophy = "rbxassetid://113654542158578", -- (achieveLook, issue 5174) the Achievements tab (library/areas/ui/tools/trophy.py)
 	Paw = "rbxassetid://107223055953057",
 	Heart = "rbxassetid://76458853696811",
 	-- (feedbackPics, issue 3889) the Send feedback choices: a worried cat, a ladybug, a light bulb (hud_icons.py;

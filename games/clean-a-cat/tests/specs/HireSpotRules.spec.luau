@@ -96,6 +96,19 @@ return function()
 				expect(Rules.washing(nil, false)).to.equal(false)
 			end
 		)
+		it("may light again after one more wash without a hire (hireAgain, issue 5187)", function()
+			local function on(_flag: string): boolean
+				return true
+			end
+			local function off(flag: string): boolean
+				return flag ~= Rules.AGAIN_FLAG
+			end
+			expect(Rules.forgets(Rules.STEP, true, on)).to.equal(true)
+			expect(Rules.forgets(Rules.STEP, false, on)).to.equal(false)
+			expect(Rules.forgets("shampooUse", true, on)).to.equal(false)
+			expect(Rules.forgets(nil, true, on)).to.equal(false)
+			expect(Rules.forgets(Rules.STEP, true, off)).to.equal(false)
+		end)
 		it("waits for a calm moment, and starts over after a break", function()
 			local since = Rules.track(nil, true, 10)
 			expect(since).to.equal(10)

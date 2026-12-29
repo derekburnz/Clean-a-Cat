@@ -471,7 +471,7 @@ local function queueRedraw()
 end
 
 local function edgeOf(rarity: string): Color3
-	return Kit.RARITY_RIM[rarity] or Kit.RARITY[rarity] or Kit.INK
+	return Kit.rarityEdge(rarity) or Kit.INK
 end
 
 -- The crates a player can get now, each with its chance list: the same lists the crate window shows before opening.

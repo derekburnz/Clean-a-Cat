@@ -357,7 +357,8 @@ return function()
 				expect(CatRules.cleanTier(steps * 2)).to.equal(steps * 2)
 				expect(CatRules.cleanTier(steps * 3)).to.equal(steps * 3) -- payBalance's MIX_TIERS
 				expect(CatRules.cleanTier(steps * 4)).to.equal(steps * 4) -- legendLess's LESS_TIERS
-				expect(CatRules.cleanTier(steps * 4 + 1)).to.equal(1)
+				expect(CatRules.cleanTier(steps * 6)).to.equal(steps * 6) -- spaRarer's LEVEL3_TIERS
+				expect(CatRules.cleanTier(steps * 6 + 1)).to.equal(1)
 				for step = 1, steps do
 					expect(CatRules.tierStep(step)).to.equal(step)
 					expect(CatRules.tierStep(steps + step)).to.equal(step)
