@@ -7,6 +7,7 @@
 -- The server answers OPENED(haul); this module reads that answer and makes the summary's tiles, words and sizes.
 -- Pure, so tests/specs/OpenAllRules.spec.luau covers it; OpenAllService holds the remote.
 local CatRules = require(script.Parent:WaitForChild("CatRules"))
+local ClaimAllRules = require(script.Parent:WaitForChild("ClaimAllRules"))
 local CosmeticCrateRules = require(script.Parent:WaitForChild("CosmeticCrateRules"))
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local DecorCrateRules = require(script.Parent:WaitForChild("DecorCrateRules"))
@@ -17,7 +18,6 @@ OpenAllRules.FLAG = "crateOpenAll"
 OpenAllRules.REMOTE = "OpenAllCrates" -- () client -> server
 OpenAllRules.OPENED = "AllCratesOpened" -- (haul) server -> client
 OpenAllRules.MAX = 100 -- crates one tap opens; the rest stay held and the button stays
-OpenAllRules.LEAST = 2 -- held crates it takes to show the button: with one, its own Open does the same
 OpenAllRules.WAIT = 3 -- seconds after which a tap with no answer lets the next one through
 OpenAllRules.WORDS = "Open all"
 
@@ -31,9 +31,10 @@ export type Haul = {
 	looks: { string }?, -- (cosmeticCrates, issue 4743) the looks won from Cosmetic Crates
 }
 
--- Whether the button shows: enough crates held, and a pet owned, so the first crate ever keeps its roll.
-function OpenAllRules.shows(held: number, hasPet: boolean): boolean
-	return hasPet and held >= OpenAllRules.LEAST
+-- Whether the button shows: enough crates held (ClaimAllRules.least: two, or one with claimAllOne on), and a pet owned,
+-- so the first crate ever keeps its roll.
+function OpenAllRules.shows(held: number, hasPet: boolean, isOn: (flag: string) -> boolean): boolean
+	return hasPet and held >= ClaimAllRules.least(isOn)
 end
 
 -- The pets that came out, in the order they did, as one entry a kind. `owned`: the kinds owned before.

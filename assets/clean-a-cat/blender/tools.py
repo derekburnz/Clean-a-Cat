@@ -42,6 +42,9 @@ Drafts for the other wash steps (#123): rinse, pick out burrs, towel dry, trim n
   CleanACat_Tool_SoapBar   the foam step (#888, Derek 2026-11-26: "it should be like a soap bar and it be like foam up
                            the cat"): a rounded bubblegum bar of soap, a cream paw pressed into its top, a few balls
                            of white lather on one end. The sponge's size; its flat bottom is the working face
+  CleanACat_Tool_ShampooMint   the foam step while Bubble Shampoo is on (#5159, Derek 2026-12-29: "can change model of
+                           shampoo to match"): the squat mint tub of the SupplyShampoo picture, held lying on the fur with
+                           its label to the player and mint lather under it, so the hand, the picture and the foam match
 
 Each is one object, so the Part model is a Model of Parts whose biggest part is named `Handle` (rbx_export
 RENAME_BIGGEST): the game moves the parts into a Roblox Tool and welds them to Handle. Pivot at the grip centre
@@ -560,6 +563,22 @@ def build_soap_bar(mat):
     return [b.finalize("CleanACat_Tool_SoapBar", mat)]
 
 
+def build_shampoo_mint(mat):
+    """The SupplyShampoo picture (hud_icons.supply_shampoo) as a tool. Pivot at the middle of the tub; it lies on its
+    round side, so the label faces up out of the fur (+Z) and the lid points up the screen (-Y). The tub is `Handle`."""
+    lie = Matrix.Rotation(math.radians(90), 3, "X")
+    b = Builder()
+    b.cyl((0, 0, 0), 0.36, 0.4, "spa_mint", segments=14, bevel=False, rot=lie)               # the tub
+    b.cyl((0, -0.215, 0), 0.372, 0.05, "bow_mint", segments=14, bevel=False, rot=lie)        # the lid's seal
+    b.cyl((0, -0.29, 0), 0.385, 0.12, "spa_cream", segments=14, bevel=False, rot=lie)        # its flat lid
+    b.box((0, 0.02, 0.35), (0.44, 0.27, 0.06), "spa_cream", bevel=False)                     # the label
+    for x, y, r in ((-0.08, 0.05, 0.085), (0.08, -0.03, 0.055), (0.13, 0.08, 0.036)):       # three bubbles on it
+        b.cyl((x, y, 0.385), r, 0.03, "eye_sky", segments=12, bevel=False)
+    for x, y, z, r in ((-0.27, 0.2, -0.1, 0.15), (0.0, 0.25, -0.06, 0.17), (0.27, 0.2, -0.1, 0.14)):
+        b.sphere((x, y, z), r, "spa_mint", segments=8, rings=5)                             # the lather it leaves
+    return [b.finalize("CleanACat_Tool_ShampooMint", mat)]
+
+
 PERFUME_MOUTH = (0.0, -0.28, 0.42)               # the nozzle's mouth: where the puff starts
 
 
@@ -621,6 +640,7 @@ ASSETS.update({"CleanACat_Tool_Comb": (build_comb, 500),
                "CleanACat_Tool_Tweezers": (build_tweezers, 400), "CleanACat_Tool_Towel": (build_towel, 700),
                "CleanACat_Tool_Clipper": (build_clipper, 650), "CleanACat_Tool_ClipperSoft": (build_clipper_soft, 650),
                "CleanACat_Tool_Shampoo": (build_shampoo, 400), "CleanACat_Tool_SoapBar": (build_soap_bar, 500),
+               "CleanACat_Tool_ShampooMint": (build_shampoo_mint, 600),
                "CleanACat_Tool_Sprayer": (build_sprayer, 500),
                "CleanACat_Tool_Perfume": (build_perfume, 500)})
 EXTRAS = {"CleanACat_Tool_Perfume": perfume_rbx_extras, "CleanACat_Tool_Sprayer": sprayer_rbx_extras,
