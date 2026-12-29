@@ -3462,6 +3462,39 @@ local function rinseAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
 	end)
 end
 
+-- (switch rinseRest, issue 5210) A held finger that is off him but still beside him, as after he turned, sprays the
+-- foam nearest to where it points (RinseRestRules). True when it does. A field, not a local: this file is near Luau's
+-- 200 locals.
+function ScrubController.rinseBeside(v: Visit, cat: Cat, ray: Ray?): boolean
+	local Rest = require(Shared:WaitForChild("RinseRestRules"))
+	if
+		ray == nil
+		or v.work ~= nil -- (washThorough) its dot shows where to go: every side is the player's to do
+		or v.step ~= "smell"
+		or not v.rinsing
+		or not LiveFlags.isOn(Rest.FLAG)
+		or not LiveFlags.isOn(WashMeter.FLAG)
+		or not LiveFlags.isOn(RINSE_FLAG)
+	then
+		return false
+	end
+	local foam: { Vector3 } = {}
+	for _, puff in v.suds do
+		if not v.popped[puff] and puff.Parent then
+			table.insert(foam, puff:GetPivot().Position)
+		end
+	end
+	local box, size = cat.model:GetBoundingBox()
+	local at = Rest.aim(ray.Origin, ray.Direction, box.Position, size, foam)
+	if at == nil then
+		return false
+	end
+	stroking = true
+	lastHit = at
+	rinseAt(v, cat, at, -ray.Direction.Unit)
+	return true
+end
+
 -- (switch washTrim, issue 3192) Called after rubbing that lathered and left the foam short of full (`full` studs).
 -- Sync's round 5 run: a slow wobbly drag sat at 96% for over 10 s. Once the bar is WashTrimRules.FOAM_NEAR full it
 -- is watched, and `finish` runs FOAM_IDLE seconds after the last rubbing, with the finger held or lifted.
@@ -4650,6 +4683,9 @@ local function onPointer(input: InputObject)
 	if not brushStep then
 		-- (washFinal, issue 3214) this press works on another step: it never brushes, however long it is held
 		ScrubController.final.workPress = ScrubController.final.press
+	end
+	if not result and ScrubController.rinseBeside(v, cat, ray) then
+		return
 	end
 	if not result then
 		-- The pointer slid off the cat: the stroke ends, and a new one starts if it slides back on. The camera
