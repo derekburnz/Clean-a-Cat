@@ -18,7 +18,7 @@
 --     but its work counts for less (STAY). Work that reaches no spot (`miss`) past `show` puts a dot on the nearest spot left.
 --   * A spot's rubbing (FOAM_STUDS) comes down with each level of the Sponge, so an upgrade is felt. The Shower's own
 --     levels do that in the rinse (ToolRules.times). Most of a step's time is getting round the whole cat: the gate
---     scene's hands take about 1.5 times as long as before.
+--     scene's sweeping hand takes about 1.7 times as long as before with the starter tools, 1.2 with the best.
 --   * The scrub: a patch takes SCRUB_TIMES the rubbing, and the bar is full at SCRUB_FULL of the mud, not 90%.
 --     Rubbing clean fur no longer drops all the mud that is left; it takes one patch at a time.
 -- A new save's first SHORT_CATS cats, Suds the kitten among them, are washed as before: many new players leave in those
@@ -38,13 +38,14 @@ WashThoroughRules.PUFFS = WashThoroughRules.SIDES * WashThoroughRules.SPOTS -- o
 WashThoroughRules.TURN = math.pi / 2 -- radians from one side to the next
 -- by the Sponge's level (1 to 3)
 WashThoroughRules.SCRUB_TIMES = table.freeze({ 1.5, 1.1, 0.9 }) :: { number }
-WashThoroughRules.FOAM_STUDS = table.freeze({ 0.95, 0.75, 0.55 }) :: { number } -- of rubbing a spot takes
+WashThoroughRules.FOAM_STUDS = table.freeze({ 1.6, 1.05, 0.55 }) :: { number } -- of rubbing a spot takes
 WashThoroughRules.SCRUB_FULL = 0.95 -- share of the mud at which the scrub's bar is full
 WashThoroughRules.RINSE_SOAK = 0.14 -- seconds of water a spot's foam takes with the starter Shower
 -- Studs round the finger that the foam and the water reach. Their own numbers, not the sponge's radius: at the best
 -- sponge's one spot reached a whole side, so a jiggle there finished it.
 WashThoroughRules.FOAM_REACH = table.freeze({ 0.8, 0.83, 0.86 }) :: { number }
-WashThoroughRules.RINSE_REACH = 0.8
+WashThoroughRules.RINSE_REACH = 0.75 -- with the starter Shower; a better one reaches further, up to RINSE_FAR
+WashThoroughRules.RINSE_FAR = 1.3
 
 export type Limit = { show: number, grace: number }
 WashThoroughRules.FOAM_MISS = table.freeze({ show = 3, grace = 1 }) :: Limit -- show: studs of rubbing
@@ -87,6 +88,15 @@ end
 
 function WashThoroughRules.timesOf(list: { number }, level: number): number
 	return list[math.clamp(level, 1, #list)]
+end
+
+-- Studs the water reaches with a Shower that rinses `times` as fast as the starter one.
+function WashThoroughRules.rinseReach(times: number): number
+	return math.clamp(
+		WashThoroughRules.RINSE_REACH * times,
+		WashThoroughRules.RINSE_REACH,
+		WashThoroughRules.RINSE_FAR
+	)
 end
 
 function WashThoroughRules.newState(now: number): State

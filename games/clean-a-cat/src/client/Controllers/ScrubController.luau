@@ -3252,7 +3252,7 @@ function ScrubController.thoroughRinse(v: Visit, cat: Cat, point: Vector3, norma
 		cat.model:GetPivot():PointToObjectSpace(point),
 		water,
 		need,
-		Rules.RINSE_REACH,
+		Rules.rinseReach(ScrubController.toolTimes("rinseTimes")),
 		Rules.RINSE_MISS,
 		water
 	)
