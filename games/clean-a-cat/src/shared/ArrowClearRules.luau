@@ -23,17 +23,16 @@ export type Zone = { min: Vector2, max: Vector2, paid: boolean }
 export type Side = string -- where the arrow stands from its target: "right", "left", "below", "above" or a corner (AWAY)
 
 -- The Pointer picture points left at Rotation 0: its turn on each side, so it points at the target.
-ArrowClearRules.TURN =
-	table.freeze({
-		right = 0,
-		belowRight = 45,
-		below = 90,
-		belowLeft = 135,
-		left = 180,
-		aboveLeft = 225,
-		above = 270,
-		aboveRight = 315,
-	}) :: { [string]: number }
+ArrowClearRules.TURN = table.freeze({
+	right = 0,
+	belowRight = 45,
+	below = 90,
+	belowLeft = 135,
+	left = 180,
+	aboveLeft = 225,
+	above = 270,
+	aboveRight = 315,
+}) :: { [string]: number }
 -- From the target toward the arrow, one long.
 local SLANT = math.sqrt(0.5)
 ArrowClearRules.AWAY = table.freeze({

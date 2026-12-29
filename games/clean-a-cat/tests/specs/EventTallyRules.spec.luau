@@ -37,7 +37,9 @@ return function()
 		end)
 
 		it("starts afresh from anything that is not an entry", function()
-			for _, old in { false, "x", {}, { counts = 4 }, { counts = { a = "2", b = -1 } } } :: { any } do
+			for _, old in
+				{ false, "x", {}, { counts = 4 }, { counts = { a = "2", b = -1 } } } :: { any }
+			do
 				local entry = Rules.merge(old, { a = 1 })
 				expect(entry.counts.a).to.equal(1)
 				expect(entry.counts.b).to.equal(nil)
