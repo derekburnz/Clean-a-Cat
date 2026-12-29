@@ -12,8 +12,7 @@
 --   CatPassBright.applyUnlock(button, width, height, price, says)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local CatPassRules =
-	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CatPassRules"))
+local CatPassRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CatPassRules"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))

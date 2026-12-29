@@ -421,7 +421,13 @@ function CatPassXmas.apply(parts: Parts, on: boolean, look: Look)
 
 	local labels = on or look.freeLabel ~= nil
 	parts.free.fill = look.freeLabel or FREE_FILL
-	drawLabel(parts.free, labels, if look.wardrobe then "Pets" else "Gift", look.tileH, look.labelText)
+	drawLabel(
+		parts.free,
+		labels,
+		if look.wardrobe then "Pets" else "Gift",
+		look.tileH,
+		look.labelText
+	)
 	drawLabel(
 		parts.paid,
 		labels,

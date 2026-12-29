@@ -57,8 +57,8 @@ local PawLess = require(Shared:WaitForChild("PawLess"))
 local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 
-local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local CatPassBright = require(script.Parent:WaitForChild("CatPassBright"))
+local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 -- (catPassInfo, issue 2315) the row that says what the pass is
 local CatPassInfo = require(script.Parent:WaitForChild("CatPassInfo"))
 -- (switch passLayout, issue 1983) Design's layout numbers: the Paid row, its gap, the picture and words split

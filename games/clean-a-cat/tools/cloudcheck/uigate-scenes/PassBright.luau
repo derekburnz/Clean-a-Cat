@@ -155,7 +155,9 @@ return {
 					wear = { outfit = "BowTie" },
 				})
 				local card = open(6, false)
-				h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.CatPassWindow").showWear(true)
+				h.UIShim
+					.require("StarterPlayer.StarterPlayerScripts.Client.UI.CatPassWindow")
+					.showWear(true)
 				h.UIShim.advance(1)
 				if shown(card:FindFirstChild("UnlockRow", true)) then
 					error("PassBrightWear: Unlock stands on the outfits page")
@@ -187,7 +189,9 @@ return {
 	close = function()
 		if worn then
 			worn = false
-			h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.CatPassWindow").showWear(false)
+			h.UIShim
+				.require("StarterPlayer.StarterPlayerScripts.Client.UI.CatPassWindow")
+				.showWear(false)
 			h.UI.setPassWear(nil)
 		end
 		if passed then
