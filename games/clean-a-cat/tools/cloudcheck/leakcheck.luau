@@ -226,7 +226,7 @@ windows("WindowsC", {
 	{ "Checkin", "Checkin", 10 }, -- (dailyCards, issue 4749) keeps its cards while nothing changed: 230 before
 	{ "Starter", "Starter", 175 },
 	{ "Supplies", "Supplies", 49 }, -- (supplyBright, issue 5203) keeps its odds: it built 105 an open
-	{ "Expeditions", "Hotel", 180 },
+	{ "Expeditions", "Hotel", 10 }, -- (tripBright, issue 5208) keeps its drawing: it built 161 an open
 	{ "GroupGift", "GroupGiftCard", 130 }, -- (groupGift, issue 4748) keeps its pieces
 })
 

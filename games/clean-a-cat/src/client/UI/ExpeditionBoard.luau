@@ -24,6 +24,7 @@ local ExpeditionRules = require(Shared:WaitForChild("ExpeditionRules"))
 local ExpeditionViewRules = require(Shared:WaitForChild("ExpeditionViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
+local BrightRow = require(script.Parent:WaitForChild("BrightRow"))
 local ButtonPic = require(script.Parent:WaitForChild("ButtonPic"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -64,6 +65,15 @@ local TOP_ROOM = 128
 local MIN_TAP = 44 -- real px
 local SCROLL_BAR = 6
 local FULL_SECONDS = 1.5 -- how long a tapped card says "Full" (tripFull)
+-- (issue 5208; Derek 2026-12-29: "make most of the menus have the proper colring contrast") the cards in strong colours:
+-- an expedition its own, a locked one grey; a crew on its way teal, a back one yellow, a free one grey; a pet its rarity
+local BRIGHT_FLAG = "tripBright"
+local TRIP_FACES: { [string]: BrightRow.Face } = {
+	easy = BrightRow.TEAL,
+	medium = BrightRow.BLUE,
+	hard = BrightRow.ORANGE,
+	extreme = BrightRow.YELLOW,
+}
 local EDGE = 5 -- room round scrolling tiles, or the list cuts their outline
 
 local SIZES = {
@@ -184,6 +194,22 @@ local function list(parent: Instance, horizontal: boolean, gap: number): UIListL
 	layout.Padding = UDim.new(0, gap)
 	layout.Parent = parent
 	return layout
+end
+
+local function bright(): boolean
+	return LiveFlags.isOn(BRIGHT_FLAG)
+end
+
+-- (tripBright) A bar as the quest cards': a dark track, a bright fill and white words with a dark outline.
+local function brightBar(track: Frame, fill: Frame)
+	track.BackgroundColor3 = BrightRow.TRACK
+	fill.BackgroundColor3 = BrightRow.FILL
+	for _, child in track:GetChildren() do
+		if child:IsA("TextLabel") then
+			(child :: TextLabel).TextColor3 = Kit.WHITE
+			Kit.stroke(child, 2)
+		end
+	end
 end
 
 local function hasImage(name: string): boolean
@@ -316,6 +342,17 @@ local function crewCard(
 	fit(line, card.line, s.small)
 	if not card.free then
 		table.insert(bars, { fill = fill, line = line, slot = card.slot })
+	end
+	if bright() then
+		BrightRow.paint(
+			box,
+			if card.ready
+				then BrightRow.YELLOW
+				elseif card.free then BrightRow.GREY
+				else BrightRow.TEAL
+		)
+		BrightRow.words(box)
+		brightBar(track, fill)
 	end
 	if card.ready then
 		local collect = Window.button("Collect", "Collect", box, GREEN_TOP, GREEN_BOTTOM)
@@ -460,6 +497,9 @@ local function tripCard(parent: Instance, card: Board.Card, w: number, h: number
 		count.Size = UDim2.fromScale(1, 1)
 		count.ZIndex = 3
 		fit(count, `{card.have}/{card.needWins} wins`, s.small)
+		if bright() then
+			brightBar(track, fill)
+		end
 	else
 		local coins = frame("Coins", column)
 		coins.LayoutOrder = 4
@@ -491,6 +531,13 @@ local function tripCard(parent: Instance, card: Board.Card, w: number, h: number
 		end
 	end
 	local key = card.key
+	if bright() then
+		BrightRow.paint(
+			button,
+			if card.locked then BrightRow.GREY else TRIP_FACES[key] or BrightRow.TEAL
+		)
+		BrightRow.words(button)
+	end
 	if not card.locked then
 		button.Activated:Connect(function()
 			if Board.full(view, LiveFlags.isOn) then
@@ -659,6 +706,9 @@ local function drawChance(parent: Instance, chance: number, w: number, s: Sizes)
 	percent.Size = UDim2.fromOffset(percentW, s.chance)
 	percent.TextColor3 = if chance >= 100 then Kit.TICK_STRONG else Kit.INK
 	fit(percent, `{chance}%`, s.text + 4)
+	if bright() then
+		track.BackgroundColor3 = BrightRow.TRACK
+	end
 end
 
 -- The spare pets: each with the share of the chance it adds; a tap puts it in the crew or takes it out.
@@ -738,6 +788,17 @@ local function drawPicker(
 		share.Size = UDim2.fromOffset(tile - 4, s.badgeH)
 		share.TextColor3 = Kit.GAIN_STRONG
 		fit(share, `+{Board.share(pet, expedition, sure())}%`, s.small)
+		if bright() then
+			local rim = edge.Color
+			BrightRow.paint(
+				button,
+				if chosen then BrightRow.YELLOW else BrightRow.of(Kit.RARITY[rarity] or Kit.INK)
+			)
+			if chosen then
+				edge.Color = rim -- a picked pet is yellow and keeps its rarity round it
+			end
+			BrightRow.words(button)
+		end
 		local id = pet.id
 		button.Activated:Connect(function()
 			picked = ExpeditionViewRules.toggle(picked, id)
@@ -778,6 +839,9 @@ local function drawFoot(
 		edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 		if slot.rarity then
 			edge.Color = Kit.RARITY[slot.rarity] or Kit.INK
+			if bright() then
+				BrightRow.paint(button, BrightRow.of(Kit.RARITY[slot.rarity] or Kit.INK))
+			end
 		end
 		button.Size = UDim2.fromOffset(h, h)
 		button.Parent = foot
@@ -1016,6 +1080,10 @@ local function drawResult(
 		table.remove(results, 1)
 		redraw()
 	end)
+	if bright() then
+		BrightRow.paint(box, if result.success then BrightRow.TEAL else BrightRow.BLUE)
+		BrightRow.words(box)
+	end
 end
 
 -- Everything the drawing depends on, as one line: a redraw of the same thing is skipped, so a tap is never lost.
@@ -1044,6 +1112,8 @@ local function signature(scale: number, width: number, height: number): string
 		view.nextBow or "",
 		if sure() then "sure" else "",
 		if sayCollect() then "say" else "",
+		tostring(bright()),
+		tostring(LiveFlags.isOn("menuTidy")),
 		tostring(scale),
 		tostring(width),
 		tostring(height),
@@ -1113,7 +1183,7 @@ function ExpeditionBoard.setShown(shown: boolean)
 	if host then
 		host.Visible = shown
 	end
-	if not shown then
+	if not shown and not bright() then -- (tripBright) else the drawing stays for the next open
 		lastSig = ""
 	end
 end
@@ -1138,7 +1208,9 @@ end
 function ExpeditionBoard.opened()
 	page = "board"
 	picked = {}
-	lastSig = ""
+	if not bright() then
+		lastSig = "" -- (tripBright) else opening again draws only what changed
+	end
 end
 
 -- A crew checked in: its result waits on top of the pages until Done or Send again.
