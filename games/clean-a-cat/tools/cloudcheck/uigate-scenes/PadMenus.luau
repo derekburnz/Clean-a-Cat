@@ -141,7 +141,7 @@ return {
 				-- the pet card's "Nice!" shows A too, clear of its word; it stays up for the picture
 				start("padPopFirst")
 				closePet = RewardPop.show(
-					gui(),
+					gui().HUD.Root,
 					{ title = "Mochi", sub = "Rare", icon = "Gift" },
 					nil,
 					nil,
@@ -151,6 +151,10 @@ return {
 				local nice = gui():FindFirstChild("Nice", true)
 				local key = nice and nice:FindFirstChild("KeyClose")
 				check(key, "the pet card's button shows no A")
+				check(
+					nice.AbsoluteSize.X >= 100 and key.AbsoluteSize.X > 10,
+					"the pet card is not drawn"
+				)
 				local right = key.AbsolutePosition.X + key.AbsoluteSize.X
 				local word = nice.AbsolutePosition.X
 					+ nice.AbsoluteSize.X / 2
