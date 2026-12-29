@@ -134,6 +134,17 @@ def read(api, now, days, say):
 
         return work
 
+    def reached(name, step):
+        """How many of the new players got as far as one step of a funnel. Both are counted once for a save."""
+
+        def work():
+            joined, there = funnel("playtime_v3"), [row for row in funnel(name) if row[0] == step]
+            if not joined or joined[0][1] < FEW:
+                return NO_DATA
+            return part_word((there[0][1] if there else 0) / joined[0][1]) + ("" if joined[0][1] >= SOME else ", few players so partly chance")
+
+        return work
+
     def crowd(by):
         def work():
             body = {"metric": "DailyActiveUsers", "granularity": "OneDay", "breakdown": [by]}
@@ -155,6 +166,9 @@ def read(api, now, days, say):
     check("Opened most for", most("CustomField1", CustomField2="prompt"))
     check("Closed again most for", most("CustomField1", CustomField2="cancelled"))
     check("Asked for from", most("CustomField3", CustomField2="prompt"))
+    say("### Do new players see an offer at all")
+    check("Still playing at three minutes, when the coins offer comes", reached("playtime_v3", "played_3m"))
+    check("Saw the Starter Pack", reached("starter_v1", "ad_seen"))
     say("### The buying funnels, step by step")
     for name in FUNNELS:
         check(name, ends(name))
@@ -205,7 +219,8 @@ def selftest():
     assert "nearly all closed again, hardly any bought" in text and "StarterPack, then CatPass1, then one with no name" in text, text
     assert "NonSpender nearly all, Spender a few" in text and "some go on to prompt_shown" in text, text
     assert "Prompts that opened: " + NO_DATA in lines(prompts=3)
-    assert lines(fail="HTTP 403", bad=9 + len(WHO)).count("could not be read (HTTP 403)") == 9 + len(WHO)
+    assert "Saw the Starter Pack: nearly all" in text and "coins offer comes: hardly any" in text, text
+    assert lines(fail="HTTP 403", bad=11 + len(WHO)).count("could not be read (HTTP 403)") == 11 + len(WHO)
     print("sales self test passed: words, orders and our own names only, with sales, none, one side only and refused.")
 
 
