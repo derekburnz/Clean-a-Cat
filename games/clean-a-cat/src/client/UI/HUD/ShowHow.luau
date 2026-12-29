@@ -1002,7 +1002,7 @@ local function step(dt: number)
 		p.words.Visible = false
 		return
 	end
-	p.wordsText.Text = DeviceWords.say(say) -- (deviceWords) Tap reads Press or Click, Drag reads Move
+	p.wordsText.Text = DeviceWords.say(say :: string) -- (deviceWords) Tap reads Press or Click, Drag reads Move
 	p.wordsText.TextSize = math.max(14, math.floor(WORDS * scale + 0.5))
 	local where = if aimWords
 		then ShowHowRules.wordsAt(
