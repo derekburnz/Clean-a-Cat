@@ -1,0 +1,1 @@
+- Daily crate card gone once earned (issue 5197, switch `dailyCrateClear`): `client/UI/QuestBook.luau` (redrawCards); gate scene QuestCrateClear in `tools/cloudcheck/uigate-scenes/QuestRarity.luau`.

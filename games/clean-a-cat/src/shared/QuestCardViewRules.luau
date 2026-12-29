@@ -5,6 +5,7 @@
 -- pieces are drawn by UI/QuestCards, the window by UI/QuestBook. Pure, so
 -- tests/specs/QuestCardViewRules.spec.luau covers it.
 local QuestRules = require(script.Parent:WaitForChild("QuestRules"))
+local QuestViewRules = require(script.Parent:WaitForChild("QuestViewRules"))
 
 local QuestCardViewRules = {}
 
@@ -60,6 +61,31 @@ function QuestCardViewRules.size(coins: number): Size
 		return "gold"
 	end
 	return "easy"
+end
+
+-- (switch questRarity, issue 5172, Derek 2026-12-29: "sort quests by legendary rarity ones / higher rarity quests at
+-- top") One list's quests by their card's colour: red, then gold (the game's Legendary colour), blue (Rare) and easy.
+-- One colour goes by coins, then in the server's order. A finished quest keeps its place, so no card jumps.
+QuestCardViewRules.RARITY_FLAG = "questRarity"
+local RANK: { [Size]: number } = { red = 4, gold = 3, blue = 2, easy = 1 }
+
+function QuestCardViewRules.byRarity(list: { QuestViewRules.Entry }): { QuestViewRules.Entry }
+	local place: { [QuestViewRules.Entry]: number } = {}
+	for index, entry in list do
+		place[entry] = index
+	end
+	local out = table.clone(list)
+	table.sort(out, function(a, b)
+		local rankA = RANK[QuestCardViewRules.size(a.coins)]
+		local rankB = RANK[QuestCardViewRules.size(b.coins)]
+		if rankA ~= rankB then
+			return rankA > rankB
+		elseif a.coins ~= b.coins then
+			return a.coins > b.coins
+		end
+		return place[a] < place[b]
+	end)
+	return out
 end
 
 -- Coins with commas: "20,000".

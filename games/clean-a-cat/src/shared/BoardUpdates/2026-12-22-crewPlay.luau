@@ -6,6 +6,6 @@ return {
 	date = "2026-12-22",
 	flag = "crewPlay",
 	line = "Pets on an expedition play in the Cat Hotel.",
-	more = "Watch them climb, nap and eat until their run is done. Then they wait in the lobby for you.",
+	more = "Watch them climb, nap and eat until their run is done. Then collect them at the desk.",
 	small = true,
 }

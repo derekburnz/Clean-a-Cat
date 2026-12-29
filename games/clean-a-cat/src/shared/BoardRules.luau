@@ -30,7 +30,7 @@
 --   pics   up to PICS_MAX of our own icon names: an event's small square pictures
 --   small  true for a little fix: the board counts it in its foot line, the window lists it under "Small fixes"
 --   last   "YYYY-MM-DD", an event's last day: until it has passed the entry shows its pics, in its place by date.
---          clean keeps up to PINNED_MAX of these past the WINDOW_MAX cut, so an event older than twelve updates is
+--          clean keeps up to PINNED_MAX of these past the WINDOW_MAX cut, so an event older than that many updates is
 --          still in the Look window
 -- A bad extra field is dropped, never the whole entry. The old board (boardRead off) ignores them all.
 
@@ -52,7 +52,7 @@ BoardRules.SHOWN_NEWS_FULL = 8 -- (boardUpdates) on the board's screen while no 
 BoardRules.UPDATES_FLAG = "boardUpdates"
 BoardRules.UPDATES_FOLDER = "BoardUpdates"
 BoardRules.SHOWN_IDEAS = 6
-BoardRules.WINDOW_MAX = 12
+BoardRules.WINDOW_MAX = 30 -- (issue 5191) 12 lost headlines on a day with fifteen updates
 BoardRules.NEW_DAYS = 7
 BoardRules.TEXT_MAX = 24
 BoardRules.LINE_MAX = 60
