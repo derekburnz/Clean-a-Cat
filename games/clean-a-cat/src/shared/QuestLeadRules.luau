@@ -9,6 +9,7 @@
 -- Only the ten step Main Quest (questTen). Pure, so tests/specs/QuestLeadRules.spec.luau covers it.
 local CarryRules = require(script.Parent:WaitForChild("CarryRules"))
 local GuideRules = require(script.Parent:WaitForChild("GuideRules"))
+local HireSpotRules = require(script.Parent:WaitForChild("HireSpotRules"))
 local MarketLeadRules = require(script.Parent:WaitForChild("MarketLeadRules"))
 local ShampooGoalRules = require(script.Parent:WaitForChild("ShampooGoalRules"))
 
@@ -43,9 +44,13 @@ function QuestLeadRules.leads(id: string?, ready: unknown, isOn: IsOn): boolean
 end
 
 -- Whether the arrow on the HUD's button rests for the quest `id`: with a cat in the arms (`carry`, the Player attribute
--- CarryRules.ATTRIBUTE) the arrow to the tub is the only one.
+-- CarryRules.ATTRIBUTE) the arrow to the tub is the only one. (hireAgain, issue 5187) "Hire Jo" (HireLeadRules) too.
 function QuestLeadRules.rests(id: string?, carry: unknown, isOn: IsOn): boolean
-	return carry == CarryRules.ARMS and QuestLeadRules.leads(id, false, isOn)
+	return carry == CarryRules.ARMS
+		and (
+			QuestLeadRules.leads(id, false, isOn)
+			or (id == HireSpotRules.STEP and isOn(HireSpotRules.AGAIN_FLAG))
+		)
 end
 
 -- (questLeadLate) Whether the floor arrow to the Market is there by itself for the quest `id`. `busy`: a wash is under way.
