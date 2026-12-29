@@ -1576,8 +1576,7 @@ end
 
 local function walkGuis(root, out)
 	for _, child in childrenOf(root) do
-		local className = classOf(child)
-		if className == "ScreenGui" or className == "BillboardGui" or className == "SurfaceGui" then
+		if I.LAYERS[classOf(child)] then
 			table.insert(out, child)
 		end
 		walkGuis(child, out)
@@ -1585,15 +1584,22 @@ local function walkGuis(root, out)
 	return out
 end
 
+-- (issue 5075) The list is kept until a layer can have come, gone or moved. A close step reads sizes between writes, up
+-- to 1,800 layouts a scene, and walking every piece for this list each time was up to two thirds of the UI gate's time.
+local layers, layersAt = {}, -1
+
 function computeAll()
 	if not layoutDirty or UIShim.headless then -- headless: server-shim.luau, where nobody looks at a screen
 		return
 	end
 	layoutDirty = false
 	-- the client's screens and the world's billboards (not ReplicatedStorage's 464 asset models)
-	local guis = walkGuis(playerGui, {})
-	walkGuis(World.service("Workspace"), guis)
-	for _, gui in guis do
+	if layersAt ~= I.layerVersion() then
+		layersAt = I.layerVersion()
+		layers = walkGuis(playerGui, {})
+		walkGuis(World.service("Workspace"), layers)
+	end
+	for _, gui in layers do
 		if classOf(gui) == "ScreenGui" then
 			layoutScreenGui(gui)
 		else
