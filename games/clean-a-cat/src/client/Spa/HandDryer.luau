@@ -183,6 +183,12 @@ local function show(cat: Model): Held?
 	held = now
 	-- after the camera each frame, so the dryer keeps its place on the screen while the wash view eases
 	now.follow = RunService.RenderStepped:Connect(place)
+	-- (issue 5101) the dryer goes with its cat, however the wash ends: given up, or the spa drawn again
+	cat.Destroying:Once(function()
+		if held == now then
+			HandDryer.stop()
+		end
+	end)
 	return now
 end
 
