@@ -536,6 +536,11 @@ function SupplyWindow.show(
 	first: number?
 )
 	shownHeld, shownReady, shownOdds, shownCoins, shownFirst = held, ready, odds, coins, first
+	-- (payLight, issue 5192) every wash's pay comes here: a shut window draws as it opens, not under the photo
+	local p = parts
+	if p ~= nil and not p.window.layer.Visible and LiveFlags.isOn("payLight") then
+		return
+	end
 	redraw()
 end
 

@@ -37,7 +37,8 @@
 --
 -- (switch helperBright, issue 5179) The rows stand on strong colours, as the Daily page's cards: teal for a hired
 -- helper, orange for one who can be hired now, grey for one who cannot yet. Names are white with a dark outline and
--- the numbers dark on a white plate. Places and sizes stay as they are.
+-- the numbers dark on a white plate. Places and sizes stay as they are. A shut window keeps its rows, so
+-- opening it again draws only what changed.
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
@@ -927,6 +928,7 @@ local function frameKey(p: Parts): string
 		tostring(short),
 		tostring(widthOf(p, s, scale)),
 		tostring(levelWidth(s)), -- bigSteps and helperTen change the prices
+		tostring(Comfort.textAdded()), -- Roblox's text size, changed while the window was shut
 		tostring(canRename),
 		tostring(canShop),
 		if view and tabbed then `{chosenTab}/{view.tabIcon}/{view.dot}` else "",
@@ -1090,7 +1092,11 @@ function HelpersWindow.build(root: Instance): Frame
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
 		if window.layer.Visible then
 			chosenTab = HelperTabRules.opening() -- (helperTabs) every open starts on Helpers
-			redraw()
+			if LiveFlags.isOn(BRIGHT_FLAG) then
+				freshen() -- (helperBright) opened again, the rows are still there: only what changed is drawn
+			else
+				redraw()
+			end
 		end
 	end)
 

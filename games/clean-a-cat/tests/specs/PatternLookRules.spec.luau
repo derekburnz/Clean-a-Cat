@@ -80,13 +80,66 @@ return function()
 				"1000 more coins for the Candy stripes"
 			)
 			expect(PatternLookRules.within(999)).to.equal(0)
-			expect(PatternLookRules.within(2500)).to.equal(3)
+			expect(PatternLookRules.within(2500)).to.equal(6)
 			expect(PatternLookRules.within(nil)).to.equal(0)
 			expect(PatternLookRules.canBuy(wear, 1e9, "Mint")).to.equal("Can't buy that")
 			PatternLookRules.give(wear, "CandyStripes")
 			expect(PatternLookRules.canBuy(wear, 1e9, "CandyStripes")).to.equal(
 				"You have it already"
 			)
+		end)
+
+		it("sells the six of moreWalls only while that switch is on (issue 5199)", function()
+			local function off(_flag: string): boolean
+				return false
+			end
+			local function more(flag: string): boolean
+				return flag == PatternLookRules.MORE_FLAG
+			end
+			local six = 0
+			for _, look in PatternLookRules.LOOKS do
+				if look.flag ~= nil then
+					six += 1
+					expect(PatternLookRules.sold(look.id, off)).to.equal(false)
+				else
+					expect(PatternLookRules.sold(look.id, off)).to.equal(true)
+				end
+				expect(PatternLookRules.sold(look.id, more)).to.equal(true)
+			end
+			expect(six).to.equal(6)
+			expect(PatternLookRules.sold("Mint", more)).to.equal(false)
+			expect(PatternLookRules.sold(nil, more)).to.equal(false)
+			-- with the switch off a locked one is not listed, and one a player has still is, to wear
+			local function states(patOwn: string): { [string]: string }
+				local pass =
+					PassWearRules.withPatterns({ items = {}, wear = { patOwn = patOwn } } :: any)
+				local out: { [string]: string } = {}
+				for _, tile in
+					CosmeticsViewRules.tiles("theme", PassWearRules.state(pass), false, nil, true)
+				do
+					out[tile.id] = tile.state
+				end
+				return out
+			end
+			expect(states("").Hearts).to.equal(nil)
+			expect(states("").Diamonds).to.equal("locked")
+			expect(states("H").Hearts).to.equal("owned")
+			expect(states("H").Fish).to.equal(nil)
+		end)
+
+		it("keeps every letter through the save's own cleaning, as an older server does", function()
+			local wear: { [string]: string } = { theme = "Hearts" }
+			for _, look in PatternLookRules.LOOKS do
+				expect(PatternLookRules.give(wear, look.id)).to.equal(true)
+			end
+			local pass = CatPassRules.clean({ wear = wear })
+			expect(pass.wear.patOwn).to.equal(wear.patOwn)
+			expect(pass.wear.theme).to.equal("Hearts")
+			-- a look this build does not know: plain walls, and the pick stays saved
+			pass.wear.theme = "NotYet"
+			local view = PassWearRules.withPatterns(pass)
+			expect(PassWearRules.worn(view, PassWearRules.THEME, true)).to.equal(nil)
+			expect(pass.wear.theme).to.equal("NotYet")
 		end)
 
 		it("lets a bought look be worn only through the pattern view", function()

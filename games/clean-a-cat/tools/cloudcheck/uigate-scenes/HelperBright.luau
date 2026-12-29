@@ -84,7 +84,10 @@ local function check(want)
 		if 1.05 / (luminance(says.TextColor3) + 0.05) < 7 then
 			error(`helperBright: {id}'s numbers are too light on their plate`, 0)
 		end
-		if plate.AbsolutePosition.Y + plate.AbsoluteSize.Y > row.AbsolutePosition.Y + row.AbsoluteSize.Y then
+		if
+			plate.AbsolutePosition.Y + plate.AbsoluteSize.Y
+			> row.AbsolutePosition.Y + row.AbsoluteSize.Y
+		then
 			error(`helperBright: {id}'s plate hangs out of its row`, 0)
 		end
 	end
@@ -113,6 +116,21 @@ return {
 				rows({}, 0)
 				h.UIShim.advance(0.2)
 				check({ Jo = GREY })
+				-- shut and opened again: the same rows, with what changed while the window was shut
+				local hud = game:GetService("Players").LocalPlayer
+					:FindFirstChildOfClass("PlayerGui").HUD
+				local before = hud.Root.Helpers:FindFirstChild("Jo", true)
+				h.UI.closeAll()
+				h.UIShim.advance(0.3)
+				rows({}, 60000)
+				h.UI.open("Helpers")
+				h.UIShim.advance(0.5)
+				check({ Jo = ORANGE })
+				if hud.Root.Helpers:FindFirstChild("Jo", true) ~= before then
+					error("helperBright: opening the window again built its rows again", 0)
+				end
+				rows({}, 0)
+				h.UIShim.advance(0.2)
 			end,
 		},
 		{

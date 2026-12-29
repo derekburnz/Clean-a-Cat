@@ -120,5 +120,43 @@ return function()
 			local all = { min = Vector2.new(0, 0), max = screen, paid = false }
 			expect(StuckRules.cardClear(at, card, screen, 10, { all }, 6)).to.equal(nil)
 		end)
+
+		it("boxes the cat on the screen, not one behind the camera (stuckOffCat)", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[StuckRules.CAT_FLAG]).to.equal(true)
+			local zone =
+				StuckRules.catZone({ Vector3.new(300, 90, 8), Vector3.new(380, 200, 9) } :: any)
+			expect(zone.min).to.equal(Vector2.new(300, 90))
+			expect(zone.max).to.equal(Vector2.new(380, 200))
+			local behind = { Vector3.new(300, 90, 8), Vector3.new(380, 200, -1) } :: any
+			expect(StuckRules.catZone(behind)).to.equal(nil)
+		end)
+
+		it("keeps the card off the cat, and still while it is clear (stuckOffCat)", function()
+			local card, screen = Vector2.new(200, 100), Vector2.new(700, 300)
+			local at = Vector2.new(350, 100)
+			local cat = { min = Vector2.new(300, 60), max = Vector2.new(400, 200), paid = false }
+			local function off(now: any, zones: any): any
+				return StuckRules.cardOffCat(at, now, card, screen, 10, zones, 6)
+			end
+			local beside = off(nil, { cat })
+			expect(beside.X).to.equal(300 - 6 - 100)
+			expect(beside.Y).to.equal(100)
+			local still = Vector2.new(150, 120)
+			expect(off(still, { cat })).to.equal(still)
+			local near = Vector2.new(300 - 2 - 100, 100) -- inside the gap, not on the cat
+			expect(off(near, { cat })).to.equal(near)
+			expect(off(at, { cat })).to.equal(beside) -- where it stood is on the cat
+			-- both sides taken at its own height: only a corner is left, which cardClear does not look at
+			local left = { min = Vector2.new(0, 0), max = Vector2.new(290, 150), paid = false }
+			local right = { min = Vector2.new(410, 0), max = Vector2.new(700, 300), paid = false }
+			expect(StuckRules.cardClear(at, card, screen, 10, { cat, left, right }, 6)).to.equal(
+				nil
+			)
+			local corner = off(nil, { cat, left, right })
+			expect(corner.X).to.equal(300 - 6 - 100)
+			expect(corner.Y).to.equal(150 + 6 + 50)
+			local all = { min = Vector2.new(0, 0), max = screen, paid = false }
+			expect(off(nil, { all })).to.equal(nil)
+		end)
 	end)
 end

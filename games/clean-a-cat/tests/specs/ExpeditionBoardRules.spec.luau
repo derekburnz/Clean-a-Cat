@@ -146,6 +146,26 @@ return function()
 			expect(ExpeditionBoardRules.cards(view)[1].away).to.equal(true)
 		end)
 
+		it("is full once every crew is out, back or not (tripFull)", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[ExpeditionBoardRules.FULL_FLAG]).to.equal(true)
+			local on = function(_flag: string): boolean
+				return true
+			end
+			local off = function(_flag: string): boolean
+				return false
+			end
+			local out = { key = "easy", pets = { 1 }, startAt = 0, endsAt = 2000 }
+			local back = { key = "easy", pets = { 2 }, startAt = 0, endsAt = 10 }
+			local function view(crews: { [string]: any }): ExpeditionViewRules.View
+				return ExpeditionViewRules.clean({ open = true, crews = crews, now = 1000 })
+			end
+			local both = view({ ["1"] = out, ["2"] = back })
+			expect(ExpeditionBoardRules.full(view({}), on)).to.equal(false)
+			expect(ExpeditionBoardRules.full(view({ ["2"] = out }), on)).to.equal(false)
+			expect(ExpeditionBoardRules.full(both, on)).to.equal(true)
+			expect(ExpeditionBoardRules.full(both, off)).to.equal(false)
+		end)
+
 		it("says a crew that is back must be collected for its win to count (crewBackWord)", function()
 			local crew = { key = "easy", pets = { 4 }, startAt = 1000, endsAt = 1600 }
 			local view = ExpeditionViewRules.clean({

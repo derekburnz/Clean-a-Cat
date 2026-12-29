@@ -805,7 +805,7 @@ local function emptyDecor(
 )
 	local pictures = CosmeticsViewRules.emptyPictures()
 	if fillRoom then
-		RoomFill.note(scroll, pictures[1], CosmeticsViewRules.EMPTY_SAY, width, height, s.small)
+		RoomFill.note(scroll, pictures[1], CosmeticsViewRules.emptySay(), width, height, s.small)
 		return
 	end
 	local card = strip("EmptyDecor", scroll, s.tab, 0)
@@ -814,7 +814,7 @@ local function emptyDecor(
 	for index, name in pictures do
 		icon(name, s.icon, card, index)
 	end
-	words(CosmeticsViewRules.EMPTY_SAY, s.small, card, #pictures + 1)
+	words(CosmeticsViewRules.emptySay(), s.small, card, #pictures + 1)
 end
 
 local function gridHeight(s: Sizes, short: boolean, width: number, count: number): number
