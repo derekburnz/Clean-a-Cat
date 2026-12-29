@@ -282,7 +282,7 @@ end
 -- The launch sale's tag (issue 1032): the real saving of this card, from its struck price and Roblox's price
 -- ("80% off", issue 2689), never a fixed number.
 local function saleWords(entry: StoreTabRules.Entry): string
-	return SaleRules.offWords(entry.was, entry.price) or SaleRules.LABEL
+	return entry.off or SaleRules.LABEL
 end
 
 -- (saleEnds, issue 3062) the sale's end as a plain date on a calm cream chip at the picture's foot: no countdown, no

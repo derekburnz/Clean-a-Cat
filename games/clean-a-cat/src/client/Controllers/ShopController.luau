@@ -17,6 +17,7 @@ local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local LooksPackRules = require(Shared:WaitForChild("LooksPackRules"))
+local OwnPriceRules = require(Shared:WaitForChild("OwnPriceRules"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local Products = require(Shared:WaitForChild("Products"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
@@ -35,6 +36,15 @@ local player = Players.LocalPlayer
 
 local function price(key: string): unknown
 	return ReplicatedStorage:GetAttribute(Passes.PRICE_PREFIX .. key)
+end
+
+local function attribute(name: string): unknown
+	return ReplicatedStorage:GetAttribute(name)
+end
+
+-- (ownPrice) the store's price of a pass, where price() gives what this player pays
+local function storePrice(key: string): unknown
+	return OwnPriceRules.store(attribute, Passes.PRICE_PREFIX .. key)
 end
 
 local function owns(key: string): boolean
@@ -105,7 +115,11 @@ local function everyPass(): AllPassesRules.Card?
 			local robux = price(key)
 			return if type(robux) == "number" and robux > 0 then robux else nil
 		end,
-		owns(AllPassesRules.KEY)
+		owns(AllPassesRules.KEY),
+		function(key: string): number?
+			local robux = storePrice(key)
+			return if type(robux) == "number" and robux > 0 then robux else nil
+		end
 	)
 end
 
@@ -154,7 +168,7 @@ local function followSeason()
 end
 
 local function refresh()
-	UI.setShop(ShopViewRules.cards(price, owns, LiveFlags.isOn))
+	UI.setShop(ShopViewRules.cards(price, owns, LiveFlags.isOn, storePrice))
 	refreshStore()
 end
 
