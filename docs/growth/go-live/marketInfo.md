@@ -1,0 +1,1 @@
+- `marketInfo` (issue 5216) needs stallStock and stallTrim on; may go live with the next live push once seen on dev.

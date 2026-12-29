@@ -4,7 +4,7 @@
 --   OneCrateShelf      two held, a look and a decor piece owned: 18 tiles on the one card, no Decor Crate card
 --   OneCrateShelfLeft  a Decor Crate still held keeps its own card beside it
 --   OneCrateRollDecor  the roll lands on a decor piece
---   OneCrateMarket     the Market's card is the Cosmetic Crate, with its Odds button
+--   OneCrateMarket     the Market's card is the Cosmetic Crate, with a way to its odds
 --   OneCrateMarketOdds its odds list: every prize with its chance, and the luck count last
 local h = ...
 
@@ -148,7 +148,8 @@ local function market()
 	local card = find("Slot_s2")
 	check(card, "the Market has no crate row")
 	check(card:FindFirstChild("Name", true).Text == Rules.NAME, "the row is not the Cosmetic Crate")
-	check(card:FindFirstChild("OddsButton", true), "the row has no Odds button")
+	-- the way to its odds: the card's Odds button, or with marketInfo the Market's one Crate info button
+	check(card:FindFirstChild("OddsButton", true) or find("InfoButton"), "no way to the row's odds")
 end
 
 return {
