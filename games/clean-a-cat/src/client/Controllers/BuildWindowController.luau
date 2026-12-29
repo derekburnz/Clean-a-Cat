@@ -25,6 +25,8 @@ local BowRules = require(Shared:WaitForChild("BowRules"))
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
 local BuildTrackRules = require(Shared:WaitForChild("BuildTrackRules"))
 local BuildViewRules = require(Shared:WaitForChild("BuildViewRules"))
+local CatRules = require(Shared:WaitForChild("CatRules"))
+local DayRules = require(Shared:WaitForChild("DayRules"))
 local FinishPillRules = require(Shared:WaitForChild("FinishPillRules"))
 local FinishRules = require(Shared:WaitForChild("FinishRules"))
 local HelperTabRules = require(Shared:WaitForChild("HelperTabRules"))
@@ -35,6 +37,7 @@ local Passes = require(Shared:WaitForChild("Passes"))
 local Products = require(Shared:WaitForChild("Products"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
+local SpaRarerRules = require(Shared:WaitForChild("SpaRarerRules"))
 local ToolRules = require(Shared:WaitForChild("ToolRules"))
 local Wallet = require(Shared:WaitForChild("Wallet"))
 
@@ -101,6 +104,19 @@ local function draw()
 	-- (deviceWords, issue 3265) a ready row's "Tap to finish" reads Press on a controller and Click with a mouse
 	for _, row in rows do
 		row.say = DeviceWords.say(row.say)
+		if row.tier ~= nil and row.kind == "build" then
+			-- (spaRarer, issue 5218) the cats the level brings, with the chances the server rolls once it stands
+			row.brings = SpaRarerRules.brings(
+				row.tier,
+				player:GetAttribute(CatRules.TIER_ATTRIBUTE),
+				CatRules.cleanRarer(player:GetAttribute(CatRules.RARER_ATTRIBUTE)),
+				DayRules.rush(
+					ReplicatedStorage:GetAttribute(DayRules.ATTRIBUTE),
+					ReplicatedStorage:GetAttribute(CatRules.RUSH_ATTRIBUTE)
+				),
+				LiveFlags.isOn
+			)
+		end
 	end
 	local stepped = LiveFlags.isOn(BuildViewRules.STEP_FLAG)
 	if stepped or LiveFlags.isOn(BuildViewRules.ORDER_FLAG) then
@@ -381,6 +397,8 @@ function BuildWindowController.Start()
 	-- coins too, so a row turns green the moment the player can afford it (#825)
 	local names =
 		{ BowRules.ATTRIBUTE, Passes.ATTRIBUTE_PREFIX .. "SecondBuilder", Wallet.ATTRIBUTE }
+	table.insert(names, CatRules.TIER_ATTRIBUTE) -- (spaRarer) the chances on the Spa Level bar
+	table.insert(names, CatRules.RARER_ATTRIBUTE)
 	for _, id in ToolRules.IDS do
 		table.insert(names, ToolRules.ATTRIBUTE_PREFIX .. id)
 	end
@@ -400,6 +418,7 @@ function BuildWindowController.Start()
 		"hotelQuick", -- BuildRules.HOTEL_QUICK_FLAG: the Cat Hotel's row says 10 seconds (issue 4188)
 		"spaQuick", -- BuildRules.SPA_QUICK_FLAG: Spa Level 2's row says 30 seconds (issue 4289)
 		"spaEarly", -- SpaTierRules.EARLY_FLAG: Spa Level 2's and the Cat Hotel's price and needs (issue 4765)
+		SpaRarerRules.FLAG, -- (spaRarer) the Spa Level bar shows the rarer cats it brings
 		BuildRules.ALL_NOW_FLAG, -- (buildInstant, issue 4733) no row shows a time or waits for the builder
 	}
 	for _, flag in BuildRules.itemFlags() do

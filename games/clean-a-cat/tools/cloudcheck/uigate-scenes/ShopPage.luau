@@ -631,6 +631,15 @@ return {
 				if at:IsDescendantOf(list) then
 					whole(at, list, `the ring's first button, {at.Name},`)
 				end
+				for _, info in list:GetDescendants() do
+					local spot = info.Name == "Info" and info:FindFirstAncestor("Spot")
+					local buy = spot and spot:FindFirstChild("Buy", true)
+					if buy and info.NextSelectionDown ~= buy then
+						fail(
+							`Down from the "i" of {spot:FindFirstChildWhichIsA("Frame").Name} is not its price`
+						)
+					end
+				end
 				if list.CanvasPosition.Y > 1 then
 					fail("the Shop does not open at its top")
 				end
