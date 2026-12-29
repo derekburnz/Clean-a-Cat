@@ -29,6 +29,7 @@ local RoomFillRules = require(Shared:WaitForChild("RoomFillRules"))
 local SupplyRules = require(Shared:WaitForChild("SupplyRules"))
 local SupplyViewRules = require(Shared:WaitForChild("SupplyViewRules"))
 
+local BrightRow = require(script.Parent:WaitForChild("BrightRow"))
 local ButtonPic = require(script.Parent:WaitForChild("ButtonPic"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -45,6 +46,7 @@ local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F
 local SOFT_TOP, SOFT_BOTTOM = Color3.fromHex("FFF6EC"), Color3.fromHex("ECDCCA")
 local GOLD_TOP, GOLD_BOTTOM = Color3.fromHex("FFE98F"), Color3.fromHex("FFC94D")
 local SCREEN_MARGIN = 64
+local BRIGHT_FLAG = "supplyBright" -- (issue 5203) the rows in strong colours: teal in use, blue else
 local MIN_TAP = 44 -- real px
 local SHORT_SHIFT = 4 -- design px below the middle on a short screen: four rows of full size taps fill it
 
@@ -503,6 +505,16 @@ local function redraw()
 				end
 			end
 		end
+		if LiveFlags.isOn(BRIGHT_FLAG) then
+			BrightRow.paint(row.frame, if isReady then BrightRow.TEAL else BrightRow.BLUE)
+			if isReady then
+				row.edge.Color = Kit.TICK_STRONG -- the row in use keeps its green ring
+			end
+			BrightRow.words(row.frame)
+			BrightRow.plateUnder(made)
+		else
+			BrightRow.plain(row.frame)
+		end
 	end
 end
 
@@ -675,6 +687,8 @@ function SupplyWindow.build(root: Instance): Frame
 		end
 	end)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. ROW_FLAG)
+		:Connect(redraw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. BRIGHT_FLAG)
 		:Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SupplyRules.SHOP_FLAG)
 		:Connect(redraw)

@@ -102,6 +102,8 @@ function BrightRow.plain(row: GuiObject)
 			local word = item.Parent
 			if word and word:IsA("TextLabel") then
 				(word :: TextLabel).TextColor3 = Kit.INK
+			elseif word and word:IsA("GuiObject") then
+				(word :: GuiObject).BackgroundTransparency = 1 -- plateUnder's
 			end
 			item:Destroy()
 		end
