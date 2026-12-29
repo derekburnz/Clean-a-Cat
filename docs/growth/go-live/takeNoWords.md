@@ -1,0 +1,1 @@
+- `takeNoWords` (issue 5133): no "Take the Epic cat" or "Take the cat" words by the big first arrow or the finger; both stay. Needs nothing. Client only: no upload, remote or save field. First session change: goes on with the live push that carries it, after the look on a new save. Rollback is switching it off, no restart.
