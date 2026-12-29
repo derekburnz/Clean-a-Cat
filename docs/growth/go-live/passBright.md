@@ -1,0 +1,1 @@
+- `passBright` (issue 5182): the CatPass window's reward cards in the Daily rewards colours, a dark sell panel with a bigger gold button, an Unlock button with the price beside the locked Paid row, and no "%" on its crates. Needs `catPass`, `catPassPaid`, `passLayout` and `passPanel` on. Looks only, no price change; both buttons are the same buy. May go live once seen on dev.

@@ -119,7 +119,10 @@ end
 CosmeticsViewRules.OWNED_FLAG = "decorOwned"
 CosmeticsViewRules.SHOP_GROUP = table.freeze({ key = "shop", say = "Shop" })
 CosmeticsViewRules.SHOP_ICON = PatternLookRules.COIN_ICON
-CosmeticsViewRules.EMPTY_SAY = "No decor yet: get it from the CatPass and Decor Crates"
+function CosmeticsViewRules.emptySay(): string
+	local crate = if CosmeticCrateRules.one() then CosmeticCrateRules.NAME else DecorCrateRules.NAME
+	return `No decor yet: get it from the CatPass and {crate}s`
+end
 
 -- (looksBare, issue 3920; Derek 2026-12-22 on the worn looks and "8 / 14" under the Looks tabs: "i said to remove this
 -- area from looks juts adds bloat") The Looks window has no status line.
@@ -130,9 +133,12 @@ CosmeticsViewRules.BARE_FLAG = "looksBare"
 CosmeticsViewRules.LOOKS_OWNED_FLAG = "looksOwned"
 
 -- (decorOwned) The pictures of the empty Spa decor window: where decor comes from (the CatPass first, the big one when
--- the window fills its room, then a Decor Crate)
+-- the window fills its room, then the crate with decor)
 function CosmeticsViewRules.emptyPictures(): { string }
-	return { CosmeticsViewRules.passIcon(), DecorCrateRules.ICON }
+	return {
+		CosmeticsViewRules.passIcon(),
+		if CosmeticCrateRules.one() then CosmeticCrateRules.ICON else DecorCrateRules.ICON,
+	}
 end
 
 -- (cosmeticCrates) A tab with no look yet: the picture and the words for where looks come from.
@@ -338,6 +344,9 @@ function CosmeticsViewRules.tiles(
 			then "on"
 			elseif table.find(owned, id) then "owned"
 			else "locked"
+		if pattern and state == "locked" and not PatternLookRules.sold(id) then
+			continue -- (moreWalls) not for sale while its switch is off
+		end
 		local bells = PassWearRules.isChristmas(kind, id)
 		local entry = if bells then ChristmasRules.itemOf(id) else nil
 		local from = if bells then CosmeticsViewRules.BELL_ICON else CosmeticsViewRules.passIcon()

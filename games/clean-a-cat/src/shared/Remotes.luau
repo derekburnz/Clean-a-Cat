@@ -164,6 +164,8 @@ Remotes.ClientToServer = {
 	-- for good and clears it (NotifyAskService, switch notifyAsk)
 	"RequestFavouriteAskSeen", -- ()  1 a second; only while FavouriteAskDue is set: saves the favourite reminder as
 	-- shown for good and clears it (FavouriteAskService, switch favouriteAsk)
+	"RequestTipsOfferSeen", -- ()  1 a second; only while TipsOfferDue is set: saves the "Turn off tips?" card as shown
+	-- for good and clears it (TipsOfferService, switch tipsOffer)
 	"RequestStepMet", -- (id: string)  2 a second; switch firstPointer, save loaded: remembers in the save that the
 	-- player started wash step or spa task `id` (letters only, 2 to 24 long, at most 40 a save), for the first meeting
 	-- pointer; pays and unlocks nothing (MetService, MetRules)

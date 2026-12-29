@@ -1,0 +1,1 @@
+- The 2x coins button from the second paid wash on (boostSooner, issue 5144): `src/shared/CoinBoostViewRules.luau` (`ready`, `wait`), `src/client/Controllers/CoinBoostController.luau` (counts `PhotoPaid`), `src/client/UI/init.luau` (`offerPressed`). Spec `tests/specs/CoinBoostViewRules.spec.luau`.

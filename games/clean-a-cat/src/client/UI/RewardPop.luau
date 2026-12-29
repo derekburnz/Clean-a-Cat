@@ -464,6 +464,9 @@ function RewardPop.show(
 	local nice: TextButton? = nil
 	local rarityWord: TextLabel? = nil
 	local hintLabel: TextLabel? = nil
+	local padKeys = LiveFlags.isOn(GamepadNav.POP_FLAG)
+		and LiveFlags.isOn(RewardPop.PAD_FLAG)
+		and Comfort.input() == Enum.PreferredInput.Gamepad
 	if card then
 		-- the rarity big and in its colour over the picture, and "Nice!" to close (no buy, no "open another")
 		local word = words("Rarity", RevealRules.word(card.rarity), CARD_WORD, 0)
@@ -484,17 +487,22 @@ function RewardPop.show(
 		button.LayoutOrder = 4
 		button.ZIndex = 53
 		nice = button
+		if padKeys then
+			-- (padPopFirst) A closes the pet card too: its picture at the button's left end
+			local tall = button.Size.Y.Offset
+			local key = PadKey.new(Enum.KeyCode.ButtonA, math.floor(tall * 0.6), "KeyClose")
+			key.AnchorPoint = Vector2.new(0, 0.5)
+			key.Position = UDim2.new(0, math.floor(tall * 0.2), 0.5, 0)
+			key.ZIndex = 54
+			key.Parent = button
+		end
 	else
 		local hint = words("Hint", "Tap to close", if big then STEADY_CLOSE else CLOSE, 4)
 		DeviceWords.follow(hint) -- (deviceWords) Press to close on a controller, Click with a mouse
 		hint.TextColor3 = Kit.CREAM
 		hint.TextTransparency = 0.15
 		hintLabel = hint
-		if
-			LiveFlags.isOn(GamepadNav.POP_FLAG)
-			and LiveFlags.isOn(RewardPop.PAD_FLAG)
-			and Comfort.input() == Enum.PreferredInput.Gamepad
-		then
+		if padKeys then
 			-- (padPopFirst) the button that closes it, left of the words
 			local key =
 				PadKey.new(Enum.KeyCode.ButtonA, math.max(24, hint.TextSize * 1.3), "KeyClose")
