@@ -970,7 +970,7 @@ local function drawNow()
 	-- (issue 2838) the rewards page's buttons: the outfits page keeps their room, so the window keeps one size and its
 	-- page button stays under the finger (on an iPad the window shrank 148 px and a second tap missed the button)
 	local trackBuy = sell == nil and CatPassViewRules.canBuy(now) and paidPrice ~= nil
-	local trackAll = CatPassViewRules.claimAll(columns)
+	local trackAll = CatPassViewRules.claimAll(columns, LiveFlags.isOn)
 	local buy = trackBuy and not page
 	local all = trackAll and not page
 	local oneRow = short or sell ~= nil

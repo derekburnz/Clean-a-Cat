@@ -14,7 +14,7 @@
 -- picks and builds the piece.
 -- (decorRoll, issue 4508) Its answer, DecorCrateOpened, plays the crates' roll over the decor pieces, then one prize pop
 -- up. The card keeps its pieces as they were until the roll lands, so it never gives the prize away.
--- (crateOpenAll, issue 4589) Open all shows with two or more crates held and a pet owned (OpenAllRules.shows). Its tap
+-- (crateOpenAll, issue 4589) Open all shows with enough crates held and a pet owned (OpenAllRules.shows). Its tap
 -- sends OpenAllCrates(); the answer, AllCratesOpened, shows one summary in the window and no roll. From the tap to the
 -- answer the cards stay as they were and no other crate opens.
 -- (cosmeticCrates, issue 4743) The Cosmetic Crate's card, right after Royal and always shown: how many are held, its looks
@@ -28,6 +28,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
+local ClaimAllRules = require(Shared:WaitForChild("ClaimAllRules"))
 local CosmeticCrateRules = require(Shared:WaitForChild("CosmeticCrateRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateShelfRules = require(Shared:WaitForChild("CrateShelfRules"))
@@ -213,7 +214,7 @@ local function showOpenAll()
 		if not LiveFlags.isOn(OpenAllRules.FLAG)
 			then "off"
 			elseif allAt ~= nil then "wait"
-			elseif OpenAllRules.shows(heldAll(), next(owned) ~= nil) then "ready"
+			elseif OpenAllRules.shows(heldAll(), next(owned) ~= nil, LiveFlags.isOn) then "ready"
 			else "off"
 	)
 end
@@ -398,7 +399,7 @@ function CrateShelfController.askAll()
 		or decorWaits
 		or lookWaits
 		or PetRoll.isPlaying()
-		or heldAll() < OpenAllRules.LEAST
+		or heldAll() < ClaimAllRules.least(LiveFlags.isOn)
 	then
 		return
 	end
@@ -510,6 +511,7 @@ function CrateShelfController.Start()
 	end
 	for _, flag in
 		{
+			ClaimAllRules.ONE_FLAG,
 			CosmeticCrateRules.FLAG,
 			CrateShelfRules.FLAG,
 			CrateShelfRules.HELD_FLAG,
