@@ -16,28 +16,17 @@
 --   StaffCarry.spot(arms, chestDepth, catSize, loaf) -> Vector3   where the middle of the cat's base goes, in the
 --                                                    Body part's upright frame (pure, for the specs)
 --   StaffCarry.release(cat)   shows a copy place hid, for a caller that stops placing it
---   StaffCarry.clear(at, arms, catSize, loaf, head) -> (Vector3, boolean)   (switch staffClear) `at` moved out along
+--   StaffCarry.clear(at, arms, catSize, loaf, head) -> (Vector3, boolean)   `at` moved out along
 --                                                    the arms until the cat is clear of the head box `head`, and
 --                                                    whether it is (false: none clear, place hides it) (pure)
 --
--- (switch staffClear, issue 1322) Sync's sweep: a fetched loaf rode inside Jo's head and hair on 43% of carry frames,
--- its back pressed to the chest right under the chin. With the switch on the loaf goes out along the arms (and so
+-- (issue 1322) Sync's sweep: a fetched loaf rode inside Jo's head and hair on 43% of carry frames,
+-- its back pressed to the chest right under the chin. The loaf goes out along the arms (and so
 -- lower, the arms slope down) until its back is HEAD_GAP in front of the head's front, or its top is under the chin;
 -- at most CLEAR_PAST past the hands. The head box is the staff's Head Model with its hair, measured each frame.
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-
 local CustomerMotion = require(script.Parent:WaitForChild("CustomerMotion"))
 
 local StaffCarry = {}
-
-local function clearOn(): boolean
-	local ok, on = pcall(function()
-		local LiveFlags =
-			require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags")) :: any
-		return LiveFlags.isOn(StaffCarry.CLEAR_FLAG)
-	end)
-	return ok and on == true
-end
 
 StaffCarry.ARM_HALF = 0.22 -- studs from an arm's middle line to its top surface (the staff's 0.42 to 0.47 arm blocks)
 StaffCarry.GAP = 0.02 -- the cat's base this far over the arms' top: resting on them
@@ -46,7 +35,6 @@ StaffCarry.SIDE = -0.2 -- a loaf a touch left, its head past the left arm (Carry
 StaffCarry.TURN = 90 -- degrees: a loaf lies across the arms (Carry's loafTurn)
 StaffCarry.ROLL = 5 -- degrees: the head end rolled up a little (Carry's loafRoll)
 StaffCarry.SIT_BACK = 0.3 -- a sitting cat this far back from the hands toward the chest (Carry's forward)
-StaffCarry.CLEAR_FLAG = "staffClear"
 -- studs kept between the cat and the head or hair: room for the head's nod in the frame after the cat is placed (Sync's
 -- re-run on 2baa792: 0.8% of frames still touched at 0.06)
 StaffCarry.HEAD_GAP = 0.15
@@ -241,8 +229,7 @@ local function showWhenClear(cat: Model, clear: boolean)
 	end
 end
 
--- Shows `cat` again at once if place hid it: for a caller that stops placing a copy it keeps (place's false, a
--- switch off).
+-- Shows `cat` again at once if place hid it: for a caller that stops placing a copy it keeps (place's false).
 function StaffCarry.release(cat: Model)
 	shownAt[cat] = nil
 	setModifier(cat, 0)
@@ -303,30 +290,26 @@ function StaffCarry.place(staff: Model, cat: Model, loaf: boolean): boolean
 	local m = measure(cat)
 	-- the box was measured as built, before any turn, so its size is the cat's own
 	local at = StaffCarry.spot(arms, chestDepth, m.size, loaf)
-	if clearOn() then
-		local visible = true
-		local head = headBox(staff, base :: CFrame)
-		if head then
-			local settled = shownOnce[cat] == true
-			local drop = 0
-			at, visible, drop = StaffCarry.clear(at, arms, m.size, loaf, head, settled)
-			if settled then
-				-- back on the arms, then down by the drop kept for this carry, eased in
-				local onArms = at.Y + drop
-				local target = math.max(dropTarget[cat] or 0, drop)
-				dropTarget[cat] = target
-				local now = os.clock()
-				local dt = math.clamp(now - (dropAt[cat] or now), 0, 0.1)
-				dropAt[cat] = now
-				local shown = StaffCarry.settleDrop(dropShown[cat] or 0, target, dt)
-				dropShown[cat] = shown
-				at = Vector3.new(at.X, onArms - shown, at.Z)
-			end
+	local visible = true
+	local head = headBox(staff, base :: CFrame)
+	if head then
+		local settled = shownOnce[cat] == true
+		local drop = 0
+		at, visible, drop = StaffCarry.clear(at, arms, m.size, loaf, head, settled)
+		if settled then
+			-- back on the arms, then down by the drop kept for this carry, eased in
+			local onArms = at.Y + drop
+			local target = math.max(dropTarget[cat] or 0, drop)
+			dropTarget[cat] = target
+			local now = os.clock()
+			local dt = math.clamp(now - (dropAt[cat] or now), 0, 0.1)
+			dropAt[cat] = now
+			local shown = StaffCarry.settleDrop(dropShown[cat] or 0, target, dt)
+			dropShown[cat] = shown
+			at = Vector3.new(at.X, onArms - shown, at.Z)
 		end
-		showWhenClear(cat, visible)
-	else
-		StaffCarry.release(cat) -- the switch off (even mid-hide): shown at once, no fade (Sync on 1354)
 	end
+	showWhenClear(cat, visible)
 	local frame = (base :: CFrame) * CFrame.new(at)
 	if loaf then
 		frame = frame

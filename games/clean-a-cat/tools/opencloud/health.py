@@ -504,6 +504,31 @@ def read_players(api, now, since, days, say, place=""):
 
         return work
 
+    def before_box():
+        """(issue 4723) Who the players are that stop before the first box opens. The device comes with the game's own
+        loaded report (FunnelController), so "unknown" is a player who left before that, or whose device needed over 15 s."""
+        lost, seen, at = {}, {}, {}
+        for kind in (*DEVICES, "unknown"):
+            counts = {name: players for _, name, players in funnel("since", "onboarding_v4", CustomField1=[kind])}
+            seen[kind] = counts.get("joined", 0)
+            lost[kind] = max(seen[kind] - counts.get("box_opened", 0), 0)
+            for one, two in zip(OPENING[:4], OPENING[1:5]):
+                at.setdefault(kind, {})[two] = max(counts.get(one, 0) - counts.get(two, 0), 0)
+        part = sum(lost.values())
+        if part < FEW:
+            return NO_DATA
+
+        def band(share):
+            return "hardly any" if share < 0.05 else "some" if share < 0.25 else "many" if share < 0.5 else "most"
+
+        told = [f"of those who stop, {band(lost['unknown'] / part)} had not finished loading"]
+        for kind, count in seen.items():
+            if count >= FEW:
+                word = band(lost[kind] / count)
+                few = "" if count >= SOME else " (few players)"
+                told.append(f"{kind}: {word} stop, most before {most(at[kind], 2)}{few}")
+        return "; ".join(told)
+
     def ad_words(start, end):
         """(issue 4660) Whether an ad's players leave faster than those no ad word came with, and how those did against before."""
 
@@ -1032,6 +1057,7 @@ def read_players(api, now, since, days, say, place=""):
     say("### How far new players get (funnels, the same day)")
     check("In the game but never moved", step_lost(JOINED, MOVED, LOADING))
     check("Moved but gone within half a minute of play", step_lost(MOVED, HALF_MINUTE_STEP, ONE_STEP))
+    check("Who stops before the first box opens", before_box)
     check("Steps of the opening that lose more on one system", steps_by_system("onboarding_v4", 25))
     check("Minutes that lose more on one system", steps_by_system("playtime_v3", 10))
     check("Gone within a minute of play", played(JOINED, ONE_MINUTE, FIRST_MINUTE))

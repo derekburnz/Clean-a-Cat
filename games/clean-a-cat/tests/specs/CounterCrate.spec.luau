@@ -15,9 +15,9 @@ return function()
 			for i = 1, 100 do
 				s, d, w, f = CounterCrate.at(i * total / 100, total)
 				expect(s >= lastS and d >= lastD and w >= lastW and f >= lastF).to.equal(true)
-				-- the door opens only once the crate is down, the cat walks only through an open door
+				-- the door opens only once the crate is down, the cat moves only through an open door (it turns first)
 				expect(d == 0 or s == 1).to.equal(true)
-				expect(w == 0 or d == 1).to.equal(true)
+				expect(CounterCrate.trotAt(w) == 0 or d == 1).to.equal(true)
 				expect(f == 0 or w == 1).to.equal(true)
 				lastS, lastD, lastW, lastF = s, d, w, f
 			end
@@ -30,20 +30,10 @@ return function()
 		end)
 	end)
 
-	describe("CounterCrate trot out of the crate (switch crateTrot, issue 1522)", function()
-		it("gives the walk more of the same sequence and ends the fade with it", function()
-			local total = CounterCrate.TOTAL
-			local s, d, w, f = CounterCrate.at(total, total, true)
-			expect(s + d + w + f).to.equal(4)
-			local _, _, plain = CounterCrate.at(1.2, total)
-			local _, _, trot = CounterCrate.at(1.2, total, true)
-			expect(trot < plain).to.equal(true)
-			expect(
-				CounterCrate.WALK_TROT[2] - CounterCrate.WALK_TROT[1]
-					> CounterCrate.WALK[2] - CounterCrate.WALK[1]
-			).to.equal(true)
-			expect(CounterCrate.FADE_TROT[1]).to.equal(CounterCrate.WALK_TROT[2])
-			expect(CounterCrate.FADE_TROT[2]).to.equal(total)
+	describe("CounterCrate trot out of the crate (issue 1522)", function()
+		it("starts the fade when the walk is over and ends it with the sequence", function()
+			expect(CounterCrate.FADE[1]).to.equal(CounterCrate.WALK[2])
+			expect(CounterCrate.FADE[2]).to.equal(CounterCrate.TOTAL)
 		end)
 		it("turns, then walks, then turns: the cat never moves while it turns", function()
 			local last = 0

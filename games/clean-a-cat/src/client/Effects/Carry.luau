@@ -39,8 +39,7 @@ local Carry = {}
 -- closer to the attached"): the arms are that game's own (Presets.carryPose), on R6 both raised forward 65 and
 -- swung 35 in so they reach out level-ish at chest height and meet under the cat, on R15 folded across the chest,
 -- head tipped down to the cat. The loaf lies across them pressed against the chest (`hug`), his floor a little
--- over the hand ends so his top comes up to the chin. Behind the switch `carryHold`: on in the dev experience, off
--- in live until Derek confirms it. A Studio playtest also uses it, since Studio does not read the dev switches.
+-- over the hand ends so his top comes up to the chin.
 Carry.POSE = table.freeze({
 	arms = table.freeze({
 		shL = 25,
@@ -59,23 +58,19 @@ Carry.POSE = table.freeze({
 	),
 	-- Measured from the hands (the far end of each arm), not the arm's highest point, which is up by the shoulder
 	-- and would put the cat over the face (Review-QA on #330).
-	fromHands = true,
 	gap = 0.2, -- the cat's base this far above the higher hand end (the arm's top surface there)
 	forward = 0.3, -- a sit: this far back from the hands toward the chest (+Z is back), so he rests on the arms
 	sitTurn = 0, -- facing straight out
 	sitSide = 0,
 	-- The held loaf (Model-Agent's CleanACat_Cat_Suds_Dirty_Loaf, his head built turned to look out) lies across the
-	-- arms: his front to the character's left, the head end rolled up a little, his back pressed to the chest (hug:
-	-- his bounding box just clear of it, Carry.reach, so his width, not his length, faces the chest).
-	hug = true,
-	loafForward = 0,
+	-- arms: his front to the character's left, the head end rolled up a little, his back pressed to the chest (his
+	-- bounding box just clear of it, Carry.reach, so his width, not his length, faces the chest).
 	loafTurn = 90,
 	loafSide = -0.2, -- a touch left, so his head pokes out past the left arm (Model-Agent). Moving him further left
 	-- (-0.45, #375) barely helped the tail on R6 and put the head 0.5 into the left forearm, so the tail is the model's
 	-- Derek's ten-angle hold picture (#353): the loaf's head now tips 45 degrees nose down onto his paws and stands
-	-- 1.23 high at its top corner, so he sits 0.2 lower on the arms with the head end rolled up 5 degrees, not 8, and
-	-- that corner stays under the carrier's chin (Model-Agent's numbers from his stand-in).
-	loafGap = 0,
+	-- 1.23 high at its top corner, so the head end is rolled up 5 degrees, not 8 (loafRoll), and that corner stays under
+	-- the carrier's chin (Model-Agent's numbers from his stand-in). R15's height on the arms is Carry.CLEAR15's.
 	-- R6 has one-stud block arms in a V narrower than the 2.9 stud loaf at CarryScale 1.4, so on the hands' middle
 	-- he sat half a stud inside both. Raised 0.4 (#381) his tipped head came level with the top of the carrier's head
 	-- and covered the left half of the face from the front (Sync-Agent, 4ae0e33), so 0.2: a little more arm overlap,
@@ -89,7 +84,6 @@ Carry.POSE = table.freeze({
 	loafRoll = 5,
 })
 
-Carry.HOLD_FLAG = "carryHold"
 Carry.LOAF_FLAG = "loafCarry" -- CarryRules.LOAF_FLAG
 
 -- (switch loafCarry, issue 1138) An R6 character holding a customer's loaf. The loaves at CarryScale stand about 1.9
@@ -111,45 +105,11 @@ Carry.SIZE_FLAG = "carrySize" -- CarryRules.SIZE_FLAG: no CarryScale grow in the
 Carry.SPLASH_FLAG = "tubSplash"
 Carry.SPLASH = "shakeDroplets" -- the Effects burst preset
 
--- (switch loafClear, issue 1206 item 4) An R15 character holding a loaf. Pressed to the chest with his base at the hand
+-- (issue 1206 item 4) An R15 character holding a loaf. Pressed to the chest with his base at the hand
 -- ends' middle he sat 0.27 to 0.44 inside the lower arms and torso and covered the lower face (Sync-Agent's stills on
 -- 1a1fa766: Suds and Patches). Out from the chest by `out` and down by `gap` (from the hand ends) his front lies on
 -- the forearms in front of the chin, so the face shows over him; Derek's folded arms and hug stay as they are.
-Carry.CLEAR_FLAG = "loafClear"
 Carry.CLEAR15 = table.freeze({ out = 0.4, gap = -0.15 })
-
--- The first hold (Presets.carryPose from Derek's library): arms crossed over the chest, head tipped down. Live keeps
--- it until `carryHold` is on.
-Carry.CROSSED = table.freeze({
-	arms = table.freeze({
-		shL = 25,
-		twL = 25,
-		spL = -35,
-		elL = 30,
-		shR = 25,
-		twR = 25,
-		spR = -35,
-		elR = 35,
-		neck = -12,
-		waist = -4,
-	} :: { [string]: number }),
-	arms6 = table.freeze(
-		{ shL = 65, shR = 65, spL = -35, spR = -35, neck = -12 } :: { [string]: number }
-	),
-	gap = -0.15, -- the cat's base this far above the higher forearm's top
-	forward = -0.6, -- and this far ahead of the forearms (a sit; -Z is ahead)
-	sitTurn = 15, -- degrees the sitting cat turns to the character's left, so its face shows past the chest
-	sitSide = -0.55, -- studs to the character's left
-	loafForward = -1.15, -- the library's loaf: further out on the arms, straight across them
-	loafTurn = 90,
-	loafSide = 0,
-	loafGap = -0.15, -- as a sit
-	loafGap6 = -0.15,
-	loafOut6 = 0,
-	loafRoll = 0,
-	fromHands = false,
-	hug = false,
-})
 
 -- The reach before a lift out of a box or off the floor (Derek's dev test: "instead of you walking closer to box and
 -- picking up cat"): the character bends (R15 at the waist; R6 has no waist joint, so its head and arms do it) and
@@ -263,7 +223,6 @@ local R6: { [string]: { string } } = {
 }
 
 type Joint = Motor6D | AnimationConstraint
-export type Hold = typeof(Carry.POSE)
 
 type Rig = {
 	joints: { [string]: Joint },
@@ -271,9 +230,7 @@ type Rig = {
 	parts: { [string]: BasePart }, -- the part each joint moves
 	chest: BasePart,
 	r15: boolean,
-	hold: Hold, -- the pose set this carry uses (POSE or CROSSED)
 	low6: boolean, -- (switch loafCarry) an R6 loaf hold with Carry.LOW6's lower arms
-	clear15: boolean, -- (switch loafClear) an R15 loaf held forward and down, on the forearms (Carry.CLEAR15)
 }
 
 local function jointParts(joint: Instance): (BasePart?, BasePart?, CFrame)
@@ -293,7 +250,7 @@ local function jointParts(joint: Instance): (BasePart?, BasePart?, CFrame)
 	return nil, nil, CFrame.identity
 end
 
-local function bind(character: Model, hold: Hold): Rig?
+local function bind(character: Model): Rig?
 	local r15 = character:FindFirstChild("UpperTorso") ~= nil
 	local names: { [string]: { string } } = if r15 then R15 else R6
 	local joints: { [string]: Joint } = {}
@@ -333,9 +290,7 @@ local function bind(character: Model, hold: Hold): Rig?
 		parts = parts,
 		chest = chest :: BasePart,
 		r15 = r15,
-		hold = hold,
 		low6 = false,
-		clear15 = false,
 	}
 end
 
@@ -362,8 +317,7 @@ local function armFrames(rig: Rig, spec: { [string]: number }): { [Joint]: CFram
 	return out
 end
 
--- Where the sitting cat's base goes this frame (Avatar.cradle): on top of the higher forearm, ahead of halfway
--- between the two, level with the chest, turned a little to show its face. nil without arms.
+-- Where the cat's base goes this frame: over the higher hand end, clear of the chest. nil without arms.
 -- How far the cat's middle must sit ahead of the chest's middle so he never sinks into it: half the chest, half
 -- the cat along the character's facing, and a small gap. A sit faces out, so his length (Z) runs along the facing;
 -- the loaf lies across the arms, turned 90, so his width (X, about 1.38 muddy) does (Review-QA on #331).
@@ -379,43 +333,24 @@ local function cradle(rig: Rig, reach: number, loaf: boolean): CFrame?
 		return nil
 	end
 	local torso = rig.chest.CFrame
-	local function top(arm: BasePart): Vector3
-		local frame = torso:ToObjectSpace(arm.CFrame)
-		local _, _, _, _, _, _, r10, r11, r12 = frame:GetComponents()
-		local s = arm.Size
-		return frame.Position
-			+ Vector3.yAxis
-				* 0.5
-				* (math.abs(r10) * s.X + math.abs(r11) * s.Y + math.abs(r12) * s.Z)
-	end
-	local c = rig.hold
+	local c = Carry.POSE
 	local function hand(arm: BasePart): Vector3
 		local frame: CFrame = torso:Inverse() * arm.CFrame * CFrame.new(0, -arm.Size.Y / 2, 0)
 		return frame.Position
 	end
-	local useHands = c.fromHands == true
-	local a: Vector3 = if useHands then hand(left :: BasePart) else top(left :: BasePart)
-	local b: Vector3 = if useHands then hand(right :: BasePart) else top(right :: BasePart)
-	local ahead = (a.Z + b.Z) / 2 + (if loaf then c.loafForward else c.forward)
+	local a: Vector3 = hand(left :: BasePart)
+	local b: Vector3 = hand(right :: BasePart)
 	-- never back inside the chest (the spot is the middle of his bounding box's base, not his pivot)
 	local spot = Vector3.new(
 		(a.X + b.X) / 2 + (if loaf then c.loafSide else c.sitSide),
 		math.max(a.Y, b.Y)
-			+ (
-				if not loaf
-					then c.gap
-					elseif rig.clear15 then Carry.CLEAR15.gap
-					elseif rig.r15 then c.loafGap
-					else c.loafGap6
-			),
-		if not useHands
-			then ahead
-			elseif loaf and c.hug then -reach - (if rig.clear15
+			+ (if not loaf then c.gap elseif rig.r15 then Carry.CLEAR15.gap else c.loafGap6),
+		if loaf
+			then -reach - (if rig.r15
 				then Carry.CLEAR15.out
-				elseif rig.r15 then 0
 				elseif rig.low6 then Carry.LOW6.loafOut6
 				else c.loafOut6)
-			else math.min(ahead, -reach)
+			else math.min((a.Z + b.Z) / 2 + c.forward, -reach)
 	)
 	return torso
 		* CFrame.new(spot)
@@ -436,12 +371,6 @@ local function ownPart(cat: Model): Instance?
 	return cat.PrimaryPart or cat:FindFirstChildWhichIsA("BasePart", true)
 end
 
--- Derek's hold when its switch is on (the dev experience sets it), and in a Studio playtest; else the first, crossed hold. A missing
--- switch module keeps the crossed one.
-function Carry.chooseHold(switchOn: boolean, studio: boolean): Hold
-	return if switchOn or studio then Carry.POSE else Carry.CROSSED
-end
-
 local function flagOn(flag: string): boolean
 	local shared = ReplicatedStorage:FindFirstChild("Shared")
 	local module = shared and shared:FindFirstChild("LiveFlags")
@@ -452,10 +381,6 @@ local function flagOn(flag: string): boolean
 		return ok and result == true
 	end
 	return false
-end
-
-function Carry.holdPose(): Hold
-	return Carry.chooseHold(flagOn(Carry.HOLD_FLAG), RunService:IsStudio())
 end
 
 export type Held = "sit" | "loaf"
@@ -470,12 +395,9 @@ function Carry.hold(
 	local loaf = held == "loaf"
 	local reaching = reach == true
 	local reduced = Effects.reducedMotion()
-	local rig = bind(character, Carry.holdPose())
-	if rig and loaf and not rig.r15 and rig.hold == Carry.POSE and flagOn(Carry.LOAF_FLAG) then
+	local rig = bind(character)
+	if rig and loaf and not rig.r15 and flagOn(Carry.LOAF_FLAG) then
 		rig.low6 = true
-	end
-	if rig and loaf and rig.r15 and rig.hold == Carry.POSE and flagOn(Carry.CLEAR_FLAG) then
-		rig.clear15 = true
 	end
 	-- A held model can ask to be drawn bigger in the arms than in the box (Model-Agent's CarryScale root attribute,
 	-- 1.4 on the loaf, so he fills the arms as in Derek's reference); scaled about his pivot before anything is measured.
@@ -524,7 +446,7 @@ function Carry.hold(
 		if rig == nil then
 			return
 		end
-		local set = rig.hold
+		local set = Carry.POSE
 		local frames = armFrames(
 			rig,
 			if rig.r15 then set.arms elseif rig.low6 then Carry.LOW6.arms6 else set.arms6

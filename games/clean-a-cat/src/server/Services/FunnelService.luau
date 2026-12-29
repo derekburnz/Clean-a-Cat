@@ -111,6 +111,14 @@ local function deviceOf(player: Player): string
 end
 FunnelService.deviceOf = deviceOf -- (shopFunnelV2) field 1 of shop_v2, sent by ShopTrackService
 
+-- The player is leaving. Later, not now: session_end comes in the same moment, before or after this, and EventTallyService
+-- asks for its device then (issue 4826).
+local function forgetDevice(player: Player)
+	task.delay(10, function()
+		devices[player] = nil
+	end)
+end
+
 -- (issue 2153) the launch funnel tabs: one try per cat (wash_v1) or per Shop visit (shop_v1); a try is its session id
 -- (a random GUID: the user id is never in it) and the last step it logged.
 type Try = { id: string, step: number }
@@ -1231,7 +1239,7 @@ function FunnelService.Start()
 			end
 		end
 		watches[player] = nil
-		devices[player] = nil
+		forgetDevice(player)
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		washes[player] = nil
@@ -1244,7 +1252,7 @@ function FunnelService.Start()
 		playtimes[player] = nil
 		stopWatch(player)
 		if watches[player] == nil then
-			devices[player] = nil -- no save loaded: no last write will clear it
+			forgetDevice(player) -- no save loaded: no last write will clear it
 		end
 		Telemetry.endSession(player)
 	end)
