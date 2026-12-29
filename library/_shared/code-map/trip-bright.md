@@ -1,0 +1,1 @@
+- Strong Expeditions colours (tripBright, issue 5208): `client/UI/ExpeditionBoard.luau` (`TRIP_FACES`, `brightBar`), `client/UI/BrightRow.luau`, switch `shared/LiveFlagSwitches/tripBright.luau`, gate scene `uigate-scenes/TripBright.luau`.

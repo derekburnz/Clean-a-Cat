@@ -1,0 +1,1 @@
+- `tripBright` (issue 5208): the Expeditions cards in strong colours, the same layout, client only. Check on dev: open Expeditions with one crew out and one back, tap an expedition, pick pets and collect, on a phone and PC. May go live with the push that carries it. Off again: the pale cards come back.
