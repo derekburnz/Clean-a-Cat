@@ -1,0 +1,1 @@
+- The wash screen's lighter frame (washLight, issue 5253): `client/Controllers/WashScreenController.luau` (lightOn, soloHide, reseal), `shared/WashScreenRules.luau` (LIGHT_FLAG); gate scene `WashLight` in `tools/cloudcheck/uigate-scenes/WashTubsHide.luau`.
