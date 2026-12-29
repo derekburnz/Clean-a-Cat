@@ -1028,6 +1028,11 @@ end
 -- between calls (partsUnder) and know when it is stale.
 local treeVersion = 0
 
+-- (issue 5075) Counts the moves that can change which screens and billboards (LayerCollectors) are in the tree, or their
+-- order: a layer itself, or anything with pieces inside. ui-shim.luau keeps its list of them between layouts by it.
+local LAYERS = { ScreenGui = true, BillboardGui = true, SurfaceGui = true }
+local layerVersion = 0
+
 local function removeChild(parent, child)
 	treeVersion += 1
 	local list = state[parent].children
@@ -1059,6 +1064,9 @@ local function setParent(self, parent)
 	end
 	s.Parent = parent
 	treeVersion += 1
+	if LAYERS[s.ClassName] or #s.children > 0 then
+		layerVersion += 1
+	end
 	if parent ~= nil then
 		table.insert(state[parent].children, self)
 	end
@@ -2279,6 +2287,10 @@ Shim.internals = {
 	InstanceMT = InstanceMT,
 	newInstance = newInstance,
 	setParent = setParent,
+	LAYERS = LAYERS,
+	layerVersion = function()
+		return layerVersion
+	end,
 	findChild = findChild,
 	isA = isA,
 	SUPER = SUPER,
