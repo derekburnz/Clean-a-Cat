@@ -7,3 +7,4 @@
 scene games/clean-a-cat/src/client/UI/RoundFill.luau helper that draws nothing itself; the goal card, Quests, Snow Globe and other window scenes draw its bars with barRound on (issue 3734)
 savekey games/clean-a-cat/src/shared/RecapRules.luau the result card the server sends to the client, never a saved table (issue 4730)
 arrow games/clean-a-cat/src/client/UI/HUD/WatchHand.luau the hand shows the owner where the watched player points; it guides nobody and goes with that wash (issue 4754)
+scene games/clean-a-cat/src/client/UI/BrightCard.luau (issue 5166) moved out of DailyCards with no look change; the scenes DailyCards* draw all of it at every gated size

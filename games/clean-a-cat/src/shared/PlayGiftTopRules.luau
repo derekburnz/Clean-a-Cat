@@ -18,8 +18,8 @@ PlayGiftTopRules.READY_HEADLINE = "Ready!"
 PlayGiftTopRules.DONE_HEADLINE = "All done!"
 PlayGiftTopRules.CLAIM = "Claim"
 
--- wait: the clock runs toward `index`, Claim is gray. ready: `index` waits, Claim takes it. all: two or more wait and
--- Claim all is offered. done: every gift of today taken, no Claim.
+-- wait: the clock runs toward `index`, Claim is gray. ready: `index` waits, Claim takes it. all: Claim all is offered
+-- for what waits. done: every gift of today taken, no Claim.
 export type Mode = "wait" | "ready" | "all" | "done"
 
 export type Top = {
@@ -51,13 +51,13 @@ function PlayGiftTopRules.top(seconds: number, got: number, allOn: boolean): Top
 		}
 	end
 	if strip.waiting > 0 then
-		local all = allOn and strip.waiting >= 2
+		local all = allOn
 		local index = math.max(1, got + 1)
 		return {
 			mode = if all then "all" else "ready",
 			index = index,
 			what = PlayGiftBoardRules.what(index),
-			caption = if all then `{strip.waiting} gifts` else "",
+			caption = if all and strip.waiting > 1 then `{strip.waiting} gifts` else "",
 			headline = PlayGiftTopRules.READY_HEADLINE,
 			button = if all then ClaimAllRules.LABEL else PlayGiftTopRules.CLAIM,
 			count = strip.waiting,
