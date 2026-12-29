@@ -1,9 +1,8 @@
 --!strict
 return function()
-	local Shared = game:GetService("ReplicatedStorage").Shared
-	local AskRules = require(Shared.AskRules)
-	local LiveFlags = require(Shared.LiveFlags)
-	local TipsOfferRules = require(Shared.TipsOfferRules)
+	local AskRules = require(game:GetService("ReplicatedStorage").Shared.AskRules)
+	local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+	local TipsOfferRules = require(game:GetService("ReplicatedStorage").Shared.TipsOfferRules)
 
 	local function due(washes: number, asked: boolean?, settings: unknown): boolean
 		return TipsOfferRules.due({ washes = washes, asked = asked == true, settings = settings })
