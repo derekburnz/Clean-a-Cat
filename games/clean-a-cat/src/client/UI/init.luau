@@ -1456,6 +1456,7 @@ end
 function UI.setWashMeter(fraction: number?, step: string?)
 	HUD.setMeter(fraction, step)
 	ShowHow.meter(step) -- (stepHint) the lather and the rinse are two minigames
+	require(script:WaitForChild("HUD"):WaitForChild("PressHint")).step(step) -- (tapRub) it rubs where the step does
 	if fraction ~= nil and fraction > 0 then
 		ShowHow.progress()
 		-- (washUiFixes, issue 3166) the "hold to clean" hand waits while the bar moves
@@ -1555,6 +1556,11 @@ end
 -- from CarryController); the recap shows a face only for such a cat.
 function UI.setRecapPickReady(fn: ((place: number) -> boolean)?)
 	Recap.pickReady = fn
+end
+
+-- (switch recapHire, issue 5168) fn(): whether Jo can be hired now, so the recap card shows his button (RecapController).
+function UI.setRecapHire(fn: (() -> boolean)?)
+	Recap.hire = fn
 end
 
 -- fn(place) when the player presses Wash next on "Who's next?".

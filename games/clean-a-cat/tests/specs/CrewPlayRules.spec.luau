@@ -57,6 +57,21 @@ return function()
 			expect(size(CrewPlayRules.guests(away({}), { pet(1) }))).to.equal(0)
 		end)
 
+		it("crewNoLine: a pet leaves the room when its run is over, the others play on", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[CrewPlayRules.NO_LINE_FLAG]).to.equal(true)
+			local state = away({
+				["1"] = { key = "easy", pets = { 1, 2 }, startAt = 0, endsAt = 600 },
+				["2"] = { key = "medium", pets = { 4 }, startAt = 0, endsAt = 1800 },
+			})
+			local pets = { pet(1), pet(2), pet(4) }
+			expect(size(CrewPlayRules.guests(state, pets, 599))).to.equal(3)
+			local later = CrewPlayRules.guests(state, pets, 600)
+			expect(size(later)).to.equal(1)
+			expect(later[CrewPlayRules.key(4)]).to.be.ok()
+			expect(size(CrewPlayRules.guests(state, pets, 1800))).to.equal(0)
+			expect(size(CrewPlayRules.guests(state, pets))).to.equal(3) -- switch off: they still wait
+		end)
+
 		it("never shares a guest number with a room, up to the largest pet id", function()
 			expect(tonumber(CrewPlayRules.key(1)) :: number > HotelRules.MAX_ROOMS).to.equal(true)
 			local top = ExpeditionRules.MAX_PET_ID

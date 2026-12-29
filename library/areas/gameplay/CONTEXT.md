@@ -79,6 +79,7 @@ Do NOT load: other areas' folders, `docs/growth/`, studio reports.
 - **To test the wash by hand, run the real ScrubController in a gate scene** (`tools/cloudcheck/uigate-scenes/BrushHold.luau`, issue 4728): it fires presses at UserInputService on a real cat model.
   - Run the body in its own thread and fail when it did not finish: a scene that waits for ever reads as a pass.
 - **A wash visit outlives its cats** (issue 4695): `Visit` in ScrubController stays while the player is at the tub, so a field about one cat must be reset in `startCat`. The turn count was not, and a cat given up while turned left the next one at an angle to the photo.
+- **Time a wash with more than one kind of hand** (issue 5169): sweeps and careful aim both passed while plain taps did nothing in the scrub, the foam and the brush. `uigate-scenes/TapRub.luau` has a tapping and a rubbing hand to copy; its `washed` gives the seconds of each step.
 - **Town ring plots are turned** (slots 2 to 6 face the fountain, issue 2844). Work out walks, aisles and offsets in the plot's frame (`SpaLayout.slotPose`, `HelperFetchRules.toPlot`/`routeOn`) and turn back, never in world X and Z.
 
 ## Files here

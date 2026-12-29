@@ -25,9 +25,10 @@ local function onOpenAll(player: Player)
 	local pets, opened = PetService.openAll(player, OpenAllRules.MAX)
 	local decor, coins, decorOpened = DecorCrateService.openAll(player, OpenAllRules.MAX - opened)
 	opened += decorOpened
-	local looks, lookCoins, looksOpened =
+	local looks, lookCoins, looksOpened, built =
 		CosmeticCrateService.openAll(player, OpenAllRules.MAX - opened)
 	opened += looksOpened
+	table.move(built, 1, #built, #decor + 1, decor) -- (oneLookCrate) decor from a Cosmetic Crate
 	if opened == 0 then
 		return
 	end
