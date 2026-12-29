@@ -373,7 +373,7 @@ def read_console(api, since, now, days, say):
         line(f"Gone before {second} seconds", lambda second=second: roblox(second))
     for second in ("60", "180"):
         line(f"Gone before {second} seconds, each kind of device against its own days before", lambda second=second: before(second))
-        for word, by in (("age", "AgeGroupV2"), ("gender", "Gender"), ("country", "Country")):
+        for word, by in (("age", "AgeGroupV2"), ("gender", "Gender")):  # Roblox refuses the country here
             line(f"Gone before {second} seconds with {word} held alike, console against", lambda s=second, by=by: crowd_alike(s, by))
     say("### Our funnels, of those who reached the step before")
     line("By minutes, players at the start", path("playtime_v3", 8))

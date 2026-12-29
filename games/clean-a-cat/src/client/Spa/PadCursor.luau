@@ -26,6 +26,7 @@
 -- `aim` is where the hand should go by itself (the next claw to clip): it glides there each time the aim moves to a
 -- new claw, until the stick moves it. And as the hand shows, or a new part starts, a stale selection ring on the HUD
 -- (Give up) is let go, so A is the wash's press and never Give up's.
+-- (switch padBow, issue 5113) the bow is such an aim too, with A and "Press": it is picked with one press, never dragged.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -358,9 +359,10 @@ function PadCursor.tick(
 			phaseNow = part
 		end
 		-- the hand eases onto a new aim (the next claw) until the stick moves it
+		local moved = if part == PadCursorRules.BOW then PadCursorRules.BOW_MOVED else 0.01
 		if aimWorld == nil then
 			aimAt, gliding = nil, false
-		elseif aimAt == nil or (aimWorld - aimAt).Magnitude > 0.01 then
+		elseif aimAt == nil or (aimWorld - aimAt).Magnitude > moved then
 			aimAt, gliding = aimWorld, true
 		end
 		local pushX, pushY = PadCursorRules.push(stick.X, stick.Y)

@@ -779,7 +779,8 @@ local function step(dt: number)
 		elseif from then
 			spot = project(from, fit)
 			drop = WORDS_DROP
-			if to then
+			-- (padBow, issue 5113) a gamepad picks the bow with one press, so its hint never drags
+			if to and not (PadCursor.active() and LiveFlags.isOn("padBow")) then
 				goal = project(to, fit)
 			end
 			if goal == nil then

@@ -7,7 +7,7 @@
 # With `errors` it names the script errors players meet: script, line, kind and how often in words, new since a place version
 # first (issue 4540, errors.py). It never prints an error's text, which can hold a player's name.
 # With `since` and `system` it holds one system's new players against the others: do they stop at an earlier point of the
-# game, or only sooner on the clock (issue 4825, system_gap.py).
+# game, or only sooner on the clock (issue 4825, system_gap.py). `system` console: both consoles against each other kind of device (issue 5113).
 # With `version` and without `errors` it holds that place version against the ones before it: is a live push worse than what it
 # replaced (issue 4841, push.py).
 # Scripts: games/clean-a-cat/tools/opencloud/health.py, ads.py, errors.py, system_gap.py and push.py. The key is OWNER_KEY (scope universe.analytics:read).

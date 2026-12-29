@@ -34,10 +34,12 @@ PadCursorRules.PRESS = "ButtonA"
 PadCursorRules.LEARNED = 3 -- seconds of moving the hand with the button held after which a hold guide goes
 PadCursorRules.PRESSES = 2 -- presses after which a press guide goes
 PadCursorRules.BEAT = "beat" -- (perfumeBeat) the perfume's rhythm game: the hand does not show, its buttons still press
+PadCursorRules.BOW = "bowPress" -- (padBow, issue 5113) the bow, picked with one press; "bow" keeps the hold guide
+PadCursorRules.BOW_MOVED = 0.5 -- studs: a bow bobs on its table, and only one that went further is a new aim
 PadCursorRules.HOLD_WORD = "Hold"
 PadCursorRules.PRESS_WORD = "Press"
 -- (padGaps) the parts of a wash done with one press each
-local PRESS_PHASES = table.freeze({ claws = true, photo = true }) :: { [string]: boolean }
+local PRESS_PHASES = table.freeze({ claws = true, photo = true, bowPress = true }) :: { [string]: boolean }
 
 function PadCursorRules.push(x: number, y: number): (number, number)
 	if x ~= x or y ~= y then
