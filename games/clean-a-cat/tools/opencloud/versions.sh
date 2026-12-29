@@ -221,8 +221,14 @@ behind() {
 
 # the newest publishes: walk publish.yml's green runs from the newest until dev and live are both found
 DEV="" DEV_RUN="" DEV_AT="" LIVE="" LIVE_RUN="" LIVE_AT="" LIVE_VERSION=""
-runs=$(api "repos/$REPO/actions/workflows/publish.yml/runs?status=success&per_page=40" \
-	--jq '.workflow_runs[] | "\(.id) \(.event) \(.updated_at)"') || die "the publish runs could not be read."
+# Every merge publishes dev, so after a busy day the last live publish is no longer among the newest runs. A live
+# publish is always started by hand, so the newest of those are read as well (each run once).
+runs=""
+for only in "" "&event=workflow_dispatch"; do
+	runs+=$(api "repos/$REPO/actions/workflows/publish.yml/runs?status=success&per_page=40$only" \
+		--jq '.workflow_runs[] | "\(.id) \(.event) \(.updated_at)"')$'\n' || die "the publish runs could not be read."
+done
+runs=$(awk 'NF && !seen[$1]++' <<<"$runs")
 while read -r id event at; do
 	[ -n "$id" ] || continue
 	if [ -z "$DEV" ]; then
