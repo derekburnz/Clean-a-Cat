@@ -1558,6 +1558,11 @@ function UI.setRecapPickReady(fn: ((place: number) -> boolean)?)
 	Recap.pickReady = fn
 end
 
+-- (switch recapHire, issue 5168) fn(): whether Jo can be hired now, so the recap card shows his button (RecapController).
+function UI.setRecapHire(fn: (() -> boolean)?)
+	Recap.hire = fn
+end
+
 -- fn(place) when the player presses Wash next on "Who's next?".
 function UI.onQueuePick(fn: (place: number) -> ())
 	QueueWindow.onPick(fn)
