@@ -54,9 +54,8 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: health
-  cancel-in-progress: false
+# No concurrency group on purpose: GitHub sometimes leaves a run queued for up to an hour, and in a group it held every
+# later read (2026-12-29, issue 5105). Reads change nothing, and the scripts wait and ask again when Roblox says too many.
 
 jobs:
   read:
