@@ -123,15 +123,17 @@ end
 -- (stuckOffCat) The box on the screen round a cat's `corners`, each as Camera:WorldToScreenPoint gives it (Z: how far in
 -- front of the camera). nil with one behind the camera: the cat is not in view.
 function StuckRules.catZone(corners: { Vector3 }): ArrowClearRules.Zone?
-	local min, max = Vector2.one * math.huge, Vector2.one * -math.huge
+	local zone: ArrowClearRules.Zone =
+		{ min = Vector2.one * math.huge, max = Vector2.one * -math.huge, paid = false }
 	for _, corner in corners do
 		if corner.Z <= 0 then
 			return nil
 		end
 		local at = Vector2.new(corner.X, corner.Y)
-		min, max = ArrowClearRules.low(min, at), ArrowClearRules.high(max, at)
+		zone.min = ArrowClearRules.low(zone.min, at)
+		zone.max = ArrowClearRules.high(zone.max, at)
 	end
-	return { min = min, max = max, paid = false }
+	return zone
 end
 
 -- (stuckOffCat) cardClear with the cat's zone among `zones`. The card stays at `now`, where it stands, while it
