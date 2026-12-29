@@ -50,6 +50,36 @@ return function()
 			expect(QuestCardViewRules.size(300)).to.equal("red")
 		end)
 
+		it("puts the rarest card colour first (questRarity, issue 5172)", function()
+			local function order(ids: { string }): string
+				local list = {}
+				for _, id in ids do
+					local q: any = QuestRules.get(id)
+					table.insert(list, {
+						id = id,
+						text = q.text,
+						goal = q.goal,
+						progress = 0,
+						coins = q.coins,
+						weekly = false,
+						done = id == "special1",
+					})
+				end
+				local out = {}
+				for _, entry in QuestCardViewRules.byRarity(list) do
+					table.insert(out, entry.id)
+				end
+				return table.concat(out, " ")
+			end
+			-- Derek's picture: the gold card goes over the blue one that pays more; equal ones keep their order
+			expect(order({ "wash10", "special1", "early2", "bow3" })).to.equal(
+				"special1 wash10 early2 bow3"
+			)
+			expect(order({ "bow3", "wash5", "dirty2", "wStars20", "dirt4x2" })).to.equal(
+				"wStars20 dirt4x2 dirty2 wash5 bow3"
+			)
+		end)
+
 		it("keeps every quest's number in its short words", function()
 			for _, list in { QuestRules.DAILY, QuestRules.DAILY_MORE, QuestRules.WEEKLY } do
 				for _, q in list do

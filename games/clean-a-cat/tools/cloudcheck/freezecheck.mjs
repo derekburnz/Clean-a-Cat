@@ -19,6 +19,10 @@
 // What it does not see: what the server's models and first remotes make the client do (the Workspace is bare and no
 // server answers) and engine time (layout, drawing, pictures). --verbose lists every busy frame.
 // --selftest turns the fixes of issue 4514 off one at a time (SELFTEST) and passes only when each goes over MOST.
+//
+// Then a wash's pay (issue 5192): the coins and all they count towards reach the client in one frame, with the photo's
+// big print on the screen, and that frame may do no more than MOST_PAY. Over it? A shut window drew itself again for
+// the news, or a button was laid out again with nothing changed: draw it when it opens, or when it differs.
 // Read only: it changes no file. Exit code 1 on any failure.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -27,9 +31,13 @@ import { fileURLToPath } from 'node:url';
 
 // the most looks and writes one frame of a join may do: main's dearest on 2026-12-28 (issue 4685) and a tenth more
 const MOST = 300000;
+// the most the frame a wash's pay lands in may do: about 5,000 on 2026-12-29 with
+// payLight on, 42,700 without it
+const MOST_PAY = 8000;
 // a join that builds fewer pieces than this under the PlayerGui (about 10,000 on 2026-12-25) was not the whole UI
 const FEWEST_PIECES = 5000;
 const SELFTEST = ['lookOnce', 'inkSpread', 'joinBreath', 'lookSpread'];
+const PAY_SELFTEST = 'payLight'; // off, the pay's frame goes over MOST_PAY
 const JOIN_SECONDS = 5; // game time watched after Main.client starts
 // what one look or write takes on the game's os.clock: 8 ms, a frame's part of a long job, is 4,000 of them
 const WORK_SECONDS = 2e-6;
@@ -70,10 +78,12 @@ async function lead() {
     let broken = null;
     if (ended !== 'true') broken = 'Main.client did not come to its end in the stand-in for Roblox, so the join was not seen whole';
     else if (Number(pieces) < FEWEST_PIECES) broken = `only ${n(Number(pieces))} pieces under the PlayerGui, so the UI was not built`;
-    return { broken, dearest, frames, errors: result.errors };
+    const [, work, built, ms, ...files] = lines.find((l) => l.startsWith('PAY ')).split(' ');
+    const pay = { work: Number(work), built: Number(built), ms: Number(ms), files };
+    return { broken, pay, dearest, frames, errors: result.errors };
   };
   const show = ({ frame, work, built, ms, files }) =>
-    `frame ${frame} did ${n(work)} looks and writes and built ${n(built)} pieces (${(ms / 1000).toFixed(1)} s here); most by ${files.join(', ')}`;
+    `${frame === undefined ? "a wash's pay" : `frame ${frame}`} did ${n(work)} looks and writes and built ${n(built)} pieces (${(ms / 1000).toFixed(1)} s here); most by ${files.join(', ')}`;
   const tell = (name, seen) => {
     if (seen.frames === undefined) return;
     // a controller that stops with an error at its start does less than on a device: worth knowing, not a freeze
@@ -82,7 +92,8 @@ async function lead() {
   };
 
   if (args.includes('--selftest')) {
-    const results = await Promise.all(SELFTEST.map((key) => join('new', [key]).then(readJoin)));
+    const results = await Promise.all([...SELFTEST, PAY_SELFTEST].map((key) => join('new', [key]).then(readJoin)));
+    const paid = results.pop();
     let missed = 0;
     SELFTEST.forEach((key, i) => {
       const seen = results[i];
@@ -92,11 +103,16 @@ async function lead() {
         console.error(`FAIL ${key} off: ${seen.broken ?? `${n(seen.dearest.work)} looks and writes in one frame, not over ${n(MOST)}`}`);
       }
     });
+    tell(`${PAY_SELFTEST} off`, paid);
+    if (paid.broken || paid.pay.work <= MOST_PAY) {
+      missed += 1;
+      console.error(`FAIL ${PAY_SELFTEST} off: ${paid.broken ?? `${n(paid.pay.work)} looks and writes in the frame of a wash's pay, not over ${n(MOST_PAY)}`}`);
+    }
     if (missed > 0) {
-      console.error(`Freeze check self test FAILED: ${missed} of ${SELFTEST.length} old freezes went unseen (${took()}). A switch taken out of the code comes off the SELFTEST list; else MOST is too high to catch it.`);
+      console.error(`Freeze check self test FAILED: ${missed} of ${SELFTEST.length + 1} old freezes went unseen (${took()}). A switch taken out of the code comes off the SELFTEST list; else MOST is too high to catch it.`);
       process.exit(1);
     }
-    console.log(`Freeze check self test passed: with each of ${SELFTEST.join(', ')} off a frame goes over ${n(MOST)} (${results.map((r) => n(r.dearest.work)).join(', ')}; ${took()})`);
+    console.log(`Freeze check self test passed: with each of ${SELFTEST.join(', ')} off a frame goes over ${n(MOST)} (${results.map((r) => n(r.dearest.work)).join(', ')}), and with ${PAY_SELFTEST} off a wash's pay goes over ${n(MOST_PAY)} (${n(paid.pay.work)}; ${took()})`);
     process.exit(0);
   }
 
@@ -112,15 +128,19 @@ async function lead() {
     } else if (seen.dearest.work > MOST) {
       failed += 1;
       console.error(`FAIL ${state} player: ${show(seen.dearest)}. The most a frame of a join may do is ${n(MOST)}`);
+    } else if (seen.pay.work > MOST_PAY) {
+      failed += 1;
+      console.error(`FAIL ${state} player: ${show(seen.pay)}. The most the frame of a wash's pay may do is ${n(MOST_PAY)}: the photo stands still on the screen meanwhile`);
     } else {
       console.log(`ok   ${state} player: ${show(seen.dearest)}`);
+      console.log(`ok   ${state} player: ${show(seen.pay)}`);
     }
   });
   if (failed > 0) {
-    console.error(`Freeze check FAILED: ${failed} of ${states.length} joins (${took()}). So much in one frame stands a slow phone still while it joins; what to do is at the top of tools/cloudcheck/freezecheck.mjs.`);
+    console.error(`Freeze check FAILED: ${failed} of ${states.length} players (${took()}). So much in one frame stands a slow phone still; what to do is at the top of tools/cloudcheck/freezecheck.mjs.`);
     process.exit(1);
   }
-  console.log(`Freeze check passed: no frame of a join does more than ${n(MOST)} looks and writes (${took()})`);
+  console.log(`Freeze check passed: no frame of a join does more than ${n(MOST)} looks and writes, and no wash's pay more than ${n(MOST_PAY)} (${took()})`);
 }
 
 async function worker() {

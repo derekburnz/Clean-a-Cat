@@ -4,8 +4,10 @@
 --                         one held. It rolls one prize from the very list the card shows (CosmeticCrateRules.roll), so
 --                         a look never comes twice: the look goes into the save's bellsItems and can be worn at once,
 --                         a finished rarity pays its coins. The answer is CosmeticCrateOpened(prize, owned before).
--- `give` adds crates from every source and is the only way in: nothing sells one. Held, luck and looks show to the
--- client as Player attributes, so the card's chances are this player's own.
+-- `give` adds crates from every source and is the only way in. Held, luck and looks show to the client as Player
+-- attributes, so the card's chances are this player's own.
+-- (oneLookCrate, issue 5171) The crate holds the decor pieces too: DecorCrateService says which this player can still get
+-- and builds the one won. A build that fails puts the crate back. The Market sells the crate (TownStallService, `sells`).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -15,6 +17,7 @@ local CosmeticCrateRules = require(Shared:WaitForChild("CosmeticCrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
+local DecorCrateService = require(script.Parent:WaitForChild("DecorCrateService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local PassWearService = require(script.Parent:WaitForChild("PassWearService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
@@ -29,8 +32,11 @@ function CosmeticCrateService.on(): boolean
 	return CosmeticCrateRules.on()
 end
 
-local function ownedOf(save: any): { string }
-	return CosmeticCrateRules.owned(save.bellsItems, save.adventOpened)
+local function ownedOf(player: Player, save: any): { string }
+	local looks = CosmeticCrateRules.owned(save.bellsItems, save.adventOpened)
+	return if CosmeticCrateRules.one()
+		then CosmeticCrateRules.withBuilt(looks, DecorCrateService.pool(player))
+		else looks
 end
 
 local function put(player: Player, attribute: string, value: any)
@@ -47,7 +53,7 @@ local function show(player: Player)
 		put(player, CosmeticCrateRules.LUCK_ATTRIBUTE, nil)
 		return
 	end
-	local owned = ownedOf(save)
+	local owned = ownedOf(player, save)
 	local luck = CosmeticCrateRules.luck(save.cosmeticLuck, save.bellsGacha)
 	-- the count last: a client that draws on it reads the other two as they are now
 	put(player, CosmeticCrateRules.OWNED_ATTRIBUTE, table.concat(owned, ","))
@@ -86,6 +92,16 @@ function CosmeticCrateService.held(player: Player): number
 		else 0
 end
 
+-- (oneLookCrate) Whether the Market sells `player` a crate now.
+function CosmeticCrateService.sells(player: Player): boolean
+	local save = DataService.get(player) :: any
+	return save ~= nil
+		and CosmeticCrateRules.sells(
+			CosmeticCrateRules.clean(save.cosmeticCrates),
+			ownedOf(player, save)
+		)
+end
+
 -- Puts look `id` in the save beside every entry already there: one a newer server wrote stays too.
 local function addLook(save: any, id: string)
 	local items: { unknown } = if type(save.bellsItems) == "table" then save.bellsItems else {}
@@ -99,16 +115,20 @@ local function addLook(save: any, id: string)
 end
 
 -- Opens one held crate: the prize, now in the save (its coins are the caller's to pay), and the looks owned before it.
--- Nil with none held.
+-- Nil with none held, or a decor piece that could not be built, the crate back in the save.
 local function openOne(player: Player, save: any): (string?, { string })
 	local held = CosmeticCrateRules.clean(save.cosmeticCrates)
 	if held <= 0 then
 		return nil, {}
 	end
 	save.cosmeticCrates = held - 1
-	local owned = ownedOf(save)
+	local owned = ownedOf(player, save)
 	local luck = CosmeticCrateRules.luck(save.cosmeticLuck, save.bellsGacha)
 	local prize, after = CosmeticCrateRules.roll(owned, luck, rng:NextNumber())
+	if CosmeticCrateRules.decorOf(prize) and not DecorCrateService.build(player, prize) then
+		save.cosmeticCrates = held
+		return nil, owned
+	end
 	save.cosmeticLuck = after
 	if CosmeticCrateRules.lookOf(prize) then
 		addLook(save, prize)
@@ -139,14 +159,18 @@ local function wear(player: Player, looks: { string })
 	end
 end
 
--- (crateOpenAll) Opens up to `most` of the crates `player` holds. Returns the looks won, the coins paid and how many
--- were opened. OpenAllService tells the player, in one summary.
-function CosmeticCrateService.openAll(player: Player, most: number): ({ string }, number, number)
+-- (crateOpenAll) Opens up to `most` of the crates `player` holds. Returns the looks won, the coins paid, how many were
+-- opened and the decor pieces built. OpenAllService tells the player, in one summary.
+function CosmeticCrateService.openAll(
+	player: Player,
+	most: number
+): ({ string }, number, number, { string })
 	local save = DataService.get(player) :: any
 	local looks: { string } = {}
+	local decor: { string } = {}
 	local coins, opened = 0, 0
 	if save == nil or not CosmeticCrateService.on() then
-		return looks, coins, opened
+		return looks, coins, opened, decor
 	end
 	while opened < most do
 		local prize = openOne(player, save)
@@ -157,6 +181,8 @@ function CosmeticCrateService.openAll(player: Player, most: number): ({ string }
 		local pays = CosmeticCrateRules.coinsOf(prize)
 		if pays then
 			coins += pays
+		elseif CosmeticCrateRules.decorOf(prize) then
+			table.insert(decor, prize)
 		else
 			table.insert(looks, prize)
 		end
@@ -168,7 +194,7 @@ function CosmeticCrateService.openAll(player: Player, most: number): ({ string }
 		wear(player, looks)
 		show(player)
 	end
-	return looks, coins, opened
+	return looks, coins, opened, decor
 end
 
 local function onOpen(player: Player, ...: unknown)
@@ -194,13 +220,15 @@ function CosmeticCrateService.Start()
 	NetService.on(CosmeticCrateRules.REMOTE, { perSecond = 1, burst = 2 }, onOpen)
 	DataService.onLoaded:Connect(show)
 	PassWearService.got:Connect(show) -- a look got elsewhere: its chance goes to the others at once
-	ReplicatedStorage
-		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CosmeticCrateRules.FLAG)
-		:Connect(function()
-			for _, player in Players:GetPlayers() do
-				show(player)
-			end
-		end)
+	DecorCrateService.poolChanged:Connect(show) -- (oneLookCrate) a piece built elsewhere: the same
+	for _, flag in { CosmeticCrateRules.FLAG, CosmeticCrateRules.ONE_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(function()
+				for _, player in Players:GetPlayers() do
+					show(player)
+				end
+			end)
+	end
 end
 
 return CosmeticCrateService

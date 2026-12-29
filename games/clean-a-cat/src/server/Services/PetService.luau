@@ -220,6 +220,11 @@ function PetService.perks(player: Player): PerkRules.Perks
 			index = more
 		end
 	end
+	-- (bedCat, issue 5185) the cat on the spa's bed adds its one small bonus, under the same caps
+	local BedCatRules = require(Shared:WaitForChild("BedCatRules")) :: any
+	if LiveFlags.isOn(BedCatRules.FLAG) then
+		index = BedCatRules.add(index, save.bedCat)
+	end
 	if not petsOn and index == nil then
 		return PerkRules.none()
 	end
