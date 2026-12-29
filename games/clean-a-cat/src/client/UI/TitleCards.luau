@@ -18,7 +18,7 @@ local QuestCards = require(script.Parent:WaitForChild("QuestCards"))
 local TitleCards = {}
 
 -- Colours, top and bottom. A group's card is its achievement's colour on the Achievements tab.
-local GROUP: { [QuestTabsViewRules.Face]: { Color3 } } = {
+local GROUP: { [string]: { Color3 } } = {
 	blue = { Color3.fromHex("7CD0FF"), Color3.fromHex("3C93E6") },
 	red = { Color3.fromHex("FF8F7D"), Color3.fromHex("E5455C") },
 	pink = { Color3.fromHex("FF9CC4"), Color3.fromHex("E4568F") },

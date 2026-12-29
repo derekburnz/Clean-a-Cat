@@ -786,7 +786,7 @@ local function tabRow(
 	drawPills(tabs)
 	for index, key in shownTabs do
 		if key ~= "today" and key ~= "week" then
-			extraPill(tabs, key, 2 + index, scale)
+			extraPill(tabs, key :: Tab, 2 + index, scale)
 		end
 	end
 	-- (questClaimRow, issue 3780) the Claim all at the right end of the tab row, on every tab, while two or more
