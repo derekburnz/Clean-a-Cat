@@ -88,6 +88,7 @@ local Window = require(script.Parent:WaitForChild("Window"))
 local Polish = {
 	pill = require(script.Parent:WaitForChild("LegendPill")),
 	track = require(script.Parent:WaitForChild("ScrollTrack")),
+	bed = require(script.Parent:WaitForChild("BedCatRow")), -- (bedCat, issue 5185) in the cat popout
 	-- (indexPlainBar, issue 4003) design px: the bar the other windows' lists have, and the room every row in the list
 	-- leaves at its right for the bar shown now (redraw)
 	PLAIN_BAR = 8,
@@ -1533,6 +1534,11 @@ local function fillPop(item: IndexTabRules.Item, s: Sizes)
 	local stamps = IndexLegendRules.stamps(item)
 	p.popStamps.Text = stamps
 	p.popStamps.Visible = stamps ~= ""
+	Polish.bed.set(
+		if tab == IndexTabRules.CATS then item.id else nil,
+		item.washed == true,
+		POP_W - POP_PAD * 2 - tile - 12
+	)
 end
 
 local function popBack(
@@ -2631,6 +2637,7 @@ function IndexTabs.build(root: Instance): Frame
 	local popWhere = popLine("Where", 4, 21, Kit.TICK_STRONG)
 	popWhere.FontFace = Kit.BODY_FACE
 	local popStamps = popLine("Stamps", 5, 19, Kit.INK_SOFT)
+	Polish.bed.build(popLines, 6)
 	local popClose = Window.button("Close", "X", popCard, POP_RED_TOP, POP_RED_BOTTOM)
 	popClose.AnchorPoint = Vector2.new(1, 0)
 	popClose.Position = UDim2.new(1, POP_PAD, 0, -POP_PAD)
