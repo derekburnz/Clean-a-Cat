@@ -80,10 +80,10 @@ function FinaleStage.open(still: boolean): Stage?
 			if type(wave) == "number" then
 				table.insert(
 					pieces,
-					{ model = item, home = item:GetPivot(), wave = wave, landed = still }
+					{ model = item :: Model, home = item:GetPivot(), wave = wave, landed = still }
 				)
 			elseif item:GetAttribute(FinaleShowRules.HOP) and not still then
-				table.insert(cats, { model = item, home = item:GetPivot() })
+				table.insert(cats, { model = item :: Model, home = item:GetPivot() })
 			end
 		end
 	end
@@ -91,8 +91,9 @@ function FinaleStage.open(still: boolean): Stage?
 		for _, item in spa:GetDescendants() do
 			local was = item:GetAttribute(FinaleShowRules.WAS)
 			if item:IsA("BasePart") and typeof(was) == "Color3" then
-				table.insert(paints, { part = item, was = was, new = item.Color })
-				item.Color = was
+				local part = item :: BasePart
+				table.insert(paints, { part = part, was = was, new = part.Color })
+				part.Color = was
 			end
 		end
 		for _, piece in pieces do

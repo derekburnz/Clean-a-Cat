@@ -42,7 +42,7 @@ local STRIPPED = table.freeze({ "LuaSourceContainer", "ProximityPrompt", "Sound"
 
 local function copyOf(name: string): Model?
 	local asset = AssetStashService.find(name)
-	return if asset and asset:IsA("Model") then (asset :: Model):Clone() else nil
+	return if asset and asset:IsA("Model") then (asset :: Model):Clone() :: Model else nil
 end
 
 -- A model called `name` standing at `at` in `into`; false when the game has no such model.
