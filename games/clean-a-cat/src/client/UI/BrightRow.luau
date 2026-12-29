@@ -51,12 +51,13 @@ function BrightRow.paint(row: GuiObject, look: Face)
 	tint.Parent = row
 	local edge = row:FindFirstChildOfClass("UIStroke")
 	if edge then
+		local stroke = edge :: UIStroke
 		local last = tint:GetAttribute(RIM)
-		if typeof(last) ~= "Color3" or edge.Color:ToHex() ~= last:ToHex() then
-			tint:SetAttribute(OLD_RIM, edge.Color)
+		if typeof(last) ~= "Color3" or stroke.Color:ToHex() ~= last:ToHex() then
+			tint:SetAttribute(OLD_RIM, stroke.Color)
 		end
 		tint:SetAttribute(RIM, look.rim)
-		(edge :: UIStroke).Color = look.rim
+		stroke.Color = look.rim
 	end
 end
 
@@ -108,8 +109,9 @@ function BrightRow.plain(row: GuiObject)
 	local edge = row:FindFirstChildOfClass("UIStroke")
 	local rim, old = tint:GetAttribute(RIM), tint:GetAttribute(OLD_RIM)
 	if edge and typeof(rim) == "Color3" and typeof(old) == "Color3" then
-		if edge.Color:ToHex() == rim:ToHex() then
-			(edge :: UIStroke).Color = old -- a menu that has set its own rim since keeps that one
+		local stroke = edge :: UIStroke
+		if stroke.Color:ToHex() == rim:ToHex() then
+			stroke.Color = old -- a menu that has set its own rim since keeps that one
 		end
 	end
 	tint:Destroy()
