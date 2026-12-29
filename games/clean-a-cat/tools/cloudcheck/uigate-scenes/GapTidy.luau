@@ -114,7 +114,7 @@ local scenes = {
 		"GapTidyProfile",
 		function()
 			h.hud(true)
-			for _, key in { "gapTidy", "profile", "windowFit" } do
+			for _, key in { "gapTidy", "profile", "windowFit", "textSizeFit" } do
 				h.flag(key, true)
 			end
 			local all = {
