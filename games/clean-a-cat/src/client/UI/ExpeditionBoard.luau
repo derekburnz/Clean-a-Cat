@@ -361,7 +361,10 @@ local function sayFull(button: TextButton, w: number, h: number, s: Sizes)
 	if button:FindFirstChild("Full") then
 		return
 	end
-	local cover = panel("Full", button, NEED_NO, 3)
+	local cover = frame("Full", button)
+	cover.BackgroundTransparency = 0
+	cover.BackgroundColor3 = NEED_NO
+	Kit.corner(cover, UDim.new(0, 14)) -- the card's own, so no edge of it shows round the cover
 	cover.Size = UDim2.fromScale(1, 1)
 	cover.ZIndex = 5
 	local wordH = s.coins + 12
