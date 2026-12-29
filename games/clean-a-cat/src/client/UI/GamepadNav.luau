@@ -110,6 +110,7 @@ function GamepadNav.firstButton(window: GuiObject, skip: { [GuiObject]: boolean 
 	local boxes: { GamepadNavViewRules.Candidate } = {}
 	local safe = LiveFlags.isOn(GamepadNav.SAFE_FLAG)
 	local keep = keepOn()
+	local start = LiveFlags.isOn(GamepadNavViewRules.START_FLAG)
 	for _, item in window:GetDescendants() do
 		if item:IsA("GuiButton") then
 			local button = item :: GuiButton
@@ -133,6 +134,11 @@ function GamepadNav.firstButton(window: GuiObject, skip: { [GuiObject]: boolean 
 					marked = button:GetAttribute(GamepadNav.FIRST) == true,
 					close = button.Name == "Close",
 					paid = safe and GamepadNav.paid(button),
+					-- (padStart) not on a tab, a rename or an "i": A there does not get the player on
+					aside = start and GamepadNavViewRules.aside(
+						button.Name,
+						button:FindFirstAncestor("Tabs") ~= nil
+					),
 				})
 			end
 		end

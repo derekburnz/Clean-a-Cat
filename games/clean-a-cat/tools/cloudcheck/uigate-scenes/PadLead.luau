@@ -5,6 +5,7 @@
 --   PadLeadOff     the switch off: no picture on the button, and the press rings Shop
 --   PadLeadWindow  in an open window the ring goes to the arrow's button once, leaves a ring the player moved alone, and
 --                  never goes to a Robux buy
+--   PadStart       (switch padStart, issue 5127) Helpers with Jo hired starts on a button that does something, not Rename
 --   PadSticks      the right stick moves the wash hand with the switch on and not with it off
 -- Each fails (a script error, which the gate counts) on a miss.
 local h = ...
@@ -166,6 +167,36 @@ return {
 			end,
 		},
 		{
+			"PadStart",
+			function()
+				start(false)
+				local HelperViewRules = h.UIShim.require("ReplicatedStorage.Shared.HelperViewRules")
+				local values = { WorkerLevel_Jo = 1 }
+				local function begins(on)
+					h.flag("padStart", on)
+					h.UI.setHelpers(
+						HelperViewRules.rows(function(name)
+							return values[name]
+						end, { Jo = "Jo" }),
+						true,
+						true
+					)
+					h.UI.open("Helpers")
+					h.UIShim.advance(0.6)
+					local at = GuiService.SelectedObject
+					h.UI.closeAll()
+					h.UIShim.advance(0.3)
+					return at and at.Name
+				end
+				check(
+					begins(false) == "Rename",
+					"Helpers no longer starts on Rename with padStart off"
+				)
+				local name = begins(true)
+				check(name and name ~= "Rename" and name ~= "Close", `Helpers starts on {name}`)
+			end,
+		},
+		{
 			"PadSticks",
 			function()
 				start(true)
@@ -201,6 +232,7 @@ return {
 		PadCursor.tick(0.016, false, nil)
 		h.flag("padLead", false)
 		h.flag("padSticks", false)
+		h.flag("padStart", false)
 		gamepad(false)
 	end,
 }
