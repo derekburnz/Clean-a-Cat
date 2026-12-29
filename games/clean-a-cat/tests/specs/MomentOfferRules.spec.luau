@@ -172,7 +172,8 @@ return function()
 			expect(extra(first)).to.equal(nil)
 			-- the sponge came after the pay, or the event ended or changed since
 			expect(extra(paid(40, plain, false), { "GoldenSponge" })).to.equal(nil)
-			local event = paid(40, { times = 1, sponge = false, plus = 0, lucky = false, event = 2 }, false)
+			local event =
+				paid(40, { times = 1, sponge = false, plus = 0, lucky = false, event = 2 }, false)
 			expect(extra(event, nil, 2)).to.equal(80)
 			expect(extra(event, nil, nil)).to.equal(nil)
 			expect(extra(event, nil, 1.5)).to.equal(nil)
@@ -184,9 +185,13 @@ return function()
 			offer.extra = 40
 			expect({ MomentOfferRules.words(offer) }).to.deepEqual({ "+40 more", "with 2x Coins" })
 			expect(MomentOfferRules.says(offer)).to.equal("+40 more with 2x Coins, 5 Robux")
-			expect(MomentOfferRules.PLACES).to.deepEqual({ "recap", "short_build", "short_supplies" })
+			expect(MomentOfferRules.PLACES).to.deepEqual({
+				"recap",
+				"short_build",
+				"short_supplies",
+			})
 			for _, place in MomentOfferRules.PLACES do
-				expect(ShopTrackRules.PLACES[place]).to.equal(nil)
+				expect((ShopTrackRules.PLACES :: any)[place]).to.equal(nil)
 			end
 		end)
 	end)

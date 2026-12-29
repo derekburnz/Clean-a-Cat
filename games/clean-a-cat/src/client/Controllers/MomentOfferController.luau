@@ -49,9 +49,13 @@ function MomentOfferController.rest()
 	refresh()
 end
 
-function MomentOfferController.Init(_controllers: { [string]: any }) end
-
-function MomentOfferController.Start()
+local listening = false
+-- Everything it listens to, once the switch is on: with it off nothing here runs.
+local function listen()
+	if listening or not LiveFlags.isOn(MomentOfferRules.FLAG) then
+		return
+	end
+	listening = true
 	MomentOffer.forRecap = function(recap: RecapRules.Recap): MomentOfferRules.Offer?
 		if recap.mascot then
 			return nil
@@ -92,7 +96,7 @@ function MomentOfferController.Start()
 			end
 		end
 	)
-	for _, flag in { MomentOfferRules.FLAG, Passes.FLAG, Passes.LADDER_FLAG, Passes.QUAD_FLAG } do
+	for _, flag in { Passes.FLAG, Passes.LADDER_FLAG, Passes.QUAD_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refresh)
 	end
@@ -101,7 +105,18 @@ function MomentOfferController.Start()
 		player:GetAttributeChangedSignal(Passes.ATTRIBUTE_PREFIX .. key):Connect(refresh)
 	end
 	player:GetAttributeChangedSignal(CoinBoostViewRules.READY_ATTRIBUTE):Connect(refresh)
-	refresh()
+end
+
+function MomentOfferController.Init(_controllers: { [string]: any }) end
+
+function MomentOfferController.Start()
+	local function switched()
+		listen()
+		refresh()
+	end
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. MomentOfferRules.FLAG)
+		:Connect(switched)
+	switched()
 end
 
 return MomentOfferController
