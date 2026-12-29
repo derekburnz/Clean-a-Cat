@@ -49,6 +49,7 @@ local PickToolRules = require(Shared:WaitForChild("PickToolRules"))
 local RecapRules = require(Shared:WaitForChild("RecapRules"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+local SpaRarerRules = require(Shared:WaitForChild("SpaRarerRules"))
 local SpaRules = require(Shared:WaitForChild("SpaRules"))
 local SpecialRules = require(Shared:WaitForChild("SpecialRules"))
 local SudsRules = require(Shared:WaitForChild("SudsRules"))
@@ -75,6 +76,7 @@ local PassService = require(script.Parent:WaitForChild("PassService"))
 local PetService = require(script.Parent:WaitForChild("PetService"))
 local PlotService = require(script.Parent:WaitForChild("PlotService"))
 local RareShoutService = require(script.Parent:WaitForChild("RareShoutService"))
+local SpaRarerService = require(script.Parent:WaitForChild("SpaRarerService"))
 local StationService = require(script.Parent:WaitForChild("StationService"))
 local SupplyService = require(script.Parent:WaitForChild("SupplyService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
@@ -217,13 +219,18 @@ local function rollCustomer(player: Player): string
 	if epic then
 		return epic
 	end
+	-- (switch spaRarer, issue 5218) the Legendary that comes once after Spa Level 2
+	local legend = if first then nil else SpaRarerService.take(player, queue or {})
+	if legend then
+		return legend
+	end
 	-- (switch doorSign) the built Spa Sign moves a share of each roll one rarity up, as the board shows
 	local rarer = if save then BuildRules.catalogueRarer(save.stations, LiveFlags.isOn) else 0
 	-- (switch petPerks) and so do the pets beside the player, under their own cap
 	rarer += PetService.perks(player).rarer
 	-- (switch liveEvents, issue 1399) a live event's rare rush, or (switch dayEvents, issue 1576) Lucky Day's, as
 	-- the board shows it
-	local tier = if save then CatRules.tierFor(save.stars, LiveFlags.isOn) else 1
+	local tier = if save then SpaRarerRules.tier(save.stars, save.stations, LiveFlags.isOn) else 1
 	local rush = DayRules.rush(DayService.current(), EventService.value("rareRush"))
 	-- (switch spaSupplies, issue 1615) a readied Catnip Bubble Bomb: this customer's cat is Rare or better, by the
 	-- same chances among those. It is spent only when such a cat can come at all, and never on a save's first.
@@ -364,6 +371,9 @@ local function newOrder(player: Player, kind: string, place: number, orders: { O
 		if not waiting then
 			dirt = 3
 		end
+	end
+	if SpaRarerService.keeps(player, kind) then
+		dirt = SpaRarerRules.DIRT -- (spaRarer) the scripted Legendary is never the longest wash
 	end
 	local span = lastsFor(player, kind)
 	local since, lasts = barStart(Workspace:GetServerTimeNow(), span, orders)
@@ -705,7 +715,7 @@ local function newCat(player: Player): SpaRules.Cat
 			-- A stray waits at the back door; a brand new player's first one is common.
 			cat.kind = CatRules.roll(function()
 				return random:NextNumber()
-			end, brandNew, CatRules.tierFor(save.stars, LiveFlags.isOn))
+			end, brandNew, SpaRarerRules.tier(save.stars, save.stations, LiveFlags.isOn))
 			cat.stray = true
 			cat.dirt = DirtRules.roll(
 				cat.kind :: string,
@@ -1845,8 +1855,12 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 	if player:GetAttribute(epicMark) ~= nil then
 		player:SetAttribute(epicMark, nil) -- (firstEpic) the first customer is served: every cat after is rolled
 	end
+	SpaRarerService.paid(player, kind)
 	player:SetAttribute(BOARD_LIT, true)
-	player:SetAttribute(CatRules.TIER_ATTRIBUTE, CatRules.tierFor(save.stars, LiveFlags.isOn))
+	player:SetAttribute(
+		CatRules.TIER_ATTRIBUTE,
+		SpaRarerRules.tier(save.stars, save.stations, LiveFlags.isOn)
+	)
 	if LiveFlags.isOn(RECAP_FLAG) then
 		-- The recap card shows the payment line by line (#224), so it replaces the toast.
 		-- the full card's FULL_BELOW_STARS counts old-size stars, so the first customers keep it with gradeStars
@@ -2069,6 +2083,20 @@ end
 local function washing(player: Player): boolean
 	local cat = cats[player]
 	return cat ~= nil and carrying[player] == nil and cat.stage ~= "done"
+end
+
+-- (switch washShow, issue 5237) The cat in the player's own tub while they wash it: its number, its model's name and
+-- its dirt level (0: none). Nil with no cat there and for the prototype's cat without a kind.
+function SpaService.tubCat(player: Player): (number?, string?, number)
+	local cat = cats[player]
+	if cat == nil or not washing(player) then
+		return nil, nil, 0
+	elseif cat.mascot then
+		return cat.id, SudsRules.asset("_Dirty_Sit", hasAsset), 0
+	elseif cat.kind == nil then
+		return nil, nil, 0
+	end
+	return cat.id, `CleanACat_Cat_{cat.kind}_Dirty_Sit`, DirtRules.levelOf(cat.dirt) or 0
 end
 
 -- (switch giveUp, issue 3363) The player gives up the wash of the cat in their tub: it goes back to its owner at the
@@ -2400,6 +2428,7 @@ function SpaService.lineForWorkers(player: Player): { WorkerRules.Entry }
 			else 1
 		-- the player's pick for a while, and a special visitor always, are the player's own
 		local reserved = order.special == true
+			or SpaRarerService.keeps(player, kind) -- (spaRarer) and so is the Legendary of Spa Level 2
 			or (order.reservedUntil ~= nil and os.clock() < (order.reservedUntil :: number))
 			or (settle and not FigureService.counterSettled(player, place + door))
 			-- (helperReach) a helper is already on the way for it, or its customer is still stepping up to the place
@@ -2620,7 +2649,7 @@ function SpaService.Start()
 					if save then
 						player:SetAttribute(
 							CatRules.TIER_ATTRIBUTE,
-							CatRules.tierFor(save.stars, LiveFlags.isOn)
+							SpaRarerRules.tier(save.stars, save.stations, LiveFlags.isOn)
 						)
 					end
 				end
@@ -2640,7 +2669,10 @@ function SpaService.Start()
 			player:SetAttribute(BOARD_LIT, true)
 		end
 		-- The board shows the chances of the player's star tier, the same table their rolls use.
-		player:SetAttribute(CatRules.TIER_ATTRIBUTE, CatRules.tierFor(save.stars, LiveFlags.isOn))
+		player:SetAttribute(
+			CatRules.TIER_ATTRIBUTE,
+			SpaRarerRules.tier(save.stars, save.stations, LiveFlags.isOn)
+		)
 		-- crates held, for the crates' HUD (issue 511); set here as special visitors are the first to give one
 		player:SetAttribute(
 			SpecialRules.CRATES_ATTRIBUTE,

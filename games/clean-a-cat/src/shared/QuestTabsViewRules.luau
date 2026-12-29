@@ -11,11 +11,15 @@
 -- tests/specs/QuestTabsViewRules.spec.luau covers it.
 local CatPassRules = require(script.Parent:WaitForChild("CatPassRules"))
 local CatPassViewRules = require(script.Parent:WaitForChild("CatPassViewRules"))
+local QuestCardViewRules = require(script.Parent:WaitForChild("QuestCardViewRules"))
 
 local QuestTabsViewRules = {}
 
 QuestTabsViewRules.FLAG = "questPassAwards"
 QuestTabsViewRules.AWARDS = "Awards"
+-- (switch achieveLook, issue 5174) the tab's new name, and its cards coloured like the quest cards
+QuestTabsViewRules.LOOK_FLAG = "achieveLook"
+QuestTabsViewRules.ACHIEVEMENTS = "Achievements"
 QuestTabsViewRules.PASS = "Pass"
 QuestTabsViewRules.TITLES = "Titles"
 QuestTabsViewRules.OPEN_PASS = "Open"
@@ -30,6 +34,21 @@ QuestTabsViewRules.ROUND = 5
 
 export type Tab = "today" | "week" | "awards" | "pass"
 
+-- (achieveLook) A card's colour: each track keeps its own, one its picture stands out on; "done" and "locked" are states.
+export type Face = "blue" | "red" | "pink" | "gold" | "teal" | "done" | "locked"
+local FACES: { [string]: Face } = {
+	wash = "blue",
+	stars = "red",
+	coins = "pink",
+	crates = "gold",
+	dirty = "teal",
+	bows = "gold",
+}
+
+function QuestTabsViewRules.face(id: string): Face
+	return FACES[id] or "blue"
+end
+
 export type Track = {
 	id: string,
 	name: string, -- "Cat Washer"
@@ -40,6 +59,8 @@ export type Track = {
 	stars: number, -- stars won
 	tiers: number, -- stars in the track
 	reward: string?, -- what the next star gives, in a few words ("200 coins")
+	coins: number, -- the coins in it, 0 for none
+	crate: string?, -- the kind of crate in it (AchievementRules.Row.crateKind)
 	title: string?, -- the title the next star gives, if any
 	ready: boolean, -- a star is won and waits for its Claim
 	done: boolean, -- every star is won and claimed
@@ -132,6 +153,8 @@ local function fromRow(item: { [any]: any }): Track?
 		stars = if done then QuestTabsViewRules.ROUND else claimed % QuestTabsViewRules.ROUND,
 		tiers = QuestTabsViewRules.ROUND,
 		reward = reward,
+		coins = coins,
+		crate = if item.crate == true then text(item.crateKind, "normal") else nil,
 		title = nil,
 		ready = not done and item.ready == true,
 		done = done,
@@ -183,6 +206,8 @@ function QuestTabsViewRules.clean(raw: unknown): Awards
 						stars = math.min(count(item.stars), tiers),
 						tiers = tiers,
 						reward = text(item.reward),
+						coins = count(item.coins),
+						crate = nil,
 						title = text(item.title),
 						ready = item.ready == true,
 						done = false,
@@ -249,6 +274,15 @@ function QuestTabsViewRules.countText(track: Track): string
 		then track.target
 		else math.min(track.count, track.target)
 	return `{shown} / {track.target}`
+end
+
+-- (achieveLook) The same with commas, for the big numbers: "29,197 / 75,000".
+function QuestTabsViewRules.countShort(track: Track): string
+	return (
+		string.gsub(QuestTabsViewRules.countText(track), "%d+", function(digits)
+			return QuestCardViewRules.amount(tonumber(digits) or 0)
+		end)
+	)
 end
 
 -- The line under the bar: what the next star gives ("Next star: 200 coins + title Rookie Washer"), or "Every star

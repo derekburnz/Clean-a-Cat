@@ -37,6 +37,7 @@ BrightRow.PLATE_SIDE = 8
 
 local INK = "BrightInk" -- the outline's name on a word `words` made white
 local UNDER = 4 -- design px of white around a piece on its own plate
+local RIM, OLD_RIM = "Rim", "OldRim" -- on the gradient: the rim it gave the row, and the row's own before it
 local TINT = "BrightFace" -- the gradient's name, so a second paint changes it and adds none
 
 function BrightRow.paint(row: GuiObject, look: Face)
@@ -50,7 +51,13 @@ function BrightRow.paint(row: GuiObject, look: Face)
 	tint.Parent = row
 	local edge = row:FindFirstChildOfClass("UIStroke")
 	if edge then
-		(edge :: UIStroke).Color = look.rim
+		local stroke = edge :: UIStroke
+		local last = tint:GetAttribute(RIM)
+		if typeof(last) ~= "Color3" or stroke.Color:ToHex() ~= last:ToHex() then
+			tint:SetAttribute(OLD_RIM, stroke.Color)
+		end
+		tint:SetAttribute(RIM, look.rim)
+		stroke.Color = look.rim
 	end
 end
 
@@ -98,6 +105,14 @@ function BrightRow.plain(row: GuiObject)
 	local tint = row:FindFirstChild(TINT)
 	if tint == nil then
 		return
+	end
+	local edge = row:FindFirstChildOfClass("UIStroke")
+	local rim, old = tint:GetAttribute(RIM), tint:GetAttribute(OLD_RIM)
+	if edge and typeof(rim) == "Color3" and typeof(old) == "Color3" then
+		local stroke = edge :: UIStroke
+		if stroke.Color:ToHex() == rim:ToHex() then
+			stroke.Color = old -- a menu that has set its own rim since keeps that one
+		end
 	end
 	tint:Destroy()
 	for _, item in row:GetDescendants() do

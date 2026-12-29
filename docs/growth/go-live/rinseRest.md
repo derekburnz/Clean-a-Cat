@@ -1,0 +1,1 @@
+- `rinseRest` (issue 5210): in the rinse a held finger beside the cat sprays the foam nearest to it, so the bar no longer stands still after he turns. Needs washMeter and rinseSlow, both on in live. Client only, nothing sent or saved. May go live with the next push once dev has it on.

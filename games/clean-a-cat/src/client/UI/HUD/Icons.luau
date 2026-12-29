@@ -28,6 +28,7 @@ Icons.IMAGES = {
 	-- empty with a grey edge (library/areas/ui/tools/recap_star.py); upload run 52188154023
 	StarBig = "rbxassetid://119743016995956",
 	StarEmpty = "rbxassetid://114754636685306",
+	Trophy = "rbxassetid://113654542158578", -- (achieveLook, issue 5174) the Achievements tab (library/areas/ui/tools/trophy.py)
 	Paw = "rbxassetid://107223055953057",
 	Heart = "rbxassetid://76458853696811",
 	-- (feedbackPics, issue 3889) the Send feedback choices: a worried cat, a ladybug, a light bulb (hud_icons.py;
@@ -443,6 +444,7 @@ local STAND_INS: { [string]: StandIn } = {
 	SupplyRibbon = { glyph = "🎀", fill = Color3.fromHex("FFE98F"), round = false },
 	SupplyBomb = { glyph = "🟣", fill = Color3.fromHex("D9C7F5"), round = true },
 	-- (questPictures, issue 1718) a quest row whose picture fails as it is drawn; the next draw is the row's old icon
+	Trophy = { glyph = "🏆", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- (achieveLook) if the picture fails
 	QuestWash = { glyph = "🛁", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	QuestBow = { glyph = "🎀", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	QuestMuddy = { glyph = "🧽", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
