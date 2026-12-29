@@ -251,7 +251,7 @@ function AchievementCards.title(
 	local pic = picture(c, title.icon, size, s.pad, not title.owned)
 	local mark = frame("Crown", pic)
 	mark.AnchorPoint = Vector2.new(0.5, 0.5)
-	mark.Position = UDim2.new(1, -4, 0, 6)
+	mark.Position = UDim2.new(1, -10, 0, 6)
 	mark.Size = UDim2.fromOffset(math.floor(size * 0.5), math.floor(size * 0.5))
 	mark.ZIndex = 4
 	Icons.draw(if title.owned then "Crown" else "Lock", mark)
