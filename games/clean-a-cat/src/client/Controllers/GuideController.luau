@@ -65,6 +65,7 @@ local Guide = {
 local GuideController = {}
 
 local scrub: any = nil -- ScrubController: a wash under way (questLeadLate)
+local walkUp: any = nil -- WalkUpController: where a town stand opens (questLeadLate)
 local carry: any = nil -- CarryController, for the cats on the counter (goRealCat)
 
 local player = Players.LocalPlayer
@@ -164,7 +165,14 @@ local function place(spot: string): Vector3?
 		local stand = if stands
 			then stands:FindFirstChild(TownPropRules.NAME_PREFIX .. station)
 			else nil
-		return if stand and stand:IsA("Model") then (stand :: Model):GetPivot().Position else nil
+		if stand == nil or not stand:IsA("Model") then
+			return nil
+		end
+		-- (questLeadLate) the stand opens on the ring beside it, so the arrow ends there
+		local ring: Vector3? = if walkUp and LiveFlags.isOn(Guide.QuestLead.LATE_FLAG)
+			then walkUp.ringOf(stand)
+			else nil
+		return ring or (stand :: Model):GetPivot().Position
 	end
 	-- (noOldCrateArrow, issue 2492) where the held crate is now; no arrow while it is in the Pets window
 	local crateAt = JoinQuiet.crateSpot(LiveFlags.isOn)
@@ -1043,6 +1051,7 @@ end
 function GuideController.Init(controllers: { [string]: any })
 	carry = controllers.CarryController
 	scrub = controllers.ScrubController
+	walkUp = controllers.WalkUpController
 	Guide.Do.use(controllers.IndexController)
 end
 

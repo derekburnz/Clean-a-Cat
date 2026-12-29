@@ -1980,7 +1980,6 @@ function PetsWindow.redraw()
 		picked = CrateRules.PLAYER_SLOT
 	end
 	clear(p.slots)
-	table.clear(slotTaps)
 	p.slotList.Padding = UDim.new(0, s.slotGap)
 	-- (slotsClose, issue 4146) on a tablet or a PC the bars grow into the list's room (growBars): their insides are
 	-- laid out for the width a bar keeps at its largest. Not with no pet at all: the window is empty but for the
@@ -2248,7 +2247,8 @@ end
 -- (questLeadLate, issue 5167) What to tap so that a pet tapped next goes to `slot`: its own box, or nil when it is picked
 -- already (or has no box to tap).
 function PetsWindow.slotSpot(slot: string): GuiObject?
-	return if picked == slot then nil else slotTaps[slot]
+	local tap: GuiObject? = slotTaps[slot]
+	return if picked ~= slot and tap and tap.Parent ~= nil then tap else nil -- no parent: its bar was drawn again
 end
 
 function PetsWindow.onPlace(fn: (id: number, slot: string?) -> ())
