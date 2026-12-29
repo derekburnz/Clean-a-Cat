@@ -1,0 +1,1 @@
+- `boxTipClear` (issue 5094): the tip "Walk to the box" is hidden only while it would cover the big yellow arrow on the box, from far away on a phone. Needs `boxPoint` and `boxTip`. Client only: no upload, remote or save field. First session change: goes on with the live push that carries it, after the look on dev with a new save. Rollback is switching it off, no restart.
