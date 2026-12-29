@@ -210,7 +210,7 @@ windows("WindowsA", {
 	{ "Stall", "MarketRoom", 10 }, -- (marketKeep, issue 4288) keeps its cards: it built 553 an open
 	{ "Settings", "Settings", 40 },
 	{ "Feedback", "Feedback", 10 },
-	{ "Helpers", "Helpers", 229 }, -- (helperBright, issue 5179) outlined names and a white plate on each row: 160 before
+	{ "Helpers", "Helpers", 10 }, -- (helperBright, issue 5179) keeps its rows: it built 208 an open
 	{ "Cosmetics", "LooksEasyOutfits", 35 },
 	{ "TownMap", "TownMapAllPins", 130 },
 })
