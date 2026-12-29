@@ -197,10 +197,7 @@ return {
 		side().setOffered("PlayGifts", false)
 		h.UI.closeAll()
 		h.UIShim.advance(1.5)
-		for _, key in KEYS do
-			h.flag(key, false)
-		end
-		h.flag("playGiftSteps", false)
+		-- no switch is set here: the gate puts them back itself, and this runs before every later scene
 		h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.Window").forget()
 	end,
 }
