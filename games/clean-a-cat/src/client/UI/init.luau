@@ -2929,27 +2929,9 @@ recapOpened = function()
 	close() -- its onClosed shows the next notice: this one again, which now waits
 end
 
--- `icon`: the cat a notice is about, whose portrait the card shows (switch toastCards, ToastCard). `late`: (crateNotes)
--- asked already, it shows.
-function UI.toast(text: string, kind: ("info" | "warning")?, icon: string?, late: boolean?)
-	if toastLabel == nil then
-		return
-	end
-	if require(Shared:WaitForChild("QuestQuietRules")).drops(text, LiveFlags.isOn) then
-		return -- (questQuiet, issue 4635) a finished quest says so on its card and in the Quests window only
-	end
-	-- (crateNotes, issue 5137) a notice that only tells of a crate: its side note says it. The count may land just after
-	-- the words, so it is asked a moment later; with no note after all (a crate from before the join) the words show.
-	local NoteRules = require(Shared:WaitForChild("CrateNoteRules"))
-	if not late and LiveFlags.isOn(NoteRules.FLAG) and NoteRules.sortOf(text, kind) == "only" then
-		task.delay(NoteRules.BEAT, function()
-			if not require(script:WaitForChild("CrateNote")).told() then
-				UI.toast(text, kind, icon, true)
-			end
-		end)
-		return
-	end
-	table.insert(toastQueue, { text = text, kind = kind, icon = icon })
+-- Puts a notice in the line, and shows it at once when nothing holds it.
+local function lineUp(toast: Toast)
+	table.insert(toastQueue, toast)
 	while #toastQueue > TOAST_QUEUE do
 		table.remove(toastQueue, 1)
 	end
@@ -2959,6 +2941,29 @@ function UI.toast(text: string, kind: ("info" | "warning")?, icon: string?, late
 	if not toastBusy and not washFocus and not calm then
 		showNextToast()
 	end
+end
+
+-- `icon`: the cat a notice is about, whose portrait the card shows (switch toastCards, ToastCard).
+function UI.toast(text: string, kind: ("info" | "warning")?, icon: string?)
+	if toastLabel == nil then
+		return
+	end
+	if require(Shared:WaitForChild("QuestQuietRules")).drops(text, LiveFlags.isOn) then
+		return -- (questQuiet, issue 4635) a finished quest says so on its card and in the Quests window only
+	end
+	local toast: Toast = { text = text, kind = kind, icon = icon }
+	-- (crateNotes, issue 5137) a notice that only tells of a crate: its side note says it. The count may land just after
+	-- the words, so it is asked a moment later; with no note after all (a crate from before the join) the words show.
+	local NoteRules = require(Shared:WaitForChild("CrateNoteRules"))
+	if LiveFlags.isOn(NoteRules.FLAG) and NoteRules.sortOf(text, kind) == "only" then
+		task.delay(NoteRules.BEAT, function()
+			if not require(script:WaitForChild("CrateNote")).told() then
+				lineUp(toast)
+			end
+		end)
+		return
+	end
+	lineUp(toast)
 end
 
 -- (popupHold, issue 2064) True while the big reward popup or the pet card is up.

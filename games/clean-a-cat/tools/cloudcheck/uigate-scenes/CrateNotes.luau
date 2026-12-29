@@ -215,6 +215,8 @@ return {
 				local label = player.PlayerGui:FindFirstChild("Toast", true)
 				check(label and label.Visible, "the coins are told nowhere")
 				clear()
+				count("cosmetic", 2) -- up again for the picture
+				h.UIShim.advance(0.5)
 			end,
 		},
 		{

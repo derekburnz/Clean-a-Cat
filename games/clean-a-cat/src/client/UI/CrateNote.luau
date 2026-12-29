@@ -24,7 +24,7 @@ local DecorCrateRules = require(Shared:WaitForChild("DecorCrateRules"))
 local ShowHowRules = require(Shared:WaitForChild("ShowHowRules"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
-local HUD = script.Parent:WaitForChild("HUD")
+local HUD = (script.Parent :: Instance):WaitForChild("HUD")
 local Icons = require(HUD:WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local OfferStack = require(HUD:WaitForChild("OfferStack"))
