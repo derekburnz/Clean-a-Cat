@@ -1753,8 +1753,8 @@ def main():
             when = datetime.strptime(since.rstrip("Z"), "%Y-%m-%dT%H:%M").replace(tzinfo=timezone.utc)
         except ValueError:
             sys.exit("SINCE is a UTC minute, such as 2026-12-25T02:57.")
-        if not now - timedelta(days=27) <= when <= now - timedelta(hours=2):
-            sys.exit("SINCE is between 27 days and 2 hours ago.")
+        if not now - timedelta(days=27) <= when <= now - timedelta(hours=1):
+            sys.exit("SINCE is between 27 days and 1 hour ago.")
         say(f"## New players since {stamp(when)}, against the {days} days before, in words")
         tally, unread = None, 0
         try:
