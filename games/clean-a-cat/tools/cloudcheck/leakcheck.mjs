@@ -74,6 +74,7 @@ async function lead() {
   let failed = 0;
   let leaks = 0;
   let over = 0;
+  let stuck = 0;
   let done = 0;
   let stopping = false;
   const finish = () => {
@@ -81,16 +82,17 @@ async function lead() {
     const size = args.profile || 'phonedev';
     if (args.selftest) {
       if (failed !== total) {
-        console.error(`Leak check self test FAILED: ${total - failed} of ${total} leaks and build cap breaks made on purpose went unseen`);
+        console.error(`Leak check self test FAILED: ${total - failed} of ${total} leaks, build cap breaks and endless waits made on purpose went unseen`);
         process.exit(1);
       }
-      console.log(`Leak check self test passed: ${failed} leaks and build cap breaks made on purpose, all reported (${took} s)`);
+      console.log(`Leak check self test passed: ${failed} leaks, build cap breaks and endless waits made on purpose, all reported (${took} s)`);
       process.exit(0);
     }
     if (failed > 0) {
       const what = [];
       if (leaks > 0) what.push(`${leaks} of ${total} cases keep growing over ${rounds} rounds`);
       if (over > 0) what.push(`${over} of ${total} cases build more than their cap (leakcheck.luau, "The build caps")`);
+      if (stuck > 0) what.push(`${stuck} of ${total} cases wait for something that never comes, so they did not run whole`);
       console.error(`Leak check FAILED: ${what.join('; ')} (${size}, ${took} s)`);
       process.exit(1);
     }
@@ -113,9 +115,10 @@ async function lead() {
       }
       if (message.type === 'done') {
         done += 1;
-        if (message.leak || message.over) failed += 1;
+        if (message.leak || message.over || message.stuck) failed += 1;
         if (message.leak) leaks += 1;
         if (message.over) over += 1;
+        if (message.stuck) stuck += 1;
         process.stdout.write(message.text);
       }
       if (queue !== null && queue.length > 0) {
@@ -194,7 +197,12 @@ async function worker() {
     scenes.rawGet('add').call(`uigate-scenes/${name}`, entry);
   }
   const fn = (name) => ui.rawGet(name);
-  const run = (f, settle) => fn('run').call(f, settle);
+  // (issue 5128) a setup or a round that waits for good did nothing after its wait: no leak seen there is no pass
+  let stuck = '';
+  const run = (f, settle) => {
+    const at = String(fn('run').call(f, settle)[0]);
+    if (at !== '') stuck += `       never finished, it still waits at: ${at.trim().split('\n').slice(0, 4).join(' | ')}\n`;
+  };
   const takeErrors = () => String(fn('takeErrors').call()[0]);
   const exec = (source) => lua.load(source, { name: 'leakcheck', environment: env }).call();
   for (const flag of args.plain ? [] : devSwitches()) {
@@ -373,7 +381,9 @@ async function worker() {
     if (message.type === 'exit') process.exit(0);
     if (message.type === 'run') {
       const result = one(cases.get(message.name));
-      process.send({ type: 'done', name: message.name, leak: result.leak, over: result.over, text: result.text });
+      if (stuck !== '') result.text += `STUCK ${message.name}\n${stuck}`;
+      process.send({ type: 'done', name: message.name, leak: result.leak, over: result.over, stuck: stuck !== '', text: result.text });
+      stuck = '';
     }
   });
   process.send({ type: 'ready', names: [...cases.keys()] });

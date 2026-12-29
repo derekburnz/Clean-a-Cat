@@ -10,6 +10,10 @@
 -- Both states are tried at every size: a switch dev has on is set past the gate's pin, and put back after.
 -- The stands are the main pieces of Model-Agent's CleanACat_Station_WashStandLou as plain boxes, and the fake Roblox
 -- has no part query and no render steps, so this scene brings them. Studio stays the judge of the real models. Nothing is drawn.
+-- WashLight (issue 5253, switch washLight): a wash with a full street of figures and loose parts. It fails when half a
+-- second of it looks at each part more than MOST_LOOKS times with the switch on, when it does not without (the proof
+-- that it can fail), or when a figure shows: at the start, right after other code clears its fade, or one that comes
+-- during the wash.
 local h = ...
 
 local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
@@ -236,7 +240,89 @@ local ATTRIBUTES = {
 }
 local started = false
 
-local function run()
+local MOST_LOOKS = 10 -- at one part in half a second; every frame is 30 or more
+
+local function crowd(on)
+	switch("washLight", on)
+	player:SetAttribute(SpaLayout.SLOT_ATTRIBUTE, 1)
+	local plots = Instance.new("Folder")
+	plots.Name = SpaLayout.PLOTS_FOLDER
+	local plot = Instance.new("Model")
+	plot.Name = "Plot1"
+	plot.Parent = plots
+	plots.Parent = workspace
+	local spot = SpaLayout.slotTubSpot(1)
+	local body = {}
+	for index = 1, 20 do
+		body[index] = { Vector3.one, Vector3.new(0, index / 4, 0) }
+	end
+	local figures, count = {}, 0
+	local function figure(name, away, parent)
+		local model = build(name, spot * CFrame.new(away, 0, 4), body, parent)
+		for _, part in model:GetChildren() do
+			part.CanQuery = false
+		end
+		count += #body
+		table.insert(figures, model)
+		return model
+	end
+	for index = 1, 8 do
+		figure(`CleanACat_NPC_Test{index}`, index * 6, plot)
+	end
+	figure("CleanACat_Cat_Test", 5, workspace)
+	local looks = 0
+	local methods = h.UIShim.world.internals.methods
+	local descends = methods.IsDescendantOf
+	local ok, why = pcall(function()
+		WashView.set(REASON, true)
+		h.UIShim.advance(1.5)
+		if workspace:FindFirstChild("CleanACat_WashRoom") == nil then
+			fail("washLight: no wash room came up")
+		end
+		local function allHidden(when)
+			for _, model in figures do
+				if shown(model) > 0 then
+					fail(`washLight {on}: {shown(model)} parts of {model.Name} show {when}`)
+				end
+			end
+		end
+		allHidden("in the wash")
+		methods.IsDescendantOf = function(...)
+			looks += 1
+			return descends(...)
+		end
+		h.UIShim.advance(0.5)
+		methods.IsDescendantOf = descends
+		if (looks / count > MOST_LOOKS) == on then
+			fail(`washLight {on}: {looks} looks at {count} parts in half a second`)
+		end
+		for _, part in figures[1]:GetChildren() do
+			part.LocalTransparencyModifier = 0 -- a carry's fade in, a figure's show
+		end
+		h.UIShim.advance(1 / 60)
+		allHidden("a frame after other code cleared its fade")
+		figure("CleanACat_NPC_Late", 3, plot)
+		h.UIShim.advance(0.05)
+		allHidden("just after one came")
+	end)
+	methods.IsDescendantOf = descends
+	WashView.set(REASON, false)
+	h.UIShim.advance(1.5)
+	local still = 0
+	for _, model in figures do
+		still += #model:GetChildren() - shown(model)
+		model:Destroy()
+	end
+	plots:Destroy()
+	if not ok then
+		error(why, 0)
+	end
+	if still > 0 then
+		fail(`washLight {on}: {still} parts are still hidden after the wash`)
+	end
+end
+
+local function run(body)
 	local methods = h.UIShim.world.internals.methods
 	local enter = WashCamera.enter
 	local everyPiece = h.UIShim.everyPiece
@@ -245,6 +331,7 @@ local function run()
 		GetPartBoundsInBox = inBox,
 		BindToRenderStep = bind,
 		UnbindFromRenderStep = unbind,
+		GetPlayerFromCharacter = function() end, -- no figure here is a player
 	}
 	local before = {}
 	for name, fn in own do
@@ -261,7 +348,7 @@ local function run()
 		street.Parent = nil
 	end
 	WashCamera.enter = fakeEnter
-	local names = { "helperRow", "washTubsHide", table.unpack(SWITCHES) }
+	local names = { "helperRow", "washTubsHide", "washLight", table.unpack(SWITCHES) }
 	local switches = {}
 	for _, name in names do
 		switches[name] = ReplicatedStorage:GetAttribute("LiveFlag_" .. name)
@@ -278,12 +365,7 @@ local function run()
 			started = true
 			h.UIShim.require(CLIENT .. "Controllers.WashScreenController").Start()
 		end
-		for _, on in { false, true } do
-			switch("washTubsHide", on)
-			for slot = 1, 6 do
-				wash(slot, on)
-			end
-		end
+		body()
 	end)
 	switch("washScreen", false) -- the controller lets go of the view
 	h.UIShim.advance(0.5)
@@ -309,6 +391,27 @@ end
 
 return {
 	scenes = {
-		{ "WashTubsHide", run },
+		{
+			"WashTubsHide",
+			function()
+				run(function()
+					for _, on in { false, true } do
+						switch("washTubsHide", on)
+						for slot = 1, 6 do
+							wash(slot, on)
+						end
+					end
+				end)
+			end,
+		},
+		{
+			"WashLight",
+			function()
+				run(function()
+					crowd(false)
+					crowd(true)
+				end)
+			end,
+		},
 	},
 }
