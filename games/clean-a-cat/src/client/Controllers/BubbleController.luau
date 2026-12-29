@@ -75,6 +75,7 @@ local Guide = {
 	Arrow = require(Client:WaitForChild("UI"):WaitForChild("GuideArrow")),
 	Build = require(Client:WaitForChild("UI"):WaitForChild("BuildWindow")),
 	Do = require(Client:WaitForChild("UI"):WaitForChild("GoalDo")), -- (arrowGate)
+	Hints = require(Client:WaitForChild("UI"):WaitForChild("Hints")), -- (tipsOffer)
 }
 
 local CHECK_SECONDS = 1
@@ -388,6 +389,14 @@ local function due(): BubbleRules.Bubble?
 	end
 	local picked = BubbleRules.pick(facts(), seen, LiveFlags.isOn)
 	if picked == nil then
+		return nil
+	end
+	-- (tipsOffer, issue 5194) tips turned off: none of his tip cards either; the opening's own steps still show
+	if
+		LiveFlags.isOn("tipsOffer")
+		and not Guide.Hints.shown()
+		and not BubbleRules.OPENING[picked.id]
+	then
 		return nil
 	end
 	-- (sudsQuickTip) a quick tip with its picture; "Show me" stays only where it opens a window
