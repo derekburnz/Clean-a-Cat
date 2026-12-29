@@ -11,7 +11,8 @@ few metrics in several shapes and says which ones Roblox takes, for when a line 
 
 SINCE (a UTC minute such as 2026-12-25T02:57) reads the new players instead (issue 4472): how first sessions since then
 and how far they get, against the DAYS before it. The funnels arrive the same day (seen 2026-12-25); sessions, joins and
-custom events come about a day late. It also says who leaves first (issue 4693) and which Shop tabs are viewed and tapped
+custom events come about a day late. For the events we count ourselves (issue 4826, Tally) it reads our own store when that
+holds more than Roblox does; that needs TALLY_KEY (scope universe-datastores.objects:read). It also says who leaves first (issue 4693) and which Shop tabs are viewed and tapped
 (issue 4610).
 """
 
@@ -23,6 +24,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 BASE = "https://apis.roblox.com/analytics-query-api/"
@@ -126,6 +128,8 @@ NEW = {"IsNewUser": ["New"]}
 SHORT_VISITS = 0.6  # a country's visits are short under this share of everyone's average
 # The custom events whose newest day is named: they stopped arriving once with nothing in the log to show it (issue 4686).
 ARRIVING = ("session_end", "step_time", "quit_point", "shop_visit")
+# The events our own store counts too (EventTallyRules.EVENTS; the self test holds the two together).
+TALLIED = ("session_end", "leave_where", "quit_point", "shop_visit", "shop_tab", "shop_tap", "step_time")
 
 
 # What a refusal is about: these words are looked for in Roblox's answer and only they are printed, never its text.
@@ -198,6 +202,50 @@ class Api:
         if reply.get("error"):
             raise ApiError(refusal(200, json.dumps(reply["error"]).encode()))
         return (reply.get("response") or {}).get("values") or []
+
+
+class Tally:
+    """Our own count of a few custom events (switch eventTally, issue 4826, src/shared/EventTallyRules.luau): one entry of our
+    store for each UTC hour, a count for each "name|field 1|field 2|field 3|device"."""
+
+    STORE = "EventTally_v1"
+    CUTS = {"CustomField1": 1, "CustomField2": 2, "CustomField3": 3, "Platform": 4}
+
+    def __init__(self, universe, key, start, end, call=send, wait=time.sleep):
+        """Reads every hour from `start` to `end`. An hour with no entry had nothing to count."""
+        url = f"https://apis.roblox.com/cloud/v2/universes/{universe}/data-stores/{self.STORE}/entries/"
+
+        def fetch(hour):
+            for attempt in range(4):
+                try:
+                    return (call("GET", url + hour.strftime("%Y-%m-%dT%H"), key).get("value") or {}).get("counts") or {}
+                except ApiError as error:
+                    if str(error).startswith("HTTP 404"):
+                        return {}
+                    if attempt == 3 or not str(error).startswith(("HTTP 429", "HTTP 5", "no answer")):
+                        raise
+                    wait(10 * (attempt + 1))
+
+        first = start.replace(minute=0, second=0, microsecond=0)
+        hours = [first + timedelta(hours=at) for at in range(int((end - first) / timedelta(hours=1)) + 1)]
+        with ThreadPoolExecutor(4) as pool:
+            found = zip(hours, pool.map(fetch, hours))
+            # a row that is not five words is the one for rows past MAX_ROWS
+            self.hours = {
+                hour: [(row.split("|"), count) for row, count in rows.items() if row.count("|") == 4]
+                for hour, rows in found
+                if rows
+            }
+
+    def counts(self, start, end, name, by, only):
+        """{the word of `by`: how many} of one event from the hour of `start` up to `end`, as Roblox would answer it."""
+        out = {}
+        for hour, rows in self.hours.items():
+            if start <= hour < end:
+                for row, count in rows:
+                    if row[0] == name and all(row[self.CUTS[cut]] in words for cut, words in only.items()):
+                        out[row[self.CUTS[by]]] = out.get(row[self.CUTS[by]], 0) + count
+        return out
 
 
 def stamp(when):
@@ -394,7 +442,7 @@ def most(counts, names=3):
     return ", then ".join(safe(name) for name in top) + ("" if total >= SOME else " (few players so partly chance)")
 
 
-def read_players(api, now, since, days, say, place=""):
+def read_players(api, now, since, days, say, place="", tally=None):
     """The new players since a minute, against the days before it. Returns how many lines could not be read."""
     failed = 0
     hour = timedelta(hours=1)
@@ -421,8 +469,24 @@ def read_players(api, now, since, days, say, place=""):
 
     kept = {}
 
+    def ours(when, name):
+        """Whether our own store holds more of an event on one side than Roblox shows: each can only miss some."""
+        mine = tally.counts(*spans[when], name, "CustomField1", {}) if tally else {}
+        if not mine:
+            return False
+        theirs = roblox(when, name, "CustomField1")
+        if name == "step_time":  # of its steps we only count this one
+            theirs = {"joined": theirs.get("joined", 0)}
+        return sum(mine.values()) > sum(theirs.values())
+
     def events(when, name, by, metric="CustomEventCount", **only):
-        """{the field's word: how many} of one custom event on one side, or another metric of it. Asked once."""
+        """{the field's word: how many} of one custom event on one side, or another metric of it, from whoever has more."""
+        if metric == "CustomEventCount" and ours(when, name):
+            return tally.counts(*spans[when], name, by, only)
+        return roblox(when, name, by, metric, **only)
+
+    def roblox(when, name, by, metric="CustomEventCount", **only):
+        """The same from Roblox. Asked once."""
         key = (when, name, by, metric, repr(sorted(only.items())))
         if key not in kept:
             wanted = [{"dimension": "CustomEventName", "values": [name], "operation": "In"}]
@@ -619,9 +683,19 @@ def read_players(api, now, since, days, say, place=""):
         last = datetime.strptime(max(times), "%Y-%m-%dT%H").replace(tzinfo=timezone.utc)
         return "arriving, " + ("up to the last few hours" if now - last <= 4 * hour else "but hours behind")
 
+    def own_counts():
+        """Whether our own store fills, and which events are read from it."""
+        if not tally.hours:
+            return f"{NO_DATA}, the switch eventTally is off or no server has written yet"
+        last = "up to the last few hours" if now - max(tally.hours) <= 4 * hour else "but hours behind"
+        used = [name for name in TALLIED if ours("since", name)]
+        return f"arriving, {last}; read from it: {', '.join(used) or 'none, Roblox has as many'}"
+
     def joins():
         rates = {}
         for when, (start, end) in spans.items():
+            if ours(when, "step_time"):  # a side that began before we counted
+                start = max(start, min(tally.hours))
             rates[when] = events(when, "step_time", "CustomField1").get("joined", 0) / max((end - start) / hour, 1)
         new, old = rates["since"], rates["before"]
         if new <= 0:
@@ -1007,6 +1081,8 @@ def read_players(api, now, since, days, say, place=""):
     check("Sessions since then", newest)
     check("New players", joins)
     check("Newest day of the custom events", arrived)
+    if tally:
+        check("Our own counts of the custom events", own_counts)
     check("Ads (not how well they do)", ads)
     say("### Errors since then")
     check("Server crashes", server_crashes)
@@ -1476,6 +1552,64 @@ def selftest():
         assert "Left in the first minute: bad; more than before" in text, text
         assert f"Left in the first ten seconds: {ten}" in text, text
         assert "with the save still loading, new or not: more players than these" in text, text
+    # our own counts (issue 4826): Roblox has none of these since the change, our store has them
+    rules = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../src/shared/EventTallyRules.luau")
+    with open(rules, encoding="utf-8") as file:
+        source = file.read()
+    listed = re.search(r"local events: [^=]*= \{(.*?)\n\}", source, re.S).group(1)
+    assert sorted(re.findall(r"^\t(\w+) = \{", listed, re.M)) == sorted(TALLIED), listed
+    assert f'EventTallyRules.STORE = "{Tally.STORE}"' in source
+
+    def store(rows, busy=0, fail=None):
+        left = [busy]
+
+        def call(method, url, key, body=None):
+            assert (method, body) == ("GET", None)
+            if fail:
+                raise ApiError(fail)
+            if left[0] > 0:
+                left[0] -= 1
+                raise ApiError("HTTP 429")
+            if not url.endswith("/data-stores/EventTally_v1/entries/2026-12-25T09"):
+                raise ApiError("HTTP 404")
+            return {"value": {"counts": rows}}
+
+        return Tally("1", secret, now - timedelta(days=5), now, call, lambda _: None)
+
+    counted = {
+        "session_end|idle|none|first_0_10s|phone": 613,
+        "session_end|idle|none|first_5_10m|computer": 877,
+        "session_end|server_close|none|first_0_10s|phone": 9643,
+        "leave_where|town|far_over_1m|first_3_5m|": 877,
+        "leave_where|own_spa|home|first_3_5m|": 613,
+        "shop_visit|Only Codes|none|none|": 4177,
+        "quit_point|box_landed|phone||": 3,
+        "more": 5,
+    }
+    mine = store(counted, busy=2)
+    span = (now - timedelta(hours=4), now)
+    assert mine.counts(*span, "session_end", "Platform", {"CustomField1": ["idle"]}) == {"phone": 613, "computer": 877}
+    assert mine.counts(now, now, "session_end", "Platform", {}) == {}
+    out = []
+    since = now - timedelta(hours=31, minutes=3)
+    failed = read_players(players_world(first_minute=0, few=True), now, since, 3, out.append, "7", mine)
+    text = "\n".join(out)
+    assert failed == 0 and not digits(text), text
+    assert "counts of the custom events: arriving, up to the last few hours; read from it: session_end, leave_where, " in text, text
+    assert "Left in the first ten seconds: bad; not counted before; by device look: more on phone; doing as they left: idle" in text, text
+    assert "Left while far from their spa (leave_where): many; too few players to compare" in text, text
+    assert "Tabs seen in a visit, most often: Only Codes\n" in text, text
+    # the same store where Roblox has more: Roblox is read
+    out = []
+    read_players(players_world(first_minute=641), now, since, 3, out.append, "7", store({"leave_where|town|far_over_1m|first_3_5m|": 5}))
+    text = "\n".join(out)
+    assert "read from it: none, Roblox has as many" in text and "(leave_where): some; fewer than before" in text, text
+    try:
+        store({}, fail="HTTP 403")
+        raise AssertionError("a refused store must say so")
+    except ApiError as error:
+        assert str(error) == "HTTP 403"
+
     text, failed = players(first_minute=100)
     assert failed == 0 and "Left in the first minute: ok; fewer than before" in text and not digits(text), text
     text, failed = players(first_minute=0, few=True)
@@ -1530,7 +1664,13 @@ def main():
         if not now - timedelta(days=27) <= when <= now - timedelta(hours=2):
             sys.exit("SINCE is between 27 days and 2 hours ago.")
         say(f"## New players since {stamp(when)}, against the {days} days before, in words")
-        failed = read_players(api, now, when, int(days), say, os.environ.get("PLACE_ID", ""))
+        tally, unread = None, 0
+        try:
+            tally = Tally(universe, os.environ.get("TALLY_KEY", ""), when - timedelta(days=int(days), hours=1), now)
+        except ApiError as error:
+            unread = 1
+            say(f"- Our own counts of the custom events: could not be read ({error})")
+        failed = unread + read_players(api, now, when, int(days), say, os.environ.get("PLACE_ID", ""), tally)
     else:
         say(f"## Health, the last {days} days, in words")
         failed = read(api, now, int(days), say, os.environ.get("PLACE_ID", ""))
