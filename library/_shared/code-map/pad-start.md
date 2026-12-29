@@ -1,0 +1,1 @@
+- Where a menu starts on a controller (issue 5127), switch `padStart`: `shared/GamepadNavViewRules.luau` (`aside`, `pick`), `client/UI/GamepadNav.luau` (`firstButton`). Gate scene `PadStart` in `tools/cloudcheck/uigate-scenes/PadLead.luau`.

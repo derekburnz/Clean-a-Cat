@@ -46,6 +46,7 @@
 -- (switch visitFunnel, issue 4532) visit_v1, the minutes of each visit: VisitFunnelService, called from here.
 -- (switch buildWait, issue 4590) build_wait, players who leave while a build runs: BuildWaitService, called from here.
 -- (switch leaveWhere, issue 4763) leave_where, where players stand as they leave: LeaveWhereService, called from here.
+-- (switch questSteps, issue 5135) quest_steps_v1, inside each of the ten Main Quests: QuestStepService, called from here.
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -57,6 +58,7 @@ local CatRules = require(Shared:WaitForChild("CatRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local OnboardingV4Rules = require(Shared:WaitForChild("OnboardingV4Rules"))
+local QuestStepRules = require(Shared:WaitForChild("QuestStepRules"))
 local ShampooGoalRules = require(Shared:WaitForChild("ShampooGoalRules"))
 local ShopTrackRules = require(Shared:WaitForChild("ShopTrackRules"))
 local StarterRules = require(Shared:WaitForChild("StarterRules"))
@@ -73,6 +75,7 @@ local EventFunnelService = require(script.Parent:WaitForChild("EventFunnelServic
 local LeaveTrackService = require(script.Parent:WaitForChild("LeaveTrackService"))
 local LeaveWhereService = require(script.Parent:WaitForChild("LeaveWhereService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
+local QuestStepService = require(script.Parent:WaitForChild("QuestStepService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 local VisitFunnelService = require(script.Parent:WaitForChild("VisitFunnelService"))
 
@@ -563,6 +566,7 @@ local function rememberV4(player: Player, name: string?)
 end
 
 local function momentV3(player: Player, name: string, fromClient: boolean)
+	QuestStepService.moment(player, name) -- (questSteps)
 	checkV3(player, { name = name, fromClient = fromClient })
 	local save = DataService.get(player)
 	if save then
@@ -1054,6 +1058,10 @@ local function onReportStep(player: Player, rawStep: unknown, rawDetail: unknown
 		end
 		return
 	end
+	if rawStep == QuestStepRules.REPORT then
+		QuestStepService.window(player, rawDetail) -- (questSteps) the current quest's window opened on the device
+		return
+	end
 	if rawStep == "window_at" then
 		EventFunnelService.window(player, rawDetail) -- (eventFunnel, issue 2987) the event booth opened
 	end
@@ -1121,6 +1129,7 @@ function FunnelService.Start()
 			onBuildCollected(player)
 		elseif name == "hire_asked" then
 			rememberV4(player, "hire_tapped") -- (onboardingV4) WorkerService heard a Hire tap
+			QuestStepService.moment(player, name) -- (questSteps)
 		elseif watches[player] ~= nil then
 			washV2Step(player, name, false)
 			momentV3(player, name, false) -- (cleanFunnels) scrubbed, brushed, bow_tied, photo_taken
@@ -1229,6 +1238,7 @@ function FunnelService.Start()
 		quitV3(player, save) -- (cleanFunnels) quit_point
 		VisitFunnelService.quit(player, devices[player])
 		BuildWaitService.quit(player)
+		QuestStepService.tick(player, devices[player]) -- (questSteps) a step done in the last second
 		LeaveWhereService.quit(player)
 		-- (onboardingV2) the same for onboarding_v2, with the device; held steps go first, as "unknown" if need be
 		local watch = watches[player]
@@ -1279,6 +1289,7 @@ function FunnelService.Start()
 				VisitFunnelService.tick(player, devices[player])
 				BuildWaitService.tick(player)
 				LeaveWhereService.tick(player)
+				QuestStepService.tick(player, devices[player])
 				checkReturn(player)
 			end
 		end

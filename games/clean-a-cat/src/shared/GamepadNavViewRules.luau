@@ -12,10 +12,14 @@
 --         2. else the first in reading order (top row first, then left to right; a row is every button whose top is
 --            within ROW px of the highest one), leaving out the X, any tap catcher as big as most of the window and
 --            any paid button;
+--            and (switch padStart, issue 5127) any `aside` button (a tab, rename, the chances, an "i"); with nothing
+--            else such a button, still before the X;
 --         3. else the X, so B or A can still close it;
 --         4. else a paid button, only when the window has nothing else (Roblox still asks before any purchase).
 --   GamepadNavViewRules.paid(says, text) -> boolean   (gamepadSafeBuy) a button's spoken words (its Says attribute) or
 --       its own text name a Robux price to pay: "Buy ... Robux", "99 Robux, Get pack". A "See ..." button only shows.
+--   GamepadNavViewRules.aside(name, inTabs) -> boolean   (padStart) a button called `name` is no way to start a menu:
+--       it renames, tells about something or is a tab (`inTabs`: it stands in a row of tabs)
 --   GamepadNavViewRules.before(a, b) -> boolean   reading order: a comes before b
 
 local GamepadNavViewRules = {}
@@ -32,7 +36,15 @@ export type Candidate = {
 	marked: boolean?,
 	close: boolean?,
 	paid: boolean?,
+	aside: boolean?,
 }
+
+GamepadNavViewRules.START_FLAG = "padStart"
+local ASIDE = table.freeze({ Rename = true, Chances = true, Info = true }) :: { [string]: boolean }
+
+function GamepadNavViewRules.aside(name: string, inTabs: boolean): boolean
+	return inTabs or ASIDE[name] == true
+end
 
 function GamepadNavViewRules.before(a: Box, b: Box): boolean
 	if math.abs(a.y - b.y) > GamepadNavViewRules.ROW then
@@ -70,6 +82,8 @@ function GamepadNavViewRules.pick(candidates: { Candidate }, window: Box): numbe
 		return marked
 	end
 	local plain = first(candidates, function(c)
+		return c.close ~= true and c.paid ~= true and c.aside ~= true and not catcher(c, window)
+	end) or first(candidates, function(c)
 		return c.close ~= true and c.paid ~= true and not catcher(c, window)
 	end)
 	if plain then
