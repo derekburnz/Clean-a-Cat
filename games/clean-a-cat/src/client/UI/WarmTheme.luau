@@ -9,7 +9,7 @@
 --     the deep purple panels to raspberry pink, the dark backdrop to a dim warm brown.
 --   * the full-screen dims behind a window, the pet reveal, the shop card and the spotlight (each tagged with the
 --     attribute WarmDim by the module that makes it): a plain soft charcoal, so no purple or pink tint over the world.
--- The rarity colours (Kit.RARITY, Epic and Special are purple on purpose) are kept, so a cat's rarity reads the same.
+-- The rarity colours (Kit.RARITY: Epic, and Special until specialRuby, are purple on purpose) are kept, so a cat's rarity reads the same.
 -- Each piece keeps its own colour in an attribute, so turning the switch off puts every piece back exactly. A window
 -- that sets a new colour later gets it mapped the same way. Nothing is followed until the switch is first on, so with
 -- it off this costs nothing.
@@ -37,7 +37,7 @@ WarmTheme.DIM_TAG = "WarmDim" -- attribute (true) on a full-screen dim; modules 
 WarmTheme.KEEP_TAG = "WarmKeep"
 local OWN = "Warm_" -- attribute prefix holding a piece's own colour while the switch is on
 
-local keep: { Color3 } = {}
+local keep: { Color3 } = { Kit.SPECIAL_LILAC } -- Kit.RARITY.Special is one or the other (specialRuby)
 for _, colour in Kit.RARITY do
 	table.insert(keep, colour)
 end
