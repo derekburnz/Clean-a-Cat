@@ -5,7 +5,7 @@
 --
 -- A colour is "purple" when its hue is between 245 and 295 degrees and it has some colour in it (HSV saturation at
 -- least 0.05); anything else (cream, white, pink, gold, green, red, blue, grey) comes back unchanged. The two rarity
--- colours that are purple on purpose (Epic, Special: Kit.RARITY) are passed in as `keep` and stay as they are, so a
+-- colours that are purple on purpose (Epic, and Special without specialRuby: Kit.RARITY) are passed in as `keep` and stay as they are, so a
 -- cat's rarity still reads the same everywhere.
 --
 -- Purple becomes the white and soft pink look:

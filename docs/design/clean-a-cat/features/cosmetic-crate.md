@@ -61,6 +61,11 @@ Chances are for a player who owns none of the looks yet.
 - It starts from the player's globe count (`bellsGacha.pity`), so nobody loses progress.
 - It stops and hides once both Legendaries are owned.
 
+**The first one is a wallpaper** (issue 5200, switch `firstWalls`)
+- For a player with no patterned wallpaper the next crate, from anywhere, holds Hearts, Clouds, Daisies and Grape checkers alone, 25% each. The card, the Market's odds and the roll read that same list.
+- The luck count stands still for that crate and its line is hidden. Every crate after it is the usual one, also in one Open all.
+- It is not put on by itself. The yellow arrow leads to the crate, then to Equip now, or to the tile in Upgrades, Spa decor when that was missed. Each part ends after 2 minutes. Once the wallpaper is on, the windows shut.
+
 **Look and feel**
 - Card right after Royal in the Crates window, always shown. With none held: "Quests and gifts".
 - The crates' own roll, one prize pop-up, then the look can be worn at once. Open all includes it.
@@ -85,6 +90,7 @@ Once only, on top:
 | Source | Crates |
 |---|---|
 | Main Quest: quests 9 and 10 of the ten (`main-quest-ten.md`) | 2 |
+| Main Quest: quest 6, for a player with no patterned wallpaper (switch `firstWalls`, below) | 1 |
 | Trophies: tiers 3, 8, 13 and 18 of each of the 6 tracks | up to 24 |
 | Cat Pass free track, this season (below) | 8 |
 

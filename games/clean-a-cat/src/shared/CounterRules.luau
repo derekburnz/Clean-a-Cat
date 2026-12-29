@@ -279,6 +279,32 @@ function CounterRules.matPlace(name: string): number?
 	return CounterRules.pieceOf(name)
 end
 
+-- The cats on the counter under `folder` (the plot's customers), each with its place. (switch photoMove, issue 5192)
+-- `quick`: a counter cat is a direct child of its customer, so one look per customer finds them all. Without it every
+-- part of every customer is read, about 28 ms as the wash's result card opened with a full line at the counter.
+function CounterRules.catsIn(folder: Instance, quick: boolean): { [Model]: number }
+	local found: { [Model]: number } = {}
+	if quick then
+		for _, figure in folder:GetChildren() do
+			local cat = figure:FindFirstChild(CounterRules.CAT_NAME)
+			local place: unknown = if cat
+				then cat:GetAttribute(CounterRules.PLACE_ATTRIBUTE)
+				else nil
+			if cat and cat:IsA("Model") and type(place) == "number" then
+				found[cat :: Model] = place
+			end
+		end
+		return found
+	end
+	for _, item in folder:GetDescendants() do
+		local place: unknown = item:GetAttribute(CounterRules.PLACE_ATTRIBUTE)
+		if item:IsA("Model") and item.Name == CounterRules.CAT_NAME and type(place) == "number" then
+			found[item :: Model] = place
+		end
+	end
+	return found
+end
+
 -- The place a counter cat with PLACE_ATTRIBUTE `place` and SET_ATTRIBUTE `setAt` sits at by `now`, or nil while it has
 -- no place (packed, taken) or its customer has not set it down yet. A cat with no set-down time (counterCrate off,
 -- or drawn at its place) sits from the start.

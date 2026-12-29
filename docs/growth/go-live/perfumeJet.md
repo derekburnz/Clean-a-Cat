@@ -1,0 +1,1 @@
+- `perfumeJet` (issue 5213): needs perfumeBeat, which is on in live. A look on the device only: no save, no pay change. May go live with the first live version that holds it.

@@ -62,6 +62,7 @@ local BAR_PINK, BAR_GOLD, BAR_PEACH =
 local QUICK_TOP, QUICK_BOTTOM = Color3.fromHex("FFF4B8"), Color3.fromHex("FFD84D")
 local SPECIAL_TOP = Color3.fromHex("F3E6FF")
 local SPECIAL_INK = Color3.fromHex("7A3FC0")
+local RUBY_TOP, RUBY_INK = Color3.fromHex("FFD9E2"), Color3.fromHex("B0163F") -- (specialRuby) the same, in ruby
 local ONLY_H = 22 -- design px: the special card's "only you" line
 local HEART_TICK = 0.5 -- seconds between heart bar redraws while the window is open
 local SIDE_BY_SIDE_NEEDS = 3 -- most needs that fit beside the pay on a short card
@@ -439,15 +440,17 @@ local function drawCard(
 	local glows = card.vip or card.special
 	local edge = Kit.stroke(box, if glows then 4 else 3)
 	edge.Color = if glows then Kit.RARITY[card.rarity] or Kit.line() else Kit.line()
-	-- a special visitor's cat: lilac with the Special gold rim (Kit.RARITY_RIM), so it never reads as an Epic VIP
+	-- a special visitor's cat: lilac with the Special gold rim, or ruby (specialRuby), so it never reads as an Epic VIP
+	local ruby = LiveFlags.isOn(Kit.RUBY_FLAG)
 	if card.special then
-		Kit.rim(box, CatRules.SPECIAL, edge.Color)
+		edge.Color = Kit.rarityEdge(CatRules.SPECIAL) or edge.Color
 	end
 	local bright = LiveFlags.isOn(BRIGHT_FLAG)
 	if glows and not bright then
 		local glow = Instance.new("UIGradient")
 		glow.Rotation = 90
-		glow.Color = ColorSequence.new(if card.special then SPECIAL_TOP else VIP_TOP, Kit.WHITE)
+		local top = if not card.special then VIP_TOP elseif ruby then RUBY_TOP else SPECIAL_TOP
+		glow.Color = ColorSequence.new(top, Kit.WHITE)
 		glow.Parent = box
 	end
 	local pad = Instance.new("UIPadding")
@@ -522,7 +525,7 @@ local function drawCard(
 		local only = words("Only", box, 19)
 		only.LayoutOrder = 2
 		only.FontFace = Kit.BODY_FACE
-		only.TextColor3 = SPECIAL_INK
+		only.TextColor3 = if ruby then RUBY_INK else SPECIAL_INK
 		only.Size = UDim2.new(1, 0, 0, ONLY_H)
 		only.Text = "Only you can wash"
 		Kit.shrinkToFit(only, 19)

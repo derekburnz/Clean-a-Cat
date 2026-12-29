@@ -128,7 +128,7 @@ local function placeClear(p: Parts, lit: GuiObject, scale: number, wave: number)
 	local size = { box = SIZE * scale, gap = ArrowClearRules.GAP * scale, nudge = NUDGE * scale }
 	-- (questLead) a goal's arrow may stand on a corner of a button walled in on every side; with no clear corner
 	-- either it stays away from a button that is lit in calm moments (UI/HireSpot), also before the light comes
-	local corners = heldBy == "goal" and LiveFlags.isOn(QuestLeadRules.FLAG)
+	local corners = (heldBy == "goal" or heldBy == "walls") and LiveFlags.isOn(QuestLeadRules.FLAG)
 	local kept = ArrowRoom.pick(lit, origin, p.layer.AbsoluteSize, { size }, pick, nil, corners)
 	pick = kept
 	resting = corners and not kept.clear and HireSpot.expected() == lit
@@ -232,6 +232,9 @@ local function set(lit: GuiObject?, who: ArrowHoldRules.Holder?, why: ArrowGateR
 		return
 	end
 	p.layer.Enabled = lit ~= nil
+	-- (firstWalls, issue 5200) a prize pop up lies over the windows: an arrow at its button lies over the pop up
+	local under = if lit and who == "walls" then lit:FindFirstAncestorWhichIsA("ScreenGui") else nil
+	p.layer.DisplayOrder = if under then math.max(ORDER, under.DisplayOrder + 1) else ORDER
 	if lit and stepping == nil then
 		stepping = RunService.RenderStepped:Connect(place)
 	elseif lit == nil and stepping then
