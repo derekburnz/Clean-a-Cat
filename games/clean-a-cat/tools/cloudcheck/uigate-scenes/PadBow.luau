@@ -14,6 +14,7 @@ local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
 local ScrubController = UIShim.require(CLIENT .. "Controllers.ScrubController")
 local PadCursor = UIShim.require(CLIENT .. "Spa.PadCursor")
 local WashView = UIShim.require(CLIENT .. "Spa.WashView")
+local LiveFlags = UIShim.require("ReplicatedStorage.Shared.LiveFlags")
 local Remotes = UIShim.require("ReplicatedStorage.Shared.Remotes")
 
 local FRAME = 1 / 20
@@ -154,10 +155,14 @@ local function bowStep()
 	end
 end
 
-local function staged(on, body)
+-- `wash`: the body washes a cat with the real controller.
+local function staged(on, wash, body)
 	return function()
 		h.hud(true)
 		h.flag("washView", false)
+		if wash and LiveFlags.isOn("washView") then
+			return -- dev's switch state, whose wash camera the gate has no stand-in for (as BrushHold)
+		end
 		for _, flag in FLAGS do
 			h.flag(flag, true)
 		end
@@ -169,12 +174,12 @@ local function staged(on, body)
 		WashView.active = function()
 			return true -- no wash camera here: the scene's own is on the cat
 		end
-		if not started then
+		if wash and not started then
 			started = true
 			remotes()
 			task.spawn(ScrubController.Start)
 		end
-		h.flag("scrubPrototype", true)
+		h.flag("scrubPrototype", wash)
 		advance(0.2)
 		local ok, why = false, "the scene stopped part way, waiting for something"
 		task.spawn(function()
@@ -202,7 +207,7 @@ return {
 	scenes = {
 		{
 			"PadBowOn",
-			staged(true, function()
+			staged(true, true, function()
 				bowStep()
 				if apart() > PadCursor.RING / 2 then
 					fail(`the hand is {apart()} px from the bow, not on it`)
@@ -228,7 +233,7 @@ return {
 		},
 		{
 			"PadBowOff",
-			staged(false, function()
+			staged(false, true, function()
 				bowStep()
 				if apart() < PadCursor.RING then
 					fail("with the switch off the hand is on the bow: the scene measures nothing")
@@ -244,7 +249,7 @@ return {
 		},
 		{
 			"PadBowHint",
-			staged(true, function()
+			staged(true, false, function()
 				for _, flag in { "washShowHow", "stepHint", "showHand", "deviceWords" } do
 					h.flag(flag, true)
 				end
