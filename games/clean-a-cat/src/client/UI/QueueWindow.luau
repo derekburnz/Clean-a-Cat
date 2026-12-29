@@ -33,6 +33,7 @@ local QueueViewRules = require(Shared:WaitForChild("QueueViewRules"))
 local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
 local SpaRules = require(Shared:WaitForChild("SpaRules"))
 
+local BrightRow = require(script.Parent:WaitForChild("BrightRow"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -42,6 +43,9 @@ local Window = require(script.Parent:WaitForChild("Window"))
 local QueueWindow = {}
 
 QueueWindow.FLAG = "queueWindow"
+-- (issue 5207; Derek 2026-12-29: "make most of the menus have the proper colring contrast") the cards in strong
+-- colours: one to pick orange, the one up next teal, one that waits blue, a VIP or a special visitor its rarity
+local BRIGHT_FLAG = "queueBright"
 local BIG_ROWS_FLAG = "bigTextRows" -- (issue 4459) rows with Roblox's bigger text sizes on the smallest phone
 
 local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F")
@@ -439,7 +443,8 @@ local function drawCard(
 	if card.special then
 		Kit.rim(box, CatRules.SPECIAL, edge.Color)
 	end
-	if glows then
+	local bright = LiveFlags.isOn(BRIGHT_FLAG)
+	if glows and not bright then
 		local glow = Instance.new("UIGradient")
 		glow.Rotation = 90
 		glow.Color = ColorSequence.new(if card.special then SPECIAL_TOP else VIP_TOP, Kit.WHITE)
@@ -606,6 +611,21 @@ local function drawCard(
 		line.Color = Kit.line()
 		say.Text = if card.place == 1 then "Up next" else "Waiting"
 		act = say
+	end
+	if bright then
+		local rim = edge.Color
+		local rarity: Color3? = if glows then Kit.RARITY[card.rarity] else nil
+		local face = if card.place == 1 then BrightRow.TEAL else BrightRow.BLUE
+		if rarity then
+			face = BrightRow.of(rarity)
+		elseif pickable[card.place] then
+			face = BrightRow.ORANGE
+		end
+		BrightRow.paint(box, face)
+		BrightRow.words(box)
+		if card.special then
+			edge.Color = rim -- the special visitor keeps its own rim
+		end
 	end
 	act.LayoutOrder = 5
 	act.Size = UDim2.new(1, 0, 0, s.act)
