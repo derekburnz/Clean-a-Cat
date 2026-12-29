@@ -278,7 +278,7 @@ Icons.IMAGES = {
 	OutfitCoolCap = "rbxassetid://131256181439633",
 	OutfitGoldChain = "rbxassetid://131660449949339",
 	OutfitTiara = "rbxassetid://99999987178310",
-	OutfitPearlCollar = "rbxassetid://135095688036331",
+	OutfitPearlCollar = "rbxassetid://107415562181411",
 	-- (patternLooks, issue 2997) the pattern wallpaper rolls, group uploads of 2026-12-13
 	ThemeCandyStripes = "rbxassetid://123833932128850",
 	ThemePicnicPlaid = "rbxassetid://104528492785580",
@@ -325,7 +325,7 @@ Icons.IMAGES = {
 	-- The PreviewPet_ pictures are close-ups for the Shop (issue 5178, assets/clean-a-cat/blender/pack_closeups.py).
 	PreviewPet_StylishPack = "rbxassetid://97481648097671",
 	PreviewSpa_StylishPack = "rbxassetid://125764840448463",
-	PreviewPet_RoyalPack = "rbxassetid://80432876053257",
+	PreviewPet_RoyalPack = "rbxassetid://114374857597822",
 	PreviewSpa_RoyalPack = "rbxassetid://105986616035012",
 	PreviewPet_AdventurePack = "rbxassetid://82451129444367",
 	PreviewBack_AdventurePack = "rbxassetid://94591028863666",
