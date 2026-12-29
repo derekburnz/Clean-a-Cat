@@ -1,0 +1,1 @@
+- Four more Market rows: a wallpaper, a supply box, small decor and a second pet (switch `marketMore`, issue 5217): `src/shared/TownStallRules.luau` (`moreOffer`, `BOXES`, `SMALL_DECOR`, `stockSlots`), `src/server/Services/TownStallService.luau` (`isOpen`, `give`). Spec `tests/specs/MarketMore.spec.luau`, gate scene `tools/cloudcheck/uigate-scenes/MarketMore.luau`.

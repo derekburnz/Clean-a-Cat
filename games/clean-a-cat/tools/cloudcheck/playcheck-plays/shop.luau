@@ -142,7 +142,7 @@ function Play.run()
 	for _ = 1, options.restocks do
 		local stocked = TownStallRules.stockOn(isOn)
 		local window = TownStallRules.windowFor(os.time(), stocked)
-		for _, slot in if stocked then TownStallRules.STOCK_SLOTS else TownStallRules.SLOTS do
+		for _, slot in if stocked then TownStallRules.stockSlots(isOn) else TownStallRules.SLOTS do
 			local save = bot:save()
 			local offer = TownStallRules.offerFor(window, slot, isOn, stocked)
 			if offer == nil then
