@@ -437,7 +437,7 @@ function WashWatch.follow(who: Player?)
 		return
 	end
 	watched = who
-	WashLookDraw.forget()
+	WashLookDraw.forget(who)
 	drop()
 	if who then
 		listen()

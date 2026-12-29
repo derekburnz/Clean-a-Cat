@@ -26,6 +26,7 @@ local BuildTabRules = require(Shared:WaitForChild("BuildTabRules"))
 local BuildViewRules = require(Shared:WaitForChild("BuildViewRules"))
 local HelperTabRules = require(Shared:WaitForChild("HelperTabRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local MomentOfferRules = require(Shared:WaitForChild("MomentOfferRules"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
@@ -43,6 +44,7 @@ local LockLook = require(script.Parent:WaitForChild("LockLook"))
 local LockWordsRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LockWordsRules"))
 local MenuIcons = require(script.Parent:WaitForChild("MenuIcons"))
+local MomentOffer = require(script.Parent:WaitForChild("MomentOffer"))
 local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
@@ -155,6 +157,11 @@ local LILAC_TOP, LILAC_BOTTOM = Color3.fromHex("B48CFF"), Color3.fromHex("8B5CF6
 -- (hotelMenu, issue 1717) the row lit in gold, "<kind>_<id>", after the player asked where something is built
 -- from (the Cat Hotel's door); nil once the window closes
 local lit: string? = nil
+-- (momentOffer, issue 5142) the one row of this drawing that carries the coin pass offer, "<kind>_<id>": the first one
+-- listed that the player is short of coins for
+local offerOn: string? = nil
+local OFFER_TEXT = 140 -- design px a row's words keep beside it
+local rowWide = 0 -- design px across a row's card
 local litAt: number? = nil -- design px down the list where the lit row starts
 local LIT_GOLD = Color3.fromHex("FFD84D") -- the tutorial ring's gold (Spotlight)
 local LIT_FILL = Color3.fromHex("FFF6CC")
@@ -253,6 +260,11 @@ end
 local function measure(text: string, size: number): number
 	local drawn = math.max(size, TEXT_FLOOR)
 	return TextService:GetTextSize(text, drawn, Kit.FONT, Vector2.new(2000, 200)).X * MEASURE_SLACK
+end
+
+-- (buildBits) a bonus's digits and the gap before them, with room for the arrow's own width
+local function bitWide(text: string, size: number): number
+	return 4 + math.ceil(measure(text, size)) + 10
 end
 
 -- Switch buildPrice (issue 1888, Derek 2026-12-06: "show the price clearly with build kinda like how it is with spa
@@ -672,6 +684,32 @@ local function drawRow(
 			end
 		end)
 		used = width + 8
+		if card.Name == offerOn then
+			local keeps =
+				math.max(OFFER_TEXT, measure(row.name, s.name), measure(sayOf(row), s.say))
+			local bits: { BuildViewRules.Bit } = row.bits or {}
+			if does and #bits > 0 then
+				local wide = -BIT_GAP
+				for _, bit in bits do
+					wide += s.say + 8 + bitWide(bit.text, s.say + 2) + BIT_GAP
+				end
+				keeps = math.max(keeps, wide)
+			elseif does and short then
+				keeps = math.max(keeps, measure(PlainWordsRules.wordsNow(does), s.say + 2)) -- one line there
+			end
+			local offer = MomentOffer.draw(
+				card,
+				MomentOffer.now(),
+				MomentOfferRules.BUILD,
+				buttonH,
+				math.floor(rowWide - 20 - s.icon - 12 - keeps - 8 - used - 4)
+			)
+			if offer then
+				offer.AnchorPoint = Vector2.new(1, 0.5)
+				offer.Position = UDim2.new(1, -used - 4, 0.5, 0)
+				used += offer.Size.X.Offset + 12
+			end
+		end
 	elseif row.state == "running" and BuildNow.shows(row.id) then
 		-- (buildNow, issue 4023) where its button was: the hammer, "Building" and a thick bar with the time left
 		local big = bigOf(s, height, buttonH, "Build")
@@ -824,7 +862,7 @@ local function drawRow(
 				pic.Position = UDim2.new(0, x, 0.5, 0)
 				pic.Size = UDim2.fromOffset(side, side)
 				Icons.draw(bit.icon, pic)
-				local wide = math.ceil(measure(bit.text, s.say + 2)) + 10 -- room for the arrow's own width
+				local wide = bitWide(bit.text, s.say + 2) - 4
 				local digits = words(`Bit{index}`, doesLine, s.say + 2)
 				digits.AnchorPoint = Vector2.new(0, 0.5)
 				digits.Position = UDim2.new(0, x + side + 4, 0.5, 0)
@@ -1385,6 +1423,10 @@ local function keptRow(
 		tostring(BuildNow.on()),
 		tostring(BuildNow.shows(row.id)),
 	}
+	local offer = MomentOffer.now()
+	if offer and name == offerOn then
+		table.insert(marks, `{offer.key} {offer.price} {rowWide}`)
+	end
 	local pieces: { BuildViewRules.Piece } = row.pieces or {}
 	for _, piece in pieces do
 		table.insert(marks, tostring(BuildNow.building(piece.icon)))
@@ -1602,8 +1644,12 @@ function redraw()
 	local function add(height: number)
 		total += height + (if order > 1 then s.gap else 0)
 	end
+	offerOn = nil
 	local function addRow(row: BuildViewRules.Row)
 		order += 1
+		if offerOn == nil and MomentOffer.now() and row.state == "buy" and row.short then
+			offerOn = `{row.kind}_{row.id}`
+		end
 		shownRows[`{row.kind}_{row.id}`] = true
 		local high = keptRow(row, "row", p.scroller, function(): (number, GuiObject?)
 			return drawRow(row, order, s, p.scroller), nil
@@ -1665,6 +1711,7 @@ function redraw()
 	end
 	local take = if sideWide > 0 then sideWide + BuildSide.Rules.GAP else 0
 	local listWide = width - take
+	rowWide = listWide - s.pad * 2 - EDGE_ROOM * 2 - BAR_ROOM
 	-- what the bar takes from the width the rows' buttons were sized for (bigOf)
 	sideTake = if take > 0 then math.clamp(s.width - (width - take), 0, take) else 0
 	sideLay = nil
@@ -2187,6 +2234,7 @@ function BuildWindow.build(root: Instance): Frame
 	local window = Window.new(BuildViewRules.WINDOW, BuildViewRules.TITLE, "Build", root)
 	-- (buildNow, issue 4023) a build that starts or ends changes which row and piece wear the hammer
 	BuildNow.onChanged(BuildWindow.refresh)
+	MomentOffer.onChanged(BuildWindow.refresh)
 	window.close.Activated:Connect(function()
 		window.layer.Visible = false
 	end)
