@@ -35,6 +35,9 @@
 --
 -- (passPanel, issue 4751) The paid track sells in a tall panel at the window's left (UI/PassPanel) that stays while the
 -- levels scroll, in place of the unlock banner; Claim all then sits in the head row on every screen, and no foot shows.
+--
+-- (passBright, issue 5182) The cards in the Daily rewards colours, an Unlock button with the price in place of the locked
+-- Paid row's label, and no "%" on a free crate (UI/CatPassBright). The Christmas look keeps its own colours.
 local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -55,6 +58,7 @@ local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
+local CatPassBright = require(script.Parent:WaitForChild("CatPassBright"))
 -- (catPassInfo, issue 2315) the row that says what the pass is
 local CatPassInfo = require(script.Parent:WaitForChild("CatPassInfo"))
 -- (switch passLayout, issue 1983) Design's layout numbers: the Paid row, its gap, the picture and words split
@@ -121,6 +125,8 @@ local BANNER_EXTRA = 16 -- design px the unlock banner is taller than the plain 
 local PANEL_CLAIM_W = 236 -- (passPanel) design px: the gift, "Claim all" and a "9+" count side by side in the head row
 local PANEL_ENDS_W = 1100 -- (passPanel) design px: under this window width the days read "23 days", so the bar has room
 local PANEL_BAR_MIN = 124 -- (passPanel) design px the points bar keeps there; Claim all gives up what is missing
+local UNLOCK_WIDE = 116 -- (passBright) design px: "199 Robux" on the Paid row's Unlock button
+local LABEL_GAP = 6 -- (passBright) design px between a row's coloured label and its cards
 local PANEL_GAP = 14 -- (passPanel) design px between the panel and what stands beside it
 local BANNER_MIN_LINE = 380 -- design px of banner width under which its second line is left out
 local SMOOTH_FLAG = "passOpenSmooth" -- (issue 3520) the columns in view drawn on open, the rest a few a frame after
@@ -142,6 +148,7 @@ local STEADY_PICTURES = {
 	"BellsSnowyRoof",
 	"BellsWreath",
 }
+local MARK = 24 -- design px of a tile's tick or lock
 local FILL_TRIES = 3 -- passes per open, so a card that cannot settle never keeps redrawing
 
 -- Sizes in design pixels: full, then compact for a short screen (a phone held sideways).
@@ -221,12 +228,14 @@ type Parts = {
 	bar: Frame,
 	fill: Frame,
 	points: TextLabel,
+	pointsBright: TextLabel, -- (passBright) the same digits, white on the dark bar
 	calendar: Frame,
 	days: TextLabel,
 	middle: Frame,
 	labels: Frame,
 	freeLabel: TextLabel,
 	paidLabel: TextLabel,
+	unlock: TextButton, -- (passBright)
 	track: ScrollingFrame,
 	foot: Frame,
 	buy: TextButton,
@@ -339,6 +348,11 @@ local function popNow(layer: Instance): number
 	return 1
 end
 
+-- (passBright, issue 5182) the strong colours; the Christmas look keeps its own
+local function bright(): boolean
+	return CatPassBright.on() and not festive
+end
+
 local function hasPicture(name: string): boolean
 	local image = Icons.IMAGES[name]
 	return image ~= nil and image ~= "" and not Icons.hasFailed(image)
@@ -408,6 +422,11 @@ local function drawCell(
 		elseif worn then WORN_EDGE
 		elseif got then GOT_EDGE
 		else Kit.line()
+	local vivid = bright()
+	if vivid then
+		local own = if waits or worn then nil else edge
+		CatPassBright.face(card, own, track == CatPassRules.PAID, level, got and how == nil)
+	end
 	card.Parent = parent
 
 	local pic = frame("Pic", card)
@@ -423,6 +442,9 @@ local function drawCell(
 			s.words,
 			if short and fits() then CatPassLayout.SHORT_PIC_SHARE else nil
 		)
+		if vivid then
+			fit.picSize = math.min(fit.picSize, s.tileW - 2 * (MARK + 4)) -- clear of the tick or the lock
+		end
 		picSize, room, wordSize = fit.picSize, fit.wordsRoom - 3, fit.wordsSize
 		pic.AnchorPoint = Vector2.new(0.5, 0.5)
 		pic.Position = UDim2.new(0.5, 0, 0, fit.picMiddle)
@@ -454,6 +476,8 @@ local function drawCell(
 			child:Destroy()
 		end
 		Portraits.draw(pet, CrateRules.rarityOf(pet) or "Epic", pic, true)
+	elseif vivid then
+		CatPassBright.glow(card, pic)
 	end
 	if waits or how then
 		-- the green Claim in place of the words: the picture says what it is, the hint says it in words
@@ -486,7 +510,10 @@ local function drawCell(
 		what.Size = UDim2.new(1, -6, 0, room)
 		what.TextWrapped = true
 		what.TextYAlignment = Enum.TextYAlignment.Center
-		what.TextColor3 = if got then Kit.INK_SOFT else Kit.INK
+		what.TextColor3 = if vivid then Kit.WHITE elseif got then Kit.INK_SOFT else Kit.INK
+		if vivid then
+			Kit.stroke(what, 3)
+		end
 		what.Text = cell.words
 		if small then
 			SmallFit.name(what, cell.words, NAME_SIZE, s.tileW - 6, room)
@@ -494,7 +521,9 @@ local function drawCell(
 	end
 
 	local kind = cell.crate
-	if kind and canSeeChances then
+	-- (passBright) not on a free crate: nobody pays for it, and its odds are in the crate window. Nothing random stands on
+	-- the paid track (CatPassRules); a crate put there would keep its badge, as Roblox asks for a paid random item
+	if kind and canSeeChances and (track == CatPassRules.PAID or not CatPassBright.on()) then
 		-- a crate shows its chance list, as every crate does
 		local chances = OddsBadge.attach(pic, picSize, "See the chances in the crate")
 		chances.Activated:Connect(function()
@@ -507,9 +536,12 @@ local function drawCell(
 	if got or shut then
 		local mark = frame(if got then "Tick" else "Lock", card)
 		mark.Position = UDim2.fromOffset(4, 4)
-		mark.Size = UDim2.fromOffset(24, 24)
+		mark.Size = UDim2.fromOffset(MARK, MARK)
 		mark.ZIndex = 3
 		Icons.draw(if got then "Check" else "Lock", mark)
+		if vivid then
+			CatPassBright.badge(mark)
+		end
 	end
 end
 
@@ -535,6 +567,10 @@ local function fillColumn(column: CatPassViewRules.Column, holder: Frame, s: Siz
 	local n = words("N", chip, Kit.pillText(s.numText, s.num, 0))
 	n.Size = UDim2.fromScale(1, 1)
 	n.Text = tostring(column.level)
+	if bright() and not column.reached then
+		chip.BackgroundColor3 = CatPassBright.TRACK
+		n.TextColor3 = Kit.WHITE
+	end
 
 	if festive then
 		-- (christmasEvent) the numbers on one line between the rows: free on top, the line, paid under it
@@ -739,6 +775,7 @@ local function layoutKey(s: Sizes, short: boolean): string
 		if fits() then "fits" else "-",
 		if described() then "described" else "-",
 		if canSeeChances then "chances" else "-",
+		if CatPassBright.on() then "bright" else "-",
 	}, "|")
 end
 
@@ -973,6 +1010,12 @@ local function drawNow()
 	local trackAll = CatPassViewRules.claimAll(columns)
 	local buy = trackBuy and not page
 	local all = trackAll and not page
+	-- (passBright) the Paid row's label is the buy button, the price on it, beside the locked rewards
+	local vivid = bright()
+	local sells = vivid and CatPassViewRules.canBuy(now) and paidPrice ~= nil
+	if sells then
+		s.label = UNLOCK_WIDE
+	end
 	local oneRow = short or sell ~= nil
 	local inHead = oneRow and (trackBuy or trackAll)
 	local home: Instance = if oneRow then p.head else p.foot
@@ -1021,7 +1064,8 @@ local function drawNow()
 			below = s.pad,
 			short = short,
 			price = ShopViewRules.priceText(paidPrice or 0),
-			buyWord = `Unlock {paidWord}`,
+			buyWord = if bright() then `Buy {paidWord} Pass` else `Unlock {paidWord}`,
+			bright = bright(),
 			ownWord = `{paidWord} unlocked`,
 			says = `Buy the {paidWord} track for {paidPrice or 0} Robux`,
 		})
@@ -1167,18 +1211,21 @@ local function drawNow()
 	p.pageRoom.Visible = held > 0
 	p.pageRoom.Size = UDim2.fromOffset(held, 1)
 	local barW = math.max(inner - taken, FIT_BAR_MIN)
+	local points = if vivid then p.pointsBright else p.points
+	p.points.Visible, p.pointsBright.Visible = not vivid, vivid
+	p.bar.BackgroundColor3 = if vivid then CatPassBright.TRACK else BAR_BACK
 	p.bar.Size = UDim2.fromOffset(barW, s.head - 12)
 	RoundFill.set(p.fill, CatPassViewRules.fill(now)) -- (barRound) inside the round ends
 	p.fill.Visible = CatPassViewRules.fill(now) > 0
-	p.points.Text = if inScene
+	points.Text = if inScene
 		then CatPassViewRules.toNext(now) -- (christmasEvent) the short bar keeps the plain digits
 		else CatPassViewRules.pointsText(now)
 	-- (textSizeFit, issue 3056) "40 / 100" grows with the player's text size only as far as the bar's round ends hold
 	-- it: Largest text on a small phone ran it past them
-	p.points.TextSize = Kit.fitWide(p.points.Text, s.headText - 4, barW - (s.head - 12) - 4)
+	points.TextSize = Kit.fitWide(points.Text, s.headText - 4, barW - (s.head - 12) - 4)
 	local _, short = Kit.screenScale()
 	if short then
-		Kit.keepSmall(p.points, math.max(s.headText - 4, Kit.MIN_TEXT)) -- (bigTextTrue, issue 4512) inside the bar
+		Kit.keepSmall(points, math.max(s.headText - 4, Kit.MIN_TEXT)) -- (bigTextTrue, issue 4512) inside the bar
 	end
 	local big = if festive then CatPassViewRules.nextBig(now, LiveFlags.isOn) else nil
 	local xmasLook = {
@@ -1197,6 +1244,7 @@ local function drawNow()
 			else "",
 		wardrobe = wardrobe,
 		waiting = CatPassViewRules.waiting(columns),
+		freeLabel = if vivid then CatPassBright.FREE_LABEL else nil,
 	}
 	CatPassXmas.apply(p.xmas, festive, xmasLook)
 	-- (passAllPic, issue 4263) the gift picture on Claim all's left, the words centred between it and the red count;
@@ -1231,6 +1279,7 @@ local function drawNow()
 	CatPassInfo.apply(p.info, {
 		-- (shortMenuFit) not on the shortest screens (705 x 338): there its row pushed the Paid row off the bottom
 		shown = described() and not (tiny and fits()),
+		bright = vivid,
 		paidOn = now.paidOn,
 		levels = #columns,
 		height = s.info,
@@ -1306,10 +1355,22 @@ local function drawNow()
 	p.labels.Size = UDim2.fromOffset(s.label, trackH)
 	for _, label in { p.freeLabel, p.paidLabel } do
 		label.TextSize = s.numText
-		label.Size = UDim2.fromOffset(s.label, s.tileH)
+		label.Size = UDim2.fromOffset(if vivid then s.label - LABEL_GAP else s.label, s.tileH)
 	end
 	p.freeLabel.Position = UDim2.fromOffset(0, top)
 	p.paidLabel.Position = UDim2.fromOffset(0, top + s.tileH + rowGap + between)
+	p.unlock.Visible = sells and not page
+	p.paidLabel.Visible = not p.unlock.Visible
+	if p.unlock.Visible then
+		p.unlock.Position = p.paidLabel.Position
+		CatPassBright.applyUnlock(
+			p.unlock,
+			s.label - LABEL_GAP,
+			s.tileH,
+			ShopViewRules.priceText(paidPrice or 0),
+			`Buy the {paidWord} track for {paidPrice or 0} Robux`
+		)
+	end
 	p.track.Position = UDim2.fromOffset(s.label, 0)
 	p.track.Size = UDim2.new(1, -s.label, 0, trackH)
 	local step = s.tileW + s.gap
@@ -1628,6 +1689,11 @@ function CatPassWindow.build(root: Instance): Frame
 	local points = words("Points", bar, 22)
 	points.Size = UDim2.fromScale(1, 1)
 	points.ZIndex = 2
+	local pointsBright = Kit.outlined("PointsBright", bar)
+	pointsBright.AutomaticSize = Enum.AutomaticSize.None
+	pointsBright.Size = UDim2.fromScale(1, 1)
+	pointsBright.ZIndex = 2
+	pointsBright.Visible = false
 	local calendar = frame("Calendar", head)
 	calendar.LayoutOrder = 4
 	Icons.draw("Calendar", calendar)
@@ -1675,6 +1741,7 @@ function CatPassWindow.build(root: Instance): Frame
 	local paidLabel = words("PaidLabel", labels, 19)
 	paidLabel.TextColor3 = Kit.INK_SOFT
 	paidLabel.Text = CatPassViewRules.PAID_LABEL
+	local unlock = CatPassBright.buildUnlock(labels, CatPassWindow.buy)
 	local track = Instance.new("ScrollingFrame")
 	track.Name = "Track"
 	track.BackgroundTransparency = 1
@@ -1744,12 +1811,14 @@ function CatPassWindow.build(root: Instance): Frame
 		bar = bar,
 		fill = fill,
 		points = points,
+		pointsBright = pointsBright,
 		calendar = calendar,
 		days = days,
 		middle = middle,
 		labels = labels,
 		freeLabel = freeLabel,
 		paidLabel = paidLabel,
+		unlock = unlock,
 		track = track,
 		foot = foot,
 		buy = buy,
