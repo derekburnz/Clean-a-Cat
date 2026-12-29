@@ -3469,7 +3469,6 @@ function ScrubController.rinseBeside(v: Visit, cat: Cat, ray: Ray?): boolean
 	local Rest = require(Shared:WaitForChild("RinseRestRules"))
 	if
 		ray == nil
-		or v.work ~= nil -- (washThorough) its dot shows where to go: every side is the player's to do
 		or v.step ~= "smell"
 		or not v.rinsing
 		or not LiveFlags.isOn(Rest.FLAG)
@@ -3485,7 +3484,10 @@ function ScrubController.rinseBeside(v: Visit, cat: Cat, ray: Ray?): boolean
 		end
 	end
 	local box, size = cat.model:GetBoundingBox()
-	local at = Rest.aim(ray.Origin, ray.Direction, box.Position, size, foam)
+	-- (washThorough) a longer wash counts a hand that stays on one spot slowly, so the water is not led to the foam there
+	local at = if v.work
+		then Rest.beside(ray.Origin, ray.Direction, box.Position, size)
+		else Rest.aim(ray.Origin, ray.Direction, box.Position, size, foam)
 	if at == nil then
 		return false
 	end

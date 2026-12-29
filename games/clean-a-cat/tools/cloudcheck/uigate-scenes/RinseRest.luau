@@ -4,6 +4,7 @@
 -- points past him, and the bar stood still for as long as it stayed. It fails (a script error, which the gate counts)
 -- when:
 --   * switch on: a rinse is not over in MOST seconds under a finger resting on the side of his face or just beside him
+--   * the same on a cat with the longer wash (washThorough), in MOST_LONG seconds
 --   * switch off: no such rinse stands still (the stall is then not what this scene measures)
 --   * a hand that sweeps over him rinses clearly faster or slower with the switch on than off
 -- Built from ThoroughWash.luau. Nothing is drawn, and one size: a rinse is the same work at each.
@@ -152,13 +153,13 @@ end
 
 
 -- One rinse: a circling hand does the scrub and the foam, then `rinse` moves the finger. Its seconds, or nil when it is
--- not over in MOST.
-local MOST = 6
+-- not over in MOST, or MOST_LONG on a cat with the longer wash (`long`).
+local MOST, MOST_LONG = 6, 25
 local catId = 5210
-local function rinsed(kind, dirt, rinse)
+local function rinsed(kind, dirt, rinse, long)
 	catId += 1
 	hand.up()
-	UIShim.fire(Remotes.event("CatReady").OnClientEvent, catId, kind, { "smell" }, {}, nil, 5, dirt, true)
+	UIShim.fire(Remotes.event("CatReady").OnClientEvent, catId, kind, { "smell" }, {}, nil, 5, dirt, true, long == true)
 	advance(4)
 	local cat = catModel()
 	if cat == nil then
@@ -173,7 +174,7 @@ local function rinsed(kind, dirt, rinse)
 		t += FRAME
 		if step == "rinse" then
 			took += FRAME
-			if took > MOST then
+			if took > (if long then MOST_LONG else MOST) then
 				return nil
 			end
 			rinse(took, x1, y1, x2, y2)
@@ -229,6 +230,19 @@ return {
 				if #out > 0 then
 					fail(`the rinse was not over after {MOST} s under a resting finger ({table.concat(out, "; ")})`)
 				end
+			end),
+		},
+		{
+			"RinseRestLong",
+			staged(function()
+				h.flag("rinseRest", true)
+				h.flag("washThorough", true)
+				for _, cat in CATS do
+					if rinsed(cat[1], cat[2], rest(0.62, 0.3), true) == nil then
+						fail(`the longer rinse of {cat[1]} was not over after {MOST_LONG} s under a resting finger`)
+					end
+				end
+				h.flag("washThorough", false)
 			end),
 		},
 		{
