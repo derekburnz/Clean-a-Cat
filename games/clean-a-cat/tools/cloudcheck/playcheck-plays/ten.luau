@@ -10,7 +10,8 @@ local Play = {
 	selftest = {
 		{ off = { "questTen" }, want = { "the ten: the first quest" } },
 		{ off = { "shampooOn" }, want = { "the ten: Use Bubble Shampoo once it is bought" } },
-		{ off = { "questSteps" }, want = { "the ten: the steps inside the quests" } },
+		-- only the first three findings are kept, and with the switch off these come first
+		{ off = { "questSteps" }, want = { "the ten: Build opened before the look at the coins is lost" } },
 	},
 }
 

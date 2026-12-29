@@ -8,6 +8,7 @@ return function()
 	local PassWearRules = require(Shared.PassWearRules)
 	local Remotes = require(Shared.Remotes)
 	local RollRules = require(Shared.RollRules)
+	local TownStallRules = require(Shared.TownStallRules)
 
 	local function ids(rarity: string?): { string }
 		local out: { string } = {}
@@ -202,6 +203,97 @@ return function()
 			)
 			expect(CosmeticCrateRules.prizeText("CoinsRare")).to.equal(
 				"1,000 coins are yours! You have all these looks"
+			)
+		end)
+	end)
+
+	describe("one crate for looks and decor (oneLookCrate, issue 5171)", function()
+		local function all(_flag: string): boolean
+			return true
+		end
+
+		it("ships behind a switch that starts off, and holds only looks without it", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[CosmeticCrateRules.ONE_FLAG]).to.equal(true)
+			expect(#CosmeticCrateRules.inside()).to.equal(13)
+			expect(CosmeticCrateRules.sells(0, {})).to.equal(false)
+		end)
+
+		it("holds every Decor Crate piece once, at the same rarity chances", function()
+			expect(#CosmeticCrateRules.inside(all)).to.equal(13 + #TownStallRules.DECOR_CRATE_POOL)
+			for _, id in TownStallRules.DECOR_CRATE_POOL do
+				expect(CosmeticCrateRules.decorOf(id)).to.be.ok()
+				expect(CosmeticCrateRules.lookOf(id)).to.equal(nil)
+			end
+			local lines = CosmeticCrateRules.lines({}, all)
+			expect(lines[1].text).to.equal("Rare 7% each")
+			expect(lines[2].text).to.equal("Epic 4.8% each")
+			expect(lines[3].text).to.equal("Legendary 2% each")
+		end)
+
+		it("gives all of it with nothing twice, and every list on the way adds to 100", function()
+			local random = Random.new(11)
+			local count = #CosmeticCrateRules.inside(all)
+			for _ = 1, 10 do
+				local owned: { string } = {}
+				local luck, opened = 0, 0
+				while #owned < count and opened < 3000 do
+					local total = 0
+					for _, row in CosmeticCrateRules.odds(owned, all) do
+						total += row.percent
+					end
+					expect(math.abs(total - 100) < 1e-6).to.equal(true)
+					local prize: string
+					prize, luck = CosmeticCrateRules.roll(owned, luck, random:NextNumber(), all)
+					opened += 1
+					if CosmeticCrateRules.coinsOf(prize) == nil then
+						expect(table.find(owned, prize)).to.equal(nil)
+						table.insert(owned, prize)
+					end
+				end
+				expect(#owned).to.equal(count)
+			end
+		end)
+
+		it("counts a piece the player can not get any more as owned", function()
+			local pool = table.clone(TownStallRules.DECOR_CRATE_POOL) :: { string }
+			table.remove(pool, table.find(pool, "FishTank"))
+			local owned = CosmeticCrateRules.withBuilt({ "SantaHat" }, pool, all)
+			expect(table.concat(owned, ",")).to.equal("SantaHat,FishTank")
+			expect(table.concat(CosmeticCrateRules.readOwned("SantaHat,FishTank"), ",")).to.equal(
+				"SantaHat,FishTank"
+			)
+		end)
+
+		it("is sold only with room for it and a Legendary still to get", function()
+			local legends: { string } = {}
+			for _, entry in CosmeticCrateRules.inside(all) do
+				if entry.rarity == "Legendary" then
+					table.insert(legends, entry.id)
+				end
+			end
+			expect(CosmeticCrateRules.sells(0, {}, all)).to.equal(true)
+			expect(CosmeticCrateRules.sells(CosmeticCrateRules.MAX, {}, all)).to.equal(false)
+			expect(CosmeticCrateRules.sells(0, legends, all)).to.equal(false)
+			-- so no open of a bought crate pays more coins than the crate cost
+			for _, rarity in { "Rare", "Epic" } do
+				expect(CosmeticCrateRules.COINS[rarity] < TownStallRules.DECOR_CRATE_PRICE).to.equal(
+					true
+				)
+			end
+		end)
+
+		it("shows every chance and the luck count at the Market", function()
+			local rows = CosmeticCrateRules.marketOdds({}, 14, all)
+			expect(#rows).to.equal(#CosmeticCrateRules.inside(all) + 1)
+			for _, row in rows do
+				expect(row.name ~= "" and row.icon ~= "" and row.chance ~= "").to.equal(true)
+			end
+			expect(rows[#rows].chance).to.equal("In 14")
+		end)
+
+		it("says a decor piece stands in the spa", function()
+			expect(CosmeticCrateRules.prizeText("FishTank")).to.equal(
+				"Fish Tank is yours! In your spa now"
 			)
 		end)
 	end)
