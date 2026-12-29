@@ -88,6 +88,9 @@ LOADING = (0.05, 0.15)  # of all sessions: left before the save loaded
 TEN_SECONDS = (0.05, 0.15)  # of first sessions: gone in the first 10 seconds
 FAR_AWAY = (0.05, 0.20)  # of all leaves: far from the spa. Under the first is hardly any, over the second is many
 SAVE_ERRORS = (0.01, 0.05)  # of the save store's answers
+# Issue 4723's pass mark, set before its data: of the players who washed the first cats, the share who never hire Jo. Up to
+# the first the lit Helpers button works, past the second it does not, between them it is read again a day later.
+HIRE_JO, HIRE_JO_PLAYERS = (0.47, 0.52), 200
 FEW, SOME = 10, 50  # under FEW nothing is said, under SOME the line says that chance is in it
 SURE = 2.0  # how many standard errors apart two shares are before one is called more or fewer
 TIME_LEFT = ("0_15s", "15_60s", "1_5m", "5_30m", "30m_2h", "2h_up")  # BuildWaitRules.BANDS
@@ -552,6 +555,15 @@ def read_players(api, now, since, days, say, place="", tally=None):
             for end, name in ((PAID_STEP, "first_quest_paid"), (HIRED_STEP, "helper_hired"))
         ]
         return "; ".join(told)
+
+    def hired_jo():
+        """(issue 4723) Whether enough new players do the Hire Jo quest. goals_v4 only: servers too old for the
+        lit Helpers button do not send it."""
+        counts = {name: players for _, name, players in funnel("since", "goals_v4")}
+        whole = counts.get("wash_first_cats", 0)
+        if whole < HIRE_JO_PLAYERS:
+            return NO_DATA
+        return share_word(max(whole - counts.get("hire_jo", 0), 0), whole, *HIRE_JO)
 
     def devices(end):
         def work():
@@ -1153,6 +1165,7 @@ def read_players(api, now, since, days, say, place="", tally=None):
     # From first_recap_closed (25) to the second cat's recap (39), where half of the new players were lost.
     check("First recap to the second cat (onboarding_v4)", path("onboarding_v4", first=25, last=39))
     check("After the first recap, against before (onboarding_v4)", after_recap)
+    check("Hire Jo after the first wash, against its pass mark (goals_v4)", hired_jo)
     check("Spa open but no goal card", between("spa", "card", ONE_STEP))
     check("Spa open but no customer's cat picked up", between("spa", "picked", ONE_STEP))
     check("Picked up a cat but never paid for a wash", between("picked", "paid", ONE_STEP))
@@ -1401,7 +1414,7 @@ def selftest():
     }
 
     # words: what the builds of each side call the first minute, "old", "new" or "both" (issue 4827)
-    def players_world(first_minute, few=False, fail=None, words=("old", "old")):
+    def players_world(first_minute, few=False, fail=None, words=("old", "old"), jo=None):
         def event(body):
             only = {one["dimension"]: one["values"] for one in body["filter"]}
             name, by = only["CustomEventName"][0], (body.get("breakdown") or [None])[0]
@@ -1482,6 +1495,8 @@ def selftest():
                 return {step: (shown, count - count // 3) for step, (shown, count) in whole.items()}
             # and met their first quest on each side of the switches crateGoalGone and questTen: a sixth on goals_v3, a sixth
             # on goals_v4 with a quest only it has (more did it than wash_first_cats, so it is never the furthest), the rest on goals_v2
+            if jo and only["FunnelName"] == "goals_v4":
+                return {"2": ("wash_first_cats", jo[0]), "3": ("hire_jo", jo[1])}
             if only["FunnelName"] in ("goals_v3", "goals_v4"):
                 sixth = {step: (shown, count // 6) for step, (shown, count) in whole.items()}
                 return sixth | ({"17": ("claim_daily_gift", 563)} if only["FunnelName"] == "goals_v4" else {})
@@ -1578,6 +1593,19 @@ def selftest():
         assert "Left in the first minute: bad; more than before" in text, text
         assert f"Left in the first ten seconds: {ten}" in text, text
         assert "with the save still loading, new or not: more players than these" in text, text
+    # the Hire Jo pass mark (issue 5077): both edges, one player under the fewest it takes, and no player at the wash
+    for jo, word in (
+        ((1000, 530), OK),
+        ((1000, 529), LOOK),
+        ((1000, 480), LOOK),
+        ((1000, 479), BAD),
+        ((200, 0), BAD),
+        ((199, 199), NO_DATA),
+        ((0, 0), NO_DATA),
+    ):
+        text, failed = players(first_minute=641, jo=jo)
+        assert failed == 0 and not digits(text), text
+        assert f"against its pass mark (goals_v4): {word}\n" in text, (jo, text)
     # our own counts (issue 4826): Roblox has none of these since the change, our store has them
     rules = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../src/shared/EventTallyRules.luau")
     with open(rules, encoding="utf-8") as file:
