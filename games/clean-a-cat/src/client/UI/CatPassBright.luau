@@ -113,7 +113,9 @@ function CatPassBright.buildUnlock(parent: Instance, buy: () -> ()): TextButton
 	local button = Window.button("UnlockRow", "", parent, GOLD_TOP, GOLD_BOTTOM)
 	button.Visible = false
 	button:SetAttribute("RobuxBuy", true) -- (gamepadSafeBuy, issue 3006) never the gamepad's first pick
-	button.Activated:Connect(buy)
+	button.Activated:Connect(function()
+		buy()
+	end)
 	local crown = Instance.new("Frame")
 	crown.Name = "Crown"
 	crown.BackgroundTransparency = 1

@@ -1227,6 +1227,13 @@ local function drawNow()
 	if short then
 		Kit.keepSmall(points, math.max(s.headText - 4, Kit.MIN_TEXT)) -- (bigTextTrue, issue 4512) inside the bar
 	end
+	if vivid then
+		-- (passBright) with their outline the digits need more room than plain ink: smaller on the shortest bar
+		local size = s.headText - 4
+		local wide = SmallFit.measure(points.Text, size) * 1.15 + 8
+		local room = barW - (s.head - 12)
+		SmallFit.hold(points, math.floor(math.min(size, size * room / wide)))
+	end
 	local big = if festive then CatPassViewRules.nextBig(now, LiveFlags.isOn) else nil
 	local xmasLook = {
 		scene = if inScene then s.scene else 0,
