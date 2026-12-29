@@ -127,8 +127,9 @@ Remotes.ClientToServer = {
 	"RequestWearTitle", -- (key: a TitleRules title key, or "" for none)  2 a second (burst 4); switches achievements and
 	-- achievementTitles on, save loaded, the card open, the title owned (its tier claimed): wears it, or none
 	-- Game passes (PassService, behind passes).
-	"RequestPass", -- (key: one of Passes.KEYS)  1 a second; switch on, save loaded, the pass created and priced, not
-	-- owned yet: opens Roblox's purchase prompt for it (the only way one opens)
+	"RequestPass", -- (key: one of Passes.KEYS, place: one of MomentOfferRules.PLACES or nil)  1 a second; switch on, save
+	-- loaded, the pass created and priced, not owned yet: opens Roblox's purchase prompt for it (the only way one
+	-- opens). The place is only for purchase_step (momentOffer)
 	-- Robux crates (CrateShopService, behind crateShop and pets).
 	"RequestBuyCrate", -- (key: one of CrateRules.SHOP_KEYS)  1 a second; switches on, save loaded, this player's
 	-- PolicyService info allows paid random items, the product created and priced: opens Roblox's purchase prompt

@@ -478,6 +478,7 @@ for _, name in
 		"MouseMoved",
 		"MouseWheelForward",
 		"MouseWheelBackward",
+		"PromptGamePassPurchaseFinished",
 		"TouchTap",
 		"TouchLongPress",
 		"TouchPan",

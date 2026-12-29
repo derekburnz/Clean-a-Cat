@@ -5,7 +5,7 @@
 local Play = {
 	issue = 4711,
 	about = "which purchase prompts the Shop's funnel counts",
-	seconds = 25,
+	seconds = 36,
 	selftest = {
 		{ off = { "shopFunnelV2" }, want = { "the Shop's funnel counts wrong" } },
 	},
@@ -49,8 +49,8 @@ function Play.run()
 		bot:up("ReportStep", "shop", "opened") -- what shop_v1 hears
 		shop("tab", "Featured")
 	end
-	local function pass(key)
-		bot:up("RequestPass", key)
+	local function pass(key, place)
+		bot:up("RequestPass", key, place)
 		task.wait(1)
 	end
 	local function answer(key, bought)
@@ -104,6 +104,20 @@ function Play.run()
 	)
 	bot:leave()
 
+	-- (issue 5142, switch momentOffer) a row in play names its place, and an unknown word is no place
+	bot = join("Mo", 803)
+	task.wait(2)
+	Server.telemetry = {}
+	for _, place in shared("MomentOfferRules").PLACES do
+		pass("DoubleCoins", place)
+		answer("DoubleCoins", false)
+		expect(`the offer at {place}`, "", `DoubleCoins prompt {place}, DoubleCoins cancelled {place}`)
+	end
+	pass("DoubleCoins", "nowhere")
+	answer("DoubleCoins", false)
+	expect("a place nobody knows", "", "DoubleCoins prompt other, DoubleCoins cancelled other")
+	bot:leave()
+
 	-- (issue 4752) what the Shop's page asks for with one click on a price (joincheck.luau, "shop:prices") opens Roblox's
 	-- prompt for that very thing, once. The Starter Pack's own prompt is in the play "starter".
 	local AllPassesRules, CatPassRules = shared("AllPassesRules"), shared("CatPassRules")
@@ -137,7 +151,7 @@ function Play.run()
 		opens("product", Products.id(season.product), CatPassRules.BUY_REMOTE)
 	end
 	buyer:leave()
-	atLeast("looks", 5)
+	atLeast("looks", 9)
 	atLeast("clicks", 10)
 end
 
