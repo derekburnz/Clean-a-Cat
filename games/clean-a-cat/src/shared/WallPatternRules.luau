@@ -102,11 +102,26 @@ export type Motif = {
 	inks: { Color3 },
 }
 local WHITE = rgb(255, 255, 255)
+local function disk(x: number, y: number, w: number, layer: number, color: Color3?): Dot
+	return { x = x, y = y, w = w, layer = layer, color = color }
+end
+local function block(
+	x: number,
+	y: number,
+	w: number,
+	h: number,
+	layer: number,
+	degrees: number?,
+	color: Color3?
+): Dot
+	local turn = if degrees then math.rad(degrees) else nil
+	return { x = x, y = y, w = w, h = h, layer = layer, color = color, turn = turn }
+end
 local function daisy(): { Dot }
-	local dots: { Dot } = { { x = 0, y = 0, w = 0.72, layer = 1, color = rgb(244, 140, 60) } }
+	local dots: { Dot } = { disk(0, 0, 0.72, 1, rgb(244, 140, 60)) }
 	for k = 0, 4 do
 		local a = math.rad(72 * k)
-		table.insert(dots, { x = math.sin(a) * 0.66, y = math.cos(a) * 0.66, w = 0.76, layer = 0 })
+		table.insert(dots, disk(math.sin(a) * 0.66, math.cos(a) * 0.66, 0.76, 0))
 	end
 	return dots
 end
@@ -114,9 +129,9 @@ WallPatternRules.MOTIFS = table.freeze({
 	Hearts = {
 		-- a square on its point and a disk on each upper side
 		dots = {
-			{ x = 0, y = 0, w = 1, h = 1, layer = 0, turn = math.rad(45) },
-			{ x = -0.354, y = 0.354, w = 1, layer = 1 },
-			{ x = 0.354, y = 0.354, w = 1, layer = 2 },
+			block(0, 0, 1, 1, 0, 45),
+			disk(-0.354, 0.354, 1, 1),
+			disk(0.354, 0.354, 1, 2),
 		},
 		low = 0.71,
 		top = 0.86,
@@ -128,10 +143,10 @@ WallPatternRules.MOTIFS = table.freeze({
 	},
 	Clouds = {
 		dots = {
-			{ x = 0, y = -0.2, w = 2, h = 0.9, layer = 0 },
-			{ x = -1, y = -0.2, w = 0.9, layer = 1 },
-			{ x = 1, y = -0.1, w = 1.1, layer = 1 },
-			{ x = 0.05, y = 0.2, w = 1.5, layer = 2 },
+			block(0, -0.2, 2, 0.9, 0),
+			disk(-1, -0.2, 0.9, 1),
+			disk(1, -0.1, 1.1, 1),
+			disk(0.05, 0.2, 1.5, 2),
 		},
 		low = 0.65,
 		top = 0.95,
@@ -154,11 +169,11 @@ WallPatternRules.MOTIFS = table.freeze({
 	Fish = {
 		-- a round body, a tail of two fins behind it, a stripe and an eye
 		dots = {
-			{ x = 0.25, y = 0, w = 1.3, layer = 1 },
-			{ x = -0.62, y = 0.26, w = 0.42, h = 0.9, layer = 0, turn = math.rad(-55) },
-			{ x = -0.62, y = -0.26, w = 0.42, h = 0.9, layer = 2, turn = math.rad(-125) },
-			{ x = 0.1, y = 0, w = 0.24, h = 1.1, layer = 3, color = rgb(255, 249, 242) },
-			{ x = 0.56, y = 0.16, w = 0.24, layer = 3, color = rgb(47, 62, 92) },
+			disk(0.25, 0, 1.3, 1),
+			block(-0.62, 0.26, 0.42, 0.9, 0, -55),
+			block(-0.62, -0.26, 0.42, 0.9, 2, -125),
+			block(0.1, 0, 0.24, 1.1, 3, nil, rgb(255, 249, 242)),
+			disk(0.56, 0.16, 0.24, 3, rgb(47, 62, 92)),
 		},
 		low = 0.67,
 		top = 0.67,
