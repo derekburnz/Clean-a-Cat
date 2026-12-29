@@ -15,7 +15,7 @@ The fully animated story format (scenes rendered from scripts, with a voice and 
 1. Growth-Agent (its Social Video helper) plans the video and writes the script and caption. See `areas/growth/playbooks/short-video-format.md`.
 2. Sync-Agent records real gameplay from a shot list.
 3. Motion-FX-Agent cuts with these tools and checks the result.
-4. The owner approves, uploads the page video and says when a social post may go out.
+4. The owner uploads the page video. A social post needs no OK from the owner: growth checks and schedules it (`library/areas/growth/playbooks/buffer-posting.md`).
 
 ## Rules
 - No rendered video, voice file or picture from another game is kept here. Tools only.
