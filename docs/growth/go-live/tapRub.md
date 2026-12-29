@@ -1,0 +1,1 @@
+- `tapRub` (issue 5169): a tap in the scrub, the foam and the brush counts as a short rub, and the hint hand rubs there. Needs nothing. Client only, nothing sent or saved. May go live with the next push once dev has it on; note the minute, minutes one to three and the wash step at leaving are read a day later.
