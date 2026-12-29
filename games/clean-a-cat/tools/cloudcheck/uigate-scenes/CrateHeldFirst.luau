@@ -59,6 +59,7 @@ local function start(counts, decor)
 	for _, flag in FLAGS do
 		h.flag(flag, true)
 	end
+	game:GetService("ReplicatedStorage"):SetAttribute("LiveFlag_oneLookCrate", false) -- dev has it on: no Decor Crate then
 	h.UI.closeAll()
 	h.UIShim.advance(0.5)
 	hold(counts, decor)
