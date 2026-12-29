@@ -19,6 +19,7 @@ holds more than Roblox does; that needs TALLY_KEY (scope universe-datastores.obj
 import http.client
 import json
 import os
+import random
 import re
 import sys
 import time
@@ -132,7 +133,7 @@ SHORT_VISITS = 0.6  # a country's visits are short under this share of everyone'
 # The custom events whose newest day is named: they stopped arriving once with nothing in the log to show it (issue 4686).
 ARRIVING = ("session_end", "step_time", "quit_point", "shop_visit")
 # The events our own store counts too (EventTallyRules.EVENTS; the self test holds the two together).
-TALLIED = ("session_end", "leave_where", "quit_point", "shop_visit", "shop_tab", "shop_tap", "step_time")
+TALLIED = ("session_end", "leave_where", "quit_point", "quit_when", "shop_visit", "shop_tab", "shop_tap", "step_time")
 
 
 # What a refusal is about: these words are looked for in Roblox's answer and only they are printed, never its text.
@@ -179,27 +180,33 @@ def send(method, url, key, body=None):
         raise ApiError("no answer") from None
 
 
+BUSY = ("HTTP 429", "HTTP 500", "HTTP 502", "HTTP 503", "HTTP 504", "no answer")
+
+
 class Api:
     def __init__(self, universe, key, call=send, wait=time.sleep):
         self.universe, self.key, self.call, self.wait = universe, key, call, wait
 
-    def ask(self, body):
-        """One query, with two more tries for a busy server, polled until it is done. Its list of series."""
-        url = f"{BASE}v1/universes/{self.universe}/metrics"
-        for attempt in range(3):
+    def patient(self, method, url, body=None):
+        """One call, tried again when the server is busy. Reads that run at once share one limit (HTTP 429), so those waits
+        are longer, more of them, and never the same for two reads."""
+        for attempt in range(6):
             try:
-                reply = self.call("POST", url, self.key, body)
-                break
+                return self.call(method, url, self.key, body)
             except ApiError as error:
-                busy = ("HTTP 429", "HTTP 500", "HTTP 503", "HTTP 504", "no answer")
-                if attempt == 2 or not str(error).startswith(busy):
+                many = str(error).startswith("HTTP 429")
+                if attempt >= (5 if many else 2) or not str(error).startswith(BUSY):
                     raise
-                self.wait((20 if str(error).startswith("HTTP 429") else 5) * (attempt + 1))
+                self.wait(15 * (attempt + 1) + random.uniform(0, 15) if many else 5 * (attempt + 1))
+
+    def ask(self, body):
+        """One query, polled until it is done. Its list of series."""
+        reply = self.patient("POST", f"{BASE}v1/universes/{self.universe}/metrics", body)
         for tries in range(20):
             if reply.get("done"):
                 break
             self.wait(min(tries + 1, 3))
-            reply = self.call("GET", BASE + str(reply.get("path", "")).lstrip("/"), self.key)
+            reply = self.patient("GET", BASE + str(reply.get("path", "")).lstrip("/"))
         if not reply.get("done"):
             raise ApiError("still running")
         if reply.get("error"):
@@ -651,6 +658,32 @@ def read_players(api, now, since, days, say, place="", tally=None):
 
         return work
 
+    def lost_most(name, first=1, names=8):
+        """The steps of a funnel that lose the most players, most first: the biggest gap by players, not by share."""
+
+        def work():
+            steps = [one for one in funnel("since", name) if one[0].isdigit() and int(one[0]) >= first]
+            if not steps or steps[0][2] < FEW:
+                return NO_DATA
+            lost = {label: here - there for (_, _, here), (_, label, there) in zip(steps, steps[1:]) if here > there}
+            chance = "" if steps[0][2] >= SOME else " (few players so partly chance)"
+            top = sorted(lost, key=lambda label: (-lost[label], label))[:names]
+            whole = sum(lost.values())
+            half, so_far = [], 0  # the fewest steps that hold half of everyone lost
+            for label in top:
+                half.append(label)
+                so_far += lost[label]
+                if so_far >= whole / 2:
+                    break
+            told = ", then ".join(map(safe, top)) or "none"
+            return f"{told}{chance}" + (f"; half of all lost before {', '.join(map(safe, half))}" if so_far >= whole / 2 > 0 else "")
+
+        return work
+
+    def washed_at(step):
+        """How many customers' cats those who stopped at a step had washed by hand (quit_point's third field)."""
+        return lambda: most(events("since", "quit_point", "CustomField3", CustomField1=[step]), 6)
+
     def at_step(name, label, **only):
         return {shown: players for _, shown, players in funnel("since", name, **only)}.get(label, 0)
 
@@ -772,6 +805,19 @@ def read_players(api, now, since, days, say, place="", tally=None):
             return f"{told}; most often at {most(part)}" if sum(part.values()) >= FEW else f"{told}; hardly any"
 
         return work
+
+    def left_at(bands, names=5):
+        """(issue 5114) The step new players stood at as they left in these minutes, most first, with what they did there."""
+        only = {"CustomField2": bands, "CustomField3": chosen}
+        counts = events("since", "quit_when", "CustomField1", **only)
+        if sum(counts.values()) < FEW:
+            return NO_DATA
+        told = []
+        for step in sorted((name for name in counts if counts[name] > 0), key=lambda name: (-counts[name], name))[:names]:
+            doing = events("since", "quit_when", "CustomField3", **{**only, "CustomField1": [step]})
+            did = max(sorted(doing), key=doing.get, default="")
+            told.append(f"{safe(step)} ({safe(did)})")
+        return ", then ".join(told) + ("" if sum(counts.values()) >= SOME else " (few players so partly chance)")
 
     def phones(bands):
         """Whether these bands lose more players on one kind of device than on the others."""
@@ -1157,6 +1203,9 @@ def read_players(api, now, since, days, say, place="", tally=None):
     check("First minute by ad word", ad_words(JOINED, ONE_MINUTE))
     check("Minutes one to three by ad word", ad_words(ONE_MINUTE, THREE_MINUTES))
     check("Play time, mark by mark", path("playtime_v3", last=10))
+    check("Steps that lose the most players (onboarding_v4)", lost_most("onboarding_v4"))
+    check("Marks of play time that lose the most players", lost_most("playtime_v3"))
+    check("Main quests that lose the most players (goals_v4)", lost_most("goals_v4"))
     # visit_v1 to its tenth minute (step 11): the marks after it are long stretches that lose many on a good day too.
     for session, label in (("first_session", "First visits"), ("later_session", "Later visits")):
         check(f"{label}, minute by minute (visit_v1)", path("visit_v1", last=11, CustomField2=[session]))
@@ -1210,6 +1259,7 @@ def read_players(api, now, since, days, say, place="", tally=None):
     check("Left in the first ten seconds", first_ten)
     check("Left in the first minute", ended_in(first_minute, FIRST_MINUTE))
     check("Left in minutes one to three", ended_in(one_to_three, FIRST_THREE))
+    check("Step reached by those who left in minutes one to three", lambda: left_at(one_to_three))
     check("Left early by device", lambda: phones(first_minute))
     check("Stopped in the opening", stopped(OPENING))
     check("Stopped in the first customer's wash", stopped(FIRST_CUSTOMER))
@@ -1217,6 +1267,15 @@ def read_players(api, now, since, days, say, place="", tally=None):
     check("Doing as they left", lambda: most(events("since", "session_end", "CustomField1", CustomField3=first)))
     washing = {"CustomField1": ["washing"], "CustomField3": first}
     check("Wash step as they left", lambda: most(events("since", "session_end", "CustomField2", **washing)))
+    # The same for the weakest minutes alone (issue 5111), and how many cats those who stop after the first recap washed.
+    early = {"CustomField1": chosen, "CustomField3": one_to_three}
+    check("Doing as they left in minutes one to three", lambda: most(events("since", "session_end", "CustomField1", **early), 6))
+    early = {"CustomField1": ["washing"], "CustomField3": one_to_three}
+    check("Wash step as they left in minutes one to three", lambda: most(events("since", "session_end", "CustomField2", **early), 6))
+    windows = {"CustomField1": ["window"], "CustomField3": one_to_three}
+    check("Window open as they left in minutes one to three", lambda: shop_most("session_end", "CustomField2", **windows)())
+    for step in ("first_quest_paid", "helpers_opened", "shampoo_bought"):
+        check(f"Cats washed by those who stopped at {step}", washed_at(step))
     check("Stuck for half a minute at", lambda: most(events("since", "stuck", "CustomField1")))
     check("Left while a build ran, first sessions (build_wait)", lambda: builds("first"))
     check("Left while a build ran, later sessions (build_wait)", lambda: builds("later"))
@@ -1614,6 +1673,30 @@ def selftest():
     assert sorted(re.findall(r"^\t(\w+) = \{", listed, re.M)) == sorted(TALLIED), listed
     assert f'EventTallyRules.STORE = "{Tally.STORE}"' in source
 
+    # a busy Roblox, while asking and while waiting for the answer (issue 5118)
+    def busy_api(*answers):
+        left, waits = list(answers), []
+
+        def call(method, url, key, body=None):
+            one = left.pop(0)
+            if isinstance(one, str):
+                raise ApiError(one)
+            return one
+
+        return Api("1", secret, call, waits.append), left, waits
+
+    many, later, done = "HTTP 429", {"path": "x"}, {"done": True, "response": {"values": [7]}}
+    api, left, waits = busy_api(many, many, later, many, many, many, many, many, done)
+    assert api.ask({}) == [7] and not left and sum(waits) < 420, waits
+    for answers in ((many,) * 6, ("HTTP 503",) * 3, (many, many, many, "HTTP 503"), ("HTTP 403",), (later, "HTTP 403")):
+        api, left, _ = busy_api(*answers)
+        try:
+            api.ask({})
+        except ApiError as error:
+            assert str(error) == answers[-1] and not left, (answers, error)
+        else:
+            raise AssertionError(answers)
+
     def store(rows, busy=0, fail=None):
         left = [busy]
 
@@ -1638,6 +1721,11 @@ def selftest():
         "leave_where|own_spa|home|first_3_5m|": 613,
         "shop_visit|Only Codes|none|none|": 4177,
         "quit_point|box_landed|phone||": 3,
+        "quit_when|cat_taken|first_1_3m|idle|": 613,
+        "quit_when|cat_taken|first_1_3m|carrying|": 211,
+        "quit_when|cat_mud_off|first_1_3m|washing|": 877,
+        "quit_when|spa_opened|first_1_3m|server_close|": 9643,
+        "quit_when|box_landed|first_10_60s|idle|": 4177,
         "more": 5,
     }
     mine = store(counted, busy=2)
@@ -1653,6 +1741,7 @@ def selftest():
     assert "Left in the first ten seconds: bad; not counted before; by device look: more on phone; doing as they left: idle" in text, text
     assert "Left while far from their spa (leave_where): many; too few players to compare" in text, text
     assert "Tabs seen in a visit, most often: Only Codes\n" in text, text
+    assert "left in minutes one to three: cat_mud_off (washing), then cat_taken (idle)\n" in text, text
     # the same store where Roblox has more: Roblox is read
     out = []
     read_players(players_world(first_minute=641), now, since, 3, out.append, "7", store({"leave_where|town|far_over_1m|first_3_5m|": 5}))
@@ -1715,8 +1804,8 @@ def main():
             when = datetime.strptime(since.rstrip("Z"), "%Y-%m-%dT%H:%M").replace(tzinfo=timezone.utc)
         except ValueError:
             sys.exit("SINCE is a UTC minute, such as 2026-12-25T02:57.")
-        if not now - timedelta(days=27) <= when <= now - timedelta(hours=2):
-            sys.exit("SINCE is between 27 days and 2 hours ago.")
+        if not now - timedelta(days=27) <= when <= now - timedelta(hours=1):
+            sys.exit("SINCE is between 27 days and 1 hour ago.")
         say(f"## New players since {stamp(when)}, against the {days} days before, in words")
         tally, unread = None, 0
         try:
