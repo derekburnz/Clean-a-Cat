@@ -18,8 +18,8 @@ This is not the Blender story engine of `../../story-kit/`. That one renders wit
 | `mix6.py` | The mix for `voice6.py`: same cue list as `mix3.py`, no compressor on the voice, the effects limited on their own, -16 LUFS |
 | `stt.py` | Checks a voice track by reading it back with a speech to text model, to catch a line the voice said wrong |
 | `sheet.sh` | Tiles frames into one sheet to look at ([video-edit-checks](../../playbooks/video-edit-checks.md) section 1) |
-| `grime.js` | Helpers for a dirty cat story: a coat of mud, paint, cake or stone that comes off in blocks where the sponge goes, a cat in the tub, the sponge and the reaching arm, sparks, smoke and twinkles. Used by `storm-cat`, `five-baths` and `jade-statue` |
-| `ex7.py`, `ex8.py`, `exg.py` | More models: the striking cats with their dirt parts, the walking white tiger, the garden and the town. Each runs the top of `export4.py` |
+| `grime.js` | Helpers for a dirty cat story: a coat of mud, paint, cake or stone that comes off in blocks where the sponge goes, a cat in the tub, the sponge and the reaching arm, sparks, smoke and twinkles. Used by every story since `storm-cat` |
+| `ex7.py`, `ex8.py`, `ex9.py`, `exg.py` | More models: the striking cats with their dirt parts, the walking white tiger, the walking Clockwork cat, the garden and the town. Each runs the top of `export4.py` |
 | `film.sh` | Does a whole scene in one go: films it with three workers, writes the cues, mixes and joins (about 2.5 minutes for a 25 second video). Run it after the voice |
 | `join.sh` | Only joins the frames and the sound again, after filming a few frames anew with `node shoot5.js <scene> clip <from> <to> ff_<scene>` |
 | `fin7.py` | Reads every line back from the finished video, with the music and effects in, and prints the script line beside what the speech model heard. Uses the top of `stt.py`; set its scene names |
