@@ -1,0 +1,1 @@
+- Main Quests 3 to 5 lead by themselves (switch `questLead`, issue 5112): which and when, `src/shared/QuestLeadRules.luau` (spec `tests/specs/QuestLeadRules.spec.luau`); `src/client/Controllers/GuideController.luau` (`lead`, `goalWaits`). Gate scenes `QuestLeadShampoo`, `QuestLeadTub`, `QuestLeadDaily` (`tools/cloudcheck/uigate-scenes/QuestLead.luau`).
