@@ -9,13 +9,17 @@
 --   strip(seconds, got) -> Strip          the strip: time played, the next gift's countdown, the bar, how many wait
 --   comeBack(done, switchOn) -> boolean   true when the cards gray out under "Come back tomorrow"
 --   what(index) -> string                 what a card says under its picture, short enough for a phone: "50", "Crate"
+--   words(index) -> Words                  (giftBright) what a gift gives in a few words, longest first
+--   pressed(views, pending, all) -> { CardView }   (giftBright) the cards with a pressed Claim shown as taken
 --   played(seconds) -> string             "4:05" under an hour, "1:02:05" past it
+local CheckinRules = require(script.Parent:WaitForChild("CheckinRules"))
 local CheckinViewRules = require(script.Parent:WaitForChild("CheckinViewRules"))
 local PlayGiftRules = require(script.Parent:WaitForChild("PlayGiftRules"))
 
 local PlayGiftBoardRules = {}
 
 PlayGiftBoardRules.FLAG = "giftBoard"
+PlayGiftBoardRules.BRIGHT_FLAG = "giftBright"
 PlayGiftBoardRules.TOMORROW_FLAG = "giftsTomorrow"
 PlayGiftBoardRules.TOMORROW_TEXT = "Come back tomorrow"
 PlayGiftBoardRules.COLUMNS = 5 -- cards in a row: the five gift ladder is one row, the ten gift ladder two
@@ -113,6 +117,72 @@ function PlayGiftBoardRules.what(index: number): string
 		return "Crate" -- the crate's own picture says which; "Bubble crate" did not fit a phone's card
 	end
 	return CheckinViewRules.what(step.reward)
+end
+
+-- (giftBright, issue 5166) A gift in words: `title` on one line ("4 supplies"), or `amount` ("x4") over `thing`
+-- ("supplies"). Each is a list, the longest first, for a card to take the first that fits.
+export type Words = { title: { string }, amount: { string }, thing: { string } }
+
+function PlayGiftBoardRules.words(index: number): Words
+	local step = PlayGiftRules.steps()[index]
+	if step == nil then
+		return { title = { "" }, amount = { "" }, thing = { "" } }
+	end
+	local reward = step.reward
+	if reward.crate or reward.cosmetic then
+		-- "Cosmetic Crate", or only "Crate" where that is too long: its picture says which
+		local name = CheckinRules.nameOf(reward)
+		local kind = string.match(name, "^(.+) [Cc]rate$")
+		return {
+			title = { name, "Crate" },
+			amount = if kind then { kind, "Crate" } else { "Crate" },
+			thing = { "Crate" },
+		}
+	elseif reward.supplies then
+		local count = 0
+		for _, supply in reward.supplies do
+			count += supply.uses
+		end
+		local known = if #reward.supplies == 1
+			then CheckinViewRules.SUPPLY_WORDS[reward.supplies[1].item]
+			else nil
+		local things = if known then { known[2] } else { "supplies", "items" }
+		local title = {}
+		for _, thing in things do
+			table.insert(title, `{count} {thing}`)
+		end
+		return { title = title, amount = { `x{count}` }, thing = things }
+	elseif reward.coins then
+		return {
+			title = { `{reward.coins} coins`, `{reward.coins}` },
+			amount = { `{reward.coins}` },
+			thing = { "coins" },
+		}
+	end
+	local what = PlayGiftBoardRules.what(index)
+	return { title = { what }, amount = { what }, thing = { what } }
+end
+
+-- (giftBright) While a pressed Claim waits for the server, the gift it takes (with `all`, every waiting one) already
+-- shows as taken, so a tap answers at once.
+function PlayGiftBoardRules.pressed(
+	views: { CardView },
+	pending: boolean,
+	all: boolean
+): { CardView }
+	if not pending then
+		return views
+	end
+	local out: { CardView } = {}
+	for _, view in views do
+		local took = view.state == "claim" or (all and view.state == "ready")
+		local shown = table.clone(view)
+		if took then
+			shown.state = "taken"
+		end
+		table.insert(out, shown)
+	end
+	return out
 end
 
 function PlayGiftBoardRules.played(seconds: number): string
