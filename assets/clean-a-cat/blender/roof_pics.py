@@ -37,6 +37,13 @@ OVERHEADS = {
     "PicnicPlaid": (2, (1,), (0.98, 0.96, 0.92)),
     "Diamonds": (2, (1, 3), (0.87, 0.69, 0.30)),
     "PawPrints": (1, (0, 2), (1.0, 0.59, 0.70)),
+    # (moreWalls, issue 5199)
+    "Hearts": (1, (0, 2), (1.0, 0.55, 0.67)),
+    "Clouds": (1, (0, 2), (0.98, 0.96, 0.92)),
+    "Daisies": (1, (0,), (0.36, 0.66, 0.36)),
+    "Checkers": (2, (1,), (0.59, 0.44, 0.84)),
+    "Fish": (1, (0,), (0.30, 0.68, 0.66)),
+    "RainbowStripes": (2, (1, 3), (0.98, 0.96, 0.92)),
 }
 APRICOT = (0.95, 0.56, 0.32)      # the Peach lantern a step deeper: a big plain peach round read as skin at the image gate
 BUTTER = (1.0, 0.86, 0.40)        # the Moonbeam lantern a step deeper (issue 4927): the pale butter drew as tan

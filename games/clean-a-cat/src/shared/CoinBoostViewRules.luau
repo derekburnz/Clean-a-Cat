@@ -27,7 +27,11 @@
 -- ink rim (green is the colour of Buy everywhere), where every other menu word is bare outlined text. It does not
 -- move, flash or pulse. HUD/SideButtons draws it (CoinBoostViewRules.tagged).
 --
--- Not in the first minutes: only once the tutorial is done (the Player attribute TutorialDone) and HIDE_SECONDS of
+-- boostSooner (issue 5144): about half of new players leave before the three minutes are up and never saw it, so it
+-- comes with the second customer's cat they washed by hand and were paid for, or with the end of the tutorial, whichever
+-- is first, and no wait on top (CoinBoostViewRules.ready and wait).
+--
+-- Not in the first minutes (without boostSooner): only once the tutorial is done (the Player attribute TutorialDone) and HIDE_SECONDS of
 -- this session have passed. Not while the launch coin offer (CoinOfferRules, switch coinOffer) holds the side spot
 -- with the same pass, so one offer shows at a time. Nothing random is sold, so no odds. Pure, so
 -- tests/specs/CoinBoostViewRules.spec.luau covers it; CoinBoostController and HUD/SideButtons use it.
@@ -41,6 +45,8 @@ CoinBoostViewRules.FLAG = "coinBoostButton"
 CoinBoostViewRules.BUY_FLAG = "boostBuyNow" -- (issue 4135) a tap asks for the purchase prompt at once, no Shop
 CoinBoostViewRules.BACK_FLAG = "boostBack" -- (issue 4181) no session wait for a player who comes back
 CoinBoostViewRules.BACK_SECONDS = 60 -- of this session: a tutorial mark seen before this came with the save
+CoinBoostViewRules.SOON_FLAG = "boostSooner" -- (issue 5144) from the second paid wash on
+CoinBoostViewRules.SOON_WASHES = 2 -- customers' cats washed by hand and paid for on this visit
 CoinBoostViewRules.PRICE_FLAG = "boostPrice" -- (issue 4212) the price under the picture is a green price tag
 CoinBoostViewRules.BELOW_FLAG = "boostPriceBelow" -- (issue 4579) the tag stands under the picture, not over its "x2"
 CoinBoostViewRules.BELOW_PICTURE = 0.82 -- the picture's side then, of the button's: both end above the goal card
@@ -100,10 +106,19 @@ function CoinBoostViewRules.priceTop(
 	return picture + rim + 1
 end
 
+-- Whether the player is far enough in: the tutorial's mark, or (boostSooner) `washes` paid hand washes.
+function CoinBoostViewRules.ready(isOn: IsOn, tutorialDone: boolean, washes: number): boolean
+	return tutorialDone
+		or (isOn(CoinBoostViewRules.SOON_FLAG) and washes >= CoinBoostViewRules.SOON_WASHES)
+end
+
 -- Seconds of this session the button waits. `readyAt` is the session second at which the tutorial's mark was first
 -- seen (nil: not noted). (boostBack) A mark seen in the first BACK_SECONDS means the player came back with the
--- tutorial done: no wait.
+-- tutorial done: no wait. (boostSooner) No wait for anyone.
 function CoinBoostViewRules.wait(isOn: IsOn, readyAt: number?): number
+	if isOn(CoinBoostViewRules.SOON_FLAG) then
+		return 0
+	end
 	if
 		isOn(CoinBoostViewRules.BACK_FLAG)
 		and readyAt ~= nil
