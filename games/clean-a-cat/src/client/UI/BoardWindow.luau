@@ -78,6 +78,7 @@ function BoardWindow.build(root: Instance): Frame
 	content.Size = UDim2.new(1, -10, 0, 0)
 	content.Parent = list
 	scroll = list
+	Window.onTextSize(w.layer, redraw)
 	local camera = Workspace.CurrentCamera
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)

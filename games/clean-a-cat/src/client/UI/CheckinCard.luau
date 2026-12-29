@@ -1000,6 +1000,7 @@ function CheckinCard.build(root: Instance): Frame
 			DailyCards.say(shown, secondsLeft())
 		end
 	end)
+	Window.onTextSize(window.layer, redraw)
 	local camera = Workspace.CurrentCamera
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)

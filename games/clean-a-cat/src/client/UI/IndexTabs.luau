@@ -1646,8 +1646,13 @@ end
 
 -- (indexQuick) what the one list's cards are drawn from: when it has not changed, the cards are kept
 local function listSig(blocks: { IndexListRules.Block }, short: boolean): string
-	local out =
-		{ tab, if short then "short" else "full", tostring(Polish.barRoom), tostring(Thin.now) }
+	local out = {
+		tab,
+		if short then "short" else "full",
+		tostring(Polish.barRoom),
+		tostring(Thin.now),
+		tostring(Comfort.textAdded()),
+	}
 	for _, block in blocks do
 		table.insert(
 			out,
@@ -2063,7 +2068,7 @@ redraw = function()
 		local counted = pages[name]
 		local key = `{name == tab}|{counted.have}|{counted.total}|{tabW}|{rowH}|{LiveFlags.isOn(
 			TabPics.FLAG
-		)}|{Thin.now}|{Thin.pictures}|{Thin.counts}|{Thin.name}`
+		)}|{Thin.now}|{Thin.pictures}|{Thin.counts}|{Thin.name}|{Comfort.textAdded()}`
 		local old = Keep.tabs[name]
 		if old and old.key == key then
 			continue -- (indexKeep) the same tab as last drawn stays
@@ -2214,7 +2219,7 @@ redraw = function()
 		local kept: KeptPage? = if keeping
 			then keepPage(
 				tab,
-				`{short}|{Polish.barRoom}|{legend}|{Kit.pillText(19, NEW_H, 3)}`,
+				`{short}|{Polish.barRoom}|{legend}|{Kit.pillText(19, NEW_H, 3)}|{Comfort.textAdded()}`,
 				blocks
 			)
 			else nil
@@ -2667,6 +2672,7 @@ function IndexTabs.build(root: Instance): Frame
 		popWhere = popWhere,
 		popStamps = popStamps,
 	}
+	Window.onTextSize(window.layer, queueRedraw)
 	return window.layer
 end
 

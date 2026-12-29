@@ -1781,13 +1781,7 @@ function CatPassWindow.build(root: Instance): Frame
 		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CatPassViewRules.EVENT_FLAG)
 		:Connect(eventChanged)
 	Workspace:GetAttributeChangedSignal(CatPassViewRules.EVENT_ATTRIBUTE):Connect(eventChanged)
-	-- (bigTextTrue, issue 4673) words held at their usual size are drawn again when the player picks another text size in
-	-- Roblox's menu: with the size worked out for Largest they stayed 1 px tall until the window was opened again
-	Comfort.onTextScaleChanged(function()
-		if window.layer.Visible and LiveFlags.isOn(Comfort.TRUE_FLAG) then
-			redraw()
-		end
-	end)
+	Window.onTextSize(window.layer, redraw)
 	local camera = Workspace.CurrentCamera
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)

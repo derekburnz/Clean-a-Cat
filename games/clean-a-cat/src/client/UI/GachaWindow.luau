@@ -28,6 +28,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BuyGuardRules = require(Shared:WaitForChild("BuyGuardRules"))
+local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local EventGachaRules = require(Shared:WaitForChild("EventGachaRules"))
 local GachaViewRules = require(Shared:WaitForChild("GachaViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -951,6 +952,7 @@ local function screenKey(s: Sizes, short: boolean, scale: number): string
 		scale,
 		s.button,
 		Kit.drawnSize(100),
+		Comfort.textAdded(),
 		tostring(shortTop()),
 		tostring(shortBottom()),
 		SureButton.isOn(),
@@ -1208,6 +1210,7 @@ function GachaWindow.build(root: Instance): Frame
 	pad.Parent = holder
 	list(holder, false, PAGE_GAP)
 	content = holder
+	Window.onTextSize(w.layer, GachaWindow.refresh)
 	local camera = Workspace.CurrentCamera
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(GachaWindow.refresh)

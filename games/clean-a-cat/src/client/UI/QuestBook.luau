@@ -1436,6 +1436,7 @@ function QuestBook.build(root: Instance): Frame
 				window.layer.Visible = false
 			end
 		end)
+	Window.onTextSize(window.layer, redraw)
 	local camera = Workspace.CurrentCamera
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)
