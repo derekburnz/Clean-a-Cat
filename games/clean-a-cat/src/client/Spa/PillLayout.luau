@@ -61,4 +61,26 @@ function PillLayout.keep<K>(pills: { Pill<K> }, limit: number?, near: number?): 
 	return out
 end
 
+-- (switch pillJumpClear, issue 5093) How many px higher a pill has to stand to clear Roblox's jump button, whose corners
+-- are `from` and `to`: 0 for a pill beside it, above it or below it.
+PillLayout.JUMP_FLAG = "pillJumpClear"
+PillLayout.JUMP_CLEAR = 8 -- real px kept between a pill and the button
+PillLayout.LIFT_RATE = 12 -- a second: how fast a pill that already shows eases to its new height
+function PillLayout.lift(center: Vector2, size: Vector2, from: Vector2, to: Vector2): number
+	local low, high = center - size / 2, center + size / 2
+	local gap = PillLayout.JUMP_CLEAR
+	if high.X + gap <= from.X or low.X - gap >= to.X or low.Y >= to.Y then
+		return 0
+	end
+	return math.max(0, high.Y + gap - from.Y)
+end
+
+-- Where a pill lifted `at` px (nil: it just came) stands `dt` seconds on, with `goal` px to reach.
+function PillLayout.ease(at: number?, goal: number, dt: number): number
+	if at == nil or math.abs(goal - at) < 0.5 then
+		return goal
+	end
+	return at + (goal - at) * (1 - math.exp(-PillLayout.LIFT_RATE * dt))
+end
+
 return PillLayout

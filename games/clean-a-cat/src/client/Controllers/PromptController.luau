@@ -17,7 +17,11 @@
 --
 -- It sets the style on this device only, for every prompt in Workspace (the game's own: the opening, the spa and the
 -- boards make theirs there; Roblox's core prompts live elsewhere and are left alone) and every one added later.
+--
+-- (switch pillJumpClear, issue 5093) On a touch screen a pill that would stand under Roblox's jump button moves up until
+-- it is clear of it.
 local ContentProvider = game:GetService("ContentProvider")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -103,6 +107,7 @@ PromptController.TAKE_ATTRIBUTE = TAKE_ATTRIBUTE
 
 local player = Players.LocalPlayer
 local drawn: { [ProximityPrompt]: BillboardGui } = {}
+local lifts: { [BillboardGui]: number } = {} -- (pillJumpClear) px each pill stands higher than its own place
 
 local function style(prompt: ProximityPrompt)
 	-- (tubNoPill, issue 2595) a prompt marked hidden is never drawn: custom style, and show() skips it
@@ -221,16 +226,17 @@ local function show(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTyp
 	local step = prompt:GetAttribute("PillStep")
 	gui.SizeOffset = Vector2.new(SIDE, if type(step) == "number" and step == step then step else 0)
 	local function stand()
+		local up = (lifts[gui] or 0) / HEIGHT
 		local over = prompt:GetAttribute(OVER_ATTRIBUTE)
 		if typeof(over) == "Vector2" and over.X == over.X and over.Y == over.Y then
 			-- (issue 1922) its bottom edge on the top of the cat's heart bar and tag
 			gui.ExtentsOffset = Vector3.zero
 			gui.StudsOffsetWorldSpace = Vector3.new(0, over.X, 0)
-			gui.SizeOffset = Vector2.new(0, 0.5 + over.Y / HEIGHT)
+			gui.SizeOffset = Vector2.new(0, 0.5 + over.Y / HEIGHT + up)
 		elseif prompt:GetAttribute(ABOVE_ATTRIBUTE) == true then
 			gui.StudsOffsetWorldSpace = Vector3.zero
 			gui.ExtentsOffset = Vector3.new(0, 1, 0) -- (counterPills) over the thing's top, centred on it
-			gui.SizeOffset = Vector2.new(0, ABOVE)
+			gui.SizeOffset = Vector2.new(0, ABOVE + up)
 		end
 	end
 	stand()
@@ -370,6 +376,7 @@ local function show(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTyp
 		onEnabled:Disconnect()
 		onMoved:Disconnect()
 		onOver:Disconnect()
+		lifts[gui] = nil
 		if drawn[prompt] == gui then
 			drawn[prompt] = nil
 		end
@@ -406,6 +413,47 @@ local function measure(gui: BillboardGui, camera: Camera): (Vector2?, Vector3?)
 	local width, height = gui.Size.X.Offset, gui.Size.Y.Offset
 	local step = gui.SizeOffset
 	return Vector2.new(point.X + step.X * width, point.Y - step.Y * height), at
+end
+
+-- (pillJumpClear) The corners of Roblox's jump button on the screen, as measure() counts, while it shows.
+local function jumpButton(): (Vector2?, Vector2?)
+	local playerGui = player:FindFirstChildOfClass("PlayerGui")
+	local touch = if playerGui then playerGui:FindFirstChild("TouchGui") else nil
+	if touch == nil or not touch:IsA("ScreenGui") or not touch.Enabled then
+		return nil, nil
+	end
+	local frame = touch:FindFirstChild("TouchControlFrame")
+	local jump = if frame then frame:FindFirstChild("JumpButton") else nil
+	if jump == nil or not jump:IsA("GuiObject") or not jump.Visible then
+		return nil, nil
+	end
+	-- a gui's place is counted from under the top bar, a viewport point from the screen's own corner
+	local from = jump.AbsolutePosition + GuiService:GetGuiInset()
+	return from, from + jump.AbsoluteSize
+end
+
+-- (pillJumpClear) Moves each pill up off the jump button, and back down once it would be clear of it.
+local function clearJump(dt: number)
+	local camera = Workspace.CurrentCamera
+	if camera == nil or next(drawn) == nil or not LiveFlags.isOn(PillLayout.JUMP_FLAG) then
+		return
+	end
+	local from, to = jumpButton()
+	for _, gui in drawn do
+		local center = measure(gui, camera)
+		if center == nil then
+			continue
+		end
+		local was = lifts[gui]
+		local own = center + Vector2.new(0, was or 0)
+		local size = Vector2.new(gui.Size.X.Offset, gui.Size.Y.Offset)
+		local goal = if from and to then PillLayout.lift(own, size, from, to) else 0
+		local up = PillLayout.ease(was, goal, dt)
+		if up ~= (was or 0) then
+			gui.SizeOffset += Vector2.new(0, (up - (was or 0)) / HEIGHT)
+		end
+		lifts[gui] = up
+	end
 end
 
 local function settle()
@@ -491,6 +539,7 @@ function PromptController.Start()
 	ProximityPromptService.PromptHidden:Connect(hide)
 	local since = 0
 	RunService.Heartbeat:Connect(function(dt: number)
+		clearJump(dt)
 		since += dt
 		if since >= SETTLE_SECONDS then
 			since = 0
