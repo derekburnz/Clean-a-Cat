@@ -1205,7 +1205,12 @@ local function redrawCards(p: Parts, scale: number, short: boolean)
 			cardRoom - p.window.band.Size.Y.Offset - (s.pad * 2 - 4) - tabsH - s.rowGap
 		)
 	end
-	local dailyCrate = CosmeticCrateRules.on() and #daily > 0
+	local crateNeed = QuestRules.dailyCrateAt(#daily, CosmeticCrateRules.DAILY_AT)
+	local crateDone = math.min(QuestViewRules.doneCount(daily), crateNeed)
+	-- (dailyCrateClear, issue 5197) once it is earned its card goes and the quests move up, until the next day's
+	local dailyCrate = CosmeticCrateRules.on()
+		and #daily > 0
+		and not (crateDone >= crateNeed and LiveFlags.isOn("dailyCrateClear"))
 	local longest = math.max(
 		QuestCards.height(#daily + (if dailyCrate then 1 else 0), c),
 		if #weekly > 0 then QuestCards.height(#weekly + 1, c) else 0
@@ -1240,15 +1245,13 @@ local function redrawCards(p: Parts, scale: number, short: boolean)
 		local cards = {}
 		if dailyCrate then
 			-- (cosmeticCrates, issue 4743) the day's Cosmetic Crate, as the week's crate stands over its quests
-			local need = QuestRules.dailyCrateAt(#daily, CosmeticCrateRules.DAILY_AT)
-			local done = math.min(QuestViewRules.doneCount(daily), need)
 			table.insert(
 				cards,
 				QuestCards.crate({
 					picture = CosmeticCrateRules.ICON,
-					done = done,
-					total = need,
-					taken = done >= need,
+					done = crateDone,
+					total = crateNeed,
+					taken = crateDone >= crateNeed,
 					daily = true,
 				}, c)
 			)

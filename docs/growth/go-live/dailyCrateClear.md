@@ -1,0 +1,1 @@
+- `dailyCrateClear` (issue 5197): the Daily crate card leaves the Quests window once the crate is earned, and the quests move up. Client only, needs questCards and cosmeticCrates. May go live once checked on dev.
