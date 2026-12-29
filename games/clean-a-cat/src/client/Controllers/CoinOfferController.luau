@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CoinOfferRules = require(Shared:WaitForChild("CoinOfferRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local OwnPriceRules = require(Shared:WaitForChild("OwnPriceRules"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SaleRules = require(Shared:WaitForChild("SaleRules"))
@@ -26,6 +27,13 @@ local function price(key: string): unknown
 	return ReplicatedStorage:GetAttribute(Passes.PRICE_PREFIX .. key)
 end
 
+-- (ownPrice) the store's price, where price() gives what this player pays
+local function storePrice(key: string): unknown
+	return OwnPriceRules.store(function(attribute: string): unknown
+		return ReplicatedStorage:GetAttribute(attribute)
+	end, Passes.PRICE_PREFIX .. key)
+end
+
 local function owns(key: string): boolean
 	return player:GetAttribute(Passes.ATTRIBUTE_PREFIX .. key) == true
 end
@@ -33,7 +41,7 @@ end
 local function refresh()
 	local on = CoinOfferRules.active(LiveFlags.isOn)
 	local ready = player:GetAttribute(CoinOfferRules.READY_ATTRIBUTE) == true
-	UI.setCoinOffer(on, CoinOfferRules.offer(price, owns, LiveFlags.isOn, ready))
+	UI.setCoinOffer(on, CoinOfferRules.offer(price, owns, LiveFlags.isOn, ready, storePrice))
 end
 
 function CoinOfferController.Init(_controllers: { [string]: any }) end

@@ -72,6 +72,7 @@ export type Entry = {
 	icon: string,
 	price: number?,
 	was: number?,
+	off: string?, -- the sale's percent words (ShopViewRules.Card)
 	owned: boolean,
 	wide: boolean,
 	locked: boolean?, -- coinSideBySide: greyed, needs 2x first (ShopViewRules.NEEDS)
@@ -238,6 +239,7 @@ local function passEntry(card: ShopViewRules.Card): Entry
 		icon = card.icon,
 		price = card.price,
 		was = card.was,
+		off = card.off,
 		owned = card.owned,
 		wide = false,
 		locked = card.locked,

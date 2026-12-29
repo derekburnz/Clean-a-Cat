@@ -22,6 +22,7 @@
 local ClawSnipRules = require(script.Parent:WaitForChild("ClawSnipRules"))
 local DryStepRules = require(script.Parent:WaitForChild("DryStepRules"))
 local LaterStepRules = require(script.Parent:WaitForChild("LaterStepRules"))
+local ShampooOnRules = require(script.Parent:WaitForChild("ShampooOnRules"))
 local ToolRules = require(script.Parent:WaitForChild("ToolRules"))
 
 local WashToolRules = {}
@@ -84,7 +85,8 @@ function WashToolRules.stepTool(
 	step: string?,
 	owns: (string) -> boolean,
 	isOn: (string) -> boolean,
-	has: (string) -> boolean
+	has: (string) -> boolean,
+	shampoo: boolean? -- (shampooOn, issue 5159) Bubble Shampoo is on: its tub, not the soap bar
 ): string?
 	if step == "claws" then
 		-- (issue 1732) the small friendly trimmer, once it is in the game
@@ -94,6 +96,8 @@ function WashToolRules.stepTool(
 	elseif step == LaterStepRules.PERFUME then
 		-- (rareSteps, issue 1928) the perfume bottle; before the model is in the game the step shows no tool
 		return if has(WashToolRules.PERFUME) then WashToolRules.PERFUME else nil
+	elseif step == "smell" and shampoo and has(ShampooOnRules.TOOL) then
+		return ShampooOnRules.TOOL
 	elseif step == "smell" then
 		-- (foamStep, issue 888; foamSplit, issue 2074) Foam up with the soap bar, once it is in the game
 		if (isOn(SOAP_FLAG) or isOn(SPLIT_FLAG)) and has(WashToolRules.SOAP_BAR) then

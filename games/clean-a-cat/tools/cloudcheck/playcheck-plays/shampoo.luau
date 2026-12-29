@@ -1,13 +1,15 @@
 --!nocheck
 -- shampoo (issue 4700): the quest "Buy Bubble Shampoo" on the real server. The first pack costs 10 coins (or all a
 -- poorer player has), once a save: never again for a fast second tap, a rejoin, a save past the quest or one that
--- bought before. Use is still there to press after a rejoin.
+-- bought before. (shampooOn, issue 5159) A pack or a Market kit bought is ready with no press on Use, and stays so
+-- over a rejoin; a gift waits for Use.
 local Play = {
 	issue = 4700,
 	about = "the first Bubble Shampoo pack costs 10 coins, once a save",
 	seconds = 2,
 	selftest = {
 		{ off = { "shampooFirst" }, want = { "the first shampoo" } },
+		{ off = { "shampooOn" }, want = { "the first shampoo: ready with the buy" } },
 	},
 }
 
@@ -58,6 +60,7 @@ function Play.run()
 		expect(`price with {coins} coins`, took, math.min(10, coins))
 		expect("uses in the pack", got, 10)
 		expect("shown after the buy", bot:attr(SupplyRules.FIRST_ATTRIBUTE), nil)
+		expect("ready with the buy", bot:attr(SupplyRules.READY_ATTRIBUTE), SupplyRules.SHAMPOO)
 		-- a second tap of the same finger buys nothing
 		local again, more = press(bot)
 		expect("the fast second tap", again + more, 0)
@@ -70,6 +73,10 @@ function Play.run()
 		bot = join("Again" .. bots, id)
 		expect("the quest after a rejoin", bot:attr("GuideAt"), place.shampoo1)
 		expect("the pack after a rejoin", held(bot), 10)
+		expect("ready after a rejoin", bot:attr(SupplyRules.READY_ATTRIBUTE), SupplyRules.SHAMPOO)
+		Server.send(bot.player, "RequestReadySupply", SupplyRules.SHAMPOO, false)
+		task.wait(0.1)
+		expect("put away", bot:attr(SupplyRules.READY_ATTRIBUTE), nil)
 		bot:save().coins = 5000
 		task.wait(2)
 		expect("the second pack", (press(bot)), FULL)
@@ -94,6 +101,20 @@ function Play.run()
 	expect("an early buyer's pay", early:save().coins - coins, GuideRules.BUY_STEP.coins)
 	early:save().coins = 5000
 	expect("an early buyer's second pack", (press(early)), FULL)
+	-- a gift waits for Use, a kit bought does not; the soap that was on stays on
+	local kit = new("hireJo", 5000)
+	local Supply = services.SupplyService
+	Supply.give(kit.player, SupplyRules.SHAMPOO, 3)
+	expect("ready with a gift", kit:attr(SupplyRules.READY_ATTRIBUTE), nil)
+	Supply.give(kit.player, SupplyRules.SOAP, 3)
+	Server.send(kit.player, "RequestReadySupply", SupplyRules.SOAP, true)
+	task.wait(0.1)
+	Supply.giveBought(kit.player, { { item = SupplyRules.SHAMPOO, uses = 5 } }, 100)
+	expect(
+		"ready with a kit",
+		kit:attr(SupplyRules.READY_ATTRIBUTE),
+		`{SupplyRules.SHAMPOO},{SupplyRules.SOAP}`
+	)
 	atLeast("looks", 60)
 end
 

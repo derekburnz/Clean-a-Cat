@@ -56,7 +56,7 @@ local Guide = {
 	Shelf = require(Client:WaitForChild("UI"):WaitForChild("CrateShelf")),
 	ShelfRules = require(Shared:WaitForChild("ShelfPageRules")),
 	Market = require(Shared:WaitForChild("MarketLeadRules")), -- (marketLead, issue 4950)
-	QuestLead = require(Shared:WaitForChild("QuestLeadRules")), -- (questLead) quests 3 to 5 lead by themselves
+	QuestLead = require(Shared:WaitForChild("QuestLeadRules")), -- (questLead, questLeadLate) quests 3 to 10
 	Hints = require(Client:WaitForChild("UI"):WaitForChild("Hints")),
 	Spot = require(Client:WaitForChild("UI"):WaitForChild("HireSpot")), -- (questLead) the light on their HUD button
 	SpotRules = require(Shared:WaitForChild("HireSpotRules")),
@@ -64,6 +64,7 @@ local Guide = {
 
 local GuideController = {}
 
+local scrub: any = nil -- ScrubController: a wash under way (questLeadLate)
 local carry: any = nil -- CarryController, for the cats on the counter (goRealCat)
 
 local player = Players.LocalPlayer
@@ -235,7 +236,7 @@ local function whereFor(id: string?): GuideViewRules.Go
 	return GuideViewRules.go(id)
 end
 
-local go: (id: string?) -> () -- defined below; (shampooGoal) checkGuide leads on to the cat with it
+local go: (id: string?, own: boolean?) -> () -- defined below; (shampooGoal) checkGuide leads on to the cat with it
 
 -- (switch goArrow, issue 2640) The goal Go is guiding: its window and button, until the goal is done (the step moves on
 -- or waits for Claim) or ARROW_SECONDS pass. With the window open the arrow is on the button inside it; with no window
@@ -559,7 +560,8 @@ end
 -- tap, no window opened for the player and no time limit: on the HUD's Helpers button, then on Hire inside the window,
 -- until the step moves on (checkGuide ends it). (switch giftLead, issue 4726) The play gift step the same way: on the
 -- HUD's button for the gifts, then on Claim. (switch questLead) "Use Bubble Shampoo", "Build a Second Tub" and "Claim a
--- Daily gift" the same way.
+-- Daily gift" the same way. (switch questLeadLate) "Open a crate", "Give Jo a pet", "Reach Spa Level 2" and "Open the Cat
+-- Hotel" too.
 local function lead()
 	if not LiveFlags.isOn(GuideViewRules.ARROW_FLAG) then
 		return
@@ -578,6 +580,9 @@ local function lead()
 	local g = guided
 	if g ~= nil and g.id == id and g.at == at then
 		return
+	end
+	if CrateGoalRules.stands(id, attribute, LiveFlags.isOn) ~= nil then
+		return -- (questLeadLate) no crate held: checkGuide would end it again at once
 	end
 	local where = GuideViewRules.go(id)
 	local window = JoinQuiet.goWindow(where.window, where.spot, LiveFlags.isOn)
@@ -825,7 +830,19 @@ local function spotCheck()
 	end
 end
 
-function go(id: string?)
+-- (questLeadLate) Whether the floor arrow to the Market is there by itself for the quest `id` now.
+local function walks(id: string?): boolean
+	return Guide.QuestLead.walks(
+		id,
+		player:GetAttribute(GuideRules.READY_ATTRIBUTE),
+		player:GetAttribute(CarryRules.ATTRIBUTE),
+		UI.washing() or (scrub ~= nil and Guide.SpotRules.washing(scrub.stage(), scrub.leaving())),
+		LiveFlags.isOn
+	)
+end
+
+-- `own`: no Go was tapped (walks), so the arrow also goes with a cat in the arms or a wash, and has no time limit
+function go(id: string?, own: boolean?)
 	line.untilAt = nil -- (goRealCat) this Go decides anew
 	local where = whereFor(id)
 	local window = JoinQuiet.goWindow(where.window, where.spot, LiveFlags.isOn)
@@ -878,7 +895,9 @@ function go(id: string?)
 	FloorTrail.show(spot, {
 		can = function(): boolean
 			-- the goal still leads here (a crate got at the stand leads on to its window), and the place is there
-			return whereFor(id).spot == where.spot and place(where.spot) ~= nil
+			return whereFor(id).spot == where.spot
+				and place(where.spot) ~= nil
+				and (own ~= true or walks(id))
 		end,
 		done = function(): boolean
 			-- (marketLead) at the Market: the arrow on FREE takes over (checkMarket)
@@ -909,6 +928,9 @@ function go(id: string?)
 				player:GetAttributeChangedSignal(name):Connect(spotCheck)
 			end
 		end
+	end
+	if own then
+		return
 	end
 	task.delay(Guide.Market.seconds(id, LiveFlags.isOn), function()
 		-- only our own arrow: a tutorial step that pointed somewhere else since keeps its own
@@ -953,6 +975,16 @@ local function checkMarket()
 	end
 end
 
+-- (switch questLeadLate, issue 5167) "Get a Market gift": Go's floor arrow is there with no tap, whenever no other floor
+-- arrow is and the Market is shut.
+local function leadMarket()
+	local step = GuideRules.stepNow(player:GetAttribute(GuideRules.AT_ATTRIBUTE), LiveFlags.isOn)
+	local id = if step then step.id else nil
+	if walks(id) and FloorTrail.target() == nil and not UI.isOpen(Guide.Market.WINDOW) then
+		go(id, true)
+	end
+end
+
 local function pressed(kind: string, id: string?)
 	if kind == "claim" then
 		if LiveFlags.isOn(GuideRules.CLAIM_FLAG) then
@@ -964,7 +996,9 @@ local function pressed(kind: string, id: string?)
 end
 
 -- (stuckPointer, issue 2211) the stuck pointer's Go does what the goal card's Go does (StuckPointerController)
-GuideController.go = go
+function GuideController.go(id: string?)
+	go(id)
+end
 -- (stuckGo, issue 4968) whether Go's floor arrow is up now; a tutorial's or another guide's arrow is not Go's
 function GuideController.leading(): boolean
 	return goSpot ~= nil and FloorTrail.target() == goSpot
@@ -986,11 +1020,13 @@ function GuideController.check()
 	GuideController.checkReady()
 	lineCheck() -- (goRealCat) nothing to do while no Go leads to a cat
 	spotCheck() -- (goGone) nothing to do while no such Go is showing
+	leadMarket() -- (questLeadLate)
 	checkMarket() -- (marketLead) nothing to do away from the Market or on another quest
 end
 
 function GuideController.Init(controllers: { [string]: any })
 	carry = controllers.CarryController
+	scrub = controllers.ScrubController
 	Guide.Do.use(controllers.IndexController)
 end
 

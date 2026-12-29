@@ -146,7 +146,12 @@ end
 -- 2074; WashDraft.bathIcon).
 local function iconOf(step: Step, meterStep: string?): string
 	if step.stage == "bath" then
-		return WashDraft.bathIcon(LiveFlags.isOn)
+		-- (shampooOn, issue 5159) required here, the file is near its 200 locals
+		local ShampooOnRules = require(Shared:WaitForChild("ShampooOnRules"))
+		return WashDraft.bathIcon(
+			LiveFlags.isOn,
+			ShampooOnRules.wears(game:GetService("Players").LocalPlayer)
+		)
 	end
 	-- (dryIcon, issue 3706) the step drying the cat shows the dryer, as its word says Dry!
 	if meterStep ~= nil and LiveFlags.isOn(KidWordsRules.DRY_ICON_FLAG) then
