@@ -1,0 +1,1 @@
+- `tripFull` (issue 5195): needs `expeditionBoard`. With both crews out, a tap on an expedition card says "Full" on the card and the pick pets page stays shut. Client only, nothing saved. Goes on with the live push that carries it, after a look on dev. Rollback is switching it off.

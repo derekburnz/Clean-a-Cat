@@ -123,10 +123,10 @@ return function()
 			end
 		end)
 
-		it("keeps an event past the twelve newest", function()
+		it("keeps an event past the newest WINDOW_MAX", function()
 			local news: { any } =
 				{ { icon = "Calendar", name = "Event", date = "2026-12-01", last = "2026-12-24" } }
-			for index = 1, 14 do
+			for index = 1, BoardRules.WINDOW_MAX + 2 do
 				table.insert(news, { icon = "Star", name = `Update {index}`, date = "2026-12-10" })
 			end
 			local cleaned = board(news)

@@ -63,6 +63,7 @@ local SCREEN_MARGIN = 64
 local TOP_ROOM = 128
 local MIN_TAP = 44 -- real px
 local SCROLL_BAR = 6
+local FULL_SECONDS = 1.5 -- how long a tapped card says "Full" (tripFull)
 local EDGE = 5 -- room round scrolling tiles, or the list cuts their outline
 
 local SIZES = {
@@ -354,6 +355,32 @@ local function levelRow(parent: Instance, card: Board.Card, w: number, h: number
 	return row
 end
 
+-- (tripFull, issue 5195) The tapped card says "Full" under the crew's picture for a moment, over all it shows. Solid, so
+-- no word reads through it; a tap on it is still the card's.
+local function sayFull(button: TextButton, w: number, h: number, s: Sizes)
+	if button:FindFirstChild("Full") then
+		return
+	end
+	local cover = frame("Full", button)
+	cover.BackgroundTransparency = 0
+	cover.BackgroundColor3 = NEED_NO
+	Kit.corner(cover, UDim.new(0, 14)) -- the card's own, so no edge of it shows round the cover
+	cover.Size = UDim2.fromScale(1, 1)
+	cover.ZIndex = 5
+	local wordH = s.coins + 12
+	local side = math.min(w - 24, math.floor(h * 0.45))
+	local pic = icon("OutfitExplorerPack", cover, side) -- the crew cards' picture
+	pic.AnchorPoint = Vector2.new(0.5, 0)
+	pic.Position = UDim2.new(0.5, 0, 0.5, -math.floor((side + wordH) / 2))
+	local word = words("Word", cover, s.coins + 4)
+	word.Position = UDim2.new(0, 6, 0.5, math.floor((side - wordH) / 2))
+	word.Size = UDim2.new(1, -12, 0, wordH)
+	fit(word, Board.FULL_WORD, s.coins + 4)
+	task.delay(FULL_SECONDS, function()
+		cover:Destroy()
+	end)
+end
+
 -- One expedition card on the board: a tap opens its crew page (a locked one stays shut and says why).
 local function tripCard(parent: Instance, card: Board.Card, w: number, h: number, s: Sizes)
 	local button = Instance.new("TextButton")
@@ -466,7 +493,11 @@ local function tripCard(parent: Instance, card: Board.Card, w: number, h: number
 	local key = card.key
 	if not card.locked then
 		button.Activated:Connect(function()
-			go("crew", key)
+			if Board.full(view, LiveFlags.isOn) then
+				sayFull(button, w, h, s)
+			else
+				go("crew", key)
+			end
 		end)
 	end
 end
@@ -1027,6 +1058,9 @@ redraw = function()
 	local w, host = window, root
 	if w == nil or host == nil then
 		return
+	end
+	if page == "crew" and Board.full(view, LiveFlags.isOn) then
+		page, picked = "board", {} -- (tripFull) the last free crew left while this page showed
 	end
 	local scale, short = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full

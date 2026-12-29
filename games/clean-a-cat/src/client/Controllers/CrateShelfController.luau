@@ -14,12 +14,14 @@
 -- picks and builds the piece.
 -- (decorRoll, issue 4508) Its answer, DecorCrateOpened, plays the crates' roll over the decor pieces, then one prize pop
 -- up. The card keeps its pieces as they were until the roll lands, so it never gives the prize away.
--- (crateOpenAll, issue 4589) Open all shows with two or more crates held and a pet owned (OpenAllRules.shows). Its tap
+-- (crateOpenAll, issue 4589) Open all shows with enough crates held and a pet owned (OpenAllRules.shows). Its tap
 -- sends OpenAllCrates(); the answer, AllCratesOpened, shows one summary in the window and no roll. From the tap to the
 -- answer the cards stay as they were and no other crate opens.
 -- (cosmeticCrates, issue 4743) The Cosmetic Crate's card, right after Royal and always shown: how many are held, its looks
 -- with this player's own chances and its luck, from the server's attributes (CosmeticCrateRules). Its Open sends
 -- OpenCosmeticCrate(); the answer plays the crates' roll and one prize pop up, as the Decor Crate's does.
+-- (oneLookCrate, issue 5171) The Cosmetic Crate's card holds the decor pieces too, and the Decor Crate's shows only while
+-- one is still held (the last one opened keeps its place until the window shuts).
 -- (crateHeldFirst, issue 4698) The crates held come first (CrateShelfRules.slots). The order is set while the window is
 -- shut; while it is open every card keeps its slot, also one that runs out.
 local Players = game:GetService("Players")
@@ -28,6 +30,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
+local ClaimAllRules = require(Shared:WaitForChild("ClaimAllRules"))
 local CosmeticCrateRules = require(Shared:WaitForChild("CosmeticCrateRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateShelfRules = require(Shared:WaitForChild("CrateShelfRules"))
@@ -97,6 +100,15 @@ local function decorCard(): CrateShelfRules.Card?
 		return nil
 	end
 	local held = decorCount()
+	local one = CosmeticCrateRules.one()
+	if
+		one
+		and held <= 0
+		and not decorWaits
+		and not (UI.isOpen(CrateShelfRules.WINDOW) and table.find(slots, DecorCrateRules.KIND))
+	then
+		return nil
+	end
 	local open = DecorCrateRules.readPool(
 		if decorWaits
 			then decorPool
@@ -119,8 +131,8 @@ local function decorCard(): CrateShelfRules.Card?
 		does = "decor",
 		doesIcon = "ShopBuildPottedPlants",
 		doesText = "New decor",
-		fromIcon = "TownPinStall",
-		fromText = "Market",
+		fromIcon = if one then "Check" else "TownPinStall",
+		fromText = if one then "All opened" else "Market",
 		pets = {},
 		rare = chance,
 		rareLine = if #open > 0 then `Each {chance}` else `{DecorCrateRules.REFUND} coins`,
@@ -213,7 +225,7 @@ local function showOpenAll()
 		if not LiveFlags.isOn(OpenAllRules.FLAG)
 			then "off"
 			elseif allAt ~= nil then "wait"
-			elseif OpenAllRules.shows(heldAll(), next(owned) ~= nil) then "ready"
+			elseif OpenAllRules.shows(heldAll(), next(owned) ~= nil, LiveFlags.isOn) then "ready"
 			else "off"
 	)
 end
@@ -398,7 +410,7 @@ function CrateShelfController.askAll()
 		or decorWaits
 		or lookWaits
 		or PetRoll.isPlaying()
-		or heldAll() < OpenAllRules.LEAST
+		or heldAll() < ClaimAllRules.least(LiveFlags.isOn)
 	then
 		return
 	end
@@ -510,7 +522,9 @@ function CrateShelfController.Start()
 	end
 	for _, flag in
 		{
+			ClaimAllRules.ONE_FLAG,
 			CosmeticCrateRules.FLAG,
+			CosmeticCrateRules.ONE_FLAG,
 			CrateShelfRules.FLAG,
 			CrateShelfRules.HELD_FLAG,
 			CrateRules.TYPES_FLAG,

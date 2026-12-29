@@ -1,0 +1,1 @@
+- `oneLookCrate` the Cosmetic Crate and the Decor Crate are one (issue 5171). Needs `cosmeticCrates`, `decorCrates`, `decorAny` and `stallTrim` on; no new picture. May go live with the live push that carries it, once checked on dev. Off again: the Market sells Decor Crates as before, and Cosmetic Crates bought there stay.

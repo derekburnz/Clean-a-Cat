@@ -112,6 +112,22 @@ local function keepOn(): boolean
 	return LiveFlags.isOn(GamepadNav.KEEP_FLAG)
 end
 
+-- (padStart) whether a scroll list in `window` has to move to show `button`
+local function far(button: GuiObject, window: GuiObject): boolean
+	local function box(o: GuiObject): GamepadNavViewRules.Box
+		local at, size = o.AbsolutePosition, o.AbsoluteSize
+		return { x = at.X, y = at.Y, w = size.X, h = size.Y }
+	end
+	local list = button:FindFirstAncestorWhichIsA("ScrollingFrame")
+	while list ~= nil and list:IsDescendantOf(window) do
+		if GamepadNavViewRules.far(box(button), box(list :: GuiObject)) then
+			return true
+		end
+		list = list:FindFirstAncestorWhichIsA("ScrollingFrame")
+	end
+	return false
+end
+
 -- `skip`: (padKeep) buttons Roblox refused to select a moment ago
 function GamepadNav.firstButton(window: GuiObject, skip: { [GuiObject]: boolean }?): GuiObject?
 	local found: { GuiObject } = {}
@@ -147,6 +163,7 @@ function GamepadNav.firstButton(window: GuiObject, skip: { [GuiObject]: boolean 
 						button.Name,
 						button:FindFirstAncestor("Tabs") ~= nil
 					),
+					far = start and far(button, window),
 				})
 			end
 		end

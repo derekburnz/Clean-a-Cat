@@ -29,6 +29,7 @@ AskRules.MAX_SHOWN = 180 -- seconds an ask may stay up without done(); after tha
 
 -- Every ask, first served first when two wait.
 AskRules.IDS = table.freeze({
+	"tips", -- "Turn off tips?", once after 5 washes (TipsOfferRules, switch tipsOffer, issue 5194)
 	"notify", -- the notification ask
 	"checkin", -- the check in card
 	"gift", -- the gift stand's ask

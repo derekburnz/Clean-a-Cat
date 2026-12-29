@@ -5,4 +5,5 @@ return {
 	name = "First shampoo: 10 coins",
 	date = "2026-12-28",
 	flag = "shampooFirst",
+	line = "Your first Bubble Shampoo costs just 10 coins.",
 }
