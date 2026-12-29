@@ -333,7 +333,13 @@ return function()
 						crate = true,
 						crateKind = "goldBubble",
 					},
-					{ key = "wash", text = "Wash cats", target = 10, coins = 100, crateKind = "normal" },
+					{
+						key = "wash",
+						text = "Wash cats",
+						target = 10,
+						coins = 100,
+						crateKind = "normal",
+					},
 				},
 			})
 			local first, second = awards.tracks[1], awards.tracks[2]

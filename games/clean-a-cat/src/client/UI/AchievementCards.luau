@@ -3,7 +3,7 @@
 -- a strong coloured card, white outlined words, a thick dark bar and the prize as a big picture with its amount.
 -- UI/QuestTabs places them and puts its Claim and Wear buttons in the room each leaves at its right end.
 --
---   AchievementCards.height(short)                          a track card's height, design px
+--   AchievementCards.height()                               a track card's height, design px
 --   AchievementCards.track(track, parent, order, buttonW)   one track; `buttonW` px stay free at the right
 --   AchievementCards.title(title, parent, order, high, rightW)  one title, `high` px tall
 --   AchievementCards.head(parent, order, high)              the crown and "Titles" over the titles
@@ -41,8 +41,8 @@ local function sizes(): QuestCards.Sizes
 	return QuestCards.sizes(short)
 end
 
-function AchievementCards.height(short: boolean): number
-	return QuestCards.sizes(short).card
+function AchievementCards.height(): number
+	return sizes().card
 end
 
 local function frame(name: string, parent: Instance): Frame

@@ -228,7 +228,7 @@ end
 
 local function trackH(s: Sizes): number
 	if newLook() then
-		return AchievementCards.height(select(2, Kit.screenScale()))
+		return AchievementCards.height()
 	end
 	return s.rowH + 8
 end
