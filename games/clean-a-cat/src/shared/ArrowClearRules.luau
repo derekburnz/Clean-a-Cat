@@ -20,18 +20,43 @@ ArrowClearRules.LEAN_SHARES = table.freeze({ 0.75, 0.5 }) -- the same, for an ar
 
 -- A box on the screen that holds a button or words; `paid`: a tap on it spends Robux.
 export type Zone = { min: Vector2, max: Vector2, paid: boolean }
-export type Side = string -- where the arrow stands from its target: "right", "left", "below" or "above" (AWAY)
+export type Side = string -- where the arrow stands from its target: "right", "left", "below", "above" or a corner (AWAY)
 
 -- The Pointer picture points left at Rotation 0: its turn on each side, so it points at the target.
-ArrowClearRules.TURN =
-	table.freeze({ right = 0, below = 90, left = 180, above = 270 }) :: { [string]: number }
--- From the target toward the arrow.
+ArrowClearRules.TURN = table.freeze({
+	right = 0,
+	belowRight = 45,
+	below = 90,
+	belowLeft = 135,
+	left = 180,
+	aboveLeft = 225,
+	above = 270,
+	aboveRight = 315,
+}) :: { [string]: number }
+-- From the target toward the arrow, one long.
+local SLANT = math.sqrt(0.5)
 ArrowClearRules.AWAY = table.freeze({
 	right = Vector2.new(1, 0),
 	left = Vector2.new(-1, 0),
 	below = Vector2.new(0, 1),
 	above = Vector2.new(0, -1),
+	belowRight = Vector2.new(SLANT, SLANT),
+	belowLeft = Vector2.new(-SLANT, SLANT),
+	aboveLeft = Vector2.new(-SLANT, -SLANT),
+	aboveRight = Vector2.new(SLANT, -SLANT),
 }) :: { [string]: Vector2 }
+-- The corners (switch questLead, issue 5112), by the side each belongs to: tried where all four sides are taken.
+ArrowClearRules.CORNERS = table.freeze({
+	right = table.freeze({ "belowRight", "aboveRight" }),
+	left = table.freeze({ "belowLeft", "aboveLeft" }),
+}) :: { [string]: { Side } }
+
+-- The point of a box `half` px to each side, from its middle, that an arrow on `side` points at: the middle of that
+-- side, or that corner.
+function ArrowClearRules.edge(side: Side, half: Vector2): Vector2
+	local away = ArrowClearRules.AWAY[side]
+	return Vector2.new(math.sign(away.X), math.sign(away.Y)) * half
+end
 
 -- Whether `kind` may show while the kinds in `showing` do: only with none before it in ORDER.
 function ArrowClearRules.free(kind: string, showing: { [string]: boolean }): boolean
@@ -143,7 +168,8 @@ end
 -- is tried first, then below, the other side and above; the first with no zone under it wins. A target walled in on
 -- every side but bigger than the arrow gets it over its own picture, from the right or the left, off its own `words`. A small one gets the
 -- side that covers least. Never on a paid zone or off a screen of `screen` px: nil then. Last comes how much (px) it
--- covers there: 0 for a clear place.
+-- covers there: 0 for a clear place. With `corners` an arrow walled in on every side first tries the target's corners,
+-- in its full size and turned toward it, before it leans over the picture or takes the side that covers least.
 function ArrowClearRules.side(
 	min: Vector2,
 	max: Vector2,
@@ -152,8 +178,15 @@ function ArrowClearRules.side(
 	reach: number,
 	zones: { Zone },
 	first: Side,
-	words: { Zone }?
+	words: { Zone }?,
+	corners: boolean?
 ): (Side?, number, number, number, number)
+	local kept = first
+	for side, own in ArrowClearRules.CORNERS do
+		if table.find(own, first) then
+			first = side -- the arrow stands on a corner now: a free side still comes first
+		end
+	end
 	local order: { Side } = { first, "below", if first == "left" then "right" else "left", "above" }
 	if first == "below" then
 		order = { "below", "right", "left", "above" }
@@ -188,6 +221,24 @@ function ArrowClearRules.side(
 		end
 		return covered
 	end
+	-- the same for an arrow on the corner `side`: turned, its tip stays outside the corner
+	local function clearCorner(side: Side, share: number): boolean
+		local size = box * share
+		local corner = middle + ArrowClearRules.edge(side, (max - min) / 2)
+		local far = corner
+			+ ArrowClearRules.AWAY[side] * (reach + size / 2)
+			+ ArrowClearRules.edge(side, Vector2.one * size / 2)
+		local from, to = ArrowClearRules.low(corner, far), ArrowClearRules.high(corner, far)
+		if from.X < 0 or from.Y < 0 or to.X > screen.X or to.Y > screen.Y then
+			return false
+		end
+		for _, zone in zones do
+			if ArrowClearRules.shared(from, to, zone) > 0 then
+				return false
+			end
+		end
+		return true
+	end
 	local best: Side? = nil
 	local bestShare, least = 1, math.huge
 	for _, share in ArrowClearRules.SHARES do
@@ -197,6 +248,26 @@ function ArrowClearRules.side(
 				best, bestShare, least = side, share, covered
 				if covered == 0 then
 					return best, bestShare, 0, 0, 0
+				end
+			end
+		end
+	end
+	if corners then
+		local near = if first == "left" then "left" else "right"
+		local far = if near == "left" then "right" else "left"
+		local tries = {
+			ArrowClearRules.CORNERS[near][1],
+			ArrowClearRules.CORNERS[far][1],
+			ArrowClearRules.CORNERS[near][2],
+			ArrowClearRules.CORNERS[far][2],
+		}
+		if table.find(tries, kept) then
+			table.insert(tries, 1, kept)
+		end
+		for _, share in ArrowClearRules.SHARES do
+			for _, side in tries do
+				if clearCorner(side, share) then
+					return side, share, 0, 0, 0
 				end
 			end
 		end

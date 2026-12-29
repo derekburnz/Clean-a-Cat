@@ -37,7 +37,7 @@ Nothing about one game or one PC is written in the script.
 - **Real footage only.** Every clip is a recording from real play. A test render with stand-in footage checks layout, voice and timing and is never posted.
 - **Honest numbers.** A line that states odds uses the real in-game number.
 - **Music you may use off Roblox.** Not Creator Store music.
-- The owner approves every video before it is queued anywhere.
+- Every video passes the checks in `library/areas/growth/playbooks/buffer-posting.md` before it is queued. No OK from the owner is needed.
 
 ## Status
 This script was carried over from a first game and made neutral. It compiles, but it has not been run end to end since the change, so make one test clip before relying on it.

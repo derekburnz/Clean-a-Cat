@@ -118,6 +118,7 @@ local function start(right)
 		h.flag(name, true)
 	end
 	h.flag("crateLineRight", right)
+	game:GetService("ReplicatedStorage"):SetAttribute("LiveFlag_crateNotes", false) -- (issue 5137) it replaces this line
 	for _, kind in CrateRules.KINDS do
 		set(kind, 0)
 	end

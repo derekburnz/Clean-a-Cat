@@ -3792,6 +3792,22 @@ end
 -- cat's head), in the world; nil when no bow waits to be dragged (another step, a bow in the player's hand, the
 -- kitten). With bows that are tapped (bowDrag off) only the bow is given, and the hint taps it.
 function ScrubController.nextBow(): (Vector3?, Vector3?)
+	local pick = ScrubController.waitingBow()
+	local v = visit
+	local cat = if v then v.cat else nil
+	if pick == nil or cat == nil then
+		return nil, nil
+	end
+	if not BowDrag.on() then
+		return pick.Position, nil
+	end
+	-- (bowTableSeen, issue 1868) the hint drags to the yellow outline on his head, where the bow really goes
+	local goal = if LiveFlags.isOn("bowTableSeen") then BowGuide.spot(cat.model) else nil
+	return pick.Position, goal or cat.bow.Position
+end
+
+-- The bow that waits to be picked (the first, or with bowGuide the only one) and how many show; nil when none does.
+function ScrubController.waitingBow(): (BasePart?, number)
 	local v = visit
 	local cat = if v then v.cat else nil
 	if
@@ -3802,23 +3818,19 @@ function ScrubController.nextBow(): (Vector3?, Vector3?)
 		or v.steppedOut
 		or BowDrag.active()
 	then
-		return nil, nil
+		return nil, 0
 	end
 	local pick: BasePart? = nil
+	local shown = 0
 	for index, button in v.bowButtons do
-		if button.CanQuery and (pick == nil or index == BowGuide.ONLY) then
-			pick = button
+		if button.CanQuery then
+			shown += 1
+			if pick == nil or index == BowGuide.ONLY then
+				pick = button
+			end
 		end
 	end
-	if pick == nil then
-		return nil, nil
-	end
-	if not BowDrag.on() then
-		return pick.Position, nil
-	end
-	-- (bowTableSeen, issue 1868) the hint drags to the yellow outline on his head, where the bow really goes
-	local goal = if LiveFlags.isOn("bowTableSeen") then BowGuide.spot(cat.model) else nil
-	return pick.Position, goal or cat.bow.Position
+	return pick, shown
 end
 
 -- (hintOnCat, issue 2105) For the shared hint: the point on the cat the hand step under way works on, in the world,
@@ -4604,6 +4616,12 @@ local function isPress(input: InputObject): boolean
 		or ScrubController.pad.key(input) -- the right trigger; (padWash) A too while the wash hand shows
 end
 
+-- (padTidy) the result card is up (its strip leaves the next wash in view)
+function ScrubController.recapUp(): boolean
+	local recap = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Recap"))
+	return recap.isOpen() and not recap.stripShown()
+end
+
 -- (padWash, issue 3262) Once a frame: whether the gamepad's wash hand shows (a cat in the close-up, the player not
 -- stepped out, no window open, the last input a gamepad) and where the cat is, for its first place.
 function ScrubController.padTick(dt: number)
@@ -4611,6 +4629,9 @@ function ScrubController.padTick(dt: number)
 	local cat = if v then v.cat else nil
 	local closeUp = v ~= nil and cat ~= nil and WashView.active()
 	local want = ScrubController.pad.wants(closeUp, v ~= nil and v.steppedOut)
+	if want and LiveFlags.isOn("padTidy") and ScrubController.recapUp() then
+		want = false -- (padTidy, issue 5132) no hand and no hints on the result card
+	end
 	local active = activeInput
 	ScrubController.pad.pressed(active ~= nil and ScrubController.pad.key(active))
 	-- (padGaps, issue 3707) the part of the wash for the hand's guide, and the next claw for the hand to ease onto
@@ -4624,6 +4645,14 @@ function ScrubController.padTick(dt: number)
 			if claw then
 				aimWorld = claw
 				aim = onScreen(claw)
+			end
+		elseif phase == "bow" and LiveFlags.isOn("padBow") then
+			-- (padBow, issue 5113) one press picks a bow on a gamepad, and the hand goes to it by itself
+			local bow = ScrubController.waitingBow()
+			if bow then
+				phase = "bowPress" -- PadCursorRules.BOW
+				aimWorld = bow.Position
+				aim = onScreen(bow.Position)
 			end
 		end
 	end
@@ -5706,6 +5735,21 @@ local function enable()
 			ScrubController.note("button")
 			ScrubController.snap(v)
 			return
+		end
+		if
+			ScrubController.pad.active()
+			and ScrubController.pad.key(input)
+			and v.cat
+			and LiveFlags.isOn("padBow")
+		then
+			-- (padBow, issue 5113) with one bow to pick a gamepad press anywhere picks it, as the photo's does
+			local bow, shown = ScrubController.waitingBow()
+			local bowId = if bow then bow:GetAttribute("BowId") else nil
+			if shown == 1 and type(bowId) == "string" then
+				ScrubController.note("button")
+				chooseBow(v, v.cat :: Cat, bowId)
+				return
+			end
 		end
 		-- Only a press that lands on the cat scrubs or brushes; a press anywhere else stays a camera drag.
 		local ray = pointerRay(input)

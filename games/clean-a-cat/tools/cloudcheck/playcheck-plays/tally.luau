@@ -1,6 +1,7 @@
 --!nocheck
 -- tally (issue 4826, switch eventTally): players come, look at the Shop and leave, two while the store is down and one as
 -- the server closes. Our own store must hold each of those events once, with the device, and nothing about who it was.
+-- And (issue 5154) one closes a buy prompt from the Shop and buys at another: each step is in the store once, by place.
 local Play = {
 	issue = 4826,
 	about = "our own store counts every custom event it should, once, with no player in it",
@@ -11,8 +12,13 @@ local Play = {
 	},
 }
 
+function Play.before()
+	game.GameId = 10778775478 -- the dev game, before anything loads, so its passes have ids
+end
+
 function Play.run()
-	local Rules = shared("EventTallyRules")
+	local Rules, Passes = shared("EventTallyRules"), shared("Passes")
+	local Market = game:GetService("MarketplaceService")
 	local store = Server.store(Rules.STORE)
 	task.wait(2)
 	Server.telemetry = {}
@@ -61,7 +67,21 @@ function Play.run()
 		end
 	end
 
-	visit(1, 5):leave(false)
+	local function ask(bot, key, bought)
+		bot:up("RequestPass", key)
+		task.wait(1)
+		UIShim.fire(UIShim.eventOf(Market, "PromptGamePassPurchaseFinished"), bot.player, Passes.id(key), bought)
+		task.wait(1)
+	end
+
+	local buyer = visit(1, 5)
+	buyer:up("ReportShop", "tap", "DoubleCoins", "buy")
+	ask(buyer, "DoubleCoins", false)
+	buyer:up("ReportShop", "hidden")
+	buyer:up("ReportShop", "done")
+	task.wait(1)
+	ask(buyer, "Lou", true)
+	buyer:leave(false)
 	visit(2, 70):leave(true)
 	setmetatable(store, {
 		__newindex = function()
@@ -75,12 +95,30 @@ function Play.run()
 	setmetatable(store, nil)
 	task.wait(Rules.FLUSH_SECONDS + 5)
 	check("after the store was down for a while")
+	local buys = {}
+	for _, entry in store do
+		for row, n in entry.counts do
+			if string.match(row, "^purchase_step|") then
+				buys[row] = (buys[row] or 0) + n
+			end
+		end
+	end
+	for _, words in { "DoubleCoins|prompt|shop", "DoubleCoins|cancelled|shop", "Lou|prompt|other", "Lou|granted|other" } do
+		local row = `purchase_step|{words}|`
+		if buys[row] ~= 1 then
+			fail("a buy prompt is not in our store once", row, `held {buys[row] or 0}`)
+		end
+		buys[row] = nil
+	end
+	for row, n in buys do
+		fail("a buy prompt nobody opened is in our store", row, `held {n}`)
+	end
 
 	local last = visit(3, 5)
 	last:leave(false)
 	Server.close("EventTallyService") -- the last player left, so the server closes with counts not yet written
 	check("after the server closed")
-	for _, name in { "session_end", "leave_where", "quit_point", "shop_visit", "shop_tab", "step_time" } do
+	for _, name in { "session_end", "leave_where", "quit_point", "quit_when", "shop_visit", "shop_tab", "step_time" } do
 		local found = false
 		for _, entry in Server.telemetry do
 			found = found or entry.name == name

@@ -74,4 +74,32 @@ return function()
 			expect(kept.c).to.equal(nil)
 		end)
 	end)
+
+	describe("clearing the jump button (pillJumpClear)", function()
+		local from, to = Vector2.new(700, 280), Vector2.new(770, 350)
+		it("lifts a pill on the button until it is just clear, wherever it touches", function()
+			for _, center in { Vector2.new(640, 300), Vector2.new(735, 340), Vector2.new(780, 270) } do
+				local up = PillLayout.lift(center, SIZE, from, to)
+				expect(up > 0).to.equal(true)
+				local bottom = center.Y - up + SIZE.Y / 2
+				expect(bottom).to.equal(from.Y - PillLayout.JUMP_CLEAR)
+				expect(PillLayout.lift(center - Vector2.new(0, up), SIZE, from, to)).to.equal(0)
+			end
+		end)
+		it("leaves a pill beside, above or below the button alone", function()
+			for _, center in { Vector2.new(600, 300), Vector2.new(735, 240), Vector2.new(735, 380) } do
+				expect(PillLayout.lift(center, SIZE, from, to)).to.equal(0)
+			end
+		end)
+		it("puts a new pill in its place at once and eases one that shows", function()
+			expect(PillLayout.ease(nil, 40, 1 / 60)).to.equal(40)
+			local up = 0
+			for _ = 1, 60 do
+				local after = PillLayout.ease(up, 40, 1 / 60)
+				expect(after >= up and after <= 40).to.equal(true)
+				up = after
+			end
+			expect(up).to.equal(40)
+		end)
+	end)
 end

@@ -11,10 +11,10 @@
 --                                       and the idle hint's card (UI/StuckPointer), each while it shows
 --   ArrowRoom.around(target)            the same for the screen `target` is on, without the target and what holds it,
 --                                       the target's own box with its words and pictures, and each of its words
---   ArrowRoom.pick(target, origin, screen, sizes, kept, fits)   the side of `target` an arrow stands on (Pick), read
+--   ArrowRoom.pick(target, origin, screen, sizes, kept, fits, corners)   the side of `target` an arrow stands on (Pick), read
 --                                       again every ArrowRoom.EVERY seconds: give it back what it gave last as `kept`. The
 --                                       first of `sizes` with a clear place that `fits` (nil: any does), else the first
---                                       with a clear place, else the last
+--                                       with a clear place, else the last. `corners`: also the target's corners
 --   ArrowRoom.spot(pick, target, origin, wave)   the arrow's middle in its layer and its size there, `wave` (0 to 1) of
 --                                       its nudge nearer than it rests; nil with no place for it
 -- Zones are in AbsolutePosition's space (0 down is under Roblox's top bar). Reading them walks a screen's pieces, so
@@ -25,6 +25,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ArrowClearRules = require(Shared:WaitForChild("ArrowClearRules"))
+local LeadCalmRules = require(Shared:WaitForChild("LeadCalmRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local ArrowRoom = {}
@@ -54,6 +55,7 @@ export type Pick = {
 	size: Size,
 	share: number, -- of the size's box
 	lift: number, -- and how far over its middle it then stands, clear of the caption
+	clear: boolean, -- it stands beside its target and covers nothing
 	lean: number, -- how far it leans in over the target, walled in on every side
 	before: Vector2, -- how far the target's words reach past its own box, up and left
 	after: Vector2, -- and down and right
@@ -283,7 +285,8 @@ function ArrowRoom.pick(
 	screen: Vector2,
 	sizes: { Size },
 	kept: Pick?,
-	fits: ((pick: Pick) -> boolean)?
+	fits: ((pick: Pick) -> boolean)?,
+	corners: boolean?
 ): Pick
 	local now = os.clock()
 	if kept and now - kept.readAt < ArrowRoom.EVERY then
@@ -291,6 +294,11 @@ function ArrowRoom.pick(
 	end
 	local at, size = target.AbsolutePosition - origin, target.AbsoluteSize
 	local zones, own, words = ArrowRoom.around(target)
+	if corners and LiveFlags.isOn(LeadCalmRules.FLAG) then
+		for _, picture in ArrowRoom.pictures() do
+			table.insert(zones, picture)
+		end
+	end
 	for _, list in { zones, words } do
 		for _, zone in list do
 			zone.min -= origin
@@ -313,12 +321,14 @@ function ArrowRoom.pick(
 			try.gap + try.nudge,
 			zones,
 			first,
-			words
+			words,
+			corners
 		)
 		local pick: Pick = {
 			side = side,
 			size = try,
 			share = share,
+			clear = side ~= nil and lean == 0 and covered == 0,
 			lean = lean,
 			lift = lift,
 			before = at - min,
@@ -353,7 +363,8 @@ function ArrowRoom.spot(
 	local off = pick.size.gap + pick.size.nudge * (1 - wave) - pick.lean + drawn / 2
 	local spot = (min + max) / 2
 		- Vector2.new(0, pick.lift)
-		+ ArrowClearRules.AWAY[side] * ((max - min) / 2 + Vector2.one * off)
+		+ ArrowClearRules.edge(side, (max - min) / 2)
+		+ ArrowClearRules.AWAY[side] * off
 	return spot, drawn
 end
 

@@ -14,6 +14,7 @@ local CatRules = require(Shared:WaitForChild("CatRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local LeaveRules = require(Shared:WaitForChild("LeaveRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local QuitWhenRules = require(Shared:WaitForChild("QuitWhenRules"))
 local SprayFirstRules = require(Shared:WaitForChild("SprayFirstRules"))
 local SudsRules = require(Shared:WaitForChild("SudsRules"))
 
@@ -172,6 +173,41 @@ local function onJoined(player: Player)
 			state.joinedAt = os.clock()
 		end
 	end)
+	local save = DataService.get(player)
+	if save then
+		onLoaded(player, save) -- the save was in before this heard of the join: the services start in no fixed order
+	end
+end
+
+-- (quitWhen, issue 5114) quit_when, once both halves of it are in: the step (atStep) and the leave (onLeft).
+local halves: { [Player]: QuitWhenRules.Halves } = {}
+
+local function quitWhen(player: Player, step: QuitWhenRules.Step?, leave: QuitWhenRules.Leave?)
+	if not LiveFlags.isOn(QuitWhenRules.FLAG) then
+		return
+	end
+	local both: QuitWhenRules.Halves = halves[player] or {}
+	if halves[player] == nil then
+		halves[player] = both
+		task.delay(QuitWhenRules.WAIT, function()
+			halves[player] = nil
+		end)
+	end
+	both.step = step or both.step
+	both.leave = leave or both.leave
+	local value, fields = QuitWhenRules.ready(both)
+	if value and fields then
+		Telemetry.event(player, QuitWhenRules.EVENT, value, fields)
+	end
+end
+
+-- FunnelService, as a first session's save is let go: the last step the player reached.
+function LeaveTrackService.atStep(player: Player, number: number, name: string)
+	local state = states[player]
+	if state and LiveFlags.isOn(QuitWhenRules.FLAG) then
+		kittenNow(player, state) -- the last look at the save, before onLeft asks: still in the opening or not
+	end
+	quitWhen(player, { number = number, name = name }, nil)
 end
 
 -- session_end, once per player as they leave.
@@ -209,6 +245,9 @@ local function onLeft(player: Player)
 		LeaveRules.minutes(seconds),
 		{ activity, detail, LeaveRules.band(seconds, state.first) }
 	)
+	if state.first then
+		quitWhen(player, nil, { seconds = seconds, activity = activity })
+	end
 end
 
 function LeaveTrackService.Init(_services: { [string]: any }) end

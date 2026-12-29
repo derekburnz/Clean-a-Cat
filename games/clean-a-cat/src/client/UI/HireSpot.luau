@@ -3,9 +3,11 @@
 -- round one HUD button and its caption, in a gold ring that pulses; the guide's yellow arrow (UI/GuideArrow) stands
 -- beside it as always. When it shows is HireSpotController's.
 --
---   HireSpot.show(button)   lights `button`; again with the same button does nothing
+--   HireSpot.show(button, ringOnly)   lights `button`; again with the same button does nothing. `ringOnly`: no dim,
+--                           only the ring (questLead)
 --   HireSpot.hide()
 --   HireSpot.isShown()
+--   HireSpot.expect(button), HireSpot.expected()   (questLead) the button that is lit in calm moments, now or soon
 --   HireSpot.dark()         how see-through its dim is now, or was if it went a moment ago; 1 with none (UI/WindowDim)
 --
 -- Not UI/Spotlight (tutorialDim): that one counts as busy (UI.busy), brings its own arrow and words, and lies under the
@@ -63,6 +65,8 @@ type Reach = {
 local parts: Parts? = nil
 local target: GuiObject? = nil
 local reach: Reach? = nil -- read again every ArrowRoom.EVERY seconds
+local coming: GuiObject? = nil
+local bare = false -- only the ring, no dim
 local shownAt = 0
 local stepping: RBXScriptConnection? = nil
 local goneAt, goneAs = -math.huge, 1 -- when the dim last went out of sight, and how see-through it was
@@ -270,7 +274,7 @@ local function place()
 	put(p.dims[4], Vector2.new(max.X, min.Y), Vector2.new(high.X, max.Y))
 	local come = if still then 1 else math.clamp((now - shownAt) / FADE, 0, 1)
 	for _, dim in p.dims do
-		dim.BackgroundTransparency = 1 - (1 - DIM_SHOW) * come
+		dim.BackgroundTransparency = if bare then 1 else 1 - (1 - DIM_SHOW) * come
 	end
 	-- the ring keeps inside the screen where the button stands at its edge
 	local line = STROKE * scale
@@ -290,6 +294,14 @@ local function place()
 		p.pulseLine.Thickness = line
 		p.pulseLine.Transparency = 1 - come * (1 - wave) * 0.7
 	end
+end
+
+function HireSpot.expect(button: GuiObject?)
+	coming = button
+end
+
+function HireSpot.expected(): GuiObject?
+	return coming
 end
 
 function HireSpot.isShown(): boolean
@@ -316,12 +328,13 @@ function HireSpot.dark(): number
 	return if os.clock() - goneAt < JUST_GONE then goneAs else 1
 end
 
-function HireSpot.show(button: GuiObject)
-	if target == button or build() == nil then
+function HireSpot.show(button: GuiObject, ringOnly: boolean?)
+	if (target == button and bare == (ringOnly == true)) or build() == nil then
 		return
 	end
 	HireSpot.hide()
 	target = button
+	bare = ringOnly == true
 	shownAt = os.clock()
 	place()
 	stepping = RunService.RenderStepped:Connect(place)

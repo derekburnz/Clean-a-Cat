@@ -1,0 +1,14 @@
+me|0.12|This dusty cat came out of a lamp!
+me|0.2|No bath in a thousand years.
+me|0.2|Scrub, scrub.
+me|0.3|Wait. He's glowing!
+me|0.25|He's a genie cat!
+me|0.3|He gave me three wishes.
+me|0.2|I wished for a bigger sponge.
+me|0.2|Too big!
+me|0.3|I wished for more bubbles.
+me|0.2|Too many!
+me|0.35|So I used my last wish on him.
+me|0.2|No more lamp.
+me|0.2|Now he lives with me.
+me|0.3|What would you wish for?

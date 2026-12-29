@@ -1,5 +1,5 @@
 --!nocheck
--- PopsWait (issue 3193, switch popsWait): a crate's reward popup waits while the wash loop is under way (a cat in the
+-- PopsWait (issue 3193, switch popsWait): a reward popup waits while the wash loop is under way (a cat in the
 -- arms, the wash screen and the moment after it), shows once the player stands free and stays until tapped. Each
 -- scene fails (a script error, which the gate counts) when the popup is up too early, never comes or closes itself.
 local h = ...
@@ -18,8 +18,8 @@ local function switches()
 	end)
 end
 
-local function crate()
-	h.UI.toast("Sherbet left you a crate! Tap it to open", "info", "Sherbet")
+local function reward()
+	h.UI.toast("The Gold bow is yours!", "info")
 end
 
 return {
@@ -29,22 +29,22 @@ return {
 			function()
 				switches()
 				carrying = true -- the Next cat walk, the cat in the arms
-				crate()
+				reward()
 				h.UIShim.advance(3)
 				if h.UI.popShown() then
-					error("popsWait: the crate popup is up during the Next cat walk")
+					error("popsWait: the reward popup is up during the Next cat walk")
 				end
 				if h.UI.popsHeld() ~= 1 then
-					error("popsWait: the crate popup was not kept for later")
+					error("popsWait: the reward popup was not kept for later")
 				end
 				carrying = false -- the player stands free
 				h.UIShim.advance(2)
 				if not h.UI.popShown() then
-					error("popsWait: the crate popup never showed once the player stood free")
+					error("popsWait: the reward popup never showed once the player stood free")
 				end
 				h.UIShim.advance(8)
 				if not h.UI.popShown() then
-					error("popsWait: the crate popup closed by itself")
+					error("popsWait: the reward popup closed by itself")
 				end
 			end,
 		},
@@ -53,24 +53,24 @@ return {
 			function()
 				switches()
 				carrying = false
-				crate()
+				reward()
 				h.UIShim.advance(0.5)
 				if not h.UI.popShown() then
-					error("popsWait: the crate popup did not show to a free player")
+					error("popsWait: the reward popup did not show to a free player")
 				end
 				h.UI.setWashFocus(true) -- a wash starts under it
 				h.UIShim.advance(5)
 				if h.UI.popShown() or h.UI.popsHeld() ~= 1 then
-					error("popsWait: the wash did not put the crate popup aside")
+					error("popsWait: the wash did not put the reward popup aside")
 				end
 				h.UI.setWashFocus(false)
 				h.UIShim.advance(3)
 				if h.UI.popShown() then
-					error("popsWait: the crate popup is up in the moment after the wash")
+					error("popsWait: the reward popup is up in the moment after the wash")
 				end
 				h.UIShim.advance(4)
 				if not h.UI.popShown() then
-					error("popsWait: the crate popup never came back after the wash")
+					error("popsWait: the reward popup never came back after the wash")
 				end
 			end,
 		},

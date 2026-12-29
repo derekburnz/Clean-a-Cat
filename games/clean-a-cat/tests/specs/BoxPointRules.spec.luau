@@ -31,6 +31,31 @@ return function()
 			expect(BoxPointRules.onScreen(Vector3.new(350, 200, -10), 84, view)).to.equal(false)
 		end)
 
+		it(
+			"meets a tip it reaches at rest or in its bounce, and only ahead of the camera",
+			function()
+				local min, max = Vector2.new(330, 60), Vector2.new(500, 100)
+				local function meets(x: number, low: number, high: number, z: number, keep: number)
+					return BoxPointRules.meets(
+						Vector3.new(x, low, z),
+						Vector3.new(x, high, z),
+						84,
+						min,
+						max,
+						keep
+					)
+				end
+				expect(meets(400, 150, 145, 30, 0)).to.equal(true) -- its top half under the tip
+				expect(meets(400, 190, 185, 30, 0)).to.equal(false) -- under it, clear
+				expect(meets(400, 190, 180, 30, 0)).to.equal(true) -- the bounce reaches it
+				expect(meets(400, 190, 185, 30, BoxPointRules.KEEP)).to.equal(true) -- clear, not by enough yet
+				expect(meets(200, 150, 145, 30, 0)).to.equal(false) -- beside it
+				expect(meets(400, 40, 35, 30, 0)).to.equal(false) -- over it
+				expect(meets(400, 150, 145, -30, 0)).to.equal(false) -- behind the camera
+				expect(BoxPointRules.KEEP > BoxPointRules.GAP).to.equal(true)
+			end
+		)
+
 		it("holds still with Reduced Motion", function()
 			expect(BoxPointRules.lift(0.3, true)).to.equal(BoxPointRules.LIFT)
 			expect(BoxPointRules.lift(1.1, true)).to.equal(BoxPointRules.LIFT)

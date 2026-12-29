@@ -26,6 +26,11 @@
 -- `aim` is where the hand should go by itself (the next claw to clip): it glides there each time the aim moves to a
 -- new claw, until the stick moves it. And as the hand shows, or a new part starts, a stale selection ring on the HUD
 -- (Give up) is let go, so A is the wash's press and never Give up's.
+-- (switch padBow, issue 5113) the bow is such an aim too, with A and "Press": it is picked with one press, never dragged.
+-- (switch padSticks, issue 5125) the right stick moves the hand too: the close-up holds the camera, so a player who aims
+-- with it, as in most games, saw a hand that did not move. The stick pushed further counts (PadCursorRules.stick).
+-- (switch padTidy, issue 5132) a stick still held from walking into the tub pushed the hand off the cat as it showed: the
+-- hand waits SETTLE seconds, or until the stick rests.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -50,6 +55,8 @@ PadCursor.WORDS = 22 -- design px: the guide's words
 PadCursor.GUIDE_UP = 0.2 -- of the screen's height: the guide's middle above the bottom when no tool row shows
 PadCursor.GUIDE_GAP = 10 -- real px between the guide and the tool row under it
 PadCursor.LEARNED = 3 -- seconds of moving the hand with the button held after which the guide goes, for this cat
+PadCursor.TIDY_FLAG = "padTidy"
+PadCursor.SETTLE = 0.5 -- (padTidy) seconds a held stick does not move a hand that just showed
 PadCursor.MOVE = "Move"
 PadCursor.HOLD = "Hold"
 PadCursor.GAPS_FLAG = "padGaps"
@@ -69,6 +76,8 @@ type Parts = {
 local parts: Parts? = nil
 local at: Vector2? = nil
 local stick = Vector2.zero
+local rightStick = Vector2.zero -- (padSticks)
+local settle = 0 -- (padTidy) seconds left in which the held stick is not the hand's
 local listening = false
 local down = false
 local used = 0 -- seconds this cat's hand has moved with the button held
@@ -88,11 +97,15 @@ local function listen()
 	UserInputService.InputChanged:Connect(function(input: InputObject)
 		if input.KeyCode == Enum.KeyCode.Thumbstick1 then
 			stick = Vector2.new(input.Position.X, input.Position.Y)
+		elseif input.KeyCode == Enum.KeyCode.Thumbstick2 then
+			rightStick = Vector2.new(input.Position.X, input.Position.Y)
 		end
 	end)
 	UserInputService.InputEnded:Connect(function(input: InputObject)
 		if input.KeyCode == Enum.KeyCode.Thumbstick1 then
 			stick = Vector2.zero
+		elseif input.KeyCode == Enum.KeyCode.Thumbstick2 then
+			rightStick = Vector2.zero
 		end
 	end)
 end
@@ -318,6 +331,18 @@ function PadCursor.tick(
 	end
 	local was = at
 	local now: Vector2
+	local aimX, aimY = stick.X, stick.Y
+	if LiveFlags.isOn(PadCursorRules.STICKS_FLAG) then
+		aimX, aimY = PadCursorRules.stick(aimX, aimY, rightStick.X, rightStick.Y)
+	end
+	if was == nil and LiveFlags.isOn(PadCursor.TIDY_FLAG) then
+		settle = PadCursor.SETTLE
+	end
+	if settle > 0 then
+		local pushX, pushY = PadCursorRules.push(aimX, aimY)
+		settle = if pushX == 0 and pushY == 0 then 0 else settle - dt
+		aimX, aimY = 0, 0
+	end
 	if was == nil then
 		local x, y = PadCursorRules.home(
 			if home then home.X else nil,
@@ -340,7 +365,7 @@ function PadCursor.tick(
 			end
 		end
 	else
-		local x, y = PadCursorRules.step(was.X, was.Y, stick.X, stick.Y, dt, size.X, size.Y)
+		local x, y = PadCursorRules.step(was.X, was.Y, aimX, aimY, dt, size.X, size.Y)
 		if down and (x ~= was.X or y ~= was.Y) then
 			used += dt
 		end
@@ -358,12 +383,13 @@ function PadCursor.tick(
 			phaseNow = part
 		end
 		-- the hand eases onto a new aim (the next claw) until the stick moves it
+		local moved = if part == PadCursorRules.BOW then PadCursorRules.BOW_MOVED else 0.01
 		if aimWorld == nil then
 			aimAt, gliding = nil, false
-		elseif aimAt == nil or (aimWorld - aimAt).Magnitude > 0.01 then
+		elseif aimAt == nil or (aimWorld - aimAt).Magnitude > moved then
 			aimAt, gliding = aimWorld, true
 		end
-		local pushX, pushY = PadCursorRules.push(stick.X, stick.Y)
+		local pushX, pushY = PadCursorRules.push(aimX, aimY)
 		if pushX ~= 0 or pushY ~= 0 then
 			gliding = false
 		end

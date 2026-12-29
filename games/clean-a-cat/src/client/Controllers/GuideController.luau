@@ -56,6 +56,10 @@ local Guide = {
 	Shelf = require(Client:WaitForChild("UI"):WaitForChild("CrateShelf")),
 	ShelfRules = require(Shared:WaitForChild("ShelfPageRules")),
 	Market = require(Shared:WaitForChild("MarketLeadRules")), -- (marketLead, issue 4950)
+	QuestLead = require(Shared:WaitForChild("QuestLeadRules")), -- (questLead) quests 3 to 5 lead by themselves
+	Hints = require(Client:WaitForChild("UI"):WaitForChild("Hints")),
+	Spot = require(Client:WaitForChild("UI"):WaitForChild("HireSpot")), -- (questLead) the light on their HUD button
+	SpotRules = require(Shared:WaitForChild("HireSpotRules")),
 }
 
 local GuideController = {}
@@ -378,10 +382,15 @@ local function tabWay(window: string): GuiObject?
 	return if button and button.Visible then button else nil
 end
 
--- Whether goal `id`'s arrow waits: no coins for it yet (goAfford), or nothing to do in its window now (arrowGate).
+-- Whether goal `id`'s arrow waits: no coins for it yet (goAfford), nothing to do in its window now (arrowGate), or
+-- (questLead) a cat in the arms and no window open.
 local function goalWaits(id: string): boolean
 	return GoAffordRules.waits(id, attribute, Guide.Build.rowShort, LiveFlags.isOn)
 		or Guide.Do.waits(id)
+		or (
+			Guide.QuestLead.rests(id, attribute(CarryRules.ATTRIBUTE), LiveFlags.isOn)
+			and not UI.anyWindowOpen()
+		)
 end
 
 -- (arrowGate) The two answers of any arrow for the goal at `at`: `can` as given, done once the goal moved on or waits
@@ -472,6 +481,12 @@ local function checkGuide()
 	else
 		lit = tabWay(g.window)
 	end
+	local lights = Guide.SpotRules.comes(
+		LiveFlags.isOn(Guide.SpotRules.FLAG),
+		Guide.QuestLead.leads(g.id, false, LiveFlags.isOn),
+		Guide.Hints.shown()
+	)
+	Guide.Spot.expect(if lights and not UI.anyWindowOpen() then lit else nil)
 	Guide.Arrow.point(lit, "goal", why)
 end
 
@@ -543,7 +558,8 @@ end
 -- (switch hireLead, issue 3798) On a hire a helper step the goal arrow guides by itself, as a Go would but with no
 -- tap, no window opened for the player and no time limit: on the HUD's Helpers button, then on Hire inside the window,
 -- until the step moves on (checkGuide ends it). (switch giftLead, issue 4726) The play gift step the same way: on the
--- HUD's button for the gifts, then on Claim.
+-- HUD's button for the gifts, then on Claim. (switch questLead) "Use Bubble Shampoo", "Build a Second Tub" and "Claim a
+-- Daily gift" the same way.
 local function lead()
 	if not LiveFlags.isOn(GuideViewRules.ARROW_FLAG) then
 		return
@@ -555,6 +571,7 @@ local function lead()
 	if
 		not HireLeadRules.leads(id, ready, LiveFlags.isOn)
 		and not Guide.GiftRules.leads(id, ready, LiveFlags.isOn)
+		and not Guide.QuestLead.leads(id, ready, LiveFlags.isOn)
 	then
 		return
 	end
@@ -961,7 +978,7 @@ GuideController.refresh = refresh
 
 -- One look at every guide arrow; Start runs it five times a second, a gate scene (GoAfford, ShelfPages) by hand.
 function GuideController.check()
-	lead() -- (hireLead, giftLead)
+	lead() -- (hireLead, giftLead, questLead)
 	leadCrate() -- (shelfPages)
 	GuideController.checkGuide()
 	useNext() -- (shampooEarly)

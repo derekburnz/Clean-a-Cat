@@ -123,7 +123,7 @@ Steps 26 to 85, bold the goals: 26 first_quest_paid, 27 helpers_opened, 28 hire_
 
 `playtime_v3`: one run per brand new save, field 1 the device: joined, moved, then 30 s, 1, 2, 3, 4, 5, 10, 15 and 30 minutes, 1, 2, 3, 6 and 12 hours of play, every session counted. A player who never moves stays at joined.
 
-**When players leave: `visit_v1`** (switch `visitFunnel`, issue 4532; Derek, 2026-12-25: "make a funnel for time checking when players leave"). One run per visit, new and returning players alike. Rules in `VisitFunnelRules`, sent by `VisitFunnelService`. With it and the group tile's `group_v1` (switch `groupAsk`) the game sends all ten funnels Roblox takes a day: `onboarding_v3` (or `onboarding_v4`, switch `onboardingV4`), `playtime_v3`, `visit_v1`, `wash_v4`, `goals_v2` (or `goals_v3`, or `goals_v4`, switch `questTen`), `shop_v1` (or `shop_v2`, switch `shopFunnelV2`), `starter_v1`, `return_v2`, `event_v1`, `group_v1`. No room for another until one stops; `event_v1` does when Winter Bells ends.
+**When players leave: `visit_v1`** (switch `visitFunnel`, issue 4532; Derek, 2026-12-25: "make a funnel for time checking when players leave"). One run per visit, new and returning players alike. Rules in `VisitFunnelRules`, sent by `VisitFunnelService`. With it and the group tile's `group_v1` (switch `groupAsk`) the game sends all ten funnels Roblox takes a day: `onboarding_v3` (or `onboarding_v4`, switch `onboardingV4`), `playtime_v3`, `visit_v1`, `wash_v4`, `goals_v2` (or `goals_v3`, or `goals_v4`, switch `questTen`), `shop_v1` (or `shop_v2`, switch `shopFunnelV2`), `starter_v1`, `return_v2`, `event_v1`, `group_v1`. No room for another until one stops: `event_v1` stops while `quest_steps_v1` (switch `questSteps`) is on.
 - Steps: joined, stayed_1m to stayed_10m one minute at a time, stayed_15m, stayed_20m, stayed_30m, stayed_1h. The drop before a step is the visits that ended in that stretch: a drop at stayed_4m is players who left between minutes 3 and 4.
 - Fields: 1 the device, 2 `first_session` or `later_session`, 3 the ad campaign's word (`adWord`). Read `first_session` alone for the ads: later visits are longer.
 - `playtime_v3` adds up all the visits of a new save; `visit_v1` starts at zero each time. Use `visit_v1` for when they leave, `playtime_v3` for how much they play in all.
@@ -134,16 +134,18 @@ Side events with it: `step_time` (value the seconds played to reach each onboard
 ## Reading a funnel
 - From the cloud, in words and with no number: `health.yml` with `since` set to the UTC minute of an ad start, a publish or a switch (issue 4472). It lays the funnels side by side, so it also shows what one funnel hides. Seen 2026-12-25: funnels answer the same day, while sessions, joins and custom events (`session_end`, `quit_point`, `stuck`) come about a day late.
 - **Custom events can stop with no error.** Seen 2026-12-27: live had none after December 24 UTC, all names at once, while the funnels went on and the code that sends them had not changed (issue 4826). `health.yml` with `since` says the newest day of each ("Newest day of the custom events"). Look at that line before you read "not enough data yet" as "nobody did it".
-- **Our own counts** (switch `eventTally`, issue 4826) stand in while Roblox shows none. The server also counts `session_end`, `leave_where`, `quit_point`, `shop_visit`, `shop_tab`, `shop_tap` and `step_time` (only `joined`) in our DataStore `EventTally_v1`, an entry for each UTC hour, with no name or id.
+- **Our own counts** (switch `eventTally`, issue 4826) stand in while Roblox shows none. The server also counts `session_end`, `leave_where`, `quit_point`, `quit_when`, `shop_visit`, `shop_tab`, `shop_tap`, `purchase_step` (issue 5154) and `step_time` (only `joined`) in our DataStore `EventTally_v1`, an entry for each UTC hour, with no name or id.
   - `health.yml` with `since` reads both and takes, for each event and side, the one that holds more. The line "Our own counts of the custom events" says which events came from ours. They are minutes old, not a day.
   - They start when the switch goes on in live, on servers with that build. Nothing before that comes back, so "before" can still say too few players: the days from 2026-12-25 to that push are lost unless Roblox repairs them.
   - Only counts are kept, not values: average minutes, `stuck`, `build_wait` and `gift_step` still need Roblox.
+  - `health.yml` with `sales` reads `purchase_step` from both: for each UTC day the one that holds more, and its line "Read from" says which. When Roblox has a sale and a day has no `purchase_step` from either, it says the two cannot be compared: `starter_v1` and `shop_v2` alone miss a buy from outside the Shop.
   - To count another event: a line in `EventTallyRules.EVENTS` and its name in `TALLIED` in `health.py` (the self test holds the two together).
 - **Who leaves first** (issue 4693): the same read has "Who leaves first", from Roblox's own numbers, so it also holds players who left before our first step. It splits the first half minute and the first minute by device, system, age and gender, and says whether a group did that before the change too. Half a minute is the finest Roblox gives: ten seconds cannot be read.
   - `TotalSessionsEndedInBucket` is who is **still there** at each half minute, not who ended there, whatever its name says. Who left is the difference.
   - `SessionDurationSeconds` percentiles did not fit any other number we have (its shortest tenth was minutes long while many left in the first), so do not read leaving from them.
   - "Never got as far as a loaded save" holds Roblox's new players against our first step. "Steps of the opening that lose more on one system" finds a step that is only bad on one kind of phone.
   - **"Who stops before the first box opens"** (issue 5065) splits `onboarding_v4` by its device field. The device comes with the game's own loaded report, so `unknown` is a player who left before the game had loaded, or whose device needed over 15 seconds. The steps alone hide them: as they leave, the server still writes down `loaded` and `truck_arrived`, and `box_landed` once 5 seconds had passed.
+  - **Consoles against the rest** (issue 5113): `since` with `system` console. Read "against its own days before" first: a gap can open because the other devices got better and consoles did not, as from December 27. One "more" out of many lines can be chance; trust one that comes back in reads with different starts.
   - Crashes, memory and frame rate are given for the game since about December 27, by system and by version.
 - A paid wash against the first quest: `wash_v4` holds more players than the quests do, so set `first_coins` against `wash_first_cats` instead. The old line set `paid` against it and read bad with nothing wrong.
 - A goal of `goals_v2` counts when it is paid. With `mainQuestPays` (issue 4575) that is about a second after its card is in view, with no tap; before it, when its Claim was tapped (switch `questTapClaim`), not when it was done. So a drop there is players who left or who never tapped: hold it against the play time marks of `playtime_v3`. `goals_v3` and `goals_v4` count a goal when it is finished, paid or not.
@@ -213,6 +215,28 @@ Its steps, checked against the goals players get on 2026-12-25 (issue 4533; `Sha
 - `health.yml` reads all three.
 - Live: `questTen` on since 2026-12-28 15:57 UTC, with `spaEarly`, `questBar`, `questFinale` and `marketLead` (servers of version 126). Read from 2026-12-29. Players still on version 125 servers after a new one show as past every quest in `onboarding_v4`.
 
+**quest_steps_v1** (switch `questSteps`, issue 5135; Derek, 2026-12-29: "make a new funnel that follows the 10 goals in detail") says where inside a quest players stop. It runs beside `goals_v4`, once per new save. Rules in `QuestStepRules`, sent by `QuestStepService`. Custom field 1 is the device, 2 the ad campaign's word.
+- Quest 1: 1 first_quest_shown, 2 q1_cat_taken, 3 q1_cat_in_tub, 4 q1_mud_off, 5 q1_foamed, 6 q1_rinsed, 7 q1_brushed, 8 q1_bow, 9 q1_photo, 10 **q1_done_wash_2_cats**.
+- Quest 2: 11 q2_shown, 12 q2_helpers_opened, 13 q2_hire_tapped, 14 **q2_done_hire_jo**.
+- Quest 3: 15 q3_shown, 16 q3_supplies_opened, 17 q3_has_shampoo, 18 **q3_done_use_shampoo**.
+- Quest 4: 19 q4_shown, 20 q4_enough_coins, 21 q4_build_opened, 22 **q4_done_second_tub**.
+- Quest 5: 23 q5_shown, 24 q5_daily_opened, 25 **q5_done_daily_gift**.
+- Quest 6: 26 q6_shown, 27 q6_crates_opened (the crate window), 28 **q6_done_open_a_crate**.
+- Quest 7: 29 q7_shown, 30 q7_pets_opened, 31 **q7_done_give_jo_a_pet**.
+- Quest 8: 32 q8_shown, 33 q8_out_in_town, 34 q8_at_the_market, 35 q8_market_opened, 36 **q8_done_market_gift**.
+- Quest 9: 37 q9_shown, 38 q9_enough_coins, 39 q9_build_opened, 40 **q9_done_spa_level_2**.
+- Quest 10: 41 q10_shown, 42 q10_enough_coins, 43 q10_build_opened, 44 **q10_done_cat_hotel**, then 45 final_scene_seen.
+- How to read a drop, by the step it comes before:
+  - `shown`: finished the quest before and left before it was paid and the next one came up.
+  - `enough_coins`: short of coins, or left while washing for them.
+  - `opened`: saw the quest (with the coins there) and never opened its menu, so the way to it is not clear.
+  - `hire_tapped`, `has_shampoo`: in the menu and did not find or press the button.
+  - `done`: the last tap was not made or did not take, such as Hire with too few coins, shampoo bought and not used, or Build open and nothing built.
+- A bold step is never filled in. A step in between is filled in by the next one reached, so a player who gets there another way is no drop. A quest done before its turn counts all at once when its turn comes.
+- A menu counts only while its quest is on the card. A build counts as done once it stands: with `buildInstant` off that takes its timer too.
+- `event_v1` stops while it is on. Leave out the day it goes on: Roblox counts the ten funnels by the UTC day.
+- In words: `health.yml` with `since`, lines "Steps inside the ten quests".
+
 **claim_wait** (switch `claimWait`, issue 4486) says why a quest is not counted. One custom event a finished main quest: value the seconds it waited in that visit, field 1 the quest's id, field 2 `claimed` or `left`. Many `left` on `wash1` are players who quit with the first Claim in front of them; a high average on `claimed` is a Claim that is not seen.
 
 **build_wait** (switch `buildWait`, issue 4590) says whether a running build makes players leave. Derek, 2026-12-25: "checks if players leave while waiting for a construction, and if so, which construction". A custom event, because all ten funnels are in use. One for each build a player waited on in a visit, sent as that wait ends.
@@ -220,6 +244,12 @@ Its steps, checked against the goals players get on 2026-12-25 (issue 4533; `Sha
 - Which build: Creator Hub > Analytics > Custom events > `build_wait`, filter field 2 = `left`, break down by field 1. How long was left: the same by field 3. Two builds running count as one `left` each.
 - Is the build the reason? A long build is nearly always `left`, because nobody stays four hours, so its count alone proves nothing. Divide the `left` count by the summed value (all ends) for the build and for `none`: only a build whose players leave faster than on `none` holds them back. `health.yml` with `since` does this sum, first and later sessions apart, and names the builds.
 - A build that was running before the visit counts from the join. Time after the timer, waiting for the tap, is `none`.
+
+**quit_when** (switch `quitWhen`, issue 5114) says at which step new players stand when they leave, minute by minute. Once as a player leaves their first session.
+- Value: the number of the last `onboarding_v4` step reached. Field 1 its name, field 2 the minutes band (`first_1_3m`), field 3 what they were doing (`session_end`'s field 1).
+- The step is the last one **done**: `cat_taken` with `idle` is a player who took the cat and stopped before the tub.
+- In words: `health.yml` with `since`, line "Step reached by those who left in minutes one to three". It has nothing from before its switch went on in live.
+- `server_close` is not the player's choice: leave it out.
 
 **leave_where** (switch `leaveWhere`, issue 4763) says where players stand as they leave the game. Derek, 2026-12-27: "track how many players actually leave when outside of spa (that way we can see if it was actually needed)", with the Teleport Spa button taken away (switch `homeGone`). A custom event, because `session_end` has its three fields in use. One as each player leaves; the server reads the place itself, within the last second.
 - Value: the seconds the player had been far from their spa in one go, 0 when not far. Field 1: `own_spa`, `hotel` (their own Cat Hotel), `by_own_spa` (just outside, too near for the button), `other_spa`, `town`, `no_spa`, `unknown` (left before their character was seen), `server_close` (a restart or publish, not the player). Field 2: `home`, `far_under_1m`, `far_over_1m`; far is exactly where the button showed. Field 3: `first_` or `later_` session and its minutes, as `session_end`'s.

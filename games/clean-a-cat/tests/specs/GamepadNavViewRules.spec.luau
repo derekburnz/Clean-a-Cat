@@ -105,4 +105,28 @@ return function()
 			expect(GamepadNavViewRules.paid("Hire Jo for 300 coins", "Hire")).to.equal(false)
 		end)
 	end)
+
+	describe("GamepadNavViewRules aside buttons (padStart)", function()
+		it("passes over a tab or a rename for the button that does something", function()
+			local list: { GamepadNavViewRules.Candidate } = {
+				{ x = 110, y = 60, w = 120, h = 50, aside = true },
+				{ x = 300, y = 250, w = 120, h = 50 },
+			}
+			expect(GamepadNavViewRules.pick(list, WINDOW)).to.equal(2)
+		end)
+
+		it("takes one before the X when nothing else shows", function()
+			local list: { GamepadNavViewRules.Candidate } = {
+				{ x = 640, y = 55, w = 50, h = 50, close = true },
+				{ x = 110, y = 60, w = 120, h = 50, aside = true },
+			}
+			expect(GamepadNavViewRules.pick(list, WINDOW)).to.equal(2)
+		end)
+
+		it("knows them by name and by the row of tabs", function()
+			expect(GamepadNavViewRules.aside("Rename", false)).to.equal(true)
+			expect(GamepadNavViewRules.aside("Cats", true)).to.equal(true)
+			expect(GamepadNavViewRules.aside("Hire", false)).to.equal(false)
+		end)
+	end)
 end

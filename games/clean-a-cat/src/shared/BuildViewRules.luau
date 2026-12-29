@@ -165,6 +165,14 @@ local DOES: { [string]: string } = {
 	HotelRoom4 = "One more hotel room",
 	BubbleSoap = "A bigger sponge: scrub faster",
 	ProBrush = "Brush tangles out faster",
+	SpongeL3 = "Biggest sponge: fastest scrub",
+	BrushL3 = "Brush tangles out fastest",
+	ShowerL2 = "Rinse foam off faster",
+	ShowerL3 = "Rinse foam off fastest",
+	ClipperL2 = "Clip claws faster",
+	ClipperL3 = "Clip claws fastest",
+	DryerL2 = "Dry cats faster",
+	DryerL3 = "Dry cats fastest",
 }
 
 -- (counterSteps) What a Counter step's places read as on its row.

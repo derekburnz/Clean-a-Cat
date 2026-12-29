@@ -65,6 +65,8 @@ return {
 			"HintClearButtons",
 			function()
 				h.allButtons(true)
+				-- set straight: at the dev sizes h.flag keeps a pinned switch on
+				game:GetService("ReplicatedStorage"):SetAttribute("LiveFlag_takeNoWords", false) -- these words are what it measures
 				h.UIShim.setProjecting(true)
 				for _, name in
 					{

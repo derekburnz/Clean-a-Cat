@@ -1,0 +1,1 @@
+- `crateNotes` (crates as side notes, issue 5137): needs `pets` and `crateMenu`, both on live. May go live with the push that carries it once it is looked at on dev.

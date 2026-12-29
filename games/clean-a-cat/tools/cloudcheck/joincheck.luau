@@ -535,11 +535,20 @@ if not SELFTEST then
 				"FAIL season:shopover:Shop keeps its CatPass tab in a game open when the season ended"
 			)
 		end
-		local first = if UIShim.require("ReplicatedStorage.Shared.LiveFlags").isOn("shopPage")
-			then shopTabs()[1]
-			else "Featured"
-		if heard ~= first or not UI.isOpen("Shop") then
-			out(`FAIL season:shopover:Shop is on {heard}, not {first}, once the season ended`)
+		-- (shopPage) the one page goes back to its top; two short sections can be told there at once, so its place counts
+		local at = heard
+		if UIShim.require("ReplicatedStorage.Shared.LiveFlags").isOn("shopPage") then
+			at = "no page"
+			for _, piece in UIShim.playerGui:GetDescendants() do
+				if piece:IsA("ScrollingFrame") and piece:FindFirstChild("Codes") then
+					at = if piece.CanvasPosition.Y < 1
+						then "Featured"
+						else `{piece.CanvasPosition.Y} px down`
+				end
+			end
+		end
+		if at ~= "Featured" or not UI.isOpen("Shop") then
+			out(`FAIL season:shopover:Shop is on {at}, not at its top, once the season ended`)
 		end
 	end
 	UI.closeAll()

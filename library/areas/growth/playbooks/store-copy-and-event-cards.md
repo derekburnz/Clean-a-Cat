@@ -46,7 +46,7 @@ Roblox events show on the game page and can notify players who tap "Notify me".
 1. The publish is green and the new version is live.
 2. The merged work is in that version and its switches are on.
 3. The description's update line and the event card are right.
-4. Then the group post, on the owner's say.
+4. Then the group post. Public posts are ours since 2026-12-29; if only the owner's login can send it, name it once in the end report.
 5. Log the minute for the stats reads.
 
 ## Where drafts live

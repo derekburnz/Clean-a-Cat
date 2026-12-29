@@ -103,6 +103,35 @@ return function()
 			expect(lift).to.equal(7)
 		end)
 
+		it("stands on a corner of a walled in button, when asked, and only then", function()
+			-- a phone's Build: Shop, Index and Pets round it, Roblox's icons over it
+			local min, max = Vector2.new(133, 71), Vector2.new(168, 118)
+			local walls = {
+				zone(0, 0, 211, 54),
+				zone(66, 71, 104, 118),
+				zone(196, 71, 234, 118),
+				zone(133, 121, 166, 168),
+			}
+			local screen = Vector2.new(844, 390)
+			local side, share, lean, _, covered =
+				Rules.side(min, max, screen, 36, 9, walls, "right", nil, true)
+			expect(side).to.equal("belowRight")
+			expect(share).to.equal(1)
+			expect(lean).to.equal(0)
+			expect(covered).to.equal(0)
+			expect(Rules.side(min, max, screen, 36, 9, walls, "belowRight", nil, true)).to.equal(
+				"belowRight"
+			)
+			expect(Rules.side(min, max, screen, 36, 9, walls, "right")).never.to.equal("belowRight")
+			-- a free side still comes first, also for an arrow that stood on a corner
+			expect(Rules.side(min, max, screen, 36, 9, {}, "right", nil, true)).to.equal("right")
+			expect(Rules.side(min, max, screen, 36, 9, {}, "belowLeft", nil, true)).to.equal("left")
+			-- the edge an arrow points at: the middle of a side, or the corner
+			local half = Vector2.new(10, 20)
+			expect(Rules.edge("right", half)).to.equal(Vector2.new(10, 0))
+			expect(Rules.edge("belowLeft", half)).to.equal(Vector2.new(-10, 20))
+		end)
+
 		it("says how much it covers where it stands", function()
 			local min, max = Vector2.new(100, 100), Vector2.new(140, 140)
 			local screen = Vector2.new(240, 240)

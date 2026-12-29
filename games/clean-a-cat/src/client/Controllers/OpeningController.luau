@@ -22,6 +22,7 @@
 -- It starts the instant it can (Derek: hook them instantly, no standing still): the server marks the box as the save
 -- loads, and on a plot the box's spot is known without the character, so the shot starts without waiting for it.
 -- The console says how long after the join the truck started, to measure on a phone.
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -50,6 +51,7 @@ local ControlHold = require(Client:WaitForChild("Spa"):WaitForChild("ControlHold
 local FloorTrail = require(Client:WaitForChild("Spa"):WaitForChild("FloorTrail"))
 local OpeningScene = require(Client:WaitForChild("Effects"):WaitForChild("OpeningScene"))
 local PromptFocus = require(Client:WaitForChild("Spa"):WaitForChild("PromptFocus"))
+local TipLine = require(Client:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("TipLine"))
 local UI = require(Client:WaitForChild("UI"))
 local WashView = require(Client:WaitForChild("Spa"):WaitForChild("WashView"))
 
@@ -215,6 +217,28 @@ local function clearOpenTip()
 	if openTipShown then
 		openTipShown = false
 		UI.setTip(nil)
+	end
+end
+
+-- (switch boxTipClear, issue 5094) While `scene`'s box waits closed, its tip is hidden where the box's big arrow meets it.
+local function keepTipClear(scene: OpeningScene.Handle)
+	local hid = false
+	local min, max = Vector2.zero, Vector2.zero -- where the tip stands on the screen, read while it is drawn
+	while handle == scene and openTipShown do
+		local pill = TipLine.shown()
+		if pill and pill.Visible then
+			min = pill.AbsolutePosition + GuiService:GetGuiInset()
+			max = min + pill.AbsoluteSize
+		end
+		local tip = OpeningTipRules.open(
+			LiveFlags.isOn,
+			scene.arrowMeets(min, max, if hid then BoxPointRules.KEEP else BoxPointRules.GAP)
+		)
+		if (tip.hidden == true) ~= hid then
+			hid = tip.hidden == true
+			UI.setTip(tip)
+		end
+		RunService.PreRender:Wait()
 	end
 end
 
@@ -732,6 +756,9 @@ local function play()
 		if handle == scene and boxState() == true and LiveFlags.isOn(TIP_FLAG) then
 			UI.setTip(OpeningTipRules.open(LiveFlags.isOn))
 			openTipShown = true
+			if LiveFlags.isOn(OpeningTipRules.BOX_CLEAR_FLAG) then
+				task.spawn(keepTipClear, scene)
+			end
 		end
 	end
 	if not boxWaits then

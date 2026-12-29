@@ -597,6 +597,7 @@ local function hero(entry: StoreTabRules.Entry, page: Instance, ctx: Ctx, s: Siz
 		then StarterHero.plan(entry.price, ctx.isOn)
 		else nil
 	local showPic, tileW, tileH, midRoom, withLine = true, 0, 0, 0, false
+	local says = ctx.isOn(ShopViewRules.CHEAP_FLAG) -- (issue 5145) each part says what it does
 	if starter then
 		local function room(pic: boolean): number
 			-- 14 px clear of the price button, for the last tile's sticker
@@ -609,10 +610,10 @@ local function hero(entry: StoreTabRules.Entry, page: Instance, ctx: Ctx, s: Siz
 			- 8
 			- (s.heroName + 6)
 			- 6
-			- (s.tag + 8) // 2
+			- (if says then StarterHero.DOES else (s.tag + 8) // 2)
 			- (if withLine then StarterHero.LINE else 0)
 		tileW, tileH = StarterHero.size(#starter.items, room(true), high)
-		if tileW < tileH then
+		if tileW < tileH or (says and ctx.short) then
 			-- squeezed beside the big picture (a phone): the picture gives way, Midas is a tile too
 			showPic = false
 			tileW, tileH = StarterHero.size(#starter.items, room(false), high)
@@ -666,7 +667,7 @@ local function hero(entry: StoreTabRules.Entry, page: Instance, ctx: Ctx, s: Siz
 	end
 	Kit.shrinkToFit(name, s.heroName)
 	if starter and tileH > 0 then
-		StarterHero.draw(middle, starter, tileW, tileH, midRoom, s.tag, withLine)
+		StarterHero.draw(middle, starter, tileW, tileH, midRoom, s.tag, withLine, says)
 	else
 		starter = nil
 	end

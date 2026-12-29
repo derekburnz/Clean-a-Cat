@@ -93,6 +93,8 @@ local function listen(of, name, fn)
 end
 
 local function start()
+	-- set straight: at the dev sizes h.flag keeps a pinned switch on
+	game:GetService("ReplicatedStorage"):SetAttribute("LiveFlag_takeNoWords", false) -- these words are what it measures
 	h.UIShim.setProjecting(true)
 	h.hud(true)
 	for _, name in

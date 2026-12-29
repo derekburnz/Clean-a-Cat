@@ -10,6 +10,8 @@ BoxPointRules.LIFT = 0.3 -- studs from the box's top to the arrow's tip at rest
 BoxPointRules.BOB = 0.7 -- studs it bounces up
 BoxPointRules.BEAT = 0.55 -- seconds a bounce takes (the other guide arrows' own)
 BoxPointRules.REACH = 40 -- studs: a tap on the arrow opens the box from here, as a tap on the box itself does
+BoxPointRules.GAP = 4 -- real px between the arrow and a tip: the tip's ink edge
+BoxPointRules.KEEP = 12 -- real px a tip the arrow pushed away stays clear of it, so it never blinks at the edge
 BoxPointRules.WORDS_GAP = 4 -- real px between the arrow and the words over it (boxWalkOpen)
 
 -- How tall the words' pill over an arrow of `px` is, and the size of its text (real px): "Take" fills the pill's width.
@@ -36,6 +38,23 @@ end
 function BoxPointRules.onScreen(tip: Vector3, px: number, view: Vector2): boolean
 	local middle = tip.Y - px / 2
 	return tip.Z > 0 and tip.X >= 0 and tip.X <= view.X and middle >= 0 and middle <= view.Y
+end
+
+-- (switch boxTipClear, issue 5094) Whether the arrow meets the box `min` to `max` (px on the screen) anywhere in its
+-- bounce: `low` and `high` are its tip at rest and at the top of it, as onScreen's `tip`. `keep`: px of air it needs too.
+function BoxPointRules.meets(
+	low: Vector3,
+	high: Vector3,
+	px: number,
+	min: Vector2,
+	max: Vector2,
+	keep: number
+): boolean
+	return low.Z > 0
+		and low.X + px / 2 + keep > min.X
+		and low.X - px / 2 - keep < max.X
+		and low.Y + keep > min.Y
+		and high.Y - px - keep < max.Y
 end
 
 return table.freeze(BoxPointRules)
