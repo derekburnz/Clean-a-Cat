@@ -10,6 +10,8 @@
 --                                                  the arrow, part of its tap (boxWalkOpen: "Take" over Suds)
 --   pointer.step(t, still)                         places it at scene time t
 --   pointer.seen() -> boolean                      whether it is on the screen now (issue 4642)
+--   pointer.meets(min, max, keep) -> boolean       whether it stands on that part of the screen (px), or within `keep`
+--                                                  px of it (issue 5094)
 --   pointer.destroy()
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -27,6 +29,7 @@ BoxPointer.NAME = "CleanACat_BoxPointer"
 export type Pointer = {
 	step: (t: number, still: boolean) -> (),
 	seen: () -> boolean,
+	meets: (min: Vector2, max: Vector2, keep: number) -> boolean,
 	destroy: () -> (),
 }
 
@@ -132,6 +135,16 @@ function BoxPointer.new(
 			local rest = over.Position + Vector3.new(0, top + BoxPointRules.LIFT, 0)
 			local tip = camera:WorldToViewportPoint(rest)
 			return BoxPointRules.onScreen(tip, drawn, camera.ViewportSize)
+		end,
+		meets = function(min: Vector2, max: Vector2, keep: number): boolean
+			local camera = Workspace.CurrentCamera
+			if camera == nil or not gui.Enabled then
+				return false
+			end
+			local rest = over.Position + Vector3.new(0, top + BoxPointRules.LIFT, 0)
+			local low = camera:WorldToViewportPoint(rest)
+			local high = camera:WorldToViewportPoint(rest + Vector3.new(0, BoxPointRules.BOB, 0))
+			return BoxPointRules.meets(low, high, drawn, min, max, keep)
 		end,
 		destroy = function()
 			gui:Destroy()

@@ -32,6 +32,8 @@
 --   handle.waiting() -> Vector3?   where the closed box stands while it waits to be opened: landed, not opened yet,
 --                                   the camera back with the player and its big arrow off the screen; else nil
 --   handle.closedAt() -> Vector3?  the same with its big arrow in sight too (switch boxWalkOpen: it opens on a walk up)
+--   handle.arrowMeets(min, max, keep) -> boolean   whether the box's big arrow stands on that part of the screen (px),
+--                                   or within `keep` px of it (switch boxTipClear)
 --   handle.destroy()   removes everything this scene made and gives the camera back
 --   OpeningScene.arrowBob(t, still) -> number   pure: how far the box arrow (switch boxArrow) bobs up at scene time t
 --   OpeningScene.holdCamera(getOrigin) -> release   holds the camera from the moment a new save's box is known, before
@@ -101,6 +103,7 @@ export type Handle = {
 	placeIn: (target: Vector3 | CFrame, onDone: (() -> ())?, endScale: number?) -> (),
 	waiting: () -> Vector3?,
 	closedAt: () -> Vector3?,
+	arrowMeets: (min: Vector2, max: Vector2, keep: number) -> boolean,
 	destroy: () -> (),
 }
 
@@ -992,6 +995,9 @@ function OpeningScene.play(origin: CFrame, options: Options?): Handle
 			held.placeIn(target, onDone, endScale)
 		end,
 		closedAt = closedAt,
+		arrowMeets = function(min: Vector2, max: Vector2, keep: number): boolean
+			return pointer ~= nil and pointer.meets(min, max, keep)
+		end,
 		waiting = function(): Vector3?
 			if pointer and pointer.seen() then
 				return nil -- the arrow on the box shows it: one arrow at a time (issue 4642)
