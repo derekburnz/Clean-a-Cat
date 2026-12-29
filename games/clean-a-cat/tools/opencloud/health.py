@@ -85,7 +85,6 @@ FUNNELS = [
 FIRST_MINUTE = (0.15, 0.30)
 FIRST_THREE = (0.15, 0.25)
 # Our own lines, set before any data was read: the share of players at a funnel step who never reach the next one.
-DEEP = False
 ONE_STEP = (0.10, 0.20)
 LOADING = (0.05, 0.15)  # of all sessions: left before the save loaded
 TEN_SECONDS = (0.05, 0.15)  # of first sessions: gone in the first 10 seconds
@@ -1224,37 +1223,6 @@ def read_players(api, now, since, days, say, place="", tally=None):
     # (questTapClaim), or by itself when its card is in plain view (mainQuestPays), so there is no Claim to miss then.
     # wash_v4 holds more players than onboarding and the quests do (read on live 2026-12-28; why is not known). So a drop
     # from paid to first_coins is who is counted, and only one from first_coins to the quest is a quest not counted.
-    if DEEP:  # THROWAWAY: step pairs, now against the same hours of the day before and the days before
-        now_span, old_span = spans["since"], spans["before"]
-        day = timedelta(days=1)
-        sides = {"all days before": old_span, "the same hours yesterday": (now_span[0] - day, now_span[1] - day), "the hours before it today": (now_span[0] - 8 * hour, now_span[0])}
-
-        def pairs(when, name, only):
-            rows = [one for one in funnel(when, name, **only) if one[0].isdigit()]
-            return {label: (max(here - there, 0), here, step) for (_, _, here), (step, label, there) in zip(rows, rows[1:])}
-
-        for words, span in sides.items():
-            spans["x" + words[:12]] = span
-        for name, only, last in (("onboarding_v4", {}, 45), ("wash_v4", {"CustomField1": ["first_session"]}, 20), ("goals_v4", {}, 6)):
-            new = pairs("since", name, only)
-            olds = {words: pairs("x" + words[:12], name, only) for words in sides}
-            for label, (part, whole, step) in new.items():
-                if int(step) > last or whole < FEW:
-                    continue
-                told = {words: against(part, whole, *old[label][:2]) for words, old in olds.items() if label in old}
-                if any(word.startswith(("more", "fewer")) for word in told.values()):
-                    say(f"- DEEP {name} lost before {safe(label)}: " + "; ".join(f"{word} ({words})" for words, word in told.items()))
-        for back in (0, 1, 3, 5, 7, 9):  # the newest part hour, then two hours at a time
-            end = now_span[1].replace(minute=0, second=0, microsecond=0) - (back - 1) * hour
-            spans[f"h{back}"] = (end - hour, now) if back == 0 else (end - 2 * hour, end)
-            told = [f"{there} {against(*pairs(f'h{back}', name, only).get(there, (0, 0))[:2], *pairs('before', name, only).get(there, (0, 0))[:2])}" for name, only, there in (("goals_v4", {}, "wash_first_cats"), ("goals_v4", {}, "hire_jo"), ("goals_v4", {}, "use_bubble_shampoo"), ("onboarding_v4", {}, "helpers_opened"), ("onboarding_v4", {}, "shampoo_readied"))]
-            for name, only, start_at, end_at in (("onboarding_v4", {}, "joined", "spa_opened"), ("onboarding_v4", {}, "spa_opened", "first_coins"), ("wash_v4", {"CustomField1": ["first_session"]}, "picked", "scrubbed"), ("wash_v4", {"CustomField1": ["first_session"]}, "scrubbed", "paid"), ("playtime_v3", {}, "joined", "played_5m")):
-                got = {}
-                for when in (f"h{back}", "before"):
-                    n = {label: count for _, label, count in funnel(when, name, **only)}
-                    got[when] = (max(n.get(start_at, 0) - n.get(end_at, 0), 0), n.get(start_at, 0))
-                told.append(f"{safe(start_at)} to {safe(end_at)} {against(*got[f'h{back}'], *got['before'])}")
-            say(f"- DEEP hour {back} back: " + "; ".join(told))
     check("One wash paid but not in the onboarding funnel", between("paid", "coins", ONE_STEP))
     check("One wash paid but first quest not counted", between("coins", "two", ONE_STEP))
     check("Played three minutes, first quest not counted", between("three_minutes", "two", ONE_STEP))
@@ -1814,8 +1782,6 @@ def main():
     if "--selftest" in sys.argv[1:]:
         selftest()
         return
-    global DEEP
-    DEEP = True
     universe, key = os.environ.get("UNIVERSE_ID", ""), os.environ.get("ROBLOX_ANALYTICS_KEY", "")
     if not universe.isdigit() or not key:
         sys.exit("UNIVERSE_ID and ROBLOX_ANALYTICS_KEY must be set.")
