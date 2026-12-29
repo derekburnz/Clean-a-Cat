@@ -449,7 +449,7 @@ local function advance(figure: Figure, state: State?, now: number, ground: CFram
 	CustomerPose.sample(figure.pose, figure.phase, figure.amount, pitch, yaw)
 	local heart = if state then state.heart else nil
 	if heart then
-		CustomerPose.mood(figure.pose, heart, now, figure.seed, 1 - figure.amount, reduced, true)
+		CustomerPose.mood(figure.pose, heart, now, figure.seed, 1 - figure.amount, reduced)
 	end
 	local model = figure.model
 	local reachAt = model:GetAttribute(CustomerFigure.REACH_ATTRIBUTE)
