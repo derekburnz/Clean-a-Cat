@@ -782,7 +782,8 @@ local function crateTabs(crates: { Tile }, shown: Tile, s: Sizes, head: Frame, l
 			if on then GOLD_BOTTOM else Kit.CREAM
 		)
 		-- the room right of Back in equal parts, a gap before each
-		tab.Position = UDim2.new(share * (index - 1), left - math.floor(left * share * (index - 1)), 0, 0)
+		tab.Position =
+			UDim2.new(share * (index - 1), left - math.floor(left * share * (index - 1)), 0, 0)
 		tab.Size = UDim2.new(share, -math.ceil(left * share) - gap, 0, s.button)
 		tab:SetAttribute("Says", `{t.name or t.say}: prizes and chances`)
 		local side = s.button - 14
@@ -1247,7 +1248,12 @@ local function refreshGrid(
 		local kind = if wide then "wide" elseif trim then "trim" else "grid"
 		base = gridKey(s, kind, cardHeight, height)
 		local k = kept
-		if k and k.base == base and k.top:IsDescendantOf(holder) and k.inside.Parent == k.scroll then
+		if
+			k
+			and k.base == base
+			and k.top:IsDescendantOf(holder)
+			and k.inside.Parent == k.scroll
+		then
 			oddsFor = nil
 			nextLabel = k.label
 			if k.label.Text ~= state.next then
