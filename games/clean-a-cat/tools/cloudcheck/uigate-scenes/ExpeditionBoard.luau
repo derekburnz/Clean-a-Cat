@@ -58,7 +58,11 @@ return {
 			"ExpeditionBoardFresh",
 			function()
 				on()
-				h.UI.setExpeditions({ open = true, wins = {}, crews = {}, now = os.time(), nextBow = "Silk" }, 0, pets())
+				h.UI.setExpeditions(
+					{ open = true, wins = {}, crews = {}, now = os.time(), nextBow = "Silk" },
+					0,
+					pets()
+				)
 				h.UI.open("Expeditions")
 			end,
 		},

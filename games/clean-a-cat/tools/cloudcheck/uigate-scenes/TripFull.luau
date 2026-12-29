@@ -14,7 +14,13 @@ end
 
 local function set(crews)
 	h.UI.setExpeditions(
-		{ open = true, wins = { easy = 3, medium = 1 }, crews = crews, now = os.time(), nextBow = "Silk" },
+		{
+			open = true,
+			wins = { easy = 3, medium = 1 },
+			crews = crews,
+			now = os.time(),
+			nextBow = "Silk",
+		},
 		0,
 		{
 			{ id = 1, kind = "Clover", star = 1 },
@@ -31,7 +37,9 @@ local function tap(name)
 end
 
 local function open(crews)
-	for _, flag in { "catHotel", "expansionDoor", "hotelExpeditions", "expeditionBoard", "tripFull" } do
+	for _, flag in
+		{ "catHotel", "expansionDoor", "hotelExpeditions", "expeditionBoard", "tripFull" }
+	do
 		h.flag(flag, true)
 	end
 	set(crews)
