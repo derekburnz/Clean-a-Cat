@@ -113,6 +113,7 @@ OpeningScene.BUMP_NAME = BUMP_NAME -- Gameplay clears it once Suds is inside
 OpeningScene.FOV_FLAG = "introWide"
 OpeningScene.ARROW_FLAG = "boxArrow"
 OpeningScene.SHOT_FOV = SHOT_FOV
+OpeningScene.WARM_NAME = "CleanACat_BoxArrowWarm"
 
 function OpeningScene.arrowBob(t: number, still: boolean): number
 	if still then
@@ -325,6 +326,28 @@ local function partRests(model: Model): { PartRest }
 		end
 	end
 	return list
+end
+
+-- (boxSure) Draws the arrow's picture from the scene's start, 1 px and all but see-through under everything, as
+-- UI/Preload does: no preload has it by then, so its first draw, at the landing, came in seconds after the box.
+local function warmArrow(): ScreenGui?
+	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if playerGui == nil or not LiveFlags.isOn(TruckDrop.FLAG_SURE) then
+		return nil
+	end
+	local layer = Instance.new("ScreenGui")
+	layer.Name = OpeningScene.WARM_NAME
+	layer.ResetOnSpawn = false
+	layer.DisplayOrder = -1000
+	local label = Instance.new("ImageLabel")
+	label.Name = "Warm"
+	label.BackgroundTransparency = 1
+	label.Size = UDim2.fromOffset(1, 1)
+	label.ImageTransparency = 0.99
+	label.Image = Icons.IMAGES.Pointer
+	label.Parent = layer
+	layer.Parent = playerGui
+	return layer
 end
 
 local function attributeNumber(model: Model, name: string, default: number): number
@@ -562,6 +585,7 @@ function OpeningScene.play(origin: CFrame, options: Options?): Handle
 	local peek = findAttachment(box, "Peek")
 
 	folder.Parent = Workspace
+	local arrowWarm = warmArrow()
 
 	-- Sounds: the rumble follows the truck, the rest play where they happen.
 	local rumble = Audio.loop("truckRumble", truckBody)
@@ -988,6 +1012,9 @@ function OpeningScene.play(origin: CFrame, options: Options?): Handle
 			rumble.stop()
 			dropArrow()
 			giveCameraBack("scene ended early")
+			if arrowWarm then
+				arrowWarm:Destroy()
+			end
 			folder:Destroy()
 		end,
 	}
