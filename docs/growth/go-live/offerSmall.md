@@ -1,0 +1,1 @@
+- `offerSmall` (issue 5134): needs `starterStack` and `boostPriceBelow` on. The Starter Pack's pile is about a third smaller each way on every screen and ends nearer the edge, and the 2x money's price stands close under its "x2". Client only. May go live with the next live push once seen on dev.

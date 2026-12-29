@@ -37,3 +37,4 @@ The calls are in [preferences/ui-and-look.md](../preferences/ui-and-look.md). Th
 | After Skip the spa part loads almost at once | 2026-12-23 | 4178 | "if skipping loading screen at start nothing loads" / "should pretty much instantly load" |
 | No "Quest done" pop-up | 2026-12-25 | 4635 | "remove the giant quest pop-ups from the middle of the screen. The quest done." |
 | Main Quest bar: green finished, yellow in progress | 2026-12-28 | 5044 | "on main quest bar use green to show finished and yellow for in progress" |
+| Small Starter Pack near the edge, 2x price close under it | 2026-12-29 | 5134 | "the starter pack is too in the middle of screen and to big on mobile and prob all devices" / "the gap between the 2x couns and the cost 5robux showing is too big bring the 5 robux part up more" |

@@ -8,9 +8,37 @@ local StarterViewRules = require(script.Parent:WaitForChild("StarterViewRules"))
 local StarterStackRules = {}
 
 StarterStackRules.FLAG = "starterStack"
+StarterStackRules.SMALL_FLAG = "offerSmall" -- (issue 5134) the smaller pile, and the 2x money's price close under it
 StarterStackRules.SIGN = "\u{E002}" -- Roblox's own Robux sign, a letter of its fonts (nothing to upload)
 
 type IsOn = (flag: string) -> boolean
+
+-- The offer's sizes, design px. `side` is the room right of the pile that the "i" stands in, `foot` how far the price
+-- hangs under it, `time` and `price` the words' sizes, `dot` the "i",
+-- `up` how far its tap reaches above the piece: far on a phone, where it would else cover the small pile's middle, which buys; little
+-- where the goal card's Go stands right above.
+export type Sizes = {
+	pile: number,
+	side: number,
+	foot: number,
+	time: number,
+	price: number,
+	dot: number,
+	up: number,
+}
+local FULL: Sizes = { pile = 148, side = 26, foot = 26, time = 46, price = 46, dot = 32, up = 6 }
+local SHORT: Sizes = { pile = 104, side = 20, foot = 18, time = 33, price = 33, dot = 26, up = 6 }
+-- (offerSmall, issue 5134; Derek 2026-12-29: "too in the middle of screen and to big on mobile and prob all devices")
+local FULL_SMALL: Sizes = { pile = 96, side = 18, foot = 18, time = 28, price = 33, dot = 26, up = 6 }
+local SHORT_SMALL: Sizes = { pile = 74, side = 16, foot = 14, time = 22, price = 26, dot = 22, up = 24 }
+
+-- The sizes on this screen: `short` is a phone held sideways (Kit.screenScale).
+function StarterStackRules.sizes(isOn: IsOn, short: boolean): Sizes
+	if isOn(StarterStackRules.SMALL_FLAG) then
+		return if short then SHORT_SMALL else FULL_SMALL
+	end
+	return if short then SHORT else FULL
+end
 
 -- One thing in the pile. `x` and `y` are its middle and `side` its square, in shares of the pile's square; a later one
 -- lies on top.

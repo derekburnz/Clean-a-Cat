@@ -46,6 +46,7 @@ CoinBoostViewRules.BELOW_FLAG = "boostPriceBelow" -- (issue 4579) the tag stands
 CoinBoostViewRules.BELOW_PICTURE = 0.82 -- the picture's side then, of the button's: both end above the goal card
 CoinBoostViewRules.RAINBOW_FLAG = "starterStack" -- (issue 4747) its "x2" and its price in rainbow colours, no pill
 CoinBoostViewRules.RAINBOW_WORDS = 1.4 -- the price's size then, of the menu words': "5" and a sign is short
+CoinBoostViewRules.CLOSE_FLAG = "offerSmall" -- (issue 5134) that price close under the "x2"
 CoinBoostViewRules.WINDOW = "CoinBoost" -- its HUD/SideButtons entry; a tap opens the Shop, not a window of its own
 CoinBoostViewRules.READY_ATTRIBUTE = "TutorialDone" -- Player attribute: the first session's tutorial has ended
 CoinBoostViewRules.HIDE_SECONDS = 180 -- of this session before it shows
@@ -80,6 +81,23 @@ function CoinBoostViewRules.rainbow(isOn: IsOn, window: string, word: string): b
 		and word ~= ""
 		and isOn(CoinBoostViewRules.FLAG)
 		and isOn(CoinBoostViewRules.RAINBOW_FLAG)
+end
+
+-- (boostPriceBelow) How far under the button's top the price starts, design px: under the whole picture, `picture` px
+-- high, and the pill's `rim`. (offerSmall, issue 5134; Derek 2026-12-29: "the gap between the 2x couns and the cost
+-- 5robux showing is too big") With no pill the bare words start where the "x2" on the picture ends (`wordEnds`, a
+-- share of it), so their ink edges meet and neither covers the other.
+function CoinBoostViewRules.priceTop(
+	isOn: IsOn,
+	picture: number,
+	rim: number,
+	wordEnds: number,
+	rainbow: boolean
+): number
+	if rainbow and isOn(CoinBoostViewRules.CLOSE_FLAG) then
+		return math.ceil(picture * wordEnds)
+	end
+	return picture + rim + 1
 end
 
 -- Seconds of this session the button waits. `readyAt` is the session second at which the tutorial's mark was first
