@@ -1315,9 +1315,20 @@ def read_players(api, now, since, days, say, place="", tally=None):
                         word = against(part, count, *theirs[label][:2]).split(" ")[0]
                         words["few" if word == "too" else word].append(safe(label))
                 say(f"- DEEP {title} {name}: more lost before {', '.join(words['more']) or 'none'}; fewer lost before {', '.join(words['fewer']) or 'none'}; no change {'many' if len(words['no']) > 5 else 'some' if words['no'] else 'none'}; too few {'many' if len(words['few']) > 5 else 'some' if words['few'] else 'none'}")
-        for words, field, wanted in (("doing washing", "CustomField1", "washing"), ("doing idle", "CustomField1", "idle"), ("doing carrying", "CustomField1", "carrying")):
-            new, old = events("xnew", "session_end", field), events("xold", "session_end", field)
-            say(f"- DEEP left while {words}: {against(new.get(wanted, 0), sum(new.values()), old.get(wanted, 0), sum(old.values()))}")
+        def size(mine, theirs):
+            far = mine[0] / max(mine[1], 1) - theirs[0] / max(theirs[1], 1)
+            return ("same" if abs(far) < .01 else "hair" if abs(far) < .02 else "little" if abs(far) < .05 else "clear" if abs(far) < .1 else "far") + ("" if abs(far) < .01 else "+" if far > 0 else "-")
+
+        first_only = {"CustomField1": ["first_session"]}
+        for name, only, label in (*(("wash_v4", first_only, one) for one in ("in_tub", "scrubbed", "foamed", "clipped", "photo_taken")), *(("onboarding_v4", {}, one) for one in ("loaded", "cat2_taken", "helpers_opened")), *(("goals_v4", {}, one) for one in ("wash_first_cats", "use_bubble_shampoo", "open_a_crate"))):
+            told = []
+            for block in range(9):
+                a = at("2026-12-29T04") + block * 3 * hour
+                spans[f"b{block}"] = (a, min(a + 3 * hour, whole))
+                mine, theirs = pairs(f"b{block}", name, only).get(label, (0, 0, "0"))[:2], pairs("xepic", name, only).get(label, (0, 0, "0"))[:2]
+                word = against(*mine, *theirs).split(" ")[0]
+                told.append("few" if word == "too" else size(mine, theirs) + ("!" if word != "no" else ""))
+            say(f"- DEEP blocks {safe(name)} {safe(label)}: {' '.join(told)}")
     check("One wash paid but not in the onboarding funnel", between("paid", "coins", ONE_STEP))
     check("One wash paid but first quest not counted", between("coins", "two", ONE_STEP))
     check("Played three minutes, first quest not counted", between("three_minutes", "two", ONE_STEP))
