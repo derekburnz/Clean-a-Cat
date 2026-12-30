@@ -5,6 +5,7 @@ return function()
 	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 	local Rules = require(Shared:WaitForChild("HireSpotRules"))
 	local GuideRules = require(Shared:WaitForChild("GuideRules"))
+	local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 	local GuideViewRules = require(Shared:WaitForChild("GuideViewRules"))
 
 	local function facts(change: { [string]: any }?): any
@@ -50,6 +51,24 @@ return function()
 				expect(Rules.due(facts({ step = "shampooUse", leads = true, [key] = value }))).to.equal(
 					false
 				)
+			end
+		end)
+		it("rings a menu button the arrow has no place beside, also with Hints off (arrowRing)", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[Rules.RING_FLAG]).to.equal(true)
+			local off = { [Rules.RING_FLAG] = true }
+			local function isOn(flag: string): boolean
+				return not off[flag]
+			end
+			expect(Rules.givesWay(true, isOn)).to.equal(false)
+			off = {}
+			expect(Rules.givesWay(true, isOn)).to.equal(true)
+			expect(Rules.givesWay(false, isOn)).to.equal(false)
+			off = { [Rules.FLAG] = true }
+			expect(Rules.givesWay(true, isOn)).to.equal(false)
+			expect(Rules.rings(facts({ hints = false, step = "visitStall" }), false)).to.equal(true)
+			expect(Rules.rings(facts(), true)).to.equal(false)
+			for _, key in { "carrying", "washing", "busy" } do
+				expect(Rules.rings(facts({ [key] = true }), false)).to.equal(false)
 			end
 		end)
 		it("tells the arrow the light comes only for a leading quest with Hints on", function()
