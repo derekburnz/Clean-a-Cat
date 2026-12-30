@@ -3377,13 +3377,17 @@ function ScrubController.waterOn(v: Visit, point: Vector3, normal: Vector3): (Ve
 	local hit = if line.Magnitude > 0
 		then cast(Ray.new(nozzle.Position, line.Unit), v.catParams)
 		else nil
-	if hit == nil then
-		return point, normal
+	local spot, out = point, normal
+	if hit then
+		spot, out = hit.Position, hit.Normal
 	end
-	-- on a side the camera does not see, the water lands on the fur in front of that spot
-	local eye = (Workspace.CurrentCamera :: Camera).CFrame.Position
-	hit = cast(Ray.new(eye, (hit.Position - eye).Unit), v.catParams) or hit
-	return hit.Position, hit.Normal
+	-- where he covers that spot from the camera, the water lands on the fur in front of it
+	local sight = spot - (Workspace.CurrentCamera :: Camera).CFrame.Position
+	local front = cast(Ray.new(spot - sight, sight.Unit), v.catParams)
+	if front and (front.Position - spot):Dot(sight) < 0 then
+		return front.Position, front.Normal
+	end
+	return spot, out
 end
 
 -- (washMeter) Spraying the foam off: each puff within the shower's reach of `point` pops. At a full bar the rest

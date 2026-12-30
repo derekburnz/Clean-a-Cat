@@ -216,6 +216,7 @@ end
 -- The share of a rinse under a finger held at this spot in which he covers the shower, and in which he covers the end
 -- of its water. `still`: the finger sends nothing once it is there.
 local HIDDEN = 0.1
+local SEED = 5210
 local function hidden(kind, dirt, x, y, long, still)
 	local hold, water = rest(x, y), nil
 	local seen, tool, wet, placed = 0, 0, 0, false
@@ -302,6 +303,7 @@ return {
 					local long = index == 2
 					h.flag("washThorough", long)
 					for _, still in { false, true } do
+						math.randomseed(SEED + index) -- the foam lies at random
 						local tool, wet = hidden(cat[1], cat[2], spot[1], spot[2], long, still)
 						if tool > HIDDEN or wet > HIDDEN then
 							table.insert(out, `{cat[1]}{if still then ", still" else ""}: {math.round(tool * 100)}% and {math.round(wet * 100)}%`)
