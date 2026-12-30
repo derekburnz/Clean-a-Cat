@@ -49,6 +49,7 @@ local MenuIcons = require(script.Parent:WaitForChild("MenuIcons"))
 local MomentOffer = require(script.Parent:WaitForChild("MomentOffer"))
 local RarerCats = require(script.Parent:WaitForChild("RarerCats"))
 local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
+local ScrollPlace = require(script.Parent:WaitForChild("ScrollPlace"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local BuildWindow = {}
@@ -2108,7 +2109,11 @@ function redraw()
 	local at = litAt
 	if at ~= nil then
 		-- the lit row in view: at the top of the list, or as far down as the list scrolls
-		p.scroller.CanvasPosition = Vector2.new(0, math.max(0, math.min(at, total - shown)))
+		local scroller = p.scroller
+		local down = math.max(0, math.min(at, total - shown))
+		ScrollPlace.hold(scroller, function(): number?
+			return down * ScrollPlace.scaleOf(scroller)
+		end)
 	end
 end
 

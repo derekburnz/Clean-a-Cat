@@ -35,6 +35,7 @@ local Kit = require(script.Parent:WaitForChild("Kit"))
 local MoreBelow = require(script.Parent:WaitForChild("MoreBelow"))
 local PackPreview = require(script.Parent:WaitForChild("PackPreview"))
 local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
+local ScrollPlace = require(script.Parent:WaitForChild("ScrollPlace"))
 local ShopMotion = require(script.Parent:WaitForChild("ShopMotion"))
 local SmallFit = require(script.Parent:WaitForChild("SmallFit"))
 local StarterHero = require(script.Parent:WaitForChild("StarterHero"))
@@ -527,8 +528,10 @@ local function oneBar(grid: Frame, ctx: Ctx, s: Sizes): number
 				at = index
 			end
 		end
-		scroll.CanvasPosition =
-			Vector2.new(0, StoreTabRules.oneBarScroll(at, count, room, size, gap))
+		local down = StoreTabRules.oneBarScroll(at, count, room, size, gap)
+		ScrollPlace.hold(scroll, function(): number?
+			return down * ScrollPlace.scaleOf(scroll)
+		end)
 		holder = scroll
 	else
 		holder = frame("Rail", column)
