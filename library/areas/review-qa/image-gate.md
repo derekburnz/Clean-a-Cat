@@ -126,3 +126,7 @@ detail-4-cats-waiting-at-the-counter 72331ad4ea9e, detail-5-pets-from-crates 280
 ## 2026-12-29: Royal close-up and the pearl collar's new icon (issues 5178, 5248)
 
 PASS, both files of PR 5267 at 90e68994. Looked at full, 96, 48 and 24 px, the collar also as a black shape. The gold heart was two round balls before; now its point shows, also at 48 px. The close-up is the pet's head with the crown on orange rays. No hand, word, money sign or long rounded shape.
+
+## 2026-12-30: the white pointer and the First Update event card (issues 5362, 5345)
+- `CleanACat_Icon_Hud_PointerWhite.png` on branch claude/project-thread-xclb76 at ff94d9e5: PASS. The HUD's own arrow in white with a dark rim, looked at in full, 72, 48 and 24 px and as a black shape; the sum matches the file. Still to do: its thread uploads it, then the id.
+- `CleanACat_Event_FirstUpdate.png` of PR 5363: PASS at sha256 8d7ab56c. Three of the game's cats and the event's name. It goes on the event page by hand, so it has no line in the allow list.

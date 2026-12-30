@@ -1,16 +1,13 @@
-# Review-QA status (2026-12-29 03:35 UTC, December 28, 10:35 PM ET)
+# Review-QA status (2026-12-30 17:10 UTC, December 30, 12:10 PM ET)
 
 The lasting thread keeps only this file current, overwritten each time, never a diary. A fresh thread reads it after `CONTEXT.md` and picks up from it. Git history keeps older states.
 
 ## In flight
-- **Live is version 127 on df91417d**, no restart. It holds every merge up to PR 5083. PRs 5084 (health report) and 5086 (a window that resized itself in a loop) came after it; 5086 goes with version 128, whose full check runs on ac64f01d.
-- No pull request is open in the four repos.
-- Merged, with a look or a read still owed by its own thread:
-  - 5076 (issue 4673): the text size changed with a window open, on a real client on dev.
-  - 5086 (issue 5085): the error read on live after version 128.
-  - 5081 (issues 5075 and 5079): the times of the full checks since it merged.
-  - 4970 and 5083 (issue 4861), and Hire Jo's pass mark (issue 4723).
-- Issue 4835 stays open until a live push that waits by itself has gone all the way. Version 127's stopped safely and was published by hand.
+- **Tonight's live update** (issue 5345, 7 PM ET) is cut at 3:30 PM ET. Passed with auto-merge on: 5370, 5373, 5374. A follow-up for issue 5362 (white tip arrow, dryer in the dry step) is on its way.
+- Merged on December 30, each with a look on dev owed by its own thread before its switch goes on in live: `calmTips` (5361), `decorRarity` (5350), `crateNoBuy` (5359), `questRoom` (5365), `passNoWear` (5366), `shampooGift` (5367), `recapDaily` (5371), and with their merges `starterTitle` (5373) and `fuseCalm` (5370).
+- Merged with no switch of their own, so they reach players with the push and are looked at after it: 5348, 5349, 5357, 5358, 5368, and the missing white boxes of 5370.
+- `dryPatches` and `washThorough` are off in live for their yellow dot. They go back on only with `calmTips` or after it.
+- What else each older pull request still owes stands in its own verdict, under "Still owed after the merge".
 - Issue 4769 (Cat Pass season 2) holds its own list of checks; the next is right after Jan 6, 7 PM ET.
 
 ## Conditions set that a later PR must meet
