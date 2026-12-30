@@ -349,4 +349,67 @@ return function()
 			expect(card.weeks).to.equal(1)
 		end)
 	end)
+
+	describe("CheckinRules dayTwoSure (issue 5297)", function()
+		local ReplicatedStorage = game:GetService("ReplicatedStorage")
+		local SaveSchema = require(ReplicatedStorage.Shared.SaveSchema)
+		local CheckinViewRules = require(ReplicatedStorage.Shared.CheckinViewRules)
+		local TreatsBoardRules = require(ReplicatedStorage.Shared.TreatsBoardRules)
+		local HOUR = 3600
+		local midnight = 1765152000 -- 2025-12-08 00:00 UTC
+
+		it("pays day 1 and the pet with one claim on the next day, in every time zone", function()
+			for _, tz in { -8, -5, 0, 5, 13 } do
+				local save = SaveSchema.template(midnight - tz * HOUR + 20 * HOUR) -- 8 PM where the player lives
+				save.quests.tz = tz
+				local joined = SaveSchema.day(save, save.createdAt)
+				local late = SaveSchema.day(save, save.createdAt + 3 * HOUR) -- 11 PM, the same day
+				expect(CheckinRules.ready(save.checkin, late, 0, 0, joined)).to.equal(1)
+				local today = SaveSchema.day(save, save.createdAt + 5 * HOUR) -- 1 AM
+				expect(CheckinRules.ready(save.checkin, today, 0, 0, joined)).to.equal(2)
+				local day, reward, first =
+					CheckinRules.claim(save.checkin, today, 0, true, true, 0, joined)
+				local list = CheckinRules.rewards(true, true)
+				expect(day).to.equal(2)
+				expect(reward).to.equal(list[2])
+				expect(first).to.equal(list[1])
+				expect(save.checkin.days).to.equal(2)
+				-- once: nothing more today, and day 3 alone tomorrow
+				expect(CheckinRules.claim(save.checkin, today, 0, true, true, 0, joined)).to.equal(
+					nil
+				)
+				local nextDay, _, again =
+					CheckinRules.claim(save.checkin, today + 1, 0, true, true, 0, joined)
+				expect(nextDay).to.equal(3)
+				expect(again).to.equal(nil)
+			end
+		end)
+
+		it("pays every other save as before", function()
+			-- claimed day 1 on time; in the middle of a card; a new card after day 7
+			for _, days in { 1, 4, 7 } do
+				local card: CheckinRules.CheckIn = { days = days, lastDay = 100 }
+				local day, _, first = CheckinRules.claim(card, 101, 0, true, true, 0, 90)
+				expect(day).to.equal(days % 7 + 1)
+				expect(first).to.equal(nil)
+			end
+			-- the switch off, or no first join known: day 1, as ever
+			local never: CheckinRules.CheckIn = { days = 0, lastDay = 0 }
+			local day, _, first = CheckinRules.claim(never, 101, 0, true, true, 0, nil)
+			expect(day).to.equal(1)
+			expect(first).to.equal(nil)
+		end)
+
+		it("shows both days waiting, on the card and on the board", function()
+			local tiles = CheckinViewRules.tiles(2, 0, true, 1, true)
+			for day, tile in tiles do
+				expect(tile.today).to.equal(day <= 2)
+				expect(tile.got).to.equal(false)
+				expect(TreatsBoardRules.look(day, 2, 0) == "today").to.equal(day <= 2)
+			end
+			expect(CheckinViewRules.tiles(2, 1, true, 1, true)[1].today).to.equal(false)
+			expect(CheckinViewRules.tiles(1, 7, true, 1, true)[2].today).to.equal(false)
+			expect(CheckinViewRules.tiles(3, 2, true, 1, true)[2].today).to.equal(false)
+		end)
+	end)
 end

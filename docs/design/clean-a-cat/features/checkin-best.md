@@ -65,3 +65,12 @@ It takes the place of the table above, and of `checkinNoSkip` (issue 3288), whil
 - **Saves:** no new field. A card in the middle goes on at its day, and a day already taken is not paid again.
 
 Template: no.
+
+## Day 2 is sure (issue 5297, switch `dayTwoSure`)
+
+- **What:** a player who never claimed a daily gift and comes back on a later day of their own calendar has days 1 and 2 waiting together. One claim pays the Royal Crate and the Epic Dragon, and the card stands at day 2 taken.
+- **Why:** the pet is what a new player is promised for tomorrow, and most leave before they claim day 1 (issue 5162).
+- **On screen:** both cards glow and say Claim, and a tap on either takes both. The leaving screen says "TOMORROW, FREE EPIC PET!" also while day 1 waits.
+- **Once:** a save that has claimed any day is paid as before. No new save field.
+
+Template: no.

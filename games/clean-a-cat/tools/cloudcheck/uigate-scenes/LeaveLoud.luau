@@ -11,8 +11,9 @@ local function playerGui()
 	return game:GetService("Players").LocalPlayer.PlayerGui
 end
 
+local sure = false -- (dayTwoSure) on only in its own scene, so the older words are drawn too
 local function on(flag)
-	return flag ~= "oddsLook"
+	return flag ~= "oddsLook" and (sure or flag ~= "dayTwoSure")
 end
 
 local function show(input, wantHooks, wantWords)
@@ -99,6 +100,14 @@ return {
 			end,
 		},
 		{
+			"LeaveLoudSure",
+			function()
+				-- (dayTwoSure, issue 5297) the same first day: tomorrow's pet with no condition, today's gift beside it
+				sure = true
+				show({ ready = 1, days = 0, week = 1, windowCats = 0 }, 2, { "TOMORROW", "EPIC PET!", "FREE NOW" })
+			end,
+		},
+		{
 			"LeaveLoudTomorrow",
 			function()
 				show(
@@ -170,6 +179,7 @@ return {
 		},
 	},
 	close = function()
+		sure = false
 		h.UI.setLeaveSell(nil)
 		h.UI.showPauseSummary(false)
 		h.UI.setPauseSummary(nil, {})
