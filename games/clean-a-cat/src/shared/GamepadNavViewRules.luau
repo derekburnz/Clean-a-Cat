@@ -44,7 +44,15 @@ export type Candidate = {
 }
 
 GamepadNavViewRules.START_FLAG = "padStart"
-local ASIDE = table.freeze({ Rename = true, Chances = true, Info = true }) :: { [string]: boolean }
+-- PageLeft, PageRight: the crate shelf's side arrows (UI/SidePager), higher than the cards' own Open
+local ASIDE = table.freeze({
+	Rename = true,
+	Chances = true,
+	Odds = true,
+	Info = true,
+	PageLeft = true,
+	PageRight = true,
+}) :: { [string]: boolean }
 
 function GamepadNavViewRules.aside(name: string, inTabs: boolean): boolean
 	return inTabs or ASIDE[name] == true
