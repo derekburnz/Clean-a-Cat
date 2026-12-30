@@ -113,6 +113,30 @@ function ComeBackRules.message(entry: Entry, isOn: IsOn): Message?
 	return if gift then { kind = NotifyRules.GIFT_KIND, parameter = "gift", value = gift } else nil
 end
 
+-- Whether a join pays what the last message to `entry` named: `coins` earned away, or a gift that waits (`ready` and
+-- `days` as CheckinService shows them). (dayTwoSure) Day 1's gift waits together with day 2's.
+function ComeBackRules.keeps(
+	entry: Entry,
+	coins: number?,
+	ready: number?,
+	days: number,
+	isOn: IsOn
+): boolean
+	if coins ~= nil and NotifyRules.coinsText(coins) == entry.said then
+		return true
+	end
+	for day = 1, CheckinRules.DAYS do
+		if CheckinRules.waits(day, ready, days) then
+			local gift = table.clone(entry)
+			gift.gift = day
+			if entry.said ~= nil and ComeBackRules.giftText(gift, isOn) == entry.said then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 -- The message after `entry`, tried at `now`: the same one again when it could not go yet (`again`) and its day is not
 -- over, else the next day's; nil after the last. Never sooner than GAP_SECONDS after the last message sent (`lastSent`).
 function ComeBackRules.following(
