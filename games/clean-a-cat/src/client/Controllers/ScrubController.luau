@@ -4549,6 +4549,7 @@ local function dryThenBows(v: Visit, cat: Cat)
 					and LiveFlags.isOn(require(Shared:WaitForChild("DryPatchRules")).FLAG)
 				then
 					ScrubController.dryPatches().begin(cat.model, cat.coat)
+					ScrubController.restingOnCat:Fire(nil) -- a hand left from the step before goes
 				end
 				v.dry = 0
 				v.dryAt = os.clock()
@@ -6190,7 +6191,9 @@ local function enable()
 	local lastMouse: InputObject? = nil
 	local function hover(input: InputObject, processed: boolean)
 		local toolOn = LiveFlags.isOn(ToolOnCat.WASH_FLAG)
-		local handOn = LiveFlags.isOn("pressHand")
+		-- (dryPatches) not in the damp dry: the pointer rests where he is dry by now, and the show-how finger, which
+		-- waits for this hand, points at the wet place the dot is on
+		local handOn = LiveFlags.isOn("pressHand") and not ScrubController.dryPatches().on()
 		if not toolOn and not handOn then
 			return
 		end
@@ -6429,6 +6432,7 @@ local function enable()
 					and not BowDrag.active()
 					and (v.stage == "dirty" or v.stage == "clean" or v.step ~= nil)
 					and ScrubController.picking(v) == nil
+					and not ScrubController.dryPatches().on() -- (dryPatches) as in hover
 				ScrubController.restingOnCat:Fire(
 					if handStep
 							and v
