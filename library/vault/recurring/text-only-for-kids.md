@@ -11,7 +11,7 @@ match: ["text alone", "text only", "no picture", "needs a picture", "without a p
 
 **Keeps happening:** Little kids play. Words without a picture fail them; also the reverse mistake, pictures with no short label for station names.
 
-**Seen:** About 40 change requests mention pictures for kids (e.g. PRs 203, 213, 229, 309, 403); clarified by Derek 2026-12-09.
+**Seen:** About 40 change requests mention pictures for kids (e.g. PRs 203, 213, 229, 309, 403); clarified by Derek 2026-12-09. Nightly: PRs 5139 (2026-12-30).
 
 **Check:** Every new button, reward line, bonus and step has a picture (an uploaded icon, not an emoji stand-in), and its text is short and next to it. Renames reach every label.
 
