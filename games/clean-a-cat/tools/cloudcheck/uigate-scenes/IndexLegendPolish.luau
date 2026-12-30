@@ -41,6 +41,9 @@ local function wantPills(least, marked)
 				error(`IndexLegendPolish: {child.Name} is not a polished pill (no strip or count)`)
 			end
 			local on = child.BackgroundColor3 ~= white
+			if child:FindFirstChild("BrightFace") then -- (indexBright) every pill has a colour: the marked one's ring is thick
+				on = child:FindFirstChildOfClass("UIStroke").Thickness > 3
+			end
 			if marked and (child.Name == `Jump{marked}`) ~= on then
 				error(`IndexLegendPolish: {child.Name} marked {on}, the block in view is {marked}`)
 			end
