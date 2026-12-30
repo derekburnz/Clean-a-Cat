@@ -127,11 +127,30 @@ return {
 				if row.button("PlayGifts") == nil or row.button("Gift") then
 					error("RewardsOne: the free pet's tab is there before the server lets it")
 				end
+				local GuiService = game:GetService("GuiService")
+				local ringed = row.button("PlayGifts")
+				GuiService.SelectedObject = ringed -- a controller's ring
 				me:SetAttribute("GiftLit", true)
 				h.UIShim.advance(1)
-				if row.button("Gift") == nil then
+				local tab = row.button("Gift")
+				if tab == nil then
 					error("RewardsOne: the free pet's tab did not come into the open window")
 				end
+				local alert = tab:FindFirstChild("Alert", true)
+				if alert == nil or not alert.Visible then
+					error('RewardsOne: the free pet\'s tab came without its red "!"')
+				end
+				local now = row.button("PlayGifts")
+				if now == ringed or GuiService.SelectedObject ~= now then
+					error("RewardsOne: the controller's ring was lost")
+				end
+				me:SetAttribute("GiftLit", false)
+				me:SetAttribute("GiftLit", true)
+				h.UIShim.advance(1)
+				if row.button("PlayGifts") ~= now then
+					error("RewardsOne: the row was drawn again with no new tab")
+				end
+				GuiService.SelectedObject = nil
 				local rows = 0
 				for _, d in me.PlayerGui:GetDescendants() do
 					if d.Name == "Tabs" and d:FindFirstChild("PlayGifts") then
