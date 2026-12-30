@@ -225,6 +225,23 @@ def read(api, now, days, say, tally=None):
     check("A player who paid, on Roblox's books (whole days, about a day behind)", books("PayingUsers"))
     check("Robux spent, on Roblox's books (the same hour)", books("ItemMonetizationRevenue", "OneHour"))
     check("Our own count against Roblox's", sold)
+    def probe():
+        out = []
+        for name, unit in (("ItemMonetizationRevenue", "OneHour"), ("PayingUsers", "OneDay")):
+            live = datetime(2026, 12, 29, 23, tzinfo=timezone.utc)
+            seen = [datetime.strptime(p["time"][:13], "%Y-%m-%dT%H").replace(tzinfo=timezone.utc) for one in api.ask({"metric": name, "granularity": unit, **span}) for p in one.get("dataPoints") or [] if (p.get("value") or 0) > 0]
+            out.append(f"{name}: before the count went live {'yes' if any(at < live for at in seen) else 'no'}, after {'yes' if any(at > live for at in seen) else 'no'}")
+            if unit == "OneHour":
+                left, done = set(), set()
+                for at in (at for at in seen if at > live):
+                    near, shut, got = (tally.counts(at - timedelta(hours=1), at + timedelta(hours=2), "purchase_step", "CustomField1", {"CustomField2": [w]}) for w in ("prompt", "cancelled", "granted"))
+                    left |= {item(k) for k in near if near[k] > shut.get(k, 0)}
+                    done |= {item(k) for k in got}
+                out.append(f"near a sale: not closed {', '.join(sorted(left)) or 'no item'}, bought in ours {', '.join(sorted(done)) or 'no item'}")
+        return "; ".join(out)
+
+    if tally:
+        check("Probe", probe)
     say("### Buy prompts (our event purchase_step)")
     check("Whether purchase_step still arrives", arrives)
     check("Read from", source)
