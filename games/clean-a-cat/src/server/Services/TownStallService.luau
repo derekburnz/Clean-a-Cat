@@ -18,6 +18,8 @@
 -- button is where its chances show.
 -- (switch marketMore, issue 5217) Four more rows. A wallpaper is bought as Looks > Spa decor sells it (one the save has
 -- is never sold twice) and goes on at once; the rest are kits, decor and pets as above.
+-- (issue 5216) A decor row's `open` is false only for a piece the player has (its card shows the tick). One that waits
+-- for another build is sold in any order when a Decor Crate would give it so (decorAny), else its row is left out.
 -- (switch marketFree, issue 4172) A player's first Market item is free: until the save has taken it
 -- (save.marketFree, top level) the stock starts with the free Wash Kit in slot TownStallRules.FREE_SLOT, and
 -- BuyStallItem(FREE_SLOT, window) gives it once for good. The same checks as a buy (switches, save, at the stall, the
@@ -29,6 +31,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 local CosmeticCrateRules = require(Shared:WaitForChild("CosmeticCrateRules"))
+local DecorCrateRules = require(Shared:WaitForChild("DecorCrateRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PatternLookRules = require(Shared:WaitForChild("PatternLookRules"))
@@ -107,6 +110,18 @@ local function freeOpen(save: any): boolean
 	return TownStallRules.freeOn(LiveFlags.isOn) and save.marketFree ~= true
 end
 
+-- Whether decor piece `id` may be built before the builds that come before it: the Decor Crate's pieces, with decorAny.
+local function anyOrder(id: string): boolean
+	return LiveFlags.isOn(DecorCrateRules.ANY_FLAG)
+		and table.find(TownStallRules.DECOR_CRATE_POOL, id) ~= nil
+end
+
+-- Whether decor piece `id` is not the player's yet and only waits for another build: not for sale, and not theirs.
+local function waits(player: Player, id: string): boolean
+	return not BuildService.canGiveBuilt(player, id, anyOrder(id))
+		and BuildService.canGiveBuilt(player, id, true)
+end
+
 -- Whether the offer is this player's to buy, coins aside: a decor piece must be one the stall may build for them.
 local function isOpen(player: Player, offer: TownStallRules.Offer): boolean
 	local kind = TownStallRules.kindOf(offer)
@@ -118,7 +133,7 @@ local function isOpen(player: Player, offer: TownStallRules.Offer): boolean
 		return save ~= nil
 			and not PatternLookRules.owns(CatPassRules.clean(save.catPass).wear, offer.id)
 	elseif kind == TownStallRules.DECOR then
-		return BuildService.canGiveBuilt(player, offer.id)
+		return BuildService.canGiveBuilt(player, offer.id, anyOrder(offer.id))
 	elseif kind == TownStallRules.DECOR_CRATE then
 		if CosmeticCrateRules.one() then
 			return LiveFlags.isOn(TownStallRules.TRIM_FLAG) and CosmeticCrateService.sells(player)
@@ -174,6 +189,9 @@ local function send(player: Player)
 			and CosmeticCrateRules.one()
 			and not isOpen(player, offer)
 		then
+			continue
+		end
+		if TownStallRules.kindOf(offer) == TownStallRules.DECOR and waits(player, offer.id) then
 			continue
 		end
 		local left = if stocked then TownStallRules.leftFor(offer, record) else nil
@@ -246,7 +264,7 @@ local function give(player: Player, offer: TownStallRules.Offer): (boolean, stri
 		end
 		return false, "You have plenty of supplies"
 	elseif kind == TownStallRules.DECOR then
-		return BuildService.giveBuilt(player, offer.id), nil
+		return BuildService.giveBuilt(player, offer.id, anyOrder(offer.id)), nil
 	elseif kind == TownStallRules.WALLPAPER then
 		local save = DataService.get(player) :: any
 		local pass = CatPassRules.clean(save.catPass)
@@ -385,6 +403,9 @@ function TownStallService.Start()
 		:Connect(later)
 	ReplicatedStorage
 		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TownStallRules.MORE_FLAG)
+		:Connect(later)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. DecorCrateRules.ANY_FLAG)
 		:Connect(later)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		randomOk[player] = nil
