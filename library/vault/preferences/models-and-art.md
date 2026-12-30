@@ -28,5 +28,5 @@ One call per line, with its date. His exact words: [history](../history/models-a
 - **Page media for kids:** no Robux price, sale badge, usernames, chat, Studio UI or added text; never uploaded before Derek watched it. (1798)
 - **Pet cosmetics go past hats:** face, back and chest accessories too, each fit-checked on every pet. (2026-12-13)
 - **A station's cat looks like its job:** the Expedition desk cat is an adventurer (hat, pack, flag staff), not a plain cat. (2026-12-22, issue 3909)
-- **Drawn parts look like the real thing,** not white highlights (claw nails as nails); a yellow highlight on the next target is good. (2026-12-17, issue 3498)
+- **Drawn parts look like the real thing,** not white highlights (claw nails as nails); no yellow highlight on the next target in the minigames (2026-12-30, issue 5341, replaces "a yellow highlight is good"). (2026-12-17, issue 3498)
 - **Image maker:** page detail images, ads and other pictures are made by Claude (drawn in code or Blender) with no ask. Gemini Flow spends his Google plan credits (`gemini-connector`; never the Gemini API), so use it only when he names it or says yes. (2026-12-18, issue 3487: ask first; since 2026-12-25 he is asked only about money)
