@@ -1574,8 +1574,9 @@ function UI.setRecapPickReady(fn: ((place: number) -> boolean)?)
 	Recap.pickReady = fn
 end
 
--- (switch recapHire, issue 5168) fn(): whether Jo can be hired now, so the recap card shows his button (RecapController).
-function UI.setRecapHire(fn: (() -> boolean)?)
+-- (switches recapHire and recapDaily, issues 5168 and 5354) fn(): the quest's own way now, whose button the recap card
+-- shows, or nil (RecapController).
+function UI.setRecapHire(fn: typeof(Recap.hire))
 	Recap.hire = fn
 end
 
