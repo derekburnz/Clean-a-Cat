@@ -586,7 +586,11 @@ local function drawCard(
 
 	if heart then
 		local entry = drawHeart(heart, box, 4)
-		entry.quick = quickTag(if short then info else pic, short, s.payH)
+		local tag = quickTag(if short then info else pic, short, s.payH)
+		if card.vip and not short and LiveFlags.isOn(BRIGHT_FLAG) then
+			tag.Position = UDim2.new(1, 9, 1, -14) -- (issue 5334) at the picture's foot: at its top it covered the crown
+		end
+		entry.quick = tag
 		showBar(entry)
 		table.insert(bars, entry)
 	end
