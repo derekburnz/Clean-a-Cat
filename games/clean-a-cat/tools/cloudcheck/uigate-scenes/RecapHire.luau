@@ -142,8 +142,7 @@ local function card(rows, coins)
 	end)
 	local line = { "Muffin", "Toffee", "Patches", "LilacCloud" }
 	h.UI.setQueue(
-		QueueViewRules.cards(line, {}, {}, nil, { 2, 4, 3, 2 }),
-		"",
+		QueueViewRules.cards(line, {}, { 2, 4, 3, 2 }),
 		{ [2] = true, [3] = true, [4] = true }
 	)
 	handler({

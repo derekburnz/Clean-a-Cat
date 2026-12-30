@@ -51,9 +51,7 @@ local function pinned()
 end
 
 local function switches(wide)
-	for _, name in
-		{ "recapCard", "recapCalm", "dirtLevels", "rarityMark", "recapPick" }
-	do
+	for _, name in { "recapCard", "recapCalm", "dirtLevels", "rarityMark", "recapPick" } do
 		h.flag(name, true)
 	end
 	for _, name in NEEDS do
@@ -68,7 +66,7 @@ end
 -- `line` cats wait (front first), every place behind the front pickable and every cat out of its crate.
 local function waiting(line)
 	local QueueViewRules = h.UIShim.require("ReplicatedStorage.Shared.QueueViewRules")
-	local cards = QueueViewRules.cards(line, {}, {}, nil, { 2, 4, 3, 2, 1 })
+	local cards = QueueViewRules.cards(line, {}, { 2, 4, 3, 2, 1 })
 	local pickable = {}
 	for place = 2, #line do
 		pickable[place] = true
@@ -76,7 +74,7 @@ local function waiting(line)
 	h.UI.setRecapPickReady(function()
 		return true
 	end)
-	h.UI.setQueue(cards, "", pickable)
+	h.UI.setQueue(cards, pickable)
 end
 
 -- A new save's recap: six coin rows, so the card is the wide one. `big` is a long total.

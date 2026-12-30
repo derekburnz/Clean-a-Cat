@@ -51,7 +51,7 @@ end
 local function waiting(line)
 	local QueueViewRules = h.UIShim.require("ReplicatedStorage.Shared.QueueViewRules")
 	local dirt = { 2, 4, 3, 2, 1 }
-	local cards = QueueViewRules.cards(line, {}, {}, nil, dirt)
+	local cards = QueueViewRules.cards(line, {}, dirt)
 	local pickable = {}
 	for place = 2, #line do
 		pickable[place] = true
@@ -59,7 +59,7 @@ local function waiting(line)
 	h.UI.setRecapPickReady(function()
 		return true
 	end)
-	h.UI.setQueue(cards, "", pickable)
+	h.UI.setQueue(cards, pickable)
 end
 
 local function recap(special)
@@ -283,11 +283,11 @@ return {
 				-- a cat still in its crate gets no face
 				h.UI.closeAll()
 				local QueueViewRules = h.UIShim.require("ReplicatedStorage.Shared.QueueViewRules")
-				local cards = QueueViewRules.cards({ "Muffin", "Toffee" }, {}, {})
+				local cards = QueueViewRules.cards({ "Muffin", "Toffee" }, {})
 				h.UI.setRecapPickReady(function()
 					return false
 				end)
-				h.UI.setQueue(cards, "", { [2] = true })
+				h.UI.setQueue(cards, { [2] = true })
 				recap()
 				if find("RecapPick") then
 					error("recapPick: a pill shows for a cat still in its crate")
