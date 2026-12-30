@@ -28,10 +28,24 @@ return function()
 		end)
 
 		it("flies fast enough to reach the circle in its time", function()
-			expect(math.abs(Rules.speed(2) * Rules.FLIGHT - 2) < 1e-6).to.equal(true)
+			expect(math.abs(Rules.speed(2) * Rules.reach(Rules.FLIGHT) - 2) < 1e-6).to.equal(true)
 			expect(Rules.speed(0)).to.equal(Rules.LEAST)
 			expect(Rules.speed(1000)).to.equal(Rules.MOST)
 			expect(Rules.speed(0 / 0)).to.equal(Rules.LEAST)
+		end)
+
+		-- (issue 5355) on a phone it was some 10 px wide, gone under the circle and its word
+		it("is wide, stays past the circle's pop and stops by the circle, on both tiers", function()
+			local Client = game:GetService("StarterPlayer").StarterPlayerScripts.Client
+			local emitters = (require(Client.Effects.Presets) :: any).emitters
+			for _, presets in emitters do
+				local jet = presets.perfumeJet
+				expect(jet.drag).to.equal(Rules.DRAG)
+				expect(jet.size[2] >= 1).to.equal(true)
+				expect(jet.lifetime[1] > 0.22).to.equal(true) -- BeatCircles' SHRINK
+				local past = Rules.reach(jet.lifetime[2]) / Rules.reach(Rules.FLIGHT)
+				expect(past >= 1 and past < 1.35).to.equal(true)
+			end
 		end)
 	end)
 end

@@ -194,8 +194,9 @@ function Effects.burst(name: string, position: Vector3, color: Color3?)
 	entry.emitter:Emit(Tier.burst(preset.burst, lessSparkle()))
 end
 
--- `speed`, studs a second, takes the place of the preset's for this burst: a jet that must reach a place.
-function Effects.burstFrom(name: string, cframe: CFrame, speed: number?)
+-- `speed`, studs a second, takes the place of the preset's for this burst: a jet that must reach a place. `slowest` is
+-- the slowest puff's share of it: low, and the burst is strung out along its way.
+function Effects.burstFrom(name: string, cframe: CFrame, speed: number?, slowest: number?)
 	if not started then
 		return
 	end
@@ -205,7 +206,7 @@ function Effects.burstFrom(name: string, cframe: CFrame, speed: number?)
 	end
 	entry.attachment.WorldCFrame = cframe
 	if speed then
-		entry.emitter.Speed = NumberRange.new(speed * 0.85, speed)
+		entry.emitter.Speed = NumberRange.new(speed * (slowest or 0.85), speed)
 	end
 	entry.emitter:Emit(Tier.burst(preset.burst, lessSparkle()))
 end

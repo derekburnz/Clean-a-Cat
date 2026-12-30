@@ -271,6 +271,7 @@ end
 
 local MIST = Color3.fromRGB(255, 196, 226)
 local MIST_PALE = Color3.fromRGB(255, 236, 246)
+local MIST_DEEP = Color3.fromRGB(255, 120, 184)
 
 -- (switch stepCues, issue 1721's perfume) a puff of pink perfume mist where the finger holds on the cat: soft round
 -- puffs that swell a little, drift up and fade. One burst each PerfumeSpritz (about every 0.4 s).
@@ -292,19 +293,21 @@ local function mist(count: number): Emitter
 end
 
 -- (switch perfumeJet, issue 5213) the jet from the perfume bottle's nozzle to the tapped circle: tight at the nozzle,
--- wider where it lands. PerfumeJet sets its speed by the distance; it is gone soon after it gets there.
+-- wider where it lands. PerfumeJet sets its speed by the distance; the drag (PerfumeJetRules.DRAG) stops it there.
+-- Seen on a phone (issue 5355): soft smoke puffs, not the default thin sparkle; a pink deeper than `mist`, so it shows
+-- on the pale wall; wide enough to stand out past the circle, and there a moment longer than the circle is.
 local function jet(count: number): Emitter
 	return {
-		texture = "",
-		color = { MIST, MIST_PALE },
-		size = { 0.12, 0.5 },
+		texture = "rbxasset://textures/particles/smoke_main.dds",
+		color = { MIST_DEEP, MIST },
+		size = { 0.4, 1.3 },
 		transparency = { 0.1, 1 },
-		lifetime = { 0.2, 0.28 },
-		speed = { 8, 10 },
-		spread = 7,
+		lifetime = { 0.35, 0.45 },
+		speed = { 8, 24 },
+		spread = 12,
 		acceleration = Vector3.zero,
-		drag = 0,
-		lightEmission = 0.1,
+		drag = 10,
+		lightEmission = 0,
 		maxRate = 0,
 		burst = count,
 	}
@@ -329,7 +332,7 @@ local Presets: { [Tier]: { [string]: Emitter } } = {
 		rinseSpray = spray(8),
 		showerStream = stream(8),
 		perfumeMist = mist(4),
-		perfumeJet = jet(8),
+		perfumeJet = jet(12),
 	},
 	high = {
 		foamTrail = foam(FOAM_WHITE, FOAM_BLUE, 0.22, 25, 16),
@@ -348,7 +351,7 @@ local Presets: { [Tier]: { [string]: Emitter } } = {
 		shakeFlecks = flecks(14),
 		rinseSpray = spray(16),
 		perfumeMist = mist(7),
-		perfumeJet = jet(16),
+		perfumeJet = jet(24),
 		showerStream = stream(16),
 	},
 }
