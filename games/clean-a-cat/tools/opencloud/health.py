@@ -85,8 +85,6 @@ FUNNELS = [
 FIRST_MINUTE = (0.15, 0.30)
 FIRST_THREE = (0.15, 0.25)
 # Our own lines, set before any data was read: the share of players at a funnel step who never reach the next one.
-DEEP = False
-NEW_FROM = "2026-12-30T04"
 ONE_STEP = (0.10, 0.20)
 LOADING = (0.05, 0.15)  # of all sessions: left before the save loaded
 TEN_SECONDS = (0.05, 0.15)  # of first sessions: gone in the first 10 seconds
@@ -1296,51 +1294,6 @@ def read_players(api, now, since, days, say, place="", tally=None):
     # (questTapClaim), or by itself when its card is in plain view (mainQuestPays), so there is no Claim to miss then.
     # wash_v4 holds more players than onboarding and the quests do (read on live 2026-12-28; why is not known). So a drop
     # from paid to first_coins is who is counted, and only one from first_coins to the quest is a quest not counted.
-    if DEEP:  # THROWAWAY: step pairs in chosen windows, against the days before
-        at = lambda text: datetime.strptime(text, "%Y-%m-%dT%H").replace(tzinfo=timezone.utc)
-        whole = now.replace(minute=0, second=0, microsecond=0)
-        spans["xepic"], spans["xbefore"] = (at("2026-12-28T14"), whole), (at("2026-12-25T14"), at("2026-12-28T14"))
-        spans["xnew"], spans["xold"] = (at(NEW_FROM), whole), (at("2026-12-28T14"), at(NEW_FROM))
-
-        def pairs(when, name, only):
-            rows = [one for one in funnel(when, name, **only) if one[0].isdigit()]
-            return {label: (max(here - there, 0), here, step) for (_, _, here), (step, label, there) in zip(rows, rows[1:])}
-
-        for title, new, old in (("epic", "xepic", "xbefore"), ("newest", "xnew", "xold")):
-            for name, only, last in (("onboarding_v4", {}, 60), ("wash_v4", {"CustomField1": ["first_session"]}, 20), ("wash_v4", {"CustomField1": ["later_session"]}, 20), ("goals_v4", {}, 12)):
-                mine, theirs = pairs(new, name, only), pairs(old, name, only)
-                words = {"more": [], "fewer": [], "no": [], "few": []}
-                for label, (part, count, step) in mine.items():
-                    if int(step) <= last and label in theirs:
-                        word = against(part, count, *theirs[label][:2]).split(" ")[0]
-                        words["few" if word == "too" else word].append(safe(label))
-                say(f"- DEEP {title} {name}: more lost before {', '.join(words['more']) or 'none'}; fewer lost before {', '.join(words['fewer']) or 'none'}; no change {'many' if len(words['no']) > 5 else 'some' if words['no'] else 'none'}; too few {'many' if len(words['few']) > 5 else 'some' if words['few'] else 'none'}")
-        def size(mine, theirs):
-            far = mine[0] / max(mine[1], 1) - theirs[0] / max(theirs[1], 1)
-            return ("same" if abs(far) < .01 else "hair" if abs(far) < .02 else "little" if abs(far) < .05 else "clear" if abs(far) < .1 else "far") + ("" if abs(far) < .01 else "+" if far > 0 else "-")
-
-        spans["fresh"], spans["steady"], spans["older"] = (at("2026-12-30T04"), whole - hour), (at("2026-12-29T17"), at("2026-12-30T03")), (at("2026-12-28T14"), at("2026-12-30T03"))
-
-        def reach(when, name, start, end):
-            rows = {one[1]: one[2] for one in funnel(when, name) if one[0].isdigit()}
-            return max(rows.get(start, 0) - rows.get(end, 0), 0), rows.get(start, 0)
-
-        def told(name, start, end):
-            out = []
-            for old in ("steady", "older"):
-                mine, theirs = reach("fresh", name, start, end), reach(old, name, start, end)
-                word = against(*mine, *theirs).split(" ")[0]
-                out.append("few" if word == "too" else size(mine, theirs) + ("!" if word != "no" else ""))
-            say(f"- DEEP reach {safe(name)} {safe(start)} to {safe(end)}: {' '.join(out)}")
-
-        for start, end in (("first_recap_closed", "helpers_opened"), ("helpers_opened", "helper_hired"), ("helper_hired", "cat2_taken"), ("first_recap_closed", "helper_hired"), ("first_recap_closed", "cat2_taken"), ("first_recap_closed", "cat2_paid"), ("loaded", "cat2_taken"), ("loaded", "cat2_paid"), ("loaded", "shampoo_used"), ("loaded", "cat3_paid")):
-            told("onboarding_v4", start, end)
-        for start, end in (("hire_jo", "use_bubble_shampoo"), ("wash_first_cats", "hire_jo"), ("wash_first_cats", "use_bubble_shampoo"), ("wash_first_cats", "build_second_tub")):
-            told("goals_v4", start, end)
-        for start, end in (("q1_done_wash_2_cats", "q2_done_hire_jo"), ("q2_done_hire_jo", "q3_supplies_opened"), ("q3_supplies_opened", "q3_done_use_shampoo"), ("q1_done_wash_2_cats", "q3_done_use_shampoo")):
-            told("quest_steps_v1", start, end)
-        for mark in ("played_3m", "played_5m", "played_10m"):
-            told("playtime_v3", "played_1m", mark)
     check("One wash paid but not in the onboarding funnel", between("paid", "coins", ONE_STEP))
     check("One wash paid but first quest not counted", between("coins", "two", ONE_STEP))
     check("Played three minutes, first quest not counted", between("three_minutes", "two", ONE_STEP))
@@ -1968,8 +1921,6 @@ def main():
     if "--selftest" in sys.argv[1:]:
         selftest()
         return
-    global DEEP
-    DEEP = True
     universe, key = os.environ.get("UNIVERSE_ID", ""), os.environ.get("ROBLOX_ANALYTICS_KEY", "")
     if not universe.isdigit() or not key:
         sys.exit("UNIVERSE_ID and ROBLOX_ANALYTICS_KEY must be set.")
