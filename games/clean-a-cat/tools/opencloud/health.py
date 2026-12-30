@@ -1320,13 +1320,13 @@ def read_players(api, now, since, days, say, place="", tally=None):
                 told.append("few" if word == "too" else size(mine, theirs) + ("!" if word != "no" else ""))
             say(f"- DEEP hours {safe(name)} {safe(end)} {safe(str(list(only.values())[0][0])) if only else 'all'}: {' '.join(told)}")
 
-        for only, wide in (({}, 1), ({"OperatingSystem": ["Android"]}, 2), ({"OperatingSystem": ["iOS"]}, 2)):
-            hours("onboarding_v4", "helper_hired", "cat2_taken", only, wide)
-            hours("onboarding_v4", "first_recap_closed", "cat2_paid", only, wide)
-        hours("playtime_v3", "played_1m", "played_3m", {}, 1)
-        hours("wash_v4", "picked", "in_tub", {"CustomField1": ["first_session"]}, 1)
-        hours("goals_v4", "hire_jo", "use_bubble_shampoo", {}, 1)
-        hours("quest_steps_v1", "q2_done_hire_jo", "q3_supplies_opened", {}, 1)
+        steps = ("cat2_taken", "cat2_in_tub", "cat2_mud_off", "cat2_foamed", "cat2_rinsed", "cat2_brushed", "cat2_bow", "cat2_photo", "cat2_paid")
+        for start, end in (*zip(steps, steps[1:]), ("cat2_taken", "cat2_paid"), ("first_recap_closed", "cat2_paid")):
+            hours("onboarding_v4", start, end, {}, 2)
+        for start, end in (("in_tub", "scrubbed"), ("scrubbed", "foamed"), ("in_tub", "photo_taken")):
+            hours("wash_v4", start, end, {"CustomField1": ["first_session"]}, 2)
+        hours("goals_v4", "build_second_tub", "claim_daily_gift", {}, 4)
+        hours("goals_v4", "claim_daily_gift", "open_a_crate", {}, 4)
     check("One wash paid but not in the onboarding funnel", between("paid", "coins", ONE_STEP))
     check("One wash paid but first quest not counted", between("coins", "two", ONE_STEP))
     check("Played three minutes, first quest not counted", between("three_minutes", "two", ONE_STEP))
