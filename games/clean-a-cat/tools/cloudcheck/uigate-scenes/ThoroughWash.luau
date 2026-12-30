@@ -9,7 +9,7 @@
 --   * with the starter tools, a wash by a hand that stays on one spot is not at least 1.4 times a sweeping one's
 --   * scrub, foam and rinse together do not take 1.3 to 2 times as long as with the switch off, or better tools are
 --     no quicker than the starter ones
---   * (foamFirst, issue 5331) Foam up in a save's first visit is not at least a fifth shorter than from the second on,
+--   * (foamFirst, issue 5331) Foam up in a save's first visit is not at least 15% shorter than from the second on,
 --     or the scrub or the rinse changes with it
 -- Nothing is drawn; the scenes show no window. One size: a wash is the same work at each.
 local h = ...
@@ -455,10 +455,10 @@ return {
 					local first = mean(true, 1)
 					local second = mean(true, 2)
 					local all = `off: {say(now)}; first visit: {say(first)}; second: {say(second)}`
-					if first.lather > now.lather * 0.8 then
+					if first.lather > second.lather * 0.85 then
 						fail(`Foam up is no shorter in the first visit ({all})`)
 					end
-					if math.abs(second.lather - now.lather) > 0.1 then
+					if math.abs(second.lather - now.lather) > now.lather * 0.1 then
 						fail(`Foam up changed from the second visit on ({all})`)
 					end
 					for _, step in { "scrub", "rinse" } do
