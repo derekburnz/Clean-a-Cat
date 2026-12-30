@@ -1235,24 +1235,20 @@ def read_players(api, now, since, days, say, place="", tally=None):
             rows = [one for one in funnel(when, name, **only) if one[0].isdigit()]
             return {label: (max(here - there, 0), here, step) for (_, _, here), (step, label, there) in zip(rows, rows[1:])}
 
-        for title, new, old in (("epic", "xepic", "xbefore"), ("newest", "xnew", "xold")):
-            for name, only, last in (("onboarding_v4", {}, 60), ("wash_v4", {"CustomField1": ["first_session"]}, 20), ("goals_v4", {}, 12)):
-                mine, theirs = pairs(new, name, only), pairs(old, name, only)
-                words = {"more": [], "fewer": [], "no": [], "few": []}
-                for label, (part, count, step) in mine.items():
-                    if int(step) <= last and label in theirs:
-                        word = against(part, count, *theirs[label][:2]).split(" ")[0]
-                        words["few" if word == "too" else word].append(safe(label))
-                say(f"- DEEP {title} {name}: more lost before {', '.join(words['more']) or 'none'}; fewer lost before {', '.join(words['fewer']) or 'none'}; no change {'many' if len(words['no']) > 5 else 'some' if words['no'] else 'none'}; too few {'many' if len(words['few']) > 5 else 'some' if words['few'] else 'none'}")
-        for title, new, old in (("epic", "xepic", "xbefore"), ("newest", "xnew", "xold")):
-            for start_at, end_at in (("customer_at_door", "first_coins"), ("customer_at_door", "cat2_taken"), ("joined", "first_coins"), ("joined", "cat2_taken")):
-                for system in (None, "iOS", "Android", "Windows"):
-                    only = {"OperatingSystem": [system]} if system else {}
-                    got = []
-                    for when in (new, old):
-                        n = {label: count for _, label, count in funnel(when, "onboarding_v4", **only)}
-                        got += [max(n.get(start_at, 0) - n.get(end_at, 0), 0), n.get(start_at, 0)]
-                    say(f"- DEEP {title} {start_at} to {end_at}, {system or 'all'}: lost {against(*got)}")
+        for name, only, label in (("onboarding_v4", {}, "cat2_foamed"), ("onboarding_v4", {}, "cat2_in_tub"), ("onboarding_v4", {}, "checkin_opened"), ("wash_v4", {"CustomField1": ["first_session"]}, "bow_tied"), ("goals_v4", {}, "use_bubble_shampoo"), ("goals_v4", {}, "open_a_crate")):
+            told = []
+            for block in range(12):
+                a = at("2026-12-27T01") + block * 6 * hour
+                b = min(a + 6 * hour, whole)
+                spans[f"b{block}"] = (a, b)
+                mine, theirs = pairs(f"b{block}", name, only).get(label, (0, 0, "0")), pairs("xbefore", name, only).get(label, (0, 0, "0"))
+                word = against(*mine[:2], *theirs[:2]).split(" ")[0]
+                size = mine[0] / mine[1] if mine[1] else 0
+                told.append(f"{'few' if word == 'too' else word if word != 'no' else 'same'}")
+            all_mine = pairs("xepic", name, only).get(label, (0, 0, "0"))
+            all_theirs = pairs("xbefore", name, only).get(label, (0, 0, "0"))
+            far = all_mine[0] / max(all_mine[1], 1) - all_theirs[0] / max(all_theirs[1], 1)
+            say(f"- DEEP blocks {safe(label)}: {' '.join(told)}; over all {'a hair' if abs(far) < .02 else 'a little' if abs(far) < .05 else 'clearly' if abs(far) < .1 else 'far'} {'worse' if far > 0 else 'better'}")
     check("One wash paid but not in the onboarding funnel", between("paid", "coins", ONE_STEP))
     check("One wash paid but first quest not counted", between("coins", "two", ONE_STEP))
     check("Played three minutes, first quest not counted", between("three_minutes", "two", ONE_STEP))
