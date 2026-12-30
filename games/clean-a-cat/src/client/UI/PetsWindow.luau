@@ -514,13 +514,13 @@ local function drawFuseCorner(
 	local star = frame("Star", fuse)
 	star.AnchorPoint = Vector2.new(0.5, 0)
 	star.Position = UDim2.new(0.5, 0, 0, 3)
-	local high = side - Kit.MIN_TEXT - 6 -- the star over "x3", which keeps its size at a bigger Roblox text size
+	local high = side - Kit.MIN_TEXT - 8 -- the star over "x3", which keeps its size at a bigger Roblox text size
 	star.Size = UDim2.fromOffset(high, high)
 	star.ZIndex = 6
 	Icons.draw("Star", star)
 	local three = Kit.outlined("Three", fuse)
 	three.AnchorPoint = Vector2.new(0.5, 1)
-	three.Position = UDim2.new(0.5, 0, 1, -2)
+	three.Position = UDim2.new(0.5, 0, 1, -4)
 	three.AutomaticSize = Enum.AutomaticSize.None
 	three.Size = UDim2.new(1, 0, 0, Kit.MIN_TEXT)
 	three.TextSize = Kit.keepText(Kit.MIN_TEXT)
