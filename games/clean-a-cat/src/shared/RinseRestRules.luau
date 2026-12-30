@@ -61,7 +61,12 @@ RinseRestRules.CLEAR = 0.5
 
 -- The middle of the side of his box (its `middle`, and its three edges as `sides`) that a camera at `eye` looking along `look` sees, CLEAR nearer to
 -- it, and never past halfway to it.
-function RinseRestRules.front(eye: Vector3, look: Vector3, middle: Vector3, sides: { Vector3 }): Vector3
+function RinseRestRules.front(
+	eye: Vector3,
+	look: Vector3,
+	middle: Vector3,
+	sides: { Vector3 }
+): Vector3
 	local deep = 0
 	for _, side in sides do
 		deep += math.abs(side:Dot(look))
