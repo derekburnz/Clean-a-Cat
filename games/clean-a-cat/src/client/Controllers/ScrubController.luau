@@ -2173,7 +2173,7 @@ end
 -- Outlines the paw to press next (Design-Agent), or nothing.
 local function ringPaw(v: Visit, paw: Paw?)
 	local ring = v.ring
-	if paw == nil then
+	if paw == nil or LiveFlags.isOn("calmTips") then
 		if ring then
 			ring.Enabled = false
 		end
@@ -2463,7 +2463,7 @@ local function makeMarks(v: Visit, cat: Cat)
 		local spread = 0
 		local first: BasePart? = nil
 		-- (clawOne) only the next claw to trim glows: the first long claw of the paw the camera is on
-		local one = LiveFlags.isOn(ClawSnipRules.ONE_FLAG)
+		local one = LiveFlags.isOn(ClawSnipRules.ONE_FLAG) or LiveFlags.isOn("calmTips")
 		local nextIndex: number? = nil
 		if one and paw == onPaw then
 			for index in paw.claws do
@@ -2479,7 +2479,7 @@ local function makeMarks(v: Visit, cat: Cat)
 				dropGlow(paw, index)
 				continue
 			end
-			if LiveFlags.isOn("clawParts") then
+			if LiveFlags.isOn("clawParts") or LiveFlags.isOn("calmTips") then
 				dropGlow(paw, index) -- (issue 4598) Effects/ClawGlow's part marks the next claw: no adornment
 				continue
 			end

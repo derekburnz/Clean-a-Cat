@@ -46,6 +46,9 @@ local function fingerAfter()
 end
 
 local function scene()
+	if game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_calmTips") then
+		return -- dev's switch state: calmTips (issue 5341) replaced this, scene CalmTips; the other sizes check it
+	end
 	h.hud(true)
 	for _, flag in FLAGS do
 		h.flag(flag, true)
