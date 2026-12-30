@@ -560,18 +560,29 @@ def read_players(api, now, since, days, say, place="", tally=None):
             counts = {label: players for _, label, players in funnel(when, name, **only)}
             return max(counts.get(one, 0) - counts.get(two, 0), 0), counts.get(one, 0)
 
+        def ratio(when, **only):  # of those who hired, how many did each: a quest against the second cat, in words
+            quests = {label: players for _, label, players in funnel(when, "goals_v4", **only)}
+            steps = {label: players for _, label, players in funnel(when, "onboarding_v4", **only)}
+            taken = steps.get("cat2_taken", 0)
+            if taken < FEW:
+                return "few"
+            words = []
+            for quest in ("use_bubble_shampoo", "build_second_tub", "claim_daily_gift", "open_a_crate"):
+                share = quests.get(quest, 0) / taken
+                words.append(f"{quest} {'far fewer' if share < .5 else 'fewer' if share < .9 else 'as many' if share < 1.1 else 'more' if share < 1.5 else 'far more'}")
+            return ", ".join(words)
+
         for system in ({}, {"OperatingSystem": ["Android"]}, {"OperatingSystem": ["iOS"]}):
             who = system.get("OperatingSystem", ["all"])[0]
-            for one, two in PAIRS:
+            for when in ("before3", "night", "morning"):
                 try:
-                    said = [f"{a} against {b} {told(lost(a, one, two, **system), lost(b, one, two, **system))}" for a, b in (("fresh", "before3"), ("night", "nightbefore"), ("night", "before3"), ("morning", "morningbefore"), ("morning", "before3"))]
-                    say(f"- DEEP {who} lost {one} to {two}: " + " | ".join(said))
+                    say(f"- DEEP {who} {when}: against those who took the second cat, did the quest: {ratio(when, **system)}")
                 except ApiError as error:
-                    say(f"- DEEP {who} {one} {two}: refused {error}")
-            for two in ("played_2m", "played_3m", "played_4m", "played_5m", "played_10m"):
+                    say(f"- DEEP {who} {when}: refused {error}")
+            for two in ("use_bubble_shampoo", "build_second_tub", "claim_daily_gift"):
                 try:
-                    said = [f"{a} against {b} {told(lost(a, 'moved', two, 'playtime_v3', **system), lost(b, 'moved', two, 'playtime_v3', **system))}" for a, b in (("fresh", "before3"), ("night", "nightbefore"), ("morning", "morningbefore"))]
-                    say(f"- DEEP {who} gone moved to {two}: " + " | ".join(said))
+                    said = [f"{a} against {b} {told(lost(a, 'hire_jo', two, 'goals_v4', **system), lost(b, 'hire_jo', two, 'goals_v4', **system))}" for a, b in (("fresh", "before3"), ("night", "nightbefore"), ("night", "before3"), ("morning", "before3"))]
+                    say(f"- DEEP {who} lost hire_jo to {two}: " + " | ".join(said))
                 except ApiError as error:
                     say(f"- DEEP {who} {two}: refused {error}")
         return failed
