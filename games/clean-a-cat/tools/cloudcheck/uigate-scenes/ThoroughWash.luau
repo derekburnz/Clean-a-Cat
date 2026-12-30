@@ -11,6 +11,8 @@
 --     no quicker than the starter ones
 --   * (foamFirst, issue 5331) Foam up in a save's first visit is not at least 15% shorter than from the second on,
 --     or the scrub or the rinse changes with it
+--   * (foamPoint, issue 5390) a player who stops in Foam up or the rinse does not get the show-how finger on a spot of
+--     the side still to do, or it leaves that spot, or rubbing just where it points does not get the step done
 -- Nothing is drawn; the scenes show no window. One size: a wash is the same work at each.
 local h = ...
 
@@ -377,6 +379,116 @@ local function say(took)
 	return string.format("scrub %.1f, foam %.1f, rinse %.1f", took.scrub, took.lather, took.rinse)
 end
 
+-- (foamPoint) The tip's switches as dev and live have them.
+local POINT_FLAGS = {
+	"everyTip", "washShowHow", "stepHint", "hintOnCat", "hintAim", "showHand", "fingerHint", "pawSmall", "pressHand",
+	"kidWords", "calmTips", "calmFinger",
+}
+
+-- Where the show-how finger's tip is on the screen, or nil while it is away.
+local function tip()
+	local layer = Players.LocalPlayer.PlayerGui:FindFirstChild("ShowHow")
+	local holder = if layer then layer:FindFirstChild("Finger") else nil
+	if holder == nil or not holder.Visible then
+		return nil
+	end
+	return Vector2.new(holder.AbsolutePosition.X, holder.AbsolutePosition.Y)
+end
+
+-- A player who works on his upper middle, lifts the hand, and from then on works only where the finger points.
+local function pointed(kind)
+	local rubbed, looks, spots = {}, {}, {}
+	local t = 0
+	h.UI.setHintSpot(ScrubController.hintSpot)
+	wash(kind, 1, function()
+		local blind, target, aimed, held = sweep(), nil, nil, 0
+		return function()
+			local fill, step = ScrubController.meter()
+			h.UI.setWashStage(ScrubController.stage())
+			h.UI.setWashMeter(if step then fill else nil, step)
+			if step ~= "lather" and step ~= "rinse" then
+				return blind()
+			end
+			t += 1
+			local x1, y1, x2, y2, stud = rect(catModel())
+			local wiggle = (if t % 8 < 4 then 0.25 else -0.25) * stud
+			if (rubbed[step] or 0) < 30 then
+				if rubbed[step] == nil then
+					hand.down((x1 + x2) / 2, y1 + (y2 - y1) * 0.3)
+				end
+				rubbed[step] = (rubbed[step] or 0) + 1
+				hand.move((x1 + x2) / 2 + wiggle, y1 + (y2 - y1) * 0.3)
+				return
+			end
+			if target then
+				-- small circles there, as the finger shows, until that spot is done and the hint has another
+				held += 1
+				if held > 200 then
+					fail(`{kind}: 10 s of rubbing where the finger points do not get that spot done in the {step}`)
+				end
+				local now = ScrubController.hintSpot()
+				if (now - aimed).Magnitude < 0.05 then
+					local turn = t * 0.8
+					hand.move(target.X + math.cos(turn) * 0.4 * stud, target.Y + math.sin(turn) * 0.4 * stud)
+					return
+				end
+				target = nil
+			end
+			hand.up()
+			local at = tip()
+			if at == nil then
+				looks = {}
+				return
+			end
+			-- a whole loop of its motion, all of it on the one spot
+			table.insert(looks, at)
+			local spot = ScrubController.hintSpot()
+			local on = workspace.CurrentCamera:WorldToScreenPoint(spot)
+			local off = (at - Vector2.new(on.X, on.Y)).Magnitude / stud
+			if off > 0.8 then
+				fail(`{kind}: in the {step} the finger is {math.floor(off * 100) / 100} studs off the bare spot`)
+			end
+			if #looks >= 24 then
+				local sum = Vector2.zero
+				for _, look in looks do
+					sum += look
+				end
+				target, aimed, held = sum / #looks, spot, 0
+				looks = {}
+				spots[step] = (spots[step] or 0) + 1
+				hand.down(target.X, target.Y)
+			end
+		end
+	end, 240)
+	for _, step in { "lather", "rinse" } do
+		if (spots[step] or 0) < 4 then
+			fail(`{kind}: the finger came {spots[step] or 0} times in the {step}, too few to prove it`)
+		end
+	end
+end
+
+-- A scene a cat, so the two can run side by side.
+local function pointScene(kind)
+	return staged(function()
+		h.hud(true)
+		h.flag("washThorough", true)
+		h.flag("foamPoint", true)
+		for _, flag in POINT_FLAGS do
+			h.flag(flag, true)
+		end
+		own({})
+		local ok, why = pcall(pointed, kind)
+		h.UI.setHintSpot(function()
+			return nil
+		end)
+		h.UI.setWashMeter(nil, nil)
+		h.UI.setWashStage(nil)
+		if not ok then
+			error(why, 0)
+		end
+	end)
+end
+
 return {
 	scenes = {
 		{
@@ -473,5 +585,7 @@ return {
 				end
 			end),
 		},
+		{ "ThoroughPoint", pointScene("Cosmo") },
+		{ "ThoroughPointWide", pointScene("Butterscotch") },
 	},
 }
