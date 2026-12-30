@@ -91,6 +91,7 @@ local Window = require(script.Parent:WaitForChild("Window"))
 -- (legendPolish, issue 3513) the legend's pills and the list's themed scroll track, in one table (the local limit)
 local Polish = {
 	pill = require(script.Parent:WaitForChild("LegendPill")),
+	place = require(script.Parent:WaitForChild("ScrollPlace")),
 	track = require(script.Parent:WaitForChild("ScrollTrack")),
 	bright = require(script.Parent:WaitForChild("BrightRow")), -- (indexBright)
 	round = require(script.Parent:WaitForChild("RoundFill")),
@@ -1781,17 +1782,18 @@ local function scrollToBlock(key: string)
 		if p == nil then
 			return
 		end
-		local head = p.scroll:FindFirstChild(`Head{key}`)
-		if head == nil or not head:IsA("GuiObject") then
-			return
-		end
-		local tall = head:GetAttribute("DesignH") -- (indexNoGoals) a second line, (indexThin) a thin one
-		local designH = if type(tall) == "number" then tall else sizesNow.section + HEAD_EXTRA
-		local k = if head.AbsoluteSize.Y > 0 then head.AbsoluteSize.Y / designH else 1
-		local y = (head.AbsolutePosition.Y - p.scroll.AbsolutePosition.Y) / k
-			+ p.scroll.CanvasPosition.Y
-			- 4
-		p.scroll.CanvasPosition = Vector2.new(0, math.max(0, y))
+		local scroll = p.scroll
+		Polish.place.hold(scroll, function(): number?
+			local head = scroll:FindFirstChild(`Head{key}`)
+			if head == nil or not head:IsA("GuiObject") then
+				return nil
+			end
+			-- where the header is drawn, all in screen px as CanvasPosition is (issue 5346)
+			return head.AbsolutePosition.Y
+				- scroll.AbsolutePosition.Y
+				+ scroll.CanvasPosition.Y
+				- 4 * Polish.place.scaleOf(scroll)
+		end)
 	end)
 end
 
@@ -1818,7 +1820,7 @@ local function updateView()
 	local jumped = if jumpKey then table.find(blockKeys, jumpKey) else nil
 	if jumped and atEnd and jumped > index then
 		index = jumped
-	elseif not atEnd then
+	elseif not atEnd and not Polish.place.busy(p.scroll) then
 		jumpKey = nil
 	end
 	local key = blockKeys[index]

@@ -12,6 +12,6 @@ Derek, 2026-12-29: "make that actually true with each spa tier more rare cats co
 - **Special visitors** come on a clock, not from this table (issue 5214 adds about 5% on its own).
 - **The Legendary after Spa Level 2:** once, `Rainbow`, dirt level 3 (a Legendary rolls 3 or 4). About 90 coins on its card before bonuses.
 - **Room for Lucky Day:** a Rare or better is at most 57 in 100, under the rush cap of 60.
-- **What the player sees:** the Spa Level bar in Build shows a Rare, an Epic and a Legendary cat with the chances the next level brings. The Legendary walks in with the special visitor's star, glow and chime, and one notice.
+- **What the player sees:** the Spa Level bar in Build shows a Rare, an Epic and a Legendary cat with the chances the next level brings. The Legendary walks in with the special visitor's star, glow and chime, and one notice. It waits as long as a special visitor (185 seconds before patience bonuses), and comes again about a minute after it leaves unwashed (issue 5351).
 
 Code: `CatRules.LEVEL2_TIERS`, `CatRules.LEVEL3_TIERS`, `SpaRarerRules.luau`. Section 24 is `../tuning.md`'s.

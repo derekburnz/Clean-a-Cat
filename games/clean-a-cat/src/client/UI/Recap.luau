@@ -10,8 +10,9 @@
 --   Recap.setPick(cards, pickable)   the waiting cats and the places the server would take (switch recapPick,
 --                                issue 3195): up to three faces in a pill beside Next cat on a customer's card
 --   Recap.pickReady              set by the caller: whether the cat at a counter place is out of its crate
---   Recap.hire                   set by the caller (recapHire, issue 5168): whether Jo can be hired now; his button then
---                                stands where the faces do, and a tap closes the card with RecapHireRules.HOW
+--   Recap.hire                   set by the caller (recapHire, issue 5168; recapDaily, issue 5354): the quest's own way
+--                                now (RecapHireRules.WAYS) or nil; its button then stands where the faces do, and a tap
+--                                closes the card with the way's `how`
 --   Recap.gift, giftSeen         set by the caller (tomorrowRecap, issue 5316): tomorrow's gift for the card that opens now,
 --                                or nil, and told once it is on screen. That card shows it big in the coin rows' place
 --   Recap.isOpen()
@@ -419,7 +420,7 @@ local pickInKey = "" -- (recapPickWide, issue 3212) the faces inside the wide ca
 -- Whether the cat at counter place `place` sits there, out of its crate (RecapController sets it from
 -- CarryController); while it is nil no face shows.
 Recap.pickReady = nil :: ((place: number) -> boolean)?
-Recap.hire = nil :: (() -> boolean)?
+Recap.hire = nil :: (() -> RecapHireRules.Way?)?
 Recap.gift = nil :: (() -> ReturnGiftRules.Pic?)?
 Recap.giftSeen = nil :: (() -> ())?
 
@@ -1165,27 +1166,26 @@ local function lift(p: Parts)
 	placeClose(p.close) -- the X's room beside the coin pill, from where the card now sits
 end
 
--- (switch recapHire, issue 5168) Jo's button: the gold of the goal card's Go, as Claim! is green.
+-- (switch recapHire, issue 5168) The quest's button: the gold of the goal card's Go, as Claim! is green.
 local HIRE = {
-	name = "HireJo",
 	top = Color3.fromHex("FFE9A8"),
 	bottom = Color3.fromHex("FFC94D"),
 	face = 60, -- design px: the button's least width, its picture alone
 }
 
--- (recapHire) Jo's button inside the wide card's foot, in the faces' spot: his picture and "Hire Jo!", or the picture
+-- (recapHire) The quest's button inside the wide card's foot, in the faces' spot: its picture and words, or the picture
 -- alone where `room` (design px) is short. False when neither fits.
-local function syncHireIn(p: Parts, room: number): boolean
+local function syncHireIn(p: Parts, room: number, way: RecapHireRules.Way): boolean
 	local high = p.next.Size.Y.Offset
 	local side = math.min(high - 12, 44)
 	local text = p.next.TextSize
 	-- measured at the size the player's own text setting draws them, or the words shrink to fit
-	local words = ButtonPic.width(RecapHireRules.SAY, text * Comfort.textScale(text), side)
+	local words = ButtonPic.width(way.say, text * Comfort.textScale(text), side)
 	local width = RecapHireRules.inside(room, words, HIRE.face)
 	if width == nil then
 		return false
 	end
-	local key = `hire|{high}|{width}|{text}`
+	local key = `{way.how}|{high}|{width}|{text}`
 	if key ~= pickInKey then
 		pickInKey = key
 		for _, child in p.pickIn:GetChildren() do
@@ -1195,31 +1195,26 @@ local function syncHireIn(p: Parts, room: number): boolean
 		end
 		p.pickIn.Size = UDim2.fromOffset(width, high)
 		local says = width > HIRE.face
-		local button = chunky(
-			HIRE.name,
-			if says then RecapHireRules.SAY else "",
-			p.pickIn,
-			HIRE.top,
-			HIRE.bottom
-		)
+		local button =
+			chunky(way.name, if says then way.say else "", p.pickIn, HIRE.top, HIRE.bottom)
 		button.Size = UDim2.fromScale(1, 1)
 		button.TextSize = text
-		button:SetAttribute("Says", RecapHireRules.SAY)
+		button:SetAttribute("Says", way.say)
 		if says then
-			ButtonPic.set(button, RecapHireRules.PICTURE, side)
+			ButtonPic.set(button, way.picture, side)
 		else
-			local jo = frame("Jo", button)
+			local jo = frame("Picture", button)
 			jo.AnchorPoint = Vector2.new(0.5, 0.5)
 			jo.Position = UDim2.fromScale(0.5, 0.5)
 			jo.Size = UDim2.fromOffset(side, side)
-			Icons.draw(RecapHireRules.PICTURE, jo)
+			Icons.draw(way.picture, jo)
 		end
 		button.NextSelectionRight = p.next
 		button.Activated:Connect(function()
-			Recap.close(RecapHireRules.HOW)
+			Recap.close(way.how)
 		end)
 	end
-	p.next.NextSelectionLeft = p.pickIn:FindFirstChild(HIRE.name) :: any
+	p.next.NextSelectionLeft = p.pickIn:FindFirstChild(way.name) :: any
 	p.pickIn.Visible = true
 	return true
 end
@@ -1249,20 +1244,21 @@ local function pickFace(
 	button.Selectable = true
 	button:SetAttribute("Says", `Wash {face.cat} next`)
 	Kit.corner(button, UDim.new(0.5, 0))
-	if RecapHireRules.isJo(face) then
-		button.Name = HIRE.name
+	local way = RecapHireRules.of(face)
+	if way then
+		button.Name = way.name
 		button.BackgroundColor3 = HIRE.bottom
 		Kit.stroke(button, look.ink).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		button:SetAttribute("Says", RecapHireRules.SAY)
-		local jo = frame("Jo", button)
+		button:SetAttribute("Says", way.say)
+		local jo = frame("Picture", button)
 		jo.AnchorPoint = Vector2.new(0.5, 0.5)
 		jo.Position = UDim2.fromScale(0.5, 0.5)
 		jo.Size = UDim2.fromScale(0.84, 0.84)
-		Icons.draw(RecapHireRules.PICTURE, jo)
+		Icons.draw(way.picture, jo)
 		button.Parent = pill
 		Motion.press(button)
 		button.Activated:Connect(function()
-			Recap.close(RecapHireRules.HOW)
+			Recap.close(way.how)
 		end)
 		return button
 	end
@@ -1358,9 +1354,9 @@ local function placePick(p: Parts)
 		none()
 		return
 	end
-	local hire = Recap.hire ~= nil and Recap.hire()
+	local hire = if Recap.hire then Recap.hire() else nil
 	local faces = if hire
-		then { RecapHireRules.FACE }
+		then { hire.face }
 		else RecapPickRules.faces(pickCards, pickable, Recap.pickReady)
 	if #faces == 0 then
 		none()
@@ -1449,7 +1445,7 @@ local function placePick(p: Parts)
 					/ real
 				- 2 * p.footList.Padding.Offset
 				- RecapPickWideRules.ROOM
-			if syncHireIn(p, room) then
+			if syncHireIn(p, room, hire) then
 				p.pick.Visible = false
 				p.next.NextSelectionRight = nil :: any
 				return
@@ -1494,7 +1490,7 @@ local function placePick(p: Parts)
 		p.pickPill.Size = UDim2.fromOffset(size.X, size.Y)
 		p.pickSay.Size = UDim2.fromOffset(size.X, look.sayRoom - 8)
 		-- the words keep to the pill's width at the bigger text sizes too (Kit.fitWide, switch textSizeFit)
-		p.pickSay.Text = if hire then RecapHireRules.SAY else RecapPickRules.SAY
+		p.pickSay.Text = if hire then hire.short else RecapPickRules.SAY
 		p.pickSay.TextSize = Kit.fitWide(p.pickSay.Text, look.saySize, size.X)
 		p.pick.Size = UDim2.fromOffset(size.X, size.Y + look.sayRoom)
 		-- a gamepad: Next cat keeps the first focus, the faces follow to its right (down a column)

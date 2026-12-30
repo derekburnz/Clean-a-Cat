@@ -260,6 +260,14 @@ local function easyOn(): boolean
 	return LiveFlags.isOn(EASY_FLAG) and LiveFlags.isOn(CLEAR_FLAG)
 end
 
+-- (decorRarity, issue 5337) the Spa decor looks say their rarity
+local RARITY_PILL = 27 -- design px: Kit.rarityChip's own height
+local function rarityOn(): boolean
+	return LiveFlags.isOn(CosmeticsViewRules.RARITY_FLAG)
+		and LiveFlags.isOn(CosmeticsViewRules.SPA_FLAG)
+		and easyOn()
+end
+
 -- (looksEasy) a pill's face: a gradient or a flat fill, round ends, an ink edge
 local function pillFace(f: GuiObject, top: Color3, bottom: Color3?)
 	f.BackgroundTransparency = 0
@@ -664,7 +672,9 @@ local function tile(
 		end
 		BrightRow.paint(b, face)
 	end
-	b:SetAttribute("Says", DeviceWords.say(CosmeticsViewRules.says(t))) -- (deviceWords)
+	local rarity = if rarityOn() then CosmeticsViewRules.rarityOf(t) else nil
+	local says = CosmeticsViewRules.says(t)
+	b:SetAttribute("Says", DeviceWords.say(if rarity then `{rarity}. {says}` else says)) -- (deviceWords)
 	b.Parent = parent
 	local list = row(b, false, 2)
 	list.VerticalAlignment = Enum.VerticalAlignment.Top
@@ -726,6 +736,12 @@ local function tile(
 			stroke.Color = Kit.WHITE -- dark green words read on a white edge, as on the booth's chips
 		end
 	end
+	local pillHigh = 0 -- (decorRarity) what the rarity pill takes from the name's room
+	if rarity then
+		local across = if wide then s.tile.X - s.pic - 3 * WIDE_GAP else s.tile.X - 12
+		local chip = Kit.rarityChip(beside, rarity, RARITY_PILL, 2, across)
+		pillHigh = chip.Size.Y.Offset + (if wide then WIDE_GAP else 2)
+	end
 	if clear then
 		-- (looksClear) the look's name under its picture
 		local name = Kit.outlined("Name", beside)
@@ -741,8 +757,8 @@ local function tile(
 			-- of "Diamond wallpaper" are taller than twice their size and ran under the price
 			-- (not wide: less the tile's edges, and a gap over and under the name)
 			local high = if wide
-				then s.pic - s.icon - WIDE_GAP
-				else s.tile.Y - 12 - s.pic - s.icon - 4
+				then s.pic - s.icon - WIDE_GAP - pillHigh
+				else s.tile.Y - 12 - s.pic - s.icon - 4 - pillHigh
 			local across = if wide then s.tile.X - s.pic - 3 * WIDE_GAP else s.tile.X
 			name.Size = UDim2.new(1, -10, 0, high)
 			SmallFit.name(name, t.say, math.max(s.small - 2, NAME_LEAST), across - 10, high - 4)
@@ -944,6 +960,17 @@ draw = function(view: View, keep: boolean?)
 			s.grid = math.min(s.grid, 128)
 		end
 	end
+	local gave = 0 -- (decorRarity) design px of the picture's height the pill took
+	if rarityOn() and view.name == CosmeticsViewRules.SPA_WINDOW then
+		-- the pill's room: a phone's card grows by it; elsewhere the picture gives it, so as many rows fit as before
+		local high = RARITY_PILL + Kit.chipGrow() + 2
+		if short then
+			s.tile += Vector2.new(0, high)
+		else
+			s.pic -= high
+			gave = high
+		end
+	end
 	local camera = Workspace.CurrentCamera
 	local screen = (if camera then camera.ViewportSize.X else 1280) / scale
 	local width = math.min(Window.wide(s.width, w), screen - SCREEN_MARGIN)
@@ -966,6 +993,7 @@ draw = function(view: View, keep: boolean?)
 		tostring(ownedOn()),
 		tostring(bareOn()),
 		tostring(looksOwnedOn()),
+		tostring(rarityOn()),
 	}, " ")
 	local spareRead = spareNow(w)
 	if
@@ -1118,7 +1146,7 @@ draw = function(view: View, keep: boolean?)
 		elseif grow > 1 then
 			local big: Sizes = table.clone(s)
 			big.tile = Vector2.new(math.floor(s.tile.X * grow), math.floor(s.tile.Y * grow))
-			big.pic = math.floor(s.pic * grow)
+			big.pic = math.floor((s.pic + gave) * grow) - gave -- the pill does not grow, so the picture does
 			big.small, big.icon = math.floor(s.small * grow), math.floor(s.icon * grow)
 			ownS = big
 		end

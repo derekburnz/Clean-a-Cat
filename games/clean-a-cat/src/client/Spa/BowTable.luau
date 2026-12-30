@@ -525,6 +525,7 @@ function BowTable.hold(
 	}
 	local look = button:FindFirstChild(BowDrag.LOOK_NAME)
 	local wide = BowTableRules.TAP_WIDTH
+	local calm = LiveFlags.isOn("calmTips") -- (calmTips, issue 5341) no rim, outline, arrow or ring
 	if look and look:IsA("Model") then
 		local bow = look :: Model
 		item.look = bow
@@ -537,14 +538,18 @@ function BowTable.hold(
 			wide = math.max(wide, size.X * scale)
 		end
 		-- (bowPoint, issue 3736) no rim: it showed as a blob beside the bow; the bow's own Highlight shows instead
-		if LiveFlags.isOn(BowRimRules.FLAG) and not LiveFlags.isOn(BowRimRules.POINT_FLAG) then
+		if
+			not calm
+			and LiveFlags.isOn(BowRimRules.FLAG)
+			and not LiveFlags.isOn(BowRimRules.POINT_FLAG)
+		then
 			makeRim(item, bow) -- (bowRim) before the outline and arrow are added, so the copy carries neither
 		end
-		if LiveFlags.isOn(BowTableRules.SEEN_FLAG) then
+		if not calm and LiveFlags.isOn(BowTableRules.SEEN_FLAG) then
 			item.outline = makeOutline(bow) -- (bowTableSeen) the bow's edge, not a filled ring
 		end
 	end
-	if item.outline == nil then
+	if item.outline == nil and not calm then
 		item.ring = makeRing(button)
 	end
 	button.Size = Vector3.new(wide, BowTableRules.TAP_HEIGHT, button.Size.Z)

@@ -1,0 +1,1 @@
+- `passNoWear` (issue 5342): the CatPass has no On, Wear or Use buttons and no outfits page; looks are put on in the Looks and Spa decor windows. Needs `cosmeticsMenu` on (without it the buttons stay). Client only, no upload, remote or save change. May go live once checked on dev.

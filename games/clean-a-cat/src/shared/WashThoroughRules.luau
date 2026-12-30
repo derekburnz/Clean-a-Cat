@@ -25,6 +25,7 @@
 -- minutes (Derek 2026-12-29: "worry more about fully fixing funnel drop offs"). The server says which with CatReady.
 -- Pure: ScrubController and Spa/SideSpots read the world; tests/specs/WashThoroughRules.spec.luau covers this and the gate scene ThoroughWash washes real cats.
 local FaceFrontRules = require(script.Parent:WaitForChild("FaceFrontRules"))
+local PopupHoldRules = require(script.Parent:WaitForChild("PopupHoldRules"))
 
 local WashThoroughRules = {}
 
@@ -39,6 +40,10 @@ WashThoroughRules.TURN = math.pi / 2 -- radians from one side to the next
 -- by the Sponge's level (1 to 3)
 WashThoroughRules.SCRUB_TIMES = table.freeze({ 1.5, 1.1, 0.9 }) :: { number }
 WashThoroughRules.FOAM_STUDS = table.freeze({ 2.6, 1.5, 0.55 }) :: { number } -- of rubbing a spot takes
+-- (switch foamFirst, issue 5331) the same in a save's first visit: a little more new players left in Foam up once the
+-- line above went from these numbers to its own
+WashThoroughRules.FIRST_FLAG = "foamFirst"
+WashThoroughRules.FOAM_STUDS_FIRST = table.freeze({ 1.6, 1.05, 0.55 }) :: { number }
 WashThoroughRules.SCRUB_FULL = 0.95 -- share of the mud at which the scrub's bar is full
 WashThoroughRules.RINSE_SOAK = 0.14 -- seconds of water a spot's foam takes with the starter Shower
 -- Studs round the finger that the foam and the water reach. Their own numbers, not the sponge's radius: at the best
@@ -89,6 +94,19 @@ end
 
 function WashThoroughRules.timesOf(list: { number }, level: number): number
 	return list[math.clamp(level, 1, #list)]
+end
+
+-- Studs of rubbing a spot takes in Foam up. `visits`: the player's Visits attribute, 1 in the save's first visit.
+function WashThoroughRules.foamStuds(
+	isOn: (flag: string) -> boolean,
+	visits: unknown,
+	level: number
+): number
+	local first = isOn(WashThoroughRules.FIRST_FLAG) and PopupHoldRules.firstSession(visits)
+	return WashThoroughRules.timesOf(
+		if first then WashThoroughRules.FOAM_STUDS_FIRST else WashThoroughRules.FOAM_STUDS,
+		level
+	)
 end
 
 -- Studs the water reaches with a Shower that rinses `times` as fast as the starter one.

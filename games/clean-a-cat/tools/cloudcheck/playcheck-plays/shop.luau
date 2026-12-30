@@ -182,6 +182,43 @@ function Play.run()
 		end
 		skip(TownStallRules.nextAtFor(window, stocked) - os.time() + 1)
 	end
+	-- (issue 5216) a new spa's Market: a decor card shows the "you have it" tick (open false) only for a piece the
+	-- player has, never for one that waits for another build; every other decor card can be bought
+	bot:leave()
+	task.wait(3)
+	saved(104, { coins = 50000000, stations = {} })
+	bot = join("Dee", 104)
+	bot:near(at.WorldPosition)
+	local stock = nil
+	bot.onEvent = function(event, x)
+		if event == TownStallRules.STOCK then
+			stock = x[1]
+		end
+	end
+	for _ = 1, options.restocks do
+		skip(TownStallRules.nextAtFor(
+			TownStallRules.windowFor(os.time(), TownStallRules.stockOn(isOn)),
+			TownStallRules.stockOn(isOn)
+		) - os.time() + 1)
+		for _, item in if stock then stock.items else {} do
+			if TownStallRules.kindOf(item) ~= TownStallRules.DECOR then
+				continue
+			end
+			local save = bot:save()
+			local has = save.stations[item.id] or (save.readyBuilds or {})[item.id]
+			if not item.open and not has then
+				fail("the Market ticks decor the player does not have", item.id)
+			elseif item.open and not item.bought then
+				task.wait(1.1)
+				bot:up("BuyStallItem", item.slot, stock.window)
+				if not bot:save().stations[item.id] then
+					fail("the Market showed decor it would not sell", item.id)
+				end
+				count("newDecor")
+			end
+		end
+	end
+	atLeast("newDecor", 3)
 	atLeast("built", 20)
 	atLeast("decor", 3)
 	atLeast("kits", 3)

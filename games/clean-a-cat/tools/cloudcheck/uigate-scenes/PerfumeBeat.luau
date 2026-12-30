@@ -596,6 +596,9 @@ end
 
 -- The pointer tip taps the circle that is next, on it, with the words, and is gone once it is known and hit in time.
 local function tip(soon)
+	if game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_calmTips") then
+		return -- dev's switch state: calmTips (issue 5341) replaced this, scene CalmTips; the other sizes check it
+	end
 	h.flag(Rules.QUICK_FLAG, soon == true)
 	for _, key in
 		{

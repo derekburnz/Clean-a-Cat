@@ -3,7 +3,7 @@
 -- 2026-12-29: "if they purchase it, it auto turns on use and maybe change the color of foam ... this way they know its
 -- working and they feel it").
 --   * SupplyService readies it with the pack, beside whatever else is ready, so no press on Use is needed. Uses that
---     come as a gift still wait for Use.
+--     come as a gift still wait for Use, but (switch shampooGift, issue 5353) on the quest "Use Bubble Shampoo".
 --   * while it is ready Foam up is mint, the colour of the tub in its picture: the tool in the hand (TOOL), the step's
 --     picture (ICON) and the foam on the cat (Effects/FoamCoat, FoamDrop). Without it all of that is as before.
 -- tests/specs/ShampooOn.spec.luau covers it.
@@ -13,6 +13,7 @@ local SupplyRules = require(script.Parent:WaitForChild("SupplyRules"))
 local ShampooOnRules = {}
 
 ShampooOnRules.FLAG = "shampooOn"
+ShampooOnRules.GIFT_FLAG = "shampooGift"
 ShampooOnRules.TOOL = "CleanACat_Tool_ShampooMint"
 ShampooOnRules.ICON = "SupplyShampoo"
 -- In step with FoamCoat.SOFT_TONES: the most common first, the palest last.

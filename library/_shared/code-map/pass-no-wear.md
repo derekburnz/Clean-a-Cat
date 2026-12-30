@@ -1,0 +1,1 @@
+- No On, Wear or Use buttons in the CatPass (issue 5342, switch passNoWear): `src/shared/CatPassViewRules.luau` (wearsHere), `src/client/UI/CatPassWindow.luau` (wearNow); spec in `tests/specs/PassWearRules.spec.luau`, gate scene `tools/cloudcheck/uigate-scenes/PassNoWear.luau`.

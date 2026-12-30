@@ -11,6 +11,7 @@ The calls are in [preferences/wash-loop.md](../preferences/wash-loop.md). This p
 |---|---|---|---|
 | The wash loop is the most polished part of the game | 2026-12-15 |  | "The fun part of the game is meant to be the most polished frictionless experience iterate through it as much as needed." |
 | Washing is by hand, never a wait | 2026-11-24; 2026-12-16; 2026-12-24 | 4284 | "blow drying does it for you if you wait too long this shouldnt happen" |
+| No yellow highlights in the minigames | 2026-12-30 | 5341 | "Stop showing these yellow highlights everywhere during all the minigames. It's super annoying. Remove that ASAP on live. Only show the tips on how to play the minigame if they don't make progress after 5 seconds." |
 | Show where to grab and drag | 2026-12-16; 2026-12-21 | 3736 | "make it more obvious with a slight arrow on top" |
 | Every step shows its pointer tip | 2026-12-17 | 3502 | "lots of tasks are missing the mini tips like pointing to the cameras red button for first time and if players don't do it within 2 seconds of the minigame section starting" |
 | Goals ask for little and point only at what the player can do now | 2026-12-22 | 4024 | "for open 3 crates make it 1 crate (3 seems a bit much if they already used all) and dont point at pets men with an arrow for this goal unless they actually have the crates" |
