@@ -23,7 +23,7 @@ function StarterTitle.fit(title: Frame, size: number)
 				UDim2.new(0.5, 0, 0, if name == "Pack" then math.floor(size * LEAD) else 0)
 		end
 	end
-	local row = title:FindFirstChildOfClass("UIListLayout")
+	local row = title:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
 	if row then
 		row.Padding = UDim.new(0, math.floor(size * 0.28))
 	end
