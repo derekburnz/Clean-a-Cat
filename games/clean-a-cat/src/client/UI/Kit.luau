@@ -397,6 +397,7 @@ end
 function Kit.outlined(name: string, parent: Instance): TextLabel
 	local label = Instance.new("TextLabel")
 	label.Name = name
+	label.Text = "" -- Roblox writes "Label" on one nobody writes on
 	label.BackgroundTransparency = 1
 	label.Font = Kit.FONT
 	label.TextColor3 = Kit.WHITE

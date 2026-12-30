@@ -10,6 +10,7 @@
 --   * he rests with a dry side in hand while another is damp, was not shown from all four sides, or faces away after
 --   * staying on one spot is not at least 1.7 times as slow as sweeping, or the best dryer is no quicker
 --   * the show-how finger points at another place than the dot
+--   * the "hold to clean" hand (pressHand) comes up where the player let go, beside the dot and the finger
 --   * a damp patch, or the dot, is left over once he is dry
 --   * a whole wash, mud to dry coat, with the longer wash (washThorough) on too, is not over in time
 -- and when a new save's first cats, or the switch off, do not get the old dry of 3.5 seconds with no patches.
@@ -40,6 +41,7 @@ local FLAGS = {
 	"dryerLevels",
 	"everyTip",
 	"dryPatches",
+	"pressHand",
 }
 local TOUCH, MOUSE = Enum.UserInputType.Touch, Enum.UserInputType.MouseButton1
 local PAD = Enum.UserInputType.Gamepad1
@@ -317,6 +319,38 @@ local function own(ids)
 	end
 end
 
+-- The player lets go half way with the pointer still on him: one sign, on a wet place.
+local function letGo(use, input)
+	local label = `Mittens, {input.Name}, let go`
+	local cat = toDry("Mittens", true)
+	local rest = nil
+	local heard = ScrubController.restingOnCat:Connect(function(at)
+		rest = at
+	end)
+	local hand = pointer(input)
+	use(hand)
+	local x1, y1, x2, y2 = rect(cat)
+	for turn = 1, 3 do
+		hand.down((x1 + x2) / 2, (y1 + y2) / 2)
+		advance(14)
+		hand.up()
+		hand.move((x1 + x2) / 2 + 1, (y1 + y2) / 2)
+		advance(30)
+		if tiles() == 0 then
+			fail(`{label}: dry before he was let go {turn} times`)
+		end
+		if rest ~= nil then
+			fail(`{label}: the hold hand is at {rest}, not on the wet place`)
+		end
+		local spot, box = ScrubController.hintSpot()
+		local dot = workspace:FindFirstChild("PH_SideDot", true)
+		if dot == nil or spot == nil or box ~= nil or (spot - dot.Adornee.Position).Magnitude > 0.3 then
+			fail(`{label}: the finger points at {spot}, the dot is at {dot and dot.Adornee.Position}`)
+		end
+	end
+	heard:Disconnect()
+end
+
 local function starter(use)
 	own({})
 	local sweep = dry(use, "Mittens", TOUCH, "sweep", 20)
@@ -326,9 +360,11 @@ local function starter(use)
 	end
 	dry(use, "Mittens", TOUCH, "aim", 20)
 	dry(use, "Mittens", TOUCH, "fumble", 60)
+	letGo(use, TOUCH)
 end
 
 local function devices(use)
+	letGo(use, MOUSE)
 	dry(use, "Sooty", MOUSE, "sweep", 20, true)
 	dry(use, "Jade", MOUSE, "aim", 20)
 	dry(use, "Jade", MOUSE, "hold", 40, true)

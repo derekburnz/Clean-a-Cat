@@ -41,6 +41,17 @@ local function outOfView(piece)
 	return left >= track.AbsoluteSize.X or left + column.AbsoluteSize.X <= 0
 end
 
+-- a banner that does not show is hidden by its parent and was never written on
+local function onScreen(piece, layer)
+	while piece ~= layer do
+		if piece:IsA("GuiObject") and not piece.Visible then
+			return false
+		end
+		piece = piece.Parent
+	end
+	return true
+end
+
 return {
 	scenes = {
 		{
@@ -103,7 +114,7 @@ return {
 					error("PassSteady: the Next big reward or page button picture was drawn again after the open")
 				end
 				for _, piece in layer:GetDescendants() do
-					if piece:IsA("TextLabel") and piece.Visible and piece.Text == "Label" then
+					if piece:IsA("TextLabel") and piece.Text == "Label" and onScreen(piece, layer) then
 						error(`PassSteady: {piece:GetFullName()} reads Roblox's default "Label"`)
 					end
 				end
