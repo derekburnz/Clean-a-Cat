@@ -15,6 +15,8 @@
 --   WindowTabs.show(window, frame)        a window opened (UI.onOpened): the column shows while `frame` stays visible
 --   WindowTabs.waitingFrom(fn)            fn(window) -> boolean: a tab's red "!" (SideButtons.waiting); returns the old fn
 --   WindowTabs.button(window)             (tabArrow, issue 4377) that window's tab in the row showing now, or nil
+--   WindowTabs.grow()                     (packAfterGift, issue 5143) a tab may show from now on: the open window's row
+--                                         is drawn again when it has one more
 --   WindowTabs.solo(window)               (freePetSolo, issue 3765) the next open of `window` shows no tab row, until it
 --                                         closes or another window opens: the free pet stand's ring opens the Gift
 --                                         window on its own, with nothing beside the group Join to tap instead
@@ -25,6 +27,7 @@
 -- window's tab pills, with a gap between them and never past the coins or the X. The open one is gold and names the
 -- window, so the title hides while they show; the window grows no taller (a row under the band pushed the tallest
 -- windows off a small phone). A band too narrow for the words keeps the pictures alone.
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 
@@ -911,6 +914,25 @@ end
 function WindowTabs.button(window: string): GuiObject?
 	local found = if row then row:FindFirstChild(window) else nil
 	return if found and found:IsA("GuiObject") then found :: GuiObject else nil
+end
+
+-- (packAfterGift, issue 5143) A tab that may show from now on comes into the row of a window that is open already. A
+-- tab ringed by a gamepad keeps its ring.
+function WindowTabs.grow()
+	local window, frame, shown = stepWindow, stepFrame, row
+	if window == nil or frame == nil or shown == nil or not frame.Visible then
+		return
+	end
+	local tabs = rowTabs(window)
+	if tabs == nil or #tabs <= #stepTabs then
+		return
+	end
+	local ringed = GuiService.SelectedObject
+	local name = if ringed and ringed:IsDescendantOf(shown) then ringed.Name else nil
+	showAgain(window, frame)
+	if name then
+		GuiService.SelectedObject = WindowTabs.button(name)
+	end
 end
 
 -- (padWindow) Opens the tab `direction` places on from the open one (-1 the one before, 1 the next; the ends wrap).

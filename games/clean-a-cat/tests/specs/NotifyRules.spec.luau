@@ -367,6 +367,21 @@ return function()
 				expect(NotifyRules.eventPick(NOON + keep, NOON, hourly, nil, nil)).to.equal(nil)
 			end)
 
+			it("takes only an event soon after the leave when told to (comeBackReal)", function()
+				local within = 3 * HOUR
+				local entry = NotifyRules.eventPick(NOON, NOON, hourly, nil, nil, within)
+				expect((entry :: NotifyRules.EventDue).startsAt).to.equal(NOON + HOUR)
+				expect(NotifyRules.eventPick(NOON + within, NOON, hourly, nil, nil, within)).to.equal(
+					nil
+				)
+				-- a dated event later that day does not take the near day event's place, nor come alone
+				local dated: NotifyRules.EventStart =
+					{ id = "WinterBells", start = NOON + 5 * HOUR }
+				entry = NotifyRules.eventPick(NOON, NOON, hourly, dated, nil, within)
+				expect((entry :: NotifyRules.EventDue).id).to.equal("LuckyDay")
+				expect(NotifyRules.eventPick(NOON, NOON, none, dated, nil, within)).to.equal(nil)
+			end)
+
 			it("sends only while a day event runs", function()
 				local entry: NotifyRules.EventDue =
 					{ id = "LuckyDay", startsAt = NOON, endsAt = NOON + 900 }
