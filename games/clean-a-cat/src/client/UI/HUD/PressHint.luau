@@ -81,6 +81,7 @@ local function step(dt: number)
 	if
 		at == nil
 		or not LiveFlags.isOn(PressHint.FLAG)
+		or LiveFlags.isOn("calmTips") -- the show-how finger is the one tip
 		or not RecapCalmRules.handDue(
 			WashUiFixesRules.handDue(
 				PressHintRules.due(restSince, now, false, covered),
