@@ -72,7 +72,7 @@ return function()
 		)
 
 		it("with tomorrowSoon: shows what the server pays the next day", function()
-			local Shared = game:GetService("ReplicatedStorage").Shared
+			local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared") :: any
 			local CheckinRules = require(Shared.CheckinRules)
 			local CheckinViewRules = require(Shared.CheckinViewRules)
 			local LeaveLoudRules = require(Shared.LeaveLoudRules)
