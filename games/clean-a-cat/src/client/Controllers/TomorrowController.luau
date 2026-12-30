@@ -64,14 +64,13 @@ end
 
 -- (tomorrowSoon) No step of the game for the card to cover: it may stay up.
 local function clear(): boolean
-	return ask.between()
-		and player:GetAttribute(CarryRules.ATTRIBUTE) ~= CarryRules.ARMS
-		and not (
-			HireSpot.isShown()
-			or GuideArrow.isShown()
-			or FloorTrail.isShown()
-			or TakeButton.shown()
-		)
+	if not ask.between() or player:GetAttribute(CarryRules.ATTRIBUTE) == CarryRules.ARMS then
+		return false
+	end
+	if HireSpot.isShown() or GuideArrow.isShown() or FloorTrail.isShown() or TakeButton.shown() then
+		return false
+	end
+	return true
 end
 
 local function close()
