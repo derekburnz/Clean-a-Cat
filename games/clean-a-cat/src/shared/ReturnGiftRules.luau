@@ -11,9 +11,12 @@
 -- wash, no window, no cat in the tub), a card slides up with up to three pictures of what waits tomorrow: the free
 -- crate, tomorrow's Check in reward and the coins the spa earns while the player is away. It hides by itself after
 -- CARD_SECONDS. No countdown and no "don't leave". TomorrowController and UI/TomorrowCard use these.
+-- (switch tomorrowSoon, issue 5298) Most new players had left by CARD_AT, so the card comes as soon as the tutorial is over
+-- and one customer's wash is paid, with one big picture: tomorrow's daily gift, as the server pays it.
 local CheckinRules = require(script.Parent:WaitForChild("CheckinRules"))
 local CheckinViewRules = require(script.Parent:WaitForChild("CheckinViewRules"))
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
+local LeaveLoudRules = require(script.Parent:WaitForChild("LeaveLoudRules"))
 local SpaRules = require(script.Parent:WaitForChild("SpaRules"))
 
 local ReturnGiftRules = {}
@@ -63,6 +66,41 @@ function ReturnGiftRules.cardDue(on: boolean, visits: unknown, played: number): 
 		return false
 	end
 	return played >= math.max(ReturnGiftRules.CARD_AT, SpaRules.TUTORIAL_ENDS_AT)
+end
+
+ReturnGiftRules.SOON_FLAG = "tomorrowSoon"
+ReturnGiftRules.READ_SECONDS = 5 -- (tomorrowSoon) a card the next step took away sooner than this comes again later
+
+-- (tomorrowSoon) As cardDue, from the end of the tutorial once a customer's wash was paid this session (`paid`).
+function ReturnGiftRules.soonDue(on: boolean, visits: unknown, played: number, paid: boolean): boolean
+	return on and paid and visits == 1 and played >= SpaRules.TUTORIAL_ENDS_AT
+end
+
+-- (tomorrowSoon) The one big picture: the daily gift the server pays tomorrow. A save that never claimed gets day 1
+-- then, or with dayTwoSure day 2 as well (CheckinRules.ready). Nil with the daily gifts off.
+function ReturnGiftRules.bigPic(
+	isOn: (flag: string) -> boolean,
+	daysRaw: unknown,
+	weekRaw: unknown
+): Pic?
+	if not isOn(CheckinRules.FLAG) then
+		return nil
+	end
+	local _, days = CheckinViewRules.read(nil, daysRaw)
+	local day = if days > 0
+		then ReturnGiftRules.tomorrowDay(nil, days)
+		elseif isOn(CheckinRules.SURE_FLAG) then CheckinRules.SURE_DAY
+		else 1
+	local plus, best = CheckinRules.plusOn(isOn), isOn(CheckinRules.BEST_FLAG)
+	local reward = CheckinRules.rewards(plus, best)[day]
+	if reward == nil then
+		return nil
+	end
+	local week = if plus or best then CheckinViewRules.week(weekRaw) else 1
+	return {
+		icon = CheckinViewRules.icon(reward),
+		words = `FREE {LeaveLoudRules.gift(reward, week, isOn)}!`,
+	}
 end
 
 -- Tomorrow's Check in day (1 to 7) from the card's attributes as CheckinViewRules.read gives them: the day after the

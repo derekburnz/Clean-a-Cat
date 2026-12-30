@@ -6,21 +6,33 @@
 -- another ask; with the line off it waits for the same free screen itself. It hides by itself after CARD_SECONDS,
 -- on a tap, when a window opens, when a wash starts or when the switch goes off. Nothing is sent to the server but
 -- the ask line's own ask_shown and ask_answered reports; nothing is given here (ReturnGiftService gives the crate).
+--
+-- (switch tomorrowSoon with askQueue, issue 5298) The card comes from the end of the tutorial on, once a customer's wash is
+-- paid. The line's free screen hardly ever comes in the ten Main Quests, so it takes the first moment between two washes
+-- in which no quest points at anything: a cat in the arms (the quest's arrow rests then) or no arrow, light, floor
+-- line or Take button up. It goes the moment that ends, and if that was too soon to read it comes again a later time.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local CheckinRules = require(Shared:WaitForChild("CheckinRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local ReturnGiftRules = require(Shared:WaitForChild("ReturnGiftRules"))
 local StarterRules = require(Shared:WaitForChild("StarterRules"))
 
-local TomorrowCard = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("TomorrowCard"))
-local UI = require(script.Parent.Parent:WaitForChild("UI"))
-local WashView = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("WashView"))
+local Client = script.Parent.Parent
+local FloorTrail = require(Client:WaitForChild("Spa"):WaitForChild("FloorTrail"))
+local GuideArrow = require(Client:WaitForChild("UI"):WaitForChild("GuideArrow"))
+local HireSpot = require(Client:WaitForChild("UI"):WaitForChild("HireSpot"))
+local TakeButton = require(Client:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("TakeButton"))
+local TomorrowCard = require(Client:WaitForChild("UI"):WaitForChild("TomorrowCard"))
+local UI = require(Client:WaitForChild("UI"))
+local WashView = require(Client:WaitForChild("Spa"):WaitForChild("WashView"))
 
 local CHECK_SECONDS = 1
+local SOON_CHECK_SECONDS = 0.25 -- (tomorrowSoon) a moment between two washes is short
 local SETTLE_SECONDS = 1.5 -- with the ask line off: the screen stays free this long first (AskController's)
 local ID = ReturnGiftRules.ASK_ID
 
@@ -33,6 +45,10 @@ local ask: any = nil
 local started = os.clock()
 local stage: Stage = "wait"
 local freeSince = -math.huge
+local recap: any = nil
+local paid = false -- (tomorrowSoon) a customer's result card closed: their wash is paid
+local upAt = 0
+local seconds = 0 -- (tomorrowSoon) how long the card has been up, all its times added
 
 local function on(): boolean
 	return LiveFlags.isOn(ReturnGiftRules.FLAG) and LiveFlags.isOn(CrateRules.FLAG)
@@ -42,11 +58,25 @@ local function lineOn(): boolean
 	return ask ~= nil and ask.on()
 end
 
+local function soon(): boolean
+	return LiveFlags.isOn(ReturnGiftRules.SOON_FLAG) and lineOn()
+end
+
+-- (tomorrowSoon) Between two washes, with no step of a quest to cover.
+local function calm(): boolean
+	if not ask.between() or HireSpot.isShown() then
+		return false
+	end
+	return player:GetAttribute(CarryRules.ATTRIBUTE) == CarryRules.ARMS
+		or not (GuideArrow.isShown() or FloorTrail.isShown() or TakeButton.shown())
+end
+
 local function close()
 	if stage ~= "up" then
 		return
 	end
-	stage = "done"
+	seconds += os.clock() - upAt
+	stage = if soon() and seconds < ReturnGiftRules.READ_SECONDS then "wait" else "done"
 	TomorrowCard.hide()
 	if lineOn() then
 		ask.done(ID, "closed")
@@ -65,6 +95,22 @@ local function show()
 		return
 	end
 	stage = "up"
+	upAt = os.clock()
+	local big = if soon()
+		then ReturnGiftRules.bigPic(
+			LiveFlags.isOn,
+			player:GetAttribute(CheckinRules.DAYS_ATTRIBUTE),
+			player:GetAttribute(CheckinRules.WEEK_ATTRIBUTE)
+		)
+		else nil
+	if big then
+		TomorrowCard.showBig(player:WaitForChild("PlayerGui"), big, function()
+			seconds = math.huge -- tapped away: seen
+			close()
+		end)
+		task.delay(ReturnGiftRules.CARD_SECONDS, close)
+		return
+	end
 	local pics = ReturnGiftRules.cardPics(
 		LiveFlags.isOn,
 		player:GetAttribute(CheckinRules.READY_ATTRIBUTE),
@@ -95,6 +141,16 @@ local function step()
 			stage = "done" -- not the first session: never this visit
 			return
 		end
+		if soon() then
+			if
+				ReturnGiftRules.soonDue(on(), visits, os.clock() - started, paid)
+				and calm()
+				and ask.takeNow(ID)
+			then
+				show()
+			end
+			return
+		end
 		if not ReturnGiftRules.cardDue(on(), visits, os.clock() - started) then
 			return
 		end
@@ -113,7 +169,7 @@ local function step()
 			stage = "wait" -- the line was emptied: wait for a free screen without it
 		end
 	elseif stage == "up" then
-		if not on() or WashView.active() or UI.anyWindowOpen() then
+		if not on() or WashView.active() or UI.anyWindowOpen() or (soon() and not calm()) then
 			close()
 		end
 	end
@@ -121,12 +177,16 @@ end
 
 function TomorrowController.Init(controllers: { [string]: any })
 	ask = controllers.AskController
+	recap = controllers.RecapController
 end
 
 function TomorrowController.Start()
 	started = os.clock()
+	recap.closed:Connect(function(mascot: boolean)
+		paid = paid or not mascot
+	end)
 	while stage ~= "done" do
-		task.wait(CHECK_SECONDS)
+		task.wait(if soon() then SOON_CHECK_SECONDS else CHECK_SECONDS)
 		step()
 	end
 end
