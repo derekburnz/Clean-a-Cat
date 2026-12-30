@@ -582,41 +582,21 @@ def read_players(api, now, since, days, say, place="", tally=None):
             except ApiError as error:
                 say(f"- DEEP AGE {title}: refused {error}")
 
-        hours = {"startTime": stamp(at("30T00")), "endTime": stamp(now), "breakdown": ["AgeGroupV2"]}
-        shares("sessions by hour", {"metric": "TotalSessionsEndedInBucket", "granularity": "OneHour", "filter": [{"dimension": "SessionTimeBucket", "values": ["0"], "operation": "In"}], **hours})
-        shares("sessions today", {"metric": "TotalSessionsEndedInBucket", "granularity": "None", "filter": [{"dimension": "SessionTimeBucket", "values": ["0"], "operation": "In"}], **hours})
-        shares("players by hour", {"metric": "DailyActiveUsers", "granularity": "OneHour", **hours})
-        shares("players today", {"metric": "DailyActiveUsers", "granularity": "None", **hours})
-        shares("play time by hour", {"metric": "TotalPlayTimeHours", "granularity": "OneHour", **hours})
-        shares("concurrent", {"metric": "ConcurrentPlayers", "granularity": "OneHour", **hours})
-        for metric in ("ClientFpsP50", "ClientCrashCount", "CustomEventCount", "FunnelUserTotalCount"):
-            shares(metric, {"metric": metric, "granularity": "None", **hours})
-        for one in ("AgeUnder9", "Age5AndOverToUnder9", "Age9AndOverToUnder13", "Age13AndOverToUnder16", "Age16AndOverToUnder18", "Age21OrOver"):
-            try:
-                spans["today"] = (at("30T04"), whole)
-                rows = funnel("today", "playtime_v3", AgeGroupV2=[one])
-                say(f"- DEEP AGE funnel {one}: {'some' if rows and rows[0][2] >= FEW else 'few or none'}")
-            except ApiError as error:
-                say(f"- DEEP AGE funnel {one}: refused {error}")
-        said = []
-        for h in range(0, 30):
-            a = at("29T12") + h * hour
-            if a + hour > whole:
-                break
-            spans["one"], spans["ago"] = (a, a + hour), (a - day, a - day + hour)
-            for when in ("one", "ago"):
-                for key in [key for key in kept if key[0] == when]:
-                    del kept[key]
-            mine, old = [(funnel(when, "playtime_v3") or [("1", "", 0)])[0][2] for when in ("one", "ago")]
-            ratio = mine / max(old, 1)
-            said.append(f"{a:%d %H}Z {'much less' if ratio < .5 else 'less' if ratio < .8 else 'level' if ratio < 1.25 else 'more' if ratio < 2 else 'much more'}")
-        say("- DEEP new players by hour against the day before: " + ", ".join(said))
-        spans["all"], spans["yellow"], spans["nightbefore"] = (at("30T08"), whole), (at("30T08"), whole), (at("29T08"), whole - day)
-        for name in ("onboarding_v4", "goals_v4", "quest_steps_v1", "playtime_v3"):
-            for when in ("all", "yellow", "nightbefore"):
-                for key in [key for key in kept if key[0] == when]:
-                    del kept[key]
-            group(name, {}, f"SINCE 3AM {name}", 78)
+        blocks = []
+        for h in range(0, 16):
+            a = at("30T00") + h * hour
+            if a + hour <= whole:
+                spans[f"h{h}"] = (a, a + hour)
+                blocks.append(f"h{h}")
+        for name, label in [("onboarding_v4", one) for one in ("loaded", "box_landed", "suds_picked_up", "suds_photo", "customer_at_door", "cat_mud_off", "cat_brushed", "cat_photo", "first_recap_closed", "first_quest_paid", "helpers_opened", "hire_tapped", "cat2_taken", "cat2_foamed", "shampoo_readied", "checkin_opened", "crate_opened", "market_opened")] + [("goals_v4", one) for one in ("wash_first_cats", "hire_jo", "claim_daily_gift", "open_a_crate", "visit_market")] + [("wash_v4", one) for one in ("in_tub", "scrubbed", "foamed", "clipped", "recap_closed")]:
+            only = {"CustomField1": ["first_session"]} if name == "wash_v4" else {}
+            pick = lambda when, **more: next((value for key, value in pairs(when, name, {**only, **more}).items() if key[1] == label), (0, 0))
+            say(f"- DEEP HOURS 7PM on {name} {label}: {' '.join(told(pick(b), pick('before3')) for b in blocks)}")
+        spans["am"] = (at("30T08"), whole)
+        for label in ("suds_picked_up", "first_recap_closed", "helpers_opened", "cat2_taken"):
+            for one in ("iOS", "Android", "Windows"):
+                pick = lambda when: next((value for key, value in pairs(when, "onboarding_v4", {"OperatingSystem": [one]}).items() if key[1] == label), (0, 0))
+                say(f"- DEEP SINCE 3AM {one} {label}: {level(pick('am'))} {told(pick('am'), pick('before3'))}")
         return failed
 
     def gift_joins():
