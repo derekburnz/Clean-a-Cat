@@ -35,6 +35,7 @@ Rules for every window are on [menus-and-windows](menus-and-windows.md); this pa
 - **Settings** is the gear, last in the top row. (2026-12-09)
 - **Looks window is easy to find your way in:** action words on each item, a line saying what is in use, All and Mine chips (Cat-Cafe's decor menu as the model). (2026-12-19, issue 3602, switch `looksEasy`)
 - **Looks and Spa decor show only what the player owns,** no locked tiles, and no line of worn looks and counts under the tabs (this replaces the "in use" line and the All and Mine chips above) (2026-12-22, issues 3920, 3921, switches `looksBare`, `looksOwned`; Spa decor 2026-12-21, issue 3835)
+- **Spa decor says each look's rarity,** the same one its crate shows, not only the crate. (2026-12-30, issue 5337, switch `decorRarity`)
 - **The CatPass decor page holds only CatPass and Winter Bells looks,** each with its own picture; a look from a build, pack or coins is worn from the Looks window, never shown as a stand-in hammer with Use or On. (2026-12-21, issue 3762, switch `passPageOwn`)
 - **Quests rows** are a soft tint that meshes with the pink window, never stark white on light pink. (2026-12-19, issue 3591, switch `questTint`)
 - **Sale tags** show the real % off and keep the crossed out price. (2026-12-10)

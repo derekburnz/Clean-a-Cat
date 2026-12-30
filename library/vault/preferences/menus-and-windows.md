@@ -11,6 +11,7 @@ One call per line, with its date. His exact words: [history](../history/menus-an
 
 ## Size and place
 - **A window fills a phone:** centred left to right and top to bottom, using most of the screen, never hanging low, little scrolling. (2026-12-09; said again 2026-12-15) Check: [menus-not-filling-phone](../recurring/menus-not-filling-phone.md)
+- **Quests on a phone: one bar at the top and the lists get the rest.** The tabs stand in the title's place with the X at the end, and the window stands beside Roblox's buttons from the top of the screen, so it is centred in that room, not on the screen; where two columns do not fit there it stands under them. (2026-12-30, issue 5340, switch `questRoom`)
 - **Nothing cut off** at the sides, no control outside its box. (2026-12-16)
 - **Nothing resizes, stretches or flashes while a window is open:** a tab switch or a toggle keeps the frame still and changes smoothly. (2026-12-16, said twice that morning; issues 3280 and 3322, switches windowSteady and tabFade)
 - **Menus stay as quick after an hour as at the start.** (2026-12-16; issue 4031, leak check `leakcheck.mjs`, switch buildTick). A redraw leaves nothing behind, and a countdown changes its words, never the whole window.

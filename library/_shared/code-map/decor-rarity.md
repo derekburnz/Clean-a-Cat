@@ -1,0 +1,1 @@
+- Rarity in the Spa decor window (switch `decorRarity`, issue 5337): `src/shared/CosmeticsViewRules.luau` (`rarityOf`), the pill in `src/client/UI/CosmeticsWindow.luau` (`tile`), spec `tests/specs/CosmeticsViewRules.spec.luau`, gate scene `tools/cloudcheck/uigate-scenes/DecorRarity.luau`.

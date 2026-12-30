@@ -641,14 +641,19 @@ export function checkScene(profile, scene) {
   // Issue 2317 ("menus are a little off center on a phone"): a window's card sits in the middle of the screen across
   const cardShown = shown.filter(({ node }) => /^HUD\/Root\/[^/]+\/Holder\/Card$/.test(node.path));
   for (const { node } of cardShown) {
-    const off = node.x + node.w / 2 - W / 2;
-    if (Math.abs(off) > LIMITS.centre) add('centre', node, `the window's middle is ${px(off)} px from the screen's middle`);
+    // (issue 5340) a window that stands beside Roblox's menu buttons, at the top of the screen, fills the free room there:
+    // its middle is that room's, and it may start in the top bar's row. The topbar check still keeps what is in it clear
+    const side = profile.sideInset || 0;
+    const beside = node.y < profile.inset && node.y >= 0 && node.x >= LIMITS.topbarLeft + side;
+    const middle = beside ? (LIMITS.topbarLeft + side + W - side) / 2 : W / 2;
+    const off = node.x + node.w / 2 - middle;
+    if (Math.abs(off) > LIMITS.centre) add('centre', node, `the window's middle is ${px(off)} px from the ${beside ? "free room's" : "screen's"} middle`);
     // Issue 2483 (Studio look check on dev, 667 x 375: Shop, Build, Cats and Looks ran off the bottom): the
     // card itself, outline and all, stays between Roblox's top bar and the screen's bottom. The offscreen check sees
     // only words and buttons, so a card whose last row was cut passed it.
     const below = node.y + node.h - H;
     if (below > LIMITS.cardfit) add('cardfit', node, `the window runs ${px(below)} px past the screen's bottom`);
-    const under = profile.inset - node.y;
+    const under = beside ? 0 : profile.inset - node.y;
     if (under > LIMITS.cardfit) add('cardfit', node, `the window starts ${px(under)} px up under Roblox's top bar`);
   }
 

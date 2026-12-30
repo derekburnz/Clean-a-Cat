@@ -501,7 +501,6 @@ TownStallRules.SMALL_DECOR = table.freeze({
 	"PottedPlants",
 	"RugSet",
 	"BubbleWallpaper",
-	"TowelRack",
 	"SpaSign1",
 }) :: { string }
 
@@ -643,8 +642,10 @@ local function moreOffer(window: number, slot: string, isOn: (string) -> boolean
 		return make(slot, entry.id, entry.price, TownStallRules.SUPPLY)
 	elseif slot == "m3" then
 		local shown: { Offer } = {}
+		-- `offered`, not `shown`: a parked build is shown to those who have it but can not be bought
+		local offered = BuildRules.offered(isOn)
 		for _, id in TownStallRules.SMALL_DECOR do
-			local item = if BuildRules.shown(id, isOn) then BuildRules.item(id, isOn) else nil
+			local item = if table.find(offered, id) then BuildRules.item(id, isOn) else nil
 			if item and item.price > 0 then
 				table.insert(shown, make(slot, id, item.price, TownStallRules.DECOR))
 			end
