@@ -36,6 +36,7 @@ return function()
 		it("is ready only with both texts and the key", function()
 			expect(ComeBackRules.ready(1, true)).to.equal(false)
 			expect(ComeBackRules.ready(10778775478, true)).to.equal(true)
+			expect(ComeBackRules.ready(10778773655, true)).to.equal(true)
 			expect(ComeBackRules.ready(10778775478, false)).to.equal(false)
 		end)
 

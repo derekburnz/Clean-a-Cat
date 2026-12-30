@@ -76,7 +76,7 @@ NotifyRules.STRAYS_FLAG = "strays" -- WindowService's switch: the window cats ea
 -- it is made: nothing is sent.
 NotifyRules.COMEBACK_MESSAGE_IDS = table.freeze({
 	[10778775478] = "2dedb67c-5a01-f542-9837-49c266d3ea04", -- Clean-a-Cat-Dev: away_coins, made 2026-12-29
-	[10778773655] = "", -- Clean a Cat
+	[10778773655] = "ede68cdd-0063-1540-a1a9-b5bdb9b8ed36", -- Clean a Cat: away_coins, made 2026-12-29 (Derek's word)
 }) :: { [number]: string }
 
 -- (switch comeBackReal, issue 5299) "Your free gift is ready in Clean a Cat: {gift}!": the come back message of a player
@@ -85,7 +85,7 @@ NotifyRules.COMEBACK_MESSAGE_IDS = table.freeze({
 NotifyRules.GIFT_KIND = "gift_ready"
 NotifyRules.GIFT_MESSAGE_IDS = table.freeze({
 	[10778775478] = "9c47bf42-4f15-df46-923d-240b23193933", -- Clean-a-Cat-Dev: gift_ready, made 2026-12-29
-	[10778773655] = "", -- Clean a Cat
+	[10778773655] = "e168579d-e6cf-484c-82b1-667b9d3a44e2", -- Clean a Cat: gift_ready, made 2026-12-29 (Derek's word)
 }) :: { [number]: string }
 
 -- A queued come back message: the player left at `leftAt` with `residents` window cats; this is message `day`
