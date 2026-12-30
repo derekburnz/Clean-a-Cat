@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local EventTallyRules = require(Shared:WaitForChild("EventTallyRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local MomentOfferRules = require(Shared:WaitForChild("MomentOfferRules"))
 local ShopTrackRules = require(Shared:WaitForChild("ShopTrackRules"))
@@ -177,6 +178,18 @@ return function()
 			expect(extra(event, nil, 2)).to.equal(80)
 			expect(extra(event, nil, nil)).to.equal(nil)
 			expect(extra(event, nil, 1.5)).to.equal(nil)
+		end)
+
+		it("counts a row seen only for our own coin passes and places", function()
+			local shown = MomentOfferRules.shown
+			expect(shown("offer", "DoubleCoins", "recap")).to.deepEqual({ "DoubleCoins", "recap" })
+			expect(shown("offer", "Lou", "recap")).to.equal(nil)
+			expect(shown("offer", "DoubleCoins", "nowhere")).to.equal(nil)
+			expect(shown("offer", { "DoubleCoins" }, 5)).to.equal(nil)
+			expect(shown("tap", "DoubleCoins", "recap")).to.equal(nil)
+			-- the Shop's own reports share the remote, so the word must not be one of theirs
+			expect(table.find(ShopTrackRules.WHATS, MomentOfferRules.SHOWN)).to.equal(nil)
+			expect(EventTallyRules.EVENTS.offer_shown).to.be.ok()
 		end)
 
 		it("says it in calm words, with the place names the server knows", function()

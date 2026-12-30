@@ -12,6 +12,7 @@
 local CheckinRules = require(script.Parent:WaitForChild("CheckinRules"))
 local CoinOfferRules = require(script.Parent:WaitForChild("CoinOfferRules"))
 local EventRules = require(script.Parent:WaitForChild("EventRules"))
+local Guard = require(script.Parent:WaitForChild("Guard"))
 local Passes = require(script.Parent:WaitForChild("Passes"))
 local RecapRules = require(script.Parent:WaitForChild("RecapRules"))
 local ShopViewRules = require(script.Parent:WaitForChild("ShopViewRules"))
@@ -28,6 +29,9 @@ MomentOfferRules.PLACES = table.freeze({
 	MomentOfferRules.BUILD,
 	MomentOfferRules.SUPPLIES,
 }) :: { string }
+-- (issue 5386) What the client tells ReportShop, with the pass and the place, once for each recap the row is seen on, and
+-- counted as the custom event offer_shown, so "never shown" and "shown, nobody tapped" are two answers.
+MomentOfferRules.SHOWN = "offer"
 MomentOfferRules.RECAP_FROM = 2 -- the first paid wash of a visit that may show it
 MomentOfferRules.RECAP_EVERY = 3
 MomentOfferRules.SHORT_SAY = "on every wash"
@@ -110,6 +114,13 @@ function MomentOfferRules.words(offer: Offer): (string, string)
 		return `+{offer.extra} more`, `with {offer.name}`
 	end
 	return offer.name, MomentOfferRules.SHORT_SAY
+end
+
+-- offer_shown's two fields from a client's report, or nil: not that report, or a pass or place that is none of ours.
+function MomentOfferRules.shown(what: unknown, key: unknown, place: unknown): { string }?
+	local pass = Guard.oneOf(key, CoinOfferRules.RUNGS)
+	local at = Guard.oneOf(place, MomentOfferRules.PLACES)
+	return if what == MomentOfferRules.SHOWN and pass and at then { pass, at } else nil
 end
 
 -- What it says to a screen reader.

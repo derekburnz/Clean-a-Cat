@@ -188,6 +188,21 @@ def read(api, now, days, say, tally=None):
 
         return work
 
+    def recap_row():
+        """Whether the coin pass row on the wash recap was seen, and whether prompts came from it (issue 5386). Our store only."""
+        if tally is None:
+            return NO_DATA
+        counted = sorted(hour for hour, rows in tally.hours.items() if any(row[0] == "offer_shown" for row, _ in rows))
+        if not counted:
+            return "not seen on any recap that we counted (servers of a build before the count tell nothing)"
+        # prompts from before the first count have no row to stand against
+        since = max(counted[0], day_start(now, days))
+        seen = tally.counts(since, now, "offer_shown", "CustomField2", {}).get("recap", 0)
+        asked = tally.counts(since, now, "purchase_step", "CustomField3", {"CustomField2": ["prompt"]}).get("recap", 0)
+        if asked > 0:
+            return "seen, and a tap opened a prompt " + (f"on {part_word(asked / seen)} of them" if seen >= FEW else "at least once")
+        return "seen, and no tap opened a prompt" + ("" if seen >= FEW else " yet (seen few times, so it says little)")
+
     def ends(name):
         def work():
             row = funnel(name)
@@ -232,6 +247,7 @@ def read(api, now, days, say, tally=None):
     check("Opened most for", most("CustomField1", CustomField2="prompt"))
     check("Closed again most for", most("CustomField1", CustomField2="cancelled"))
     check("Asked for from", most("CustomField3", CustomField2="prompt"))
+    check("The coin pass row on the wash recap", recap_row)
     say("### Do new players see an offer at all")
     check("Still playing at three minutes, when the coins offer comes", reached("playtime_v3", "played_3m"))
     check("Saw the Starter Pack", reached("starter_v1", "ad_seen"))
@@ -323,6 +339,16 @@ def selftest():
     assert "Read from: Roblox\n" in lines(prompts=9999, tally=store("2026-12-25T09", rows))
     assert "Read from: both, for each day the one that holds more\n" in lines(prompts=500, days=(0, 2), tally=store("2026-12-24T03", rows))
     assert "Read from: " + NO_DATA in lines(prompts=0, days=())
+
+    # the coin pass row on the recap (issue 5386)
+    row = "The coin pass row on the wash recap: "
+    seen, asked = "offer_shown|DoubleCoins|recap||", "purchase_step|DoubleCoins|prompt|recap|"
+    assert row + NO_DATA in lines()
+    assert row + "not seen on any recap that we counted" in lines(tally=store("2026-12-25T09", rows))
+    assert row + "seen, and no tap opened a prompt\n" in lines(tally=store("2026-12-25T09", {**rows, seen: 977}))
+    assert row + "seen, and no tap opened a prompt yet (seen few times" in lines(tally=store("2026-12-25T09", {seen: 1}))
+    assert row + "seen, and a tap opened a prompt on a few of them\n" in lines(tally=store("2026-12-25T09", {**rows, seen: 977, asked: 61}))
+    assert row + "seen, and a tap opened a prompt at least once\n" in lines(tally=store("2026-12-25T09", {seen: 2, asked: 1}))
     print("sales self test passed: words, orders and our own names only, with sales, none, one side only and refused.")
 
 

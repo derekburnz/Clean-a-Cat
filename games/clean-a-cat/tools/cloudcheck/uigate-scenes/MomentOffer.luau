@@ -4,7 +4,7 @@
 -- error) when the row is missing where it has room, covers or moves anything (the total, the waiting faces and Claim!
 -- stand where they do with the switch off), is under the 44 px tap, is as big as Claim!, says another number than the
 -- wash's own, stands on two cards, or shows on more than one recap in three, to an owner of every coin pass, or after
--- its prompt was closed.
+-- its prompt was closed. Also (issue 5386) when a recap with the row does not tell the server so once, or one without it does.
 local h = ...
 
 local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
@@ -138,8 +138,20 @@ local function touch(a, b)
 		and b.AbsolutePosition.Y < bottom(a) - 0.5
 end
 
+-- what the controller sends ReportShop: the gate has no server, so its remotes are ours while these scenes run
+local Remotes = h.UIShim.require("ReplicatedStorage.Shared.Remotes")
+local realEvent = Remotes.event
+local told = {}
+
 local started = false
 local function start(owned, flags)
+	rawset(Remotes, "event", function(name)
+		return {
+			FireServer = function(_, ...)
+				table.insert(told, table.concat({ name, ... }, " "))
+			end,
+		}
+	end)
 	h.hud(true)
 	for _, name in flags do
 		h.flag(name, true)
@@ -200,8 +212,13 @@ local function waiting()
 end
 
 local function recap(isNew)
+	table.clear(told)
 	h.UI.showRecap(wash(isNew))
 	h.UIShim.advance(3)
+	local want = if #all("MomentOffer") > 0 then "ReportShop offer DoubleCoins recap" else ""
+	if table.concat(told, ", ") ~= want then
+		error(`MomentOffer: a recap told the server "{table.concat(told, ", ")}", not "{want}"`)
+	end
 end
 
 local function spots()
@@ -451,6 +468,7 @@ return {
 		},
 	},
 	close = function()
+		rawset(Remotes, "event", realEvent)
 		for key in RUNGS do
 			storage:SetAttribute(Passes.PRICE_PREFIX .. key, nil)
 			player:SetAttribute(Passes.ATTRIBUTE_PREFIX .. key, nil)

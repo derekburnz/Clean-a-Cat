@@ -1,6 +1,7 @@
 --!nocheck
 -- tally (issue 4826, switch eventTally): players come, look at the Shop and leave, two while the store is down and one as
 -- the server closes. Our own store must hold each of those events once, with the device, and nothing about who it was.
+-- And (issue 5386) the coin pass row seen on a recap is there once, and a made up pass or place is not.
 -- And (issue 5154) one closes a buy prompt from the Shop and buys at another: each step is in the store once, by place.
 local Play = {
 	issue = 4826,
@@ -9,6 +10,7 @@ local Play = {
 	warnings = { "[EventTallyService] counts not written" },
 	selftest = {
 		{ off = { "eventTally" }, want = { "our store and what was sent differ" } },
+		{ off = { "momentOffer" }, want = { "the coin pass row seen on a recap is not in our store once" } },
 	},
 }
 
@@ -81,6 +83,10 @@ function Play.run()
 	buyer:up("ReportShop", "done")
 	task.wait(1)
 	ask(buyer, "Lou", true)
+	buyer:up("ReportShop", "offer", "DoubleCoins", "recap")
+	buyer:up("ReportShop", "offer", "Lou", "recap")
+	buyer:up("ReportShop", "offer", "DoubleCoins", "nowhere")
+	buyer:up("ReportShop", "offer", 5)
 	buyer:leave(false)
 	visit(2, 70):leave(true)
 	setmetatable(store, {
@@ -112,6 +118,18 @@ function Play.run()
 	end
 	for row, n in buys do
 		fail("a buy prompt nobody opened is in our store", row, `held {n}`)
+	end
+
+	local rows = {}
+	for _, entry in store do
+		for row, n in entry.counts do
+			if string.match(row, "^offer_shown|") then
+				table.insert(rows, `{row} {n}`)
+			end
+		end
+	end
+	if table.concat(rows, ", ") ~= "offer_shown|DoubleCoins|recap|| 1" then
+		fail("the coin pass row seen on a recap is not in our store once", table.concat(rows, ", "))
 	end
 
 	local last = visit(3, 5)
