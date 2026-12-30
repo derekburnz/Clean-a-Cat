@@ -23,7 +23,7 @@ local WORN = { Color3.fromHex("8FE8B0"), Color3.fromHex("35B56C") }
 local LOCKED = { Color3.fromHex("FFF6F9"), Color3.fromHex("F6C9D8") }
 local TOP = { Color3.fromHex("F27FB2"), Color3.fromHex("C93D74") }
 local WEAR_FILL = Color3.fromHex("4FCF93")
-local OFF_FILL = Color3.fromHex("8C8C8C")
+local OFF = { Color3.fromHex("FFE38A"), Color3.fromHex("FFC94D") } -- gold, as in the looks window
 local MIN_TAP = 44 -- real px
 local GAP = 8 -- design px between two tiles
 local BUTTON_W = 116
@@ -247,9 +247,7 @@ local function drawTop(
 		off.AnchorPoint = Vector2.new(1, 0.5)
 		off.Position = UDim2.new(1, -9, 0.5, 0)
 		off.Size = UDim2.fromOffset(BUTTON_W, Kit.tapSize(MIN_TAP))
-		off.BackgroundColor3 = OFF_FILL
-		Kit.corner(off, UDim.new(0, 12))
-		Kit.stroke(off, 3).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		paint(off, OFF, 3)
 		local label = words("Label", off, s.say, QuestTabsViewRules.TAKE_OFF)
 		label.Position = UDim2.fromOffset(6, 0)
 		label.Size = UDim2.new(1, -12, 1, 0)
