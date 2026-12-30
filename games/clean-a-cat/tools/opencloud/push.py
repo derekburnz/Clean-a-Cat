@@ -268,6 +268,13 @@ def read(api, place, now, days, version, say):
     say("### By kind of device, against all half hours before it and beside the older versions in the same half hours")
     for words, kind in KINDS.items():
         check(words, beside(kind))
+    try:  # THROWAWAY
+        for words, low in (("the fix or newer", 128), ("older", 0)):
+            crowd = by_key(split("PeakConcurrentPlayers", kind=KINDS["Windows"]))
+            hours = sum(total / 2 for name, (_, total) in crowd.items() if name.isdigit() and (int(name) >= 128) == (low == 128))
+            say(f"- WINDOWS on {words}: {word_for(hours, PLAY)}")
+    except (ApiError, AssertionError):
+        say("- not read")
     say("### Since its first players, every version together")
     check("Server crashes", server_crashes)
     check("Sales", sales)
