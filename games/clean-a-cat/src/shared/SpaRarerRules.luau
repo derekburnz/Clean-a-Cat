@@ -8,9 +8,11 @@
 --     (brings), at the player's own stars and bonuses, so they are the numbers rolled once it stands.
 --   * The legend: after Spa Level 2 the next customer to walk in brings a Legendary (KIND). It is a present, not a roll.
 --     A spa already at Level 2 whose Index has no washed Legendary gets one too, once a visit to the game, so leaving
---     right after the level up loses nothing. No save field. Helpers leave it to the player.
+--     right after the level up loses nothing. No save field. Helpers leave it to the player. It waits as long as a
+--     special visitor, and comes again if it leaves unwashed (issue 5351).
 -- Pure, so tests/specs/SpaRarerRules.spec.luau covers it; the server's side is SpaRarerService.
 local CatRules = require(script.Parent:WaitForChild("CatRules"))
+local HeartRules = require(script.Parent:WaitForChild("HeartRules"))
 local SpaTierRules = require(script.Parent:WaitForChild("SpaTierRules"))
 
 local SpaRarerRules = {}
@@ -22,6 +24,7 @@ SpaRarerRules.KIND = "Rainbow"
 SpaRarerRules.DIRT = 3 -- the lowest level a Legendary is rolled at (DirtRules.BIG_CHANCES): not the longest wash
 SpaRarerRules.ATTRIBUTE = "SpaLegendCat" -- Player attribute: its kind from its walk in until it is paid for, else nil
 SpaRarerRules.AFTER_SECONDS = 8 -- after a level up, so the street scene (spaLevelScene) is over first
+SpaRarerRules.AGAIN_SECONDS = 45 -- after it left unwashed, before it is owed again
 
 SpaRarerRules.SAY = "More rare cats"
 SpaRarerRules.LINE = "Brings more rare cats"
@@ -90,6 +93,12 @@ end
 -- The scripted cat, from the Legendary cats in the game now: KIND, or the first of them while KIND is not in.
 function SpaRarerRules.kind(legends: { string }): string?
 	return if table.find(legends, SpaRarerRules.KIND) then SpaRarerRules.KIND else legends[1]
+end
+
+-- The scripted cat's heart bar in seconds: a special visitor's (issue 5351). `fast` is the switch barsFaster.
+function SpaRarerRules.lasts(fast: boolean): number
+	local seconds = HeartRules.SECONDS.Special
+	return if fast then HeartRules.faster(seconds) else seconds
 end
 
 -- Whether a Cat Index has a washed Legendary.

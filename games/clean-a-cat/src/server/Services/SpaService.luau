@@ -304,6 +304,10 @@ local function lastsFor(player: Player, kind: string): number
 		LiveFlags.isOn(HeartRules.SHORT_FLAG),
 		LiveFlags.isOn(HeartRules.FAST_FLAG)
 	)
+	if SpaRarerService.keeps(player, kind) then
+		-- (spaRarer, issue 5351) the promised Legendary waits as long as a special visitor
+		lasts = math.max(lasts, SpaRarerRules.lasts(LiveFlags.isOn(HeartRules.FAST_FLAG)))
+	end
 	local save = DataService.get(player)
 	if save == nil then
 		return lasts
@@ -537,7 +541,17 @@ local function queueFor(player: Player, keepOnly: boolean?): { string }
 			end
 			continue
 		end
+		local promised = player:GetAttribute(SpaRarerRules.ATTRIBUTE)
 		local kind = rollCustomer(player)
+		local named: unknown = player:GetAttribute(SpaRarerRules.ATTRIBUTE)
+		local place = if promised == nil and type(named) == "string"
+			then table.find(q, named)
+			else nil
+		if place then
+			-- (spaRarer, issue 5351) one who waited already is the promised Legendary now: its bar starts again, long
+			local span = lastsFor(player, q[place])
+			o[place].since, o[place].lasts, o[place].span = Workspace:GetServerTimeNow(), span, span
+		end
 		table.insert(q, kind)
 		table.insert(o, newOrder(player, kind, #q, o))
 	end
@@ -2067,6 +2081,7 @@ local function customerLeaves(player: Player, place: number)
 	end
 	table.remove(line, place)
 	table.remove(ordersFor(player), place)
+	SpaRarerService.left(player, kind)
 	FigureService.left(player, shownPlace, after)
 	sendQueue(player)
 	if after then
@@ -2159,6 +2174,7 @@ local function onGiveUp(player: Player, rawId: unknown)
 		-- (giveUpClear, issue 4170) the counter is full: the owner goes home with the cat, and the next cat is handed
 		-- out as after a wash (the front customer holds it at the door), so the counter never has one customer too many
 		NetService.fire(player, "CatGaveUp", left, kind, true)
+		SpaRarerService.left(player, kind)
 		local nextCat = newCat(player)
 		if carrying[player] then
 			sayCarry(player, nextCat.kind)
