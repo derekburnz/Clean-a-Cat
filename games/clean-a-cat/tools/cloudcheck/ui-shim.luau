@@ -836,6 +836,10 @@ function UIShim.latePictures(on)
 	picturesLate = on == true
 end
 
+-- (issue 5166) A label nobody wrote on reads "Label" on a device, a button "Button", a box "TextBox". world-shim's
+-- empty Text for every class came first and hid that, so a claimed gift said "Label" on a phone and nothing here.
+I.DEFAULTS.Text = nil
+
 local function defaultFor(self, key)
 	local className = state[self].ClassName
 	if key == "IsLoaded" then

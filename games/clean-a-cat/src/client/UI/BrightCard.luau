@@ -271,6 +271,7 @@ function BrightCard.plate(
 		plate.BackgroundColor3 = if style == "clock" then Kit.WHITE else GOLD_PLATE
 		words = Instance.new("TextLabel")
 		words.Name = "Words"
+		words.Text = "" -- Roblox writes "Label" on one nobody writes on
 		words.BackgroundTransparency = 1
 		words.Font = Kit.FONT
 		words.TextColor3 = Kit.INK

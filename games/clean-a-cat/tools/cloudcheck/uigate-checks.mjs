@@ -110,8 +110,11 @@ export const LIMITS = {
   sideShare: 0.1,
 };
 
+// (issue 5166) What Roblox writes on a new TextLabel, TextButton and TextBox until a script sets Text
+const UNWRITTEN = new Set(['Label', 'Button', 'TextBox']);
+
 // gate: fails the run when new; warn: in the report only
-const GATED = new Set(['centre', 'corners', 'closecoins', 'tap', 'text', 'offscreen', 'topbar', 'notch', 'fonts', 'jitter', 'error', 'tiles', 'strokeclip', 'darkstroke', 'cut', 'coverpic']);
+const GATED = new Set(['centre', 'corners', 'closecoins', 'tap', 'text', 'offscreen', 'topbar', 'notch', 'fonts', 'jitter', 'error', 'tiles', 'strokeclip', 'darkstroke', 'cut', 'coverpic', 'unwritten']);
 
 // The HUD's buttons (a tile can sit on its neighbours, or a key badge half under one): a Components/Button is a holder with a Depth frame (the outlined shape) and a Face. What a
 // tile draws is every piece under it, each grown by its outline (UIStroke Border draws outside the box): the
@@ -369,6 +372,9 @@ export function checkScene(profile, scene) {
   for (const { node, rect } of shown) {
     if (node.press && (node.w < tapMin - LIMITS.tapSlack || node.h < tapMin - LIMITS.tapSlack)) {
       add('tap', node, `${px(node.w)} x ${px(node.h)} px, needs ${tapMin}${label(node)}`);
+    }
+    if (UNWRITTEN.has(node.text)) {
+      add('unwritten', node, `shows Roblox's own default word "${node.text}": nothing was ever written on it (an empty one needs Text = "")`);
     }
     if (node.text !== undefined && node.ts < LIMITS.text - LIMITS.textSlack) {
       add('text', node, `text renders at ${px(node.ts)} px, needs ${LIMITS.text}${label(node)}`);

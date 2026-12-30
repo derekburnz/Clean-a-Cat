@@ -5,6 +5,7 @@ Read when you add or change a gate scene, or when a gate finding does not match 
 **The gate is not a real device**
 - **It draws text smaller.** In Studio at 667 x 375 tab words are about 15% wider and rows a few px taller (issue 2483). Measure words with about 1.2 on top before you decide they fit. The check `cardfit` fails a card past the bottom; switch `windowRoom` trims the list of one that still is.
 - **It cannot load asset images,** so a real picture draws blank. Do not "fix" a blank that is a real id.
+- **A label nobody wrote on says "Label"** on a device (a button "Button", a box "TextBox"). The gate shows it since issue 5166 and fails it as `unwritten`. Give a label that may stay empty `Text = ""` where it is made.
 - **Its phone is 844 px wide.** Studio's iPhone 14 view is 749 x 388 and a Galaxy A06's is 705 x 338, so a piece placed beside a card can have no room there (issue 3212). Run such a scene at `a06dev` and `smallphonedev` too, and make it fail when the piece is missing, not only when it overlaps.
 - **The dev-state gate has every dev switch on.** Normal CI does not, so a new HUD button can overflow only there.
 
