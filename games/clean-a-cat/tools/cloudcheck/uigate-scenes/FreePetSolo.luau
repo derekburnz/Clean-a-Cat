@@ -56,8 +56,8 @@ local function open(three, stage, group, claimed, paid, played, playClaimed)
 	h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.WindowTabs").solo("Gift")
 	h.UI.open("Gift")
 	h.UIShim.advance(1)
-	local gui = game:GetService("Players").LocalPlayer.PlayerGui
-	for _, d in gui:GetDescendants() do
+	-- this window's own band: a shut Quests window keeps its tabs in its band (questRoom)
+	for _, d in h.UI.windowFrame("Gift"):GetDescendants() do
 		if
 			d.Name == "Tabs"
 			and d:IsA("GuiObject")
