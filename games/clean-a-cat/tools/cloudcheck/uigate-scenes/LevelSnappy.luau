@@ -5,6 +5,8 @@
 -- look. LevelSnappyTop: the top level, where Level up and the "Next:" line go.
 local h = ...
 
+local store = game:GetService("ReplicatedStorage")
+local BRIGHT = "LiveFlag_helperBright"
 local IDS = { "Jo", "Sam", "Lou" }
 local PETS = {
 	{ id = 1, kind = "Angler", star = 2, slot = "Jo1" },
@@ -112,6 +114,14 @@ local function levelUp(from, to, coins, keeps)
 	local kept = picture()
 	h.UI.close("Helpers")
 	h.UIShim.advance(0.5)
+	if store:GetAttribute(BRIGHT) == true then -- it keeps a shut window's rows: once open without it, then all is drawn anew
+		store:SetAttribute(BRIGHT, false)
+		h.UI.open("Helpers")
+		h.UIShim.advance(0.5)
+		h.UI.close("Helpers")
+		h.UIShim.advance(0.5)
+		store:SetAttribute(BRIGHT, true)
+	end
 	h.UI.open("Helpers")
 	h.UIShim.advance(1)
 	if rowIn("Jo"):FindFirstChild("Who") == who.Jo then

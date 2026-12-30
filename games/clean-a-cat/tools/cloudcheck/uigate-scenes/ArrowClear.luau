@@ -236,6 +236,8 @@ return {
 							then
 								table.insert(misses, `on {name} it is over Roblox's icons`)
 							end
+						elseif GuideArrow.ringed() == button then
+							seen += 1 -- (arrowRing) no free place beside it: the ring points instead
 						else
 							table.insert(misses, `on {name} it does not show`)
 						end

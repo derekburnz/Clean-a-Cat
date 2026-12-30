@@ -67,19 +67,27 @@ function Play.run()
 		end
 		return n
 	end
-	-- until the Legendary walked in: the first cat is asked for, so the line fills, then each wash frees a place. One
-	-- rolled before, still waiting in the line, is the scripted one: it gets the mark and no notice.
-	local function waitFor(bot)
+	-- whether a Legendary rolled before still waits in the line: it is the scripted one then, with the mark and no notice
+	local function inLine(bot)
+		for _, each in services.SpaService.lineForWorkers(bot.player) do
+			if CatRules.rarityOf(each.kind) == Rules.RARITY then
+				return true
+			end
+		end
+		return false
+	end
+	-- until the Legendary walked in: the first cat is asked for, so the line fills, then each wash frees a place
+	local function waitFor(bot, rolled)
 		bot:up("RequestCat")
 		task.wait(8)
 		for _ = 1, 6 do
-			if told(bot) > 0 or cats(bot) ~= nil then
+			if told(bot) > 0 or (rolled and cats(bot) ~= nil) then
 				return true
 			end
 			serve(bot, 1) -- a free place in the line
 			task.wait(6)
 		end
-		return told(bot) > 0 or cats(bot) ~= nil
+		return told(bot) > 0 or (rolled and cats(bot) ~= nil)
 	end
 
 	for index = 1, 4 do
@@ -109,7 +117,8 @@ function Play.run()
 			end
 		end
 		task.wait(Rules.AFTER_SECONDS + 1)
-		if not waitFor(bot) then
+		local rolled = inLine(bot)
+		if not waitFor(bot, rolled) then
 			fail("no Legendary came after Spa Level 2", bot.name)
 			continue
 		end
@@ -117,7 +126,6 @@ function Play.run()
 		if CatRules.rarityOf(cats(bot)) ~= "Legendary" then
 			fail("the scripted cat is no Legendary", cats(bot))
 		end
-		local rolled = told(bot) == 0 and cats(bot) ~= nil -- it was in the line already
 		if told(bot) ~= (if rolled then 0 else 1) then
 			fail("its notice came another number of times than once", told(bot))
 		end
