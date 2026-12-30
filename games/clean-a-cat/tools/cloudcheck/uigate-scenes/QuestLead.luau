@@ -12,6 +12,8 @@
 --                     another quest; it stays past Go's own 120 seconds and gives way to FREE in the open Market
 --   QuestLeadSpa      none while Spa Level 2 costs more than the player has, then Build, then its row
 --   QuestLeadHotel    the same for the Cat Hotel
+--   QuestLeadRing     (arrowRing, issue 5303) tips off, or a guide that is no quest: the arrow stands well beside Build, or
+--                     there is none and Build has the ring, with no dim
 -- On the HUD the arrow is near its full size, off every other button and off the button itself (with no such place it stays
 -- away), and the button is lit as
 -- Helpers is on "Hire Jo" (UI/HireSpot): with the dim until its window was opened, then with the ring alone.
@@ -465,6 +467,55 @@ return {
 				look()
 				arrive("checkin")
 				clearly(lit(), true, "drawn")
+			end,
+		},
+		{
+			"QuestLeadRing",
+			function()
+				start()
+				h.flag("arrowRing", true)
+				supplies(0)
+				rows({})
+				-- the arrow is seen beside Build, or its ring is
+				local function shown(what)
+					local button = h.UI.sideButton("Build")
+					check(lit() == button, `{what}: the arrow is not on Build`)
+					stands(button, what)
+					local arrow = player.PlayerGui.CleanACat_GuideArrow.Arrow
+					check(arrow.Visible ~= HireSpot.isShown(), `{what}: not one of the arrow and the ring`)
+					check(HireSpot.dark() == 1, `{what}: the screen is dimmed`)
+				end
+				local quests = h.UI.sideButton("Quests")
+				for _, there in { false, true } do
+					if quests then
+						quests.Visible = there
+					end
+					Hints.set(false)
+					arrive("shampooUse")
+					shown(`tips off, Quests {there}`)
+					player:SetAttribute(CarryRules.ATTRIBUTE, CarryRules.ARMS)
+					look()
+					check(not HireSpot.isShown(), "a ring with a cat in the arms")
+					player:SetAttribute(CarryRules.ATTRIBUTE, nil)
+					Hints.set(true)
+					arrive("visitStall")
+					GuideArrow.point(h.UI.sideButton("Build"), "bubble", {
+						can = function()
+							return true
+						end,
+						done = function()
+							return false
+						end,
+					})
+					shown(`a card's arrow, Quests {there}`)
+					GuideArrow.clear("bubble")
+					look()
+					check(not HireSpot.isShown(), "the ring stayed after the arrow went")
+				end
+				Hints.set(false)
+				arrive("shampooUse")
+				shown("drawn")
+				Hints.set(true)
 			end,
 		},
 		{
