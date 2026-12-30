@@ -1,0 +1,1 @@
+- The wash tips' white finger, and the dryer beside it in the dry step (calmFinger, issue 5362): `shared/CalmTipsRules.luau` (`hand`, `tool`, `leans` at a claw, issue 5385), `client/UI/HUD/ShowHow.luau`, picture `PointerWhite` (`client/UI/HUD/Icons.luau`); spec `tests/specs/CalmTipsRules.spec.luau`; gate scene `CalmFinger` (`tools/cloudcheck/uigate-scenes/CalmTips.luau`).

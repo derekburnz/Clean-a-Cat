@@ -1475,6 +1475,7 @@ function StarterAd.build(root: Instance, open: () -> ())
 			StarterAd.STRIP_FLAG, -- starterStrip: a flip redraws the card at once
 			StarterStackRules.FLAG, -- starterStack: a flip swaps the card and the pile at once
 			StarterStackRules.SMALL_FLAG, -- offerSmall: a flip resizes the pile at once
+			StarterStackRules.TITLE_FLAG, -- starterTitle: a flip puts the name over the pile at once
 			StarterAd.INFO_FLAG, -- adInfoClear: off puts the "i" back at once
 			StarterViewRules.JUMP_FLAG, -- adJumpClear: a flip refits the card at once
 			StarterAd.STAY_FLAG, -- starterStay: a flip shows or hides it at once

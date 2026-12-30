@@ -4341,11 +4341,15 @@ function ScrubController.hintSpot(): (Vector3?, CFrame?, Vector3?)
 	if work and work.sides[work.side] and (step == "lather" or step == "rinse") then
 		-- (washThorough) the next spot of this side still to do, itself: moved off his face it hung in the air beside him
 		local pivot = cat.model:GetPivot()
-		local index = require(Shared:WaitForChild("WashThoroughRules")).nearest(
-			work,
-			pivot:PointToObjectSpace(lastHit or pivot.Position)
-		)
-		if index then
+		local Rules = require(Shared:WaitForChild("WashThoroughRules"))
+		local from = pivot:PointToObjectSpace(lastHit or pivot.Position)
+		local point = LiveFlags.isOn(Rules.POINT_FLAG)
+		local index = if point then Rules.aim(work, from) else Rules.nearest(work, from)
+		if index and point then
+			-- (foamPoint, issue 5390) a small box round the spot: with his whole box the motion went over all of him
+			local at = pivot:PointToWorldSpace(work.sides[work.side][index].at)
+			return at, CFrame.new(at), Vector3.one * Rules.POINT_BOX
+		elseif index then
 			return pivot:PointToWorldSpace(work.sides[work.side][index].at),
 				cat.model:GetBoundingBox()
 		end

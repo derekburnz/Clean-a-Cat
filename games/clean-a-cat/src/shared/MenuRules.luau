@@ -9,7 +9,7 @@
 --             window; the server takes a hire from anywhere
 --   build     (buildWindow) the Tools board and the builder board lose their Buy and Build prompts; a running
 --             build keeps its own prompt (its countdown and Finish now) and the bell stays
---   queue     (queueWindow) no Wash next prompts over the waiting customers: Who's next? picks
+--   queue     (counterLine) no Wash next prompts over the waiting customers: Take at the counter picks
 --
 -- A guide card whose "Show me" walked to one of those (BubbleRules) opens its window instead (windowFor).
 -- With no pads, the HUD's Helpers button can't wait for the first hire: under `helpers` the server sets the Player
@@ -23,7 +23,7 @@ local MenuRules = {}
 MenuRules.FLAG = "menuOnly"
 MenuRules.HELPERS_FLAG = "helpersWindow" -- HelperViewRules.FLAG
 MenuRules.BUILD_FLAG = "buildWindow" -- BuildViewRules.FLAG
-MenuRules.QUEUE_FLAG = "queueWindow" -- QueueWindowController's
+MenuRules.QUEUE_FLAG = "counterLine" -- CounterRules.FLAG
 MenuRules.FLAGS = table.freeze({
 	MenuRules.FLAG,
 	MenuRules.HELPERS_FLAG,
@@ -45,7 +45,7 @@ function MenuRules.build(isOn: IsOn): boolean
 	return isOn(MenuRules.FLAG) and isOn(MenuRules.BUILD_FLAG)
 end
 
--- The next customer is picked in Who's next? only.
+-- The next customer is picked with Take at the counter only.
 function MenuRules.queue(isOn: IsOn): boolean
 	return isOn(MenuRules.FLAG) and isOn(MenuRules.QUEUE_FLAG)
 end

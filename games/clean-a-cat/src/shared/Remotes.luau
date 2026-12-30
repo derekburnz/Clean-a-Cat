@@ -229,6 +229,8 @@ Remotes.ClientToServer = {
 	-- Shop tabs and taps (ShopTrackService, behind shopTrack, issue 4610, or shopFunnelV2, issue 4711).
 	"ReportShop", -- (what: one of ShopTrackRules.WHATS, key: one of ShopTrackRules.TABS or ITEMS, how: one of HOWS)
 	-- 4 a second (burst 12); switch on; logged as shop_visit, shop_tab and shop_tap, nothing else changes
+	-- (issue 5386) Also ("offer", key: one of CoinOfferRules.RUNGS, place: one of MomentOfferRules.PLACES), behind
+	-- momentOffer: logged as offer_shown
 	-- Build notification (NotifyService, behind longBuildOffer).
 	"ReportOptIn", -- (result: one of NotifyRules.RESULTS)  1 a second; logged as notify_opt_in, nothing else changes
 	-- Invite chip (VisitService, behind inviteChip, issue 1776).

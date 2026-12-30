@@ -849,6 +849,13 @@ local function step(dt: number)
 		return
 	end
 	shownFor += dt
+	-- (calmFinger, issue 5385) at a claw the finger leans in from the lower right: the clippers' white head is under it
+	local leans = CalmTipsRules.leans(
+		if claw then not ofTask else false,
+		LiveFlags.isOn(CalmTipsRules.WHITE_FLAG),
+		LiveFlags.isOn(HAND_FLAG)
+			and (LiveFlags.isOn(FINGER_FLAG) or not LiveFlags.isOn(PICTURE_FLAG))
+	)
 	local scale = Kit.screenScale()
 	local small = LiveFlags.isOn(SMALL_FLAG)
 	local size = if motion == "tap" or motion == HOLD
@@ -857,6 +864,9 @@ local function step(dt: number)
 	if fit then
 		-- (hintOnCat, issue 2385) the whole motion on the cat's box and the whole finger inside the safe area
 		local reach = fingerReach(scale, motion)
+		if leans then
+			reach.right += handSide(scale) + HAND_DIP * scale
+		end
 		local room = p.full.AbsoluteSize
 		local safeMin = Vector2.new(reach.left, reach.top)
 		local safeMax = Vector2.new(room.X - reach.right, room.Y - reach.bottom)
@@ -885,6 +895,9 @@ local function step(dt: number)
 	if motion == "tap" and LiveFlags.isOn(AIM_FLAG) then
 		-- (hintAim) a tap lifts straight down from its spot, so the fingertip points at the camera or claw all along
 		offset = Vector2.new(0, offset.Y)
+	end
+	if leans then
+		offset = CalmTipsRules.LEAN * offset.Magnitude -- back and forth along its lean, the tip on the claw
 	end
 	local carried = Vector2.zero -- (stepHint) how far along a drag the finger is, in pixels
 	if motion == "drag" and goal then
@@ -934,7 +947,7 @@ local function step(dt: number)
 		end
 	end
 	local pictureOn = handOn and not fingerOn and LiveFlags.isOn(PICTURE_FLAG)
-	local handName = if pictureOn then "Hand" else "Pointer"
+	local handName = CalmTipsRules.hand(pictureOn, LiveFlags.isOn(CalmTipsRules.WHITE_FLAG))
 	if handName ~= drawnHand then
 		drawnHand = handName
 		Icons.draw(handName, p.hand)
@@ -961,8 +974,13 @@ local function step(dt: number)
 				* (if small then SMALL else 1)
 		p.hand.Size = UDim2.fromOffset(side, side)
 		local grip = if carry then tool * (0.5 - CARRY_GRIP) else 0
-		p.hand.Position = UDim2.fromOffset(0, side / 2 + dip + grip)
-		local turn = if beside then ArrowClearRules.TURN[beside.side] else 90 -- 90: pointing up
+		local back = (if leans then CalmTipsRules.LEAN else Vector2.new(0, 1))
+			* (side / 2 + dip + grip)
+		p.hand.Position = UDim2.fromOffset(back.X, back.Y)
+		local turn = if beside
+			then ArrowClearRules.TURN[beside.side]
+			elseif leans then CalmTipsRules.LEAN_TURN
+			else 90 -- 90: pointing up
 		p.hand.Rotation = if pictureOn then turn - 90 else turn -- the Hand picture already points up
 		if beside then
 			-- it lifts off the pill and comes back to its edge, always outside it
@@ -993,12 +1011,19 @@ local function step(dt: number)
 	-- (pawCarry) the tool fades with the hand, so the two read as one thing
 	local toolSee = if carry then see * 0.6 else see
 	p.tool.Visible = tool > 0 and icon ~= nil
-	if icon ~= drawnIcon and icon ~= nil then
-		drawnIcon = icon
+	-- (calmFinger) the dry's stage is the perfume's already: the dryer by the finger, not the bottle
+	local picture = CalmTipsRules.tool(
+		icon,
+		CalmTipsRules.DRYER,
+		stage == "perfume" and meterStep == "dry",
+		LiveFlags.isOn(CalmTipsRules.WHITE_FLAG)
+	)
+	if picture ~= drawnIcon and picture ~= nil then
+		drawnIcon = picture
 		for _, child in p.tool:GetChildren() do
 			child:Destroy()
 		end
-		Icons.draw(icon, p.tool)
+		Icons.draw(picture, p.tool)
 	end
 	for _, piece in p.tool:GetDescendants() do
 		if piece:IsA("ImageLabel") then

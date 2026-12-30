@@ -329,6 +329,15 @@ local function cheapTop(pack: boolean, sale: boolean?)
 	if list.CatPass.Position.Y.Offset < list.Passes.Position.Y.Offset then
 		fail("the CatPass stands over the passes")
 	end
+	-- (starterTitle, issue 5364) on a phone the "i" after STARTER PACK stands clear of the K's outline
+	local dot = pack and list.Featured:FindFirstChild("Dot", true)
+	local last = pack and list.Featured:FindFirstChild("Pack", true)
+	if dot and last and dot:FindFirstAncestor("Name") then
+		local gap = dot.AbsolutePosition.X - (last.AbsolutePosition.X + last.AbsoluteSize.X)
+		if gap < 6 then
+			fail(string.format('the "i" stands %.1f px after STARTER PACK', gap))
+		end
+	end
 	return list
 end
 
@@ -533,7 +542,7 @@ return {
 					end
 					whole(picked, list, `the controller's first button, {picked.Name},`)
 				end
-				h.UIShim.canvasInScreenPx = false
+				h.UIShim.canvasInScreenPx = nil
 				input.PreferredInput = before
 				h.UIShim.setLastInput(nil)
 			end,
@@ -680,7 +689,14 @@ return {
 				-- scrolled past for a moment: not seen; half a section on screen for a second: seen, once
 				table.clear(heard)
 				local function to(id: string)
-					list.CanvasPosition = Vector2.new(0, list[id].Position.Y.Offset - 8)
+					-- screen px, as Studio counts
+					list.CanvasPosition = Vector2.new(
+						0,
+						list[id].AbsolutePosition.Y
+							- list.AbsolutePosition.Y
+							+ list.CanvasPosition.Y
+							- 8
+					)
 				end
 				to("CatPass")
 				h.UIShim.advance(0.4)

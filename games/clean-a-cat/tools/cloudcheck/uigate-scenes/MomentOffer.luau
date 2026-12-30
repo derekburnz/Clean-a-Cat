@@ -4,7 +4,7 @@
 -- error) when the row is missing where it has room, covers or moves anything (the total, the waiting faces and Claim!
 -- stand where they do with the switch off), is under the 44 px tap, is as big as Claim!, says another number than the
 -- wash's own, stands on two cards, or shows on more than one recap in three, to an owner of every coin pass, or after
--- its prompt was closed.
+-- its prompt was closed. Also (issue 5386) when a recap with the row does not tell the server so once, or one without it does.
 local h = ...
 
 local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
@@ -138,8 +138,20 @@ local function touch(a, b)
 		and b.AbsolutePosition.Y < bottom(a) - 0.5
 end
 
+-- what the controller sends ReportShop: the gate has no server, so its remotes are ours while these scenes run
+local Remotes = h.UIShim.require("ReplicatedStorage.Shared.Remotes")
+local realEvent = Remotes.event
+local told = {}
+
 local started = false
 local function start(owned, flags)
+	rawset(Remotes, "event", function(name)
+		return {
+			FireServer = function(_, ...)
+				table.insert(told, table.concat({ name, ... }, " "))
+			end,
+		}
+	end)
 	h.hud(true)
 	for _, name in flags do
 		h.flag(name, true)
@@ -192,7 +204,7 @@ local function waiting()
 		return true
 	end)
 	local line = { "Muffin", "Toffee", "Patches", "LilacCloud" }
-	h.UI.setQueue(QueueViewRules.cards(line, {}, {}, nil, { 2, 4, 3, 2, 1 }), "", {
+	h.UI.setQueue(QueueViewRules.cards(line, {}, { 2, 4, 3, 2, 1 }), {
 		[2] = true,
 		[3] = true,
 		[4] = true,
@@ -200,13 +212,20 @@ local function waiting()
 end
 
 local function recap(isNew)
+	table.clear(told)
 	h.UI.showRecap(wash(isNew))
 	h.UIShim.advance(3)
+	local want = if #all("MomentOffer") > 0 then "ReportShop offer DoubleCoins recap" else ""
+	if table.concat(told, ", ") ~= want then
+		error(`MomentOffer: a recap told the server "{table.concat(told, ", ")}", not "{want}"`)
+	end
 end
 
 local function spots()
 	local out = {}
-	for _, name in { "Total", "NextCat", "PickFace1", "PickFace2", "PickFace3", "Card" } do
+	for _, name in
+		{ "Total", "NextCat", "PickFace1", "PickFace2", "PickFace3", "DailyGift", "Card" }
+	do
 		local piece = under(name, "Card") or under(name, "Recap") or under(name, "RecapPick")
 		if piece then
 			out[name] = { piece.AbsolutePosition, piece.AbsoluteSize }
@@ -215,8 +234,14 @@ local function spots()
 	return out
 end
 
-local function checkRecap(isNew)
+-- `way`: the quest's own button in the foot in place of the faces (RecapHireRules)
+local function checkRecap(isNew, way)
 	start(false, RECAP)
+	h.UI.setRecapHire(if way
+		then function()
+			return way
+		end
+		else nil)
 	h.flag("recapBeforeAfter", false)
 	h.UI.setToolRow(nil)
 	h.UI.setCoins(999999)
@@ -237,7 +262,7 @@ local function checkRecap(isNew)
 		end
 	end
 	if one == nil then
-		if isNew and workspace.CurrentCamera.ViewportSize.Y < 350 then
+		if isNew and workspace.CurrentCamera.ViewportSize.Y < (if way then 500 else 350) then
 			return -- the lowest phones have no room under two chips: the offer waits for the next recap
 		end
 		error("MomentOffer: no row on three recaps")
@@ -256,11 +281,17 @@ local function checkRecap(isNew)
 	if one.AbsolutePosition.X < card.AbsolutePosition.X or bottom(one) > bottom(card) then
 		error("MomentOffer: the row leaves the card")
 	end
-	for _, name in
-		{ "Total", "NextCat", "TileBox", "RarityChip", "NewChip", "PickFace1", "RowsBox" }
-	do
+	for _, name in { "Total", "NextCat", "TileBox", "PickFace1", "DailyGift", "RowsBox" } do
 		local piece = under(name, "Card")
 		if piece and touch(one, piece) then
+			error(`MomentOffer: the row lies on {name}`)
+		end
+	end
+	for _, name in if isNew then { "Name", "Rarity", "New" } else { "Name", "Rarity" } do
+		local piece = under(name, "Who")
+		if piece == nil then
+			error(`MomentOffer: no {name} under the portrait`)
+		elseif touch(one, piece) then
 			error(`MomentOffer: the row lies on {name}`)
 		end
 	end
@@ -343,6 +374,12 @@ return {
 			"MomentOfferRecapNew",
 			function()
 				checkRecap(true)
+			end,
+		},
+		{
+			"MomentOfferRecapDaily",
+			function()
+				checkRecap(true, h.UIShim.require("ReplicatedStorage.Shared.RecapHireRules").DAILY)
 			end,
 		},
 		{
@@ -431,12 +468,14 @@ return {
 		},
 	},
 	close = function()
+		rawset(Remotes, "event", realEvent)
 		for key in RUNGS do
 			storage:SetAttribute(Passes.PRICE_PREFIX .. key, nil)
 			player:SetAttribute(Passes.ATTRIBUTE_PREFIX .. key, nil)
 		end
 		player:SetAttribute("TutorialDone", nil)
 		h.UI.setRecapPickReady(nil)
-		h.UI.setQueue({}, "", {})
+		h.UI.setRecapHire(nil)
+		h.UI.setQueue({}, {})
 	end,
 }

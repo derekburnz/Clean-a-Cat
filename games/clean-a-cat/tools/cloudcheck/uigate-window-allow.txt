@@ -4,7 +4,6 @@
 #
 # check      scene            window       # reason
 loadsin      *                TownMap      # issue 3649: the scenes' spa owners are made-up user ids, not players in the server; windowPreload fetches the face of every player who is
-loadsin      QueueHearts      Queue        # issue 3649: dirt level faces are fetched when the line changes (windowPreload, Preload.cats); this scene sets its dirty line as the window opens, so they read as cold
 emptyspace   StoreTabsCatPass Shop         # issue 3646: one CatPass card alone on its tab, centred in the Shop's one steady page height (windowSteady)
 emptyspace   PassSalesNoSeason Shop        # issue 3646: one CatPass card alone on its tab, centred in the Shop's one steady page height (windowSteady)
 emptyspace   CrateBangPets    Pets         # issue 3646: two pets spread over the frame the Pets group keeps for its taller tab; the bands left sit just over 18% at ipadminidev

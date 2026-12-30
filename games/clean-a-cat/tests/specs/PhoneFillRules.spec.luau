@@ -23,7 +23,7 @@ return function()
 			expect(PhoneFillRules.on(only("windowFit"))).to.equal(false)
 		end)
 
-		it("lists the eleven small windows of the all menus pass", function()
+		it("lists the small windows of the all menus pass", function()
 			local count = 0
 			for name, rule in PhoneFillRules.WINDOWS do
 				count += 1
@@ -31,7 +31,7 @@ return function()
 				-- a pop up with one choice stays compact, but never under about 60% of a phone's free width
 				expect(rule.least >= 0.6 and rule.least <= 0.95).to.equal(true)
 			end
-			expect(count).to.equal(12)
+			expect(count).to.equal(11)
 		end)
 
 		it("applies only on a phone with the switch on", function()
@@ -50,8 +50,8 @@ return function()
 			expect(PhoneFillRules.width(rename, 520, 0)).to.equal(520) -- the room not known yet
 			local gift = PhoneFillRules.WINDOWS.Gift
 			expect(PhoneFillRules.width(gift, 760, 876)).to.equal(876)
-			local queue = PhoneFillRules.WINDOWS.Queue
-			expect(PhoneFillRules.width(queue, 668, 876)).to.equal(668) -- it only grows
+			local look = PhoneFillRules.WINDOWS.HelperLook
+			expect(PhoneFillRules.width(look, 668, 876)).to.equal(668) -- it only grows
 		end)
 
 		it("grows a window as far as the room allows both ways", function()

@@ -383,7 +383,7 @@ if not SELFTEST then
 				end
 			end
 		end
-		UIShim.canvasInScreenPx = false
+		UIShim.canvasInScreenPx = nil
 		out("CHECK shop:prices")
 		local seen: { [string]: boolean } = {}
 		local function cards(): { string }

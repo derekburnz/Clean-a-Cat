@@ -25,6 +25,7 @@ local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local PadPop = require(script.Parent:WaitForChild("PadPop"))
+local ScrollPlace = require(script.Parent:WaitForChild("ScrollPlace"))
 
 local Dropdown = {}
 
@@ -277,7 +278,8 @@ function Dropdown.new(
 	-- (padPops) every option shows.
 	local function showInView()
 		local held = PadPop.isOpen(list)
-		local from = list.CanvasPosition.Y
+		-- CanvasPosition is screen px, the options' places design px (issue 5343)
+		local from = list.CanvasPosition.Y / ScrollPlace.scaleOf(list)
 		local to = from + list.Size.Y.Offset
 		local step = DropdownRules.ROW + DropdownRules.GAP
 		for index, id in order do
@@ -345,9 +347,14 @@ function Dropdown.new(
 					index = at
 				end
 			end
-			local y = DropdownRules.scrollTo(#options, index, shownRows)
-			-- CanvasPosition is in the list's own unscaled px, like CanvasSize (BuildWindow does the same)
-			list.CanvasPosition = Vector2.new(0, y)
+			ScrollPlace.hold(list, function(): number?
+				if not list.Visible then
+					return nil
+				end
+				-- asked again each time: the list can grow by a row as the window settles (the 7 inch tablet)
+				return DropdownRules.scrollTo(#options, index, shownRows)
+					* ScrollPlace.scaleOf(list)
+			end)
 			showInView()
 			hold(function()
 				d.close()

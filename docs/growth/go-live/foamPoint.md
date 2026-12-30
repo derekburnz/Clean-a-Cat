@@ -1,0 +1,1 @@
+- `foamPoint` (issue 5390): in Foam up and the rinse the wash tip points at the spot that is left, not over the whole cat. Needs washThorough and hintOnCat; the 5 second wait is calmTips. No save change. Goes live with its push.

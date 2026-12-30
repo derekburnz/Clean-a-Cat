@@ -3,7 +3,7 @@
 -- wash recap and beside a buy the player is short of coins for. It reads what the Shop reads (the pass prices and the
 -- player's own pass attributes), counts this visit's paid washes, and stops for the visit once Roblox's prompt for a
 -- coin pass is closed without buying. A tap sends RequestPass(key, place): the server checks everything again and
--- opens the prompt. Nothing opens by itself.
+-- opens the prompt. Nothing opens by itself. Each recap that shows the row is told to the server once (issue 5386).
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,6 +17,7 @@ local MomentOfferRules = require(Shared:WaitForChild("MomentOfferRules"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local RecapRules = require(Shared:WaitForChild("RecapRules"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local ShopTrackRules = require(Shared:WaitForChild("ShopTrackRules"))
 
 local MomentOffer = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("MomentOffer"))
 
@@ -26,6 +27,7 @@ local player = Players.LocalPlayer
 local closed = false -- a coin pass's prompt was closed this visit
 local washes = 0 -- paid washes this visit
 local last: number? = nil -- the one whose recap last showed the offer
+local given = "" -- the pass offered to the recap that is open
 
 local function price(key: string): unknown
 	return ReplicatedStorage:GetAttribute(Passes.PRICE_PREFIX .. key)
@@ -78,10 +80,13 @@ local function listen()
 		end
 		local mine = table.clone(offer)
 		mine.extra = extra
+		given = mine.key
 		return mine
 	end
 	MomentOffer.onRecap = function()
 		last = washes
+		Remotes.event(ShopTrackRules.REMOTE)
+			:FireServer(MomentOfferRules.SHOWN, given, MomentOfferRules.RECAP)
 	end
 	MomentOffer.onTap(function(key: string, place: string)
 		if MomentOffer.now() then

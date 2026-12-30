@@ -2105,6 +2105,7 @@ function ShopWindow.build(root: Instance): Frame
 			StoreTabRules.CATPASS_FLAG,
 			StoreTabRules.LOOK_FLAG,
 			PassInfoRules.FLAG,
+			"starterTitle", -- (issue 5364) StarterStackRules.TITLE_FLAG: the Starter Pack's name on its big card
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)

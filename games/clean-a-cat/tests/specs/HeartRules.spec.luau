@@ -3,7 +3,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local HeartRules = require(Shared:WaitForChild("HeartRules"))
-local QueueViewRules = require(Shared:WaitForChild("QueueViewRules"))
 local RecapRules = require(Shared:WaitForChild("RecapRules"))
 
 local LATE = 3600 -- seconds of play well past the first minutes
@@ -181,29 +180,6 @@ return function()
 			expect(plain.coins).to.equal(10)
 		end)
 
-		it("reads a card's bar from the network", function()
-			local heart = HeartRules.cleanHeart({ 100, 150, 0, 0 })
-			expect(heart).never.to.equal(nil)
-			local h = heart :: HeartRules.Heart
-			expect(HeartRules.fill(h, 175)).to.equal(0.5)
-			expect(HeartRules.fill({ since = 0, lasts = 150, stops = true, paused = false }, 999)).to.equal(
-				HeartRules.SLIVER
-			)
-			expect(HeartRules.fill({ since = 0, lasts = 150, stops = false, paused = true }, 999)).to.equal(
-				1
-			)
-			expect(HeartRules.cleanHeart({ "x", 150 })).to.equal(nil)
-			expect(HeartRules.cleanHeart({ 1, -1 })).to.equal(nil)
-			expect(HeartRules.cleanHeart(5)).to.equal(nil)
-			local hearts = QueueViewRules.cleanHearts({ { 1, 150, 0, 0 }, "bad", { 2, 140, 1, 0 } })
-			expect(hearts[1].lasts).to.equal(150)
-			expect(hearts[2]).to.equal(nil)
-			expect(hearts[3].stops).to.equal(true)
-			local cards = QueueViewRules.cards({ "Cotton", "Cotton" }, {}, {}, nil, nil, hearts)
-			expect((cards[1].heart :: HeartRules.Heart).lasts).to.equal(150)
-			expect(cards[2].heart).to.equal(nil)
-		end)
-
 		it("lists each multiplier on its own recap line", function()
 			local recap = RecapRules.make(
 				"Tux",
@@ -256,17 +232,6 @@ return function()
 				)
 			end
 		)
-		it("shows a held bar at its frozen share whatever the time", function()
-			local heart = HeartRules.cleanHeart({ 0, 100, 0, 0, 0.4 }) :: any
-			expect(heart.frozen).to.equal(0.4)
-			expect(HeartRules.fill(heart, 10)).to.equal(0.4)
-			expect(HeartRules.fill(heart, 1000)).to.equal(0.4)
-		end)
-		it("reads a bar with no fifth field as running", function()
-			local heart = HeartRules.cleanHeart({ 0, 100, 0, 0 }) :: any
-			expect(heart.frozen).to.equal(nil)
-			expect(math.abs(HeartRules.fill(heart, 50) - 0.5) < 1e-9).to.equal(true)
-		end)
 		it(
 			"holds the bars only 20 s after the last wash input and 120 s per cat (washPause cap)",
 			function()

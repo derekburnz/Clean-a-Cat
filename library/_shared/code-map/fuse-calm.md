@@ -1,0 +1,1 @@
+- Fuse as a small button in a pet card's corner, and a pets list that stays at its top (fuseCalm, issue 5339): `client/UI/PetsWindow.luau` (`drawFuseCorner`, `fuseRoom`, `tileHeight`), `client/UI/FuseCheer.luau` (`mark`), key in `shared/FuseCheerRules.luau`; switch file `shared/LiveFlagSwitches/fuseCalm.luau`, gate scene `tools/cloudcheck/uigate-scenes/FuseCalm.luau`.

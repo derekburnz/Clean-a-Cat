@@ -58,6 +58,15 @@ local function sequenceColor(colors: { Color3 }): ColorSequence
 	return ColorSequence.new(colors[1])
 end
 
+-- The stops of a preset's size or transparency, evenly spaced over a particle's life.
+local function sequenceNumber(stops: { number }): NumberSequence
+	local points: { NumberSequenceKeypoint } = {}
+	for index, value in stops do
+		table.insert(points, NumberSequenceKeypoint.new((index - 1) / (#stops - 1), value))
+	end
+	return NumberSequence.new(points)
+end
+
 local function newEmitter(name: string, preset: Emitter): ParticleEmitter
 	local emitter = Instance.new("ParticleEmitter")
 	emitter.Name = name
@@ -65,14 +74,16 @@ local function newEmitter(name: string, preset: Emitter): ParticleEmitter
 		emitter.Texture = preset.texture
 	end
 	emitter.Color = sequenceColor(preset.color)
-	emitter.Size = NumberSequence.new(preset.size[1], preset.size[2])
-	emitter.Transparency = NumberSequence.new(preset.transparency[1], preset.transparency[2])
+	emitter.Size = sequenceNumber(preset.size)
+	emitter.Transparency = sequenceNumber(preset.transparency)
 	emitter.Lifetime = NumberRange.new(preset.lifetime[1], preset.lifetime[2])
 	emitter.Speed = NumberRange.new(preset.speed[1], preset.speed[2])
 	emitter.SpreadAngle = Vector2.new(preset.spread, preset.spread)
 	emitter.Acceleration = preset.acceleration
 	emitter.Drag = preset.drag
 	emitter.LightEmission = preset.lightEmission
+	emitter.ZOffset = preset.zOffset or 0
+	emitter.Brightness = preset.brightness or 1
 	emitter.EmissionDirection = Enum.NormalId.Top
 	emitter.Rate = 0
 	emitter.Enabled = false
@@ -194,8 +205,9 @@ function Effects.burst(name: string, position: Vector3, color: Color3?)
 	entry.emitter:Emit(Tier.burst(preset.burst, lessSparkle()))
 end
 
--- `speed`, studs a second, takes the place of the preset's for this burst: a jet that must reach a place.
-function Effects.burstFrom(name: string, cframe: CFrame, speed: number?)
+-- `speed`, studs a second, takes the place of the preset's for this burst: a jet that must reach a place. `slowest` is
+-- the slowest puff's share of it: low, and the burst is strung out along its way.
+function Effects.burstFrom(name: string, cframe: CFrame, speed: number?, slowest: number?)
 	if not started then
 		return
 	end
@@ -205,7 +217,7 @@ function Effects.burstFrom(name: string, cframe: CFrame, speed: number?)
 	end
 	entry.attachment.WorldCFrame = cframe
 	if speed then
-		entry.emitter.Speed = NumberRange.new(speed * 0.85, speed)
+		entry.emitter.Speed = NumberRange.new(speed * (slowest or 0.85), speed)
 	end
 	entry.emitter:Emit(Tier.burst(preset.burst, lessSparkle()))
 end

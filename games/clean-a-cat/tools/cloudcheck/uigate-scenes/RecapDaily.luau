@@ -123,7 +123,9 @@ local function card(rows, none)
 		RecapController.Start()
 	end
 	fetched = 0
-	for _, name in { CheckinRules.READY_ATTRIBUTE, GuideRules.READY_ATTRIBUTE, GuideRules.AT_ATTRIBUTE } do
+	for _, name in
+		{ CheckinRules.READY_ATTRIBUTE, GuideRules.READY_ATTRIBUTE, GuideRules.AT_ATTRIBUTE }
+	do
 		if before[name] == nil then
 			before[name] = player:GetAttribute(name) or false
 		end
@@ -137,8 +139,7 @@ local function card(rows, none)
 	end)
 	local line = { "Muffin", "Toffee", "Patches", "LilacCloud" }
 	h.UI.setQueue(
-		QueueViewRules.cards(line, {}, {}, nil, { 2, 4, 3, 2 }),
-		"",
+		QueueViewRules.cards(line, {}, { 2, 4, 3, 2 }),
 		{ [2] = true, [3] = true, [4] = true }
 	)
 	handler({

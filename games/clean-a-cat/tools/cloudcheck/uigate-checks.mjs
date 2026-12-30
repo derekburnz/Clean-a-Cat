@@ -567,6 +567,13 @@ export function checkScene(profile, scene) {
       ({ node }) => WINDOW_PART.test(node.path) && (node.press || (node.text !== undefined && node.text.trim() !== '')),
     );
     const byPath = new Map(scene.nodes.map((n) => [n.path, n]));
+    // whether a solid piece drawn after `node`, and not part of it, lies over all of `box`
+    const sheeted = (node, at, box) =>
+      scene.nodes.some((n, i) => {
+        if (i <= at || n.bgT === undefined || n.bgT > 0.05 || n.path.startsWith(node.path + '/')) return false;
+        const r = visibleRect(n);
+        return r && r.x1 <= box.x1 && r.y1 <= box.y1 && r.x2 >= box.x2 && r.y2 >= box.y2;
+      });
     // whether an opaque ancestor of `node`, inside the window, is drawn over the picture and lies over all of `box`
     const onPanel = (node, picNode, picAt, box) => {
       let path = node.path;
@@ -602,6 +609,8 @@ export function checkScene(profile, scene) {
         const r = c ? intersect(drawn, { x1: c[0], y1: c[1], x2: c[2], y2: c[3] }) : drawn;
         if (!r) continue;
         const both = intersect(r, pic.rect);
+        // (issue 5382) both lie under a solid panel drawn after them (Fuse all's sheet over the Pets list): not seen
+        if (both && sheeted(cover.node, ci, both)) continue;
         // a word on a solid panel that already lies over the picture (a card that pops up over a map) hides nothing
         // the panel does not (issue 2398: the town map's Go on the picked place's card over the other pins)
         if (both && onPanel(cover.node, pic.node, at, both)) continue;
@@ -644,8 +653,13 @@ export function checkScene(profile, scene) {
     // (issue 5340) a window that stands beside Roblox's menu buttons, at the top of the screen, fills the free room there:
     // its middle is that room's, and it may start in the top bar's row. The topbar check still keeps what is in it clear
     const side = profile.sideInset || 0;
-    const beside = node.y < profile.inset && node.y >= 0 && node.x >= LIMITS.topbarLeft + side;
-    const middle = beside ? (LIMITS.topbarLeft + side + W - side) / 2 : W / 2;
+    // (issue 5382) one with a short list is lower than the bar, in the middle of the same room
+    const roomMiddle = (LIMITS.topbarLeft + side + W - side) / 2;
+    const beside =
+      node.y >= 0 &&
+      node.x >= LIMITS.topbarLeft + side &&
+      (node.y < profile.inset || Math.abs(node.x + node.w / 2 - roomMiddle) <= LIMITS.centre);
+    const middle = beside ? roomMiddle : W / 2;
     const off = node.x + node.w / 2 - middle;
     if (Math.abs(off) > LIMITS.centre) add('centre', node, `the window's middle is ${px(off)} px from the ${beside ? "free room's" : "screen's"} middle`);
     // Issue 2483 (Studio look check on dev, 667 x 375: Shop, Build, Cats and Looks ran off the bottom): the
