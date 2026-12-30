@@ -351,11 +351,22 @@ local function whiteScene()
 	end
 	h.UI.setWashStage("perfume")
 	h.UI.setWashMeter(0, "dry")
-	shows("dry", "ShopBuildDryer")
+	shows("dry", "ShopToolDryerL2")
 	h.UI.setWashMeter(0, "perfume")
 	shows("perfume", "Perfume")
 	h.UI.setWashMeter(0, "dry") -- the picture the gate takes
-	shows("dry again", "ShopBuildDryer")
+	shows("dry again", "ShopToolDryerL2")
+	-- at a claw the arrow leans in from the lower right, off the clippers under the claw
+	h.UI.setWashMeter(nil, nil)
+	h.UI.setClawSource(function()
+		return at, 10
+	end)
+	h.UI.setWashStage("claws")
+	h.UIShim.advance(5.5)
+	local hand = game:GetService("Players").LocalPlayer.PlayerGui.ShowHow.Finger.Hand
+	if not finger() or hand.Rotation ~= 45 or hand.Position.X.Offset < hand.Size.X.Offset * 0.3 then
+		fail(`claws: the finger does not lean off the clippers (turn {hand.Rotation})`)
+	end
 end
 
 return {

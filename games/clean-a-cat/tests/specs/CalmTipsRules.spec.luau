@@ -33,6 +33,13 @@ return function()
 			expect(CalmTipsRules.hand(true, true)).to.equal("Hand")
 		end)
 
+		it("leans the white arrow at a claw only", function()
+			expect(CalmTipsRules.leans(true, true, true)).to.equal(true)
+			expect(CalmTipsRules.leans(false, true, true)).to.equal(false)
+			expect(CalmTipsRules.leans(true, false, true)).to.equal(false)
+			expect(CalmTipsRules.leans(true, true, false)).to.equal(false)
+		end)
+
 		it("shows the dryer only while he is dried", function()
 			expect(CalmTipsRules.tool("Perfume", "Dryer", true, true)).to.equal("Dryer")
 			expect(CalmTipsRules.tool("Perfume", "Dryer", true, false)).to.equal("Perfume")

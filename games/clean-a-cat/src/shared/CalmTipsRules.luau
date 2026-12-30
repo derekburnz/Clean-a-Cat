@@ -19,6 +19,15 @@ function CalmTipsRules.due(waited: number): boolean
 	return waited >= CalmTipsRules.WAIT -- false for NaN
 end
 
+CalmTipsRules.DRYER = "ShopToolDryerL2" -- (issue 5385) a hand dryer, as in the hand; the step's own is the salon's stand
+CalmTipsRules.LEAN = Vector2.new(1, 1).Unit -- (issue 5385) which way the finger lies from a claw: down and right
+CalmTipsRules.LEAN_TURN = 45 -- degrees: the arrow's picture points left, so this points it up and left
+
+-- Does the finger lean: the white arrow at a claw, where the clippers stand right under it.
+function CalmTipsRules.leans(claw: boolean, white: boolean, arrow: boolean): boolean
+	return claw and white and arrow
+end
+
 -- The Icons name the finger is drawn with: the paw with handPicture, else the arrow, white with calmFinger.
 function CalmTipsRules.hand(paw: boolean, white: boolean): string
 	if paw then
