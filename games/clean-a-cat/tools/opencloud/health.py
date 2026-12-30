@@ -89,6 +89,7 @@ FUNNELS = [
 FIRST_MINUTE = (0.15, 0.30)
 FIRST_THREE = (0.15, 0.25)
 # Our own lines, set before any data was read: the share of players at a funnel step who never reach the next one.
+DEEP = False
 ONE_STEP = (0.10, 0.20)
 LOADING = (0.05, 0.15)  # of all sessions: left before the save loaded
 TEN_SECONDS = (0.05, 0.15)  # of first sessions: gone in the first 10 seconds
@@ -1301,6 +1302,60 @@ def read_players(api, now, since, days, say, place="", tally=None):
     # (questTapClaim), or by itself when its card is in plain view (mainQuestPays), so there is no Claim to miss then.
     # wash_v4 holds more players than onboarding and the quests do (read on live 2026-12-28; why is not known). So a drop
     # from paid to first_coins is who is counted, and only one from first_coins to the quest is a quest not counted.
+    if DEEP:  # THROWAWAY: all ages, today's hours against the same hours of the days before
+        whole = now.replace(minute=0, second=0, microsecond=0)
+        day_long = timedelta(days=1)
+
+        def ratio(new, old):
+            if old <= 0:
+                return "none before"
+            part = new / old
+            return "under half" if part < .5 else "fewer" if part < .83 else "about the same" if part < 1.2 else "more" if part < 1.6 else "far more" if part < 2.5 else "many times more"
+
+        def size(mine, theirs):
+            far = mine[0] / max(mine[1], 1) - theirs[0] / max(theirs[1], 1)
+            return ("same" if abs(far) < .01 else "hair" if abs(far) < .02 else "little" if abs(far) < .05 else "clear" if abs(far) < .1 else "far") + ("" if abs(far) < .01 else "+" if far > 0 else "-")
+
+        def online(start, end, by=None):
+            body = {"metric": "PeakConcurrentPlayers", "granularity": "HalfHour", "startTime": stamp(start), "endTime": stamp(end)}
+            if by:
+                return {key: total for key, (_, total) in by_key(api.ask({**body, "breakdown": [by]})).items()}
+            return sum(numbers(api.ask(body)))
+
+        for back in (6, 5, 4, 3, 2, 1):
+            told = []
+            for ago_days in (1, 2):
+                spans["allnew"] = (whole - back * hour, whole - (back - 1) * hour)
+                key = f"old{back}x{ago_days}"
+                spans[f"new{back}"], spans[key] = spans["allnew"], tuple(one - ago_days * day_long for one in spans["allnew"])
+                mine, theirs = funnel(f"new{back}", "playtime_v3"), funnel(key, "playtime_v3")
+                told.append("joined " + ratio(mine[0][2] if mine else 0, theirs[0][2] if theirs else 0))
+                told.append("online " + ratio(online(*spans[f"new{back}"]), online(*spans[key])))
+            say(f"- DEEP ages {back} back: {' and '.join(told)}")
+        spans["now3"] = (whole - 4 * hour, whole - hour)
+        for ago_days in (1, 2):
+            spans[f"was{ago_days}"] = tuple(one - ago_days * day_long for one in spans["now3"])
+            told = []
+            for mark in ("played_3m", "played_5m", "played_10m"):
+                sides = []
+                for when in ("now3", f"was{ago_days}"):
+                    rows = {one[1]: one[2] for one in funnel(when, "playtime_v3")}
+                    first_step = max(rows.values(), default=0)
+                    sides.append((max(first_step - rows.get(mark, 0), 0), first_step))
+                word = against(*sides[0], *sides[1]).split(" ")[0]
+                told.append("few" if word == "too" else size(*sides) + ("!" if word != "no" else ""))
+            say(f"- DEEP ages stay {ago_days} ago: {' '.join(told)}")
+        for by in ("AgeGroupV2", "OperatingSystem"):
+            try:
+                mine, theirs = online(*spans["now3"], by), online(*spans["was1"], by)
+                told = [f"{safe(name)} {ratio(mine[name], theirs.get(name, 0))}" for name in sorted(mine, key=lambda one: -mine[one])[:7]]
+                say(f"- DEEP ages by {by}: {' and '.join(told) or 'none'}")
+            except ApiError:
+                say(f"- DEEP ages by {by}: refused")
+        wanted = [{"dimension": "CustomEventName", "values": ["session_end"], "operation": "In"}]
+        rows = api.ask({"metric": "CustomEventCount", "granularity": "OneDay", "filter": wanted, "startTime": stamp(now - 10 * day_long), "endTime": stamp(now)})
+        days_seen = {point["time"][:10] for one in rows for point in one.get("dataPoints") or [] if point.get("value")}
+        say("- DEEP events by day, oldest first: " + " ".join("yes" if (now - back * day_long).strftime("%Y-%m-%d") in days_seen else "no" for back in range(9, -1, -1)))
     check("One wash paid but not in the onboarding funnel", between("paid", "coins", ONE_STEP))
     check("One wash paid but first quest not counted", between("coins", "two", ONE_STEP))
     check("Played three minutes, first quest not counted", between("three_minutes", "two", ONE_STEP))
@@ -1928,6 +1983,8 @@ def main():
     if "--selftest" in sys.argv[1:]:
         selftest()
         return
+    global DEEP
+    DEEP = True
     universe, key = os.environ.get("UNIVERSE_ID", ""), os.environ.get("ROBLOX_ANALYTICS_KEY", "")
     if not universe.isdigit() or not key:
         sys.exit("UNIVERSE_ID and ROBLOX_ANALYTICS_KEY must be set.")
