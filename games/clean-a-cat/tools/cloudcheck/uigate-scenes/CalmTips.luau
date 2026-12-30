@@ -327,37 +327,35 @@ local function whiteScene()
 		return at, CFrame.new(at), Vector3.new(2, 3, 2)
 	end)
 	h.UI.setWashPlan({ "bath", "claws", "perfume" })
-	local real, names = Icons.draw, {}
-	Icons.draw = function(name, parent, ...)
-		names[parent] = name
-		return real(name, parent, ...)
-	end
-	local ok, why = pcall(function()
-		local function shows(label, tool)
-			h.UIShim.advance(5.5)
-			if not finger() then
-				fail(`{label}: no finger`)
-			end
-			local holder = game:GetService("Players").LocalPlayer.PlayerGui.ShowHow.Finger
-			if names[holder.Hand] ~= "PointerWhite" then
-				fail(`{label}: the finger is {names[holder.Hand] or "the yellow arrow"}`)
-			end
-			if not holder.Tool.Visible or names[holder.Tool] ~= tool then
-				fail(`{label}: {names[holder.Tool] or "nothing"} beside the finger, not {tool}`)
+	-- is icon `name`'s picture the one drawn in `box`
+	local function draws(box, name)
+		for _, piece in box:GetDescendants() do
+			if piece:IsA("ImageLabel") and piece.Image == Icons.IMAGES[name] then
+				return true
 			end
 		end
-		h.UI.setWashStage("perfume")
-		h.UI.setWashMeter(0, "dry")
-		shows("dry", "ShopBuildDryer")
-		h.UI.setWashMeter(0, "perfume")
-		shows("perfume", "Perfume")
-		h.UI.setWashMeter(0, "dry") -- the picture the gate takes
-		shows("dry again", "ShopBuildDryer")
-	end)
-	Icons.draw = real
-	if not ok then
-		error(why, 0)
+		return false
 	end
+	local function shows(label, tool)
+		h.UIShim.advance(5.5)
+		if not finger() then
+			fail(`{label}: no finger`)
+		end
+		local holder = game:GetService("Players").LocalPlayer.PlayerGui.ShowHow.Finger
+		if not draws(holder.Hand, "PointerWhite") then
+			fail(`{label}: the finger is not the white arrow`)
+		end
+		if not holder.Tool.Visible or not draws(holder.Tool, tool) then
+			fail(`{label}: the finger has not {tool} beside it`)
+		end
+	end
+	h.UI.setWashStage("perfume")
+	h.UI.setWashMeter(0, "dry")
+	shows("dry", "ShopBuildDryer")
+	h.UI.setWashMeter(0, "perfume")
+	shows("perfume", "Perfume")
+	h.UI.setWashMeter(0, "dry") -- the picture the gate takes
+	shows("dry again", "ShopBuildDryer")
 end
 
 return {
