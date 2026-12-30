@@ -270,6 +270,9 @@ function BuildSide.draw(holder: Frame, spec: Spec): Drawn
 					local strip = RarerCats.draw(foot, faces, wide, as == "full")
 					strip.AnchorPoint = Vector2.new(0, 1)
 					strip.Position = UDim2.new(0, 0, 1, -spec.under)
+					if spec.bright then
+						BrightRow.words(strip) -- (issue 5334) drawn after the card's own words were made white
+					end
 					cats = strip
 				end
 			end
