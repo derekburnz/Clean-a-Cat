@@ -412,8 +412,8 @@ return {
 					fail(`{times} times as long as before, not 1.3 to 2 ({all})`)
 				end
 				for _, step in { "scrub", "lather", "rinse" } do
-					-- one step's mean of four still moves by a second; the 50% is measured on all three together
-					if starter[step] <= before[step] then
+					-- each step by itself too: in Studio Foam up was hardly longer, though the three together were
+					if starter[step] < before[step] * 1.2 then
 						fail(`the {step} is not longer ({all})`)
 					end
 					if best[step] >= starter[step] then

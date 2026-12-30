@@ -4229,7 +4229,10 @@ function ScrubController.hintSpot(): (Vector3?, CFrame?, Vector3?)
 				and front
 			then ScrubController.dryPatches().spot(camera.CFrame.Position, front.LookVector)
 			else nil
-		return damp or box.Position, box, size
+		if damp then
+			return damp, nil, nil -- no box: with one the hint goes to the middle of it, away from the dot (hintAim)
+		end
+		return box.Position, box, size
 	end
 	local rules = require(Shared:WaitForChild("WashScreenRules"))
 	local step = ScrubController.handStep(v)
