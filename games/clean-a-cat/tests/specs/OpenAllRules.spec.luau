@@ -12,18 +12,22 @@ return function()
 	end
 
 	describe("OpenAllRules (crateOpenAll, issue 4589)", function()
-		it("shows from two crates, or one with claimAllOne on, never for the first crate ever", function()
-			local one, two = function(_: string): boolean
-				return true
-			end, function(_: string): boolean
-				return false
+		it(
+			"shows from two crates, or one with claimAllOne on, never for the first crate ever",
+			function()
+				local one, two =
+					function(_: string): boolean
+						return true
+					end, function(_: string): boolean
+						return false
+					end
+				expect(OpenAllRules.shows(2, true, two)).to.equal(true)
+				expect(OpenAllRules.shows(1, true, two)).to.equal(false)
+				expect(OpenAllRules.shows(1, true, one)).to.equal(true)
+				expect(OpenAllRules.shows(0, true, one)).to.equal(false)
+				expect(OpenAllRules.shows(9, false, one)).to.equal(false)
 			end
-			expect(OpenAllRules.shows(2, true, two)).to.equal(true)
-			expect(OpenAllRules.shows(1, true, two)).to.equal(false)
-			expect(OpenAllRules.shows(1, true, one)).to.equal(true)
-			expect(OpenAllRules.shows(0, true, one)).to.equal(false)
-			expect(OpenAllRules.shows(9, false, one)).to.equal(false)
-		end)
+		)
 
 		it("groups the pets by kind and marks the ones not owned before", function()
 			local pets = OpenAllRules.group({ "Clover", "Blaze", "Clover" }, { Clover = true })

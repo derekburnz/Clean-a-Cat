@@ -15,18 +15,21 @@ return function()
 			expect(LegendPillRules.nameRoom(10)).to.equal(0)
 		end)
 
-		it("(issue 5014) stands the red mark under the name, clear of the bar and the count", function()
-			for _, width in { 104, 116, 132, 142 } do
-				local l = LegendPillRules.layout(width, 48, 44, true)
-				expect(l.alert.y >= l.name.y + l.name.h).to.equal(true)
-				expect(l.alert.y + l.alert.h <= 48).to.equal(true)
-				expect(l.alert.x + l.alert.w < l.count.x).to.equal(true)
-				if l.bar.w > 0 then
-					expect(l.alert.x + l.alert.w < l.bar.x).to.equal(true)
-					expect(l.bar.x + l.bar.w < l.count.x).to.equal(true)
+		it(
+			"(issue 5014) stands the red mark under the name, clear of the bar and the count",
+			function()
+				for _, width in { 104, 116, 132, 142 } do
+					local l = LegendPillRules.layout(width, 48, 44, true)
+					expect(l.alert.y >= l.name.y + l.name.h).to.equal(true)
+					expect(l.alert.y + l.alert.h <= 48).to.equal(true)
+					expect(l.alert.x + l.alert.w < l.count.x).to.equal(true)
+					if l.bar.w > 0 then
+						expect(l.alert.x + l.alert.w < l.bar.x).to.equal(true)
+						expect(l.bar.x + l.bar.w < l.count.x).to.equal(true)
+					end
 				end
 			end
-		end)
+		)
 
 		it("keeps every part inside the pill, the count right of the bar", function()
 			for _, width in { 104, 116, 132, 142 } do
