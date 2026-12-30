@@ -51,7 +51,10 @@ function ReturnWhoRules.arrive(
 	now: number
 ): { string }?
 	local day = TelemetryRules.dayOffset(createdAt, startedAt)
-	local words = if day >= 1 then ReturnWhoRules.waiting(funnel) else nil
+	if day < 1 then
+		return nil
+	end
+	local words: string? = ReturnWhoRules.waiting(funnel)
 	if words == nil then
 		return nil
 	end
