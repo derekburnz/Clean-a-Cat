@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local ScrollEnd = require(script.Parent:WaitForChild("ScrollEnd"))
 local ScrollTrackRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ScrollTrackRules"))
 
@@ -68,13 +69,17 @@ function ScrollTrack.new(scroll: ScrollingFrame, parent: Instance, k: () -> numb
 	Kit.corner(shine, UDim.new(0.5, 0))
 
 	local now: ScrollTrackRules.Thumb = { show = false, size = 1, top = 0 }
+	-- On-screen px per px of CanvasPosition: 1 as the engine counts today, and set from what is drawn once the list has
+	-- scrolled, so a drag puts the list where the thumb is whichever it is (issue 5336).
+	local unit = 1
 	local function refresh()
-		now = ScrollTrackRules.thumb(
-			scroll.AbsoluteWindowSize.Y,
-			scroll.AbsoluteCanvasSize.Y,
-			scroll.CanvasPosition.Y,
-			k()
-		)
+		local windowH, canvasH = scroll.AbsoluteWindowSize.Y, scroll.AbsoluteCanvasSize.Y
+		local gone = canvasH - windowH - ScrollEnd.left(scroll, k()) -- on-screen px scrolled away
+		now = ScrollTrackRules.thumb(windowH, canvasH, gone, 1)
+		local set = scroll.CanvasPosition.Y
+		if gone > 8 and set > 8 then
+			unit = if math.abs(gone / set - 1) <= math.abs(gone / set - k()) then 1 else k()
+		end
 		thumb.Visible = now.show
 		thumb.Size = UDim2.fromScale(1, now.size)
 		thumb.Position = UDim2.fromScale(0, now.top)
@@ -104,7 +109,7 @@ function ScrollTrack.new(scroll: ScrollingFrame, parent: Instance, k: () -> numb
 				now.size,
 				scroll.AbsoluteWindowSize.Y,
 				scroll.AbsoluteCanvasSize.Y,
-				k()
+				unit
 			)
 		)
 	end
@@ -143,8 +148,8 @@ function ScrollTrack.new(scroll: ScrollingFrame, parent: Instance, k: () -> numb
 			)
 		end)
 	)
-	for _, prop in { "CanvasPosition", "AbsoluteCanvasSize", "AbsoluteWindowSize" } do
-		table.insert(connections, scroll:GetPropertyChangedSignal(prop):Connect(refresh))
+	for _, connection in ScrollEnd.watch(scroll, refresh) do
+		table.insert(connections, connection)
 	end
 	refresh()
 

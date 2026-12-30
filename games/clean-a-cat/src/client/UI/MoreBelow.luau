@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local MoreBelowRules = require(Shared:WaitForChild("MoreBelowRules"))
+local ScrollEnd = require(script.Parent:WaitForChild("ScrollEnd"))
 
 local MoreBelow = {}
 
@@ -95,12 +96,7 @@ function MoreBelow.wrap(
 		-- on-screen px per design px, from the mark's own drawn size (the window's UIScale)
 		local k = if mark.AbsoluteSize.Y > 0 then mark.AbsoluteSize.Y / MoreBelow.SIZE else 1
 		local more = LiveFlags.isOn(MoreBelow.FLAG)
-			and MoreBelowRules.more(
-				scroll.AbsoluteCanvasSize.Y,
-				scroll.AbsoluteWindowSize.Y,
-				scroll.CanvasPosition.Y,
-				k
-			)
+			and MoreBelowRules.more(scroll.AbsoluteWindowSize.Y, ScrollEnd.left(scroll, k))
 		mark.Visible = more
 		if kept then
 			return -- (looksFill) the mark sits over the list's corner: the list keeps its own set height
@@ -110,9 +106,7 @@ function MoreBelow.wrap(
 			scroll.Size = size
 		end
 	end
-	scroll:GetPropertyChangedSignal("CanvasPosition"):Connect(update)
-	scroll:GetPropertyChangedSignal("AbsoluteCanvasSize"):Connect(update)
-	scroll:GetPropertyChangedSignal("AbsoluteWindowSize"):Connect(update)
+	ScrollEnd.watch(scroll, update)
 	mark:GetPropertyChangedSignal("AbsoluteSize"):Connect(update)
 	task.defer(update)
 	return holder, update
