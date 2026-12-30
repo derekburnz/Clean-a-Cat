@@ -10,6 +10,7 @@
 --                           a phone, or on every screen with `always`: for words on or tight beside a picture (the HUD's
 --                           menu, offers and goal card, a Shop card's tag). Set when the piece is built
 --   TextRoom.holds(piece)   whether they do now: such a piece takes no room for grown words
+--   TextRoom.look(words)    (issue 5382) the room in the words' box changed though its size did not (a padding): fit again
 --
 -- At the normal text size, or with the switch off, nothing is walked, listened to or changed. Left alone: TextScaled
 -- text (Roblox sizes it to its box) and TextInk's own plug letters.
@@ -231,6 +232,12 @@ local function lookSoon(words: Words)
 			soonWaits = false
 			run(soon)
 		end)
+	end
+end
+
+function TextRoom.look(words: Instance)
+	if entries[words :: any] then
+		lookSoon(words :: any)
 	end
 end
 
