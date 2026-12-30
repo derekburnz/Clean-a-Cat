@@ -178,5 +178,23 @@ return function()
 				ComeBackRules.clean({ leftAt = 5, day = 1, residents = 0, gift = 9 }) :: ComeBackRules.Entry
 			expect(odd.gift).to.equal(nil)
 		end)
+
+		it("knows when a join pays what the message named", function()
+			local function gift(day: number): string
+				return ComeBackRules.giftText(entry({ gift = day }), live) :: string
+			end
+			local coins = entry({ said = NotifyRules.coinsText(480) })
+			expect(ComeBackRules.keeps(coins, 480, nil, 0, live)).to.equal(true)
+			expect(ComeBackRules.keeps(coins, 90, nil, 0, live)).to.equal(false)
+			expect(ComeBackRules.keeps(coins, nil, 1, 0, live)).to.equal(false)
+			expect(gift(1)).never.to.equal(gift(2))
+			local first = entry({ said = gift(1) })
+			expect(ComeBackRules.keeps(first, nil, 1, 0, live)).to.equal(true)
+			-- dayTwoSure went on after the message was queued: one claim pays days 1 and 2
+			expect(ComeBackRules.keeps(first, nil, 2, 0, live)).to.equal(true)
+			expect(ComeBackRules.keeps(first, nil, 2, 1, live)).to.equal(false)
+			expect(ComeBackRules.keeps(first, nil, nil, 0, live)).to.equal(false)
+			expect(ComeBackRules.keeps(entry({}), nil, 2, 0, live)).to.equal(false)
+		end)
 	end)
 end
