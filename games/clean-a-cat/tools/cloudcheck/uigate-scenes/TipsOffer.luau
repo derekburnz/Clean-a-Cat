@@ -22,6 +22,8 @@ local Remotes = UIShim.require(SHARED .. "Remotes")
 local SettingsRules = UIShim.require(SHARED .. "SettingsRules")
 local CarryRules = UIShim.require(SHARED .. "CarryRules")
 local PopupHoldRules = UIShim.require(SHARED .. "PopupHoldRules")
+local GuideRules = UIShim.require(SHARED .. "GuideRules")
+local GuideViewRules = UIShim.require(SHARED .. "GuideViewRules")
 local TipsOfferRules = UIShim.require(SHARED .. "TipsOfferRules")
 local storage = game:GetService("ReplicatedStorage")
 local player = game:GetService("Players").LocalPlayer
@@ -120,6 +122,17 @@ local function offer()
 	if not h.UI.bubbleShown() then
 		error("tipsOffer: no card when it is due", 0)
 	end
+end
+
+-- A cat in the arms and the main quest card up, as in Studio: on a phone that sends the card to the bottom, on Drop.
+local function carrying()
+	setup()
+	for _, name in { "questTracker", "guideQuest", "goalCardPanel", "likeOneX" } do
+		h.flag(name, true)
+	end
+	h.UI.setGuide(GuideViewRules.line(GuideRules.PATH_BASE + 5, 0, false, 3))
+	h.UI.setDrop(true)
+	UIShim.advance(0.5)
 end
 
 local function tap(name)
@@ -248,9 +261,7 @@ return {
 		{
 			"TipsOfferDrop",
 			function()
-				setup()
-				h.UI.setDrop(true)
-				UIShim.advance(0.5)
+				carrying()
 				local drop = player.PlayerGui:FindFirstChild("DropBar").Drop
 				want("Drop before the card", drop.Visible, true)
 				local real, seen = Remotes.event, 0
@@ -285,8 +296,7 @@ return {
 				if not ok then
 					error(err, 0)
 				end
-				setup()
-				h.UI.setDrop(true)
+				carrying()
 				offer()
 				local card = player.PlayerGui:FindFirstChild("SudsBubble", true)
 				local a, b = drop.AbsolutePosition, card.AbsolutePosition
@@ -295,6 +305,9 @@ return {
 					and b.X < a.X + size.X
 					and a.Y < b.Y + room.Y
 					and b.Y < a.Y + size.Y
+				if workspace.CurrentCamera.ViewportSize.Y < 400 then
+					want("the card on Drop's place, so this scene checks something", over, true)
+				end
 				want("Drop with the card over its place", drop.Visible, not over)
 				-- the card is left up for the picture
 			end,
@@ -313,6 +326,7 @@ return {
 		end
 		h.UI.hideBubble()
 		h.UI.setDrop(false)
+		h.UI.setGuide(nil)
 		player:SetAttribute(TipsOfferRules.ATTRIBUTE, nil)
 		player:SetAttribute(CarryRules.ATTRIBUTE, nil)
 		h.UI.setWashFocus(false)
