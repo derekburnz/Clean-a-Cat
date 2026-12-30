@@ -6,13 +6,9 @@ local MoreBelowRules = {}
 MoreBelowRules.FLAG = "edgeRoom"
 MoreBelowRules.SLACK = 4 -- on-screen px: a list this close to its end counts as at the end
 
--- canvasH and windowH are the ScrollingFrame's AbsoluteCanvasSize.Y and AbsoluteWindowSize.Y (on-screen px); posY is
--- its CanvasPosition.Y, in the frame's own unscaled px, and k the on-screen px per unscaled px (the ancestors' UIScale).
-function MoreBelowRules.more(canvasH: number, windowH: number, posY: number, k: number): boolean
-	if windowH <= 0 then
-		return false
-	end
-	return canvasH - windowH - posY * k > MoreBelowRules.SLACK
+-- windowH is the ScrollingFrame's AbsoluteWindowSize.Y and left what waits below it (UI/ScrollEnd), both on-screen px.
+function MoreBelowRules.more(windowH: number, left: number): boolean
+	return windowH > 0 and left > MoreBelowRules.SLACK
 end
 
 return MoreBelowRules
