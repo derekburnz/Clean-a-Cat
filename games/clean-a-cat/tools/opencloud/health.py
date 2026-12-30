@@ -531,7 +531,7 @@ def read_players(api, now, since, days, say, place="", tally=None):
 
     if DEEP:  # THROWAWAY: every funnel, step by step, before against after, in words
         at = lambda text: datetime.strptime("2026-12-" + text, "%Y-%m-%dT%H").replace(tzinfo=timezone.utc)
-        whole = now.replace(minute=0, second=0, microsecond=0)
+        whole, day = now.replace(minute=0, second=0, microsecond=0), timedelta(days=1)
         spans.update(
             all=(at("29T17"), whole), before3=(at("26T17"), at("29T15")),
             yellow=(at("30T04"), at("30T15")), nightbefore=(at("29T04"), at("29T15")),
@@ -567,38 +567,56 @@ def read_players(api, now, since, days, say, place="", tally=None):
                 say(f"  - DEEP {key[0]} {safe(key[1])}: {level(get('all'))} | {told(get('all'), get('before3'))} | {told(get('yellow'), get('nightbefore'))} | {told(get('arrows'), get('eveningbefore'))} | {told(get('yellow'), get('arrows'))}")
 
         part = lambda share: "none" if share == 0 else "tiny" if share < .05 else "small" if share < .15 else "part" if share < .35 else "large" if share < .65 else "most"
-        for metric, grain, only, start in (("DailyActiveUsers", "OneDay", NEW, at("22T00")), ("DailyActiveUsers", "OneDay", {}, at("22T00")), ("PeakConcurrentPlayers", "HalfHour", {}, at("29T12")), ("PeakConcurrentPlayers", "OneHour", {}, at("29T12")), ("TotalSessionsEndedInBucket", "OneDay", {"SessionTimeBucket": ["0"]}, at("22T00"))):
+        def shares(title, body):
             try:
-                body = {"metric": metric, "granularity": grain, "breakdown": ["AgeGroupV2"], "startTime": stamp(start), "endTime": stamp(now)}
-                if only:
-                    body["filter"] = [{"dimension": cut, "values": values, "operation": "In"} for cut, values in only.items()]
                 table = {}
                 for one in api.ask(body):
                     label = called(str(one["breakdowns"][0].get("value")))
-                    for point in one.get("dataPoints") or one.get("values") or []:
-                        when = str(point.get("time") or point.get("timestamp") or "")[:16]
-                        table.setdefault(when, {})[label] = float(point.get("value") or 0)
-                last_total = 0
-                for when in sorted(table):
-                    total = sum(table[when].values())
-                    grew = "" if not last_total else " up a lot" if total > 1.5 * last_total else " up" if total > 1.15 * last_total else " down" if total < .85 * last_total else " level"
-                    last_total = total
-                    say(f"- DEEP AGE {metric} {grain} {'new ' if only is NEW else ''}{when}:{grew} " + ", ".join(f"{label} {part(n / max(total, 1))}" for label, n in sorted(table[when].items())))
+                    for point in one.get("dataPoints") or []:
+                        table.setdefault(str(point.get("time"))[:13], {})[label] = float(point.get("value") or 0)
+                for when in sorted(table)[-14:]:
+                    total = max(sum(table[when].values()), 1)
+                    say(f"- DEEP AGE {title} {when}: " + ", ".join(f"{label} {part(n / total)}" for label, n in sorted(table[when].items())))
+                if not table:
+                    say(f"- DEEP AGE {title}: empty")
             except ApiError as error:
-                say(f"- DEEP AGE {metric} {grain}: refused {error}")
-        for one in api.ask({"metric": "DailyActiveUsers", "granularity": "OneDay", "breakdown": ["AgeGroupV2"], "startTime": stamp(at("28T00")), "endTime": stamp(at("30T00"))})[:1]:
-            say("- DEEP shape " + ", ".join(sorted(one)))
-        first, later = {"CustomField1": ["first_session"]}, {"CustomField1": ["later_session"]}
-        group("onboarding_v4", {}, "onboarding_v4")
-        group("goals_v4", {}, "goals_v4")
-        group("quest_steps_v1", {}, "quest_steps_v1")
-        group("playtime_v3", {}, "playtime_v3")
-        group("wash_v4", first, "wash_v4 first visits")
-        group("wash_v4", later, "wash_v4 later visits")
-        group("visit_v1", {"CustomField2": ["first_session"]}, "visit_v1 first visits")
-        group("visit_v1", {"CustomField2": ["later_session"]}, "visit_v1 later visits")
-        for name in ("return_v2", "shop_v2", "starter_v1", "event_v1", "group_v1"):
-            group(name, {}, name)
+                say(f"- DEEP AGE {title}: refused {error}")
+
+        hours = {"startTime": stamp(at("30T00")), "endTime": stamp(now), "breakdown": ["AgeGroupV2"]}
+        shares("sessions by hour", {"metric": "TotalSessionsEndedInBucket", "granularity": "OneHour", "filter": [{"dimension": "SessionTimeBucket", "values": ["0"], "operation": "In"}], **hours})
+        shares("sessions today", {"metric": "TotalSessionsEndedInBucket", "granularity": "None", "filter": [{"dimension": "SessionTimeBucket", "values": ["0"], "operation": "In"}], **hours})
+        shares("players by hour", {"metric": "DailyActiveUsers", "granularity": "OneHour", **hours})
+        shares("players today", {"metric": "DailyActiveUsers", "granularity": "None", **hours})
+        shares("play time by hour", {"metric": "TotalPlayTimeHours", "granularity": "OneHour", **hours})
+        shares("concurrent", {"metric": "ConcurrentPlayers", "granularity": "OneHour", **hours})
+        for metric in ("ClientFpsP50", "ClientCrashCount", "CustomEventCount", "FunnelUserTotalCount"):
+            shares(metric, {"metric": metric, "granularity": "None", **hours})
+        for one in ("AgeUnder9", "Age5AndOverToUnder9", "Age9AndOverToUnder13", "Age13AndOverToUnder16", "Age16AndOverToUnder18", "Age21OrOver"):
+            try:
+                spans["today"] = (at("30T04"), whole)
+                rows = funnel("today", "playtime_v3", AgeGroupV2=[one])
+                say(f"- DEEP AGE funnel {one}: {'some' if rows and rows[0][2] >= FEW else 'few or none'}")
+            except ApiError as error:
+                say(f"- DEEP AGE funnel {one}: refused {error}")
+        said = []
+        for h in range(0, 30):
+            a = at("29T12") + h * hour
+            if a + hour > whole:
+                break
+            spans["one"], spans["ago"] = (a, a + hour), (a - day, a - day + hour)
+            for when in ("one", "ago"):
+                for key in [key for key in kept if key[0] == when]:
+                    del kept[key]
+            mine, old = [(funnel(when, "playtime_v3") or [("1", "", 0)])[0][2] for when in ("one", "ago")]
+            ratio = mine / max(old, 1)
+            said.append(f"{a:%d %H}Z {'much less' if ratio < .5 else 'less' if ratio < .8 else 'level' if ratio < 1.25 else 'more' if ratio < 2 else 'much more'}")
+        say("- DEEP new players by hour against the day before: " + ", ".join(said))
+        spans["all"], spans["yellow"], spans["nightbefore"] = (at("30T08"), whole), (at("30T08"), whole), (at("29T08"), whole - day)
+        for name in ("onboarding_v4", "goals_v4", "quest_steps_v1", "playtime_v3"):
+            for when in ("all", "yellow", "nightbefore"):
+                for key in [key for key in kept if key[0] == when]:
+                    del kept[key]
+            group(name, {}, f"SINCE 3AM {name}", 78)
         return failed
 
     def gift_joins():
