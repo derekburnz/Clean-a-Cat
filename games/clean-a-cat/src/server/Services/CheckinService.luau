@@ -250,11 +250,9 @@ local function onClaim(player: Player)
 		else nil
 	NetService.notice(
 		player,
-		`{if first
-			then `Days 1 and {day}: {CheckinRules.claimedText(first, week)} and `
-			else `Day {day}: `}{CheckinRules.claimedText(reward, week)}!{if supply
-			then ` {supply}`
-			else ""}`,
+		-- (dayTwoSure) day 1's crate tells itself beside it (crateNotes); a crate in these words would make the pet's
+		-- big pop-up a small note
+		`Day {day}: {CheckinRules.claimedText(reward, week)}!{if supply then ` {supply}` else ""}`,
 		nil,
 		reward.pet -- (dailyRich) its face on the pop-up
 	)
