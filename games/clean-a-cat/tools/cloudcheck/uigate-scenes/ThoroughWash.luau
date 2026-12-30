@@ -233,7 +233,9 @@ local function staged(body)
 		for _, flag in FLAGS do
 			h.flag(flag, true)
 		end
-		h.flag("foamFirst", false) -- on in its own scene only
+		for _, flag in { "foamFirst", "spotsFoam", "foamCoat", "foamWrap" } do
+			h.flag(flag, false) -- each on in its own scenes only
+		end
 		UIShim.setProjecting(true)
 		local realFrame = workspace.CurrentCamera.CFrame
 		if not started then
@@ -488,6 +490,8 @@ local function pointed(kind)
 					return
 				end
 				target = nil
+				hand.up()
+				return -- the finger learns of the bar a frame later
 			end
 			hand.up()
 			local at = tip()
