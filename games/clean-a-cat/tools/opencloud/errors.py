@@ -80,8 +80,6 @@ NOT_IN_CODE = "one not in our code"
 # Then where it is waited for says whose it is: a word of this list, the last one in the path. CoreGui is Roblox's own.
 UNDER = "CoreGui CorePackages RobloxGui PlayerGui PlayerScripts PlayerModule Backpack Workspace ReplicatedStorage ReplicatedFirst Players".split()
 UNNAMED = tuple(f"{NOT_IN_CODE} under {place}" for place in [*UNDER, "somewhere else"])
-TW = "failed to load unable download asset id rbxassetid content provider request http invalid empty url temp file not found format unsupported decode unknown error reason code user is not authorized access place experience universe creator owner sound animation mesh image texture decal video font 401 403 404 409 429 500 503 permission approved denied timeout timed type mismatch archived moderated save store profile badge pass product off sale loading fetch data can't play network thumbnail avatar character accessory catalog hash size cdn cannot can not resume dead coroutine attempt index nil with number string table boolean function call a compare perform arithmetic concatenate missing argument expected got member of parent property locked instance destroyed being set part infinite yield possible on waitforchild remote event invocation queue exhausted for did you forget implement onclientevent onserverevent dropped discarded events script exhausted allowed execution time re entrancy depth exceeded maximum humanoid description apply appearance animate animator play track limit tracks requested memory sorted map memorystore datastore internal requests budget throttled after retry key message messaging publish subscribe teleport teleporting players player left the game disconnected session service unavailable analytics funnel economy log custom fields rate limited too many bad gateway html http client connection reset dns resolve net fail connectfail sslconnectfail policy group rank friends list user info name thumbnails motor weld assembly physics streaming csg union collision geometry navigation path agent waypoint raycast tag attribute value was parenting buffer json encode decode cyclic serialization text filter chat translate locale localization config experience notification open cloud api marketplace product info receipt purchase prompt server shutdown bind to close have has been are were sent sending send fired firing fire exceeded exceed exceeds limits unique per minute second seconds maximum max more than this will would be ignored ignoring skipped rejected reporting report reported logged logging logcustomevent logfunnelstepevent logonboardingfunnelstepevent logeconomyevent logprogressionevent analyticsservice telemetry name names cardinality combinations combination values distinct only up please reduce reached reach by it its an in at from please try again later slow down unreliable size payload bytes characters long"
-TEXTS_ON = False
 NOT_OURS = "no script of ours named"
 GONE = "a script of ours that is not in this checkout"
 
@@ -107,16 +105,6 @@ def waited_names(src):
 
 
 WAITED_NAMES = waited_names(SRC)
-
-
-def text_fits(one):
-    """Only our own words, a version and how often in words."""
-    shape = re.compile(r"- (?:TEXTS newest [0-9]+|TOTAL|TEXT v[0-9?None]+ (?:client|server|other) (?:error|warning|other): (?P<w>[a-z0-9' ]*))(?: \| (?:since [0-9]+|newest|last hour|older): (?:none|under 1 in 100? h|under 1 in 1 h|1 to 5 an h|over 5 an h))*")
-    fits = shape.fullmatch(one)
-    clump = re.compile(r"- CLUMP (?:animation|sound|asset|all kinds together)(?: by (?:OperatingSystem|Platform))?: (?:in (?:one|two|a few|many) half hours, the top two hold (?:nearly all|most|some)|share a half hour|share none|mostly(?: (?:iOS|Android|Windows|OSX|PlayStation|Xbox|Phone|Tablet|Computer|Console|Desktop|unread))* ?)")
-    if re.fullmatch(r"- LIMIT [0-9]{2}:[03]0 (?:few|some|many|very many)", one) or clump.fullmatch(one):
-        return True
-    return one == "- (a line of another shape, not shown)" or bool(fits) and set((fits["w"] or "").split()) <= set(TW.split())
 
 
 def kind_of(text):
@@ -184,20 +172,13 @@ def by_hash(api, start, end, place=None, versions=None):
 
 
 def details(api, place, hashes, start, end):
-    """Roblox's record of each error, a batch at a time, with two more tries for a busy server."""
+    """Roblox's record of each error, a batch at a time."""
     found = []
     for at in range(0, len(hashes), BATCH):
         asked = [("messageHashIds", one) for one in hashes[at : at + BATCH]]
         asked += [("placeId", place), ("startTime", stamp(start)), ("endTime", stamp(end))]
         url = f"{DETAILS}{api.universe}/log-details?{urllib.parse.urlencode(asked)}"
-        for attempt in range(3):
-            try:
-                found += api.call("GET", url, api.key).get("values") or []
-                break
-            except ApiError as error:
-                if attempt == 2 or not re.match(r"HTTP (429|5\d\d)|no answer", str(error)):
-                    raise
-                api.wait(20 * (attempt + 1))
+        found += api.patient("GET", url).get("values") or []
     return found
 
 
@@ -226,78 +207,6 @@ def read(api, place, now, days, version, files, say):
         into[key] = into.get(key, 0) + counts.get(str(one.get("id")), 1)
         if str(one.get("id")) in still:
             on_new.add(key)
-
-    if TEXTS_ON:
-        def tellt(line):
-            say(line if text_fits(line) else "- (a line of another shape, not shown)")
-        low = lambda x, *ok: str(x).lower() if str(x).lower() in ok else "other"
-        # THROWAWAY: how often each text comes for an hour of play, the last hours and the new version against the older ones
-        here = {"dimension": "Place", "values": [place], "operation": "In"}
-        def hours(frm):
-            got = by_key(api.ask({"metric": "PeakConcurrentPlayers", "granularity": "HalfHour", "breakdown": ["PlaceVersion"], "filter": [here], "startTime": stamp(frm), "endTime": stamp(now)}))
-            return {int(k): t / 2 for k, (_, t) in got.items() if k.isdigit() and t > 0}
-        play = hours(start)
-        olds = [v for v in versions if v < version]
-        was = by_hash(api, start, now, place, olds)
-        newest = by_hash(api, start, now, place, [max(versions)])
-        hour_ago = now - timedelta(hours=1)
-        last = by_hash(api, hour_ago, now)
-        np, op, zp = sum(t for v, t in play.items() if v >= version), sum(t for v, t in play.items() if v < version), play.get(max(versions), 0)
-        lp = sum(hours(hour_ago.replace(minute=hour_ago.minute // 30 * 30, second=0, microsecond=0)).values())
-        tellt(f"- TEXTS newest {max(versions)}")
-        def rate(n, h):
-            x = n / h if h else 0
-            return "none" if n == 0 else "under 1 in 100 h" if x < .01 else "under 1 in 10 h" if x < .1 else "under 1 in 1 h" if x < 1 else "1 to 5 an h" if x < 5 else "over 5 an h"
-        for one in sorted(details(api, place, hashes[:MOST], start, now), key=lambda o: -(newest.get(str(o.get("id")), 0) + still.get(str(o.get("id")), 0))):
-            i, m = str(one.get("id")), str(one.get("message") or "").lower()
-            if not (still.get(i) or last.get(i)):
-                continue
-            ws = re.findall(r"[a-z']+|[45][0-9]{2}(?![0-9])", m)
-            ok = set(TW.split())
-            ws = [x for x in ws if x in ok][:40]
-            tellt(f"- TEXT v{one.get('firstSeenPlaceVersion')} {low(one.get('logSource'), 'client', 'server')} {low(one.get('logSeverity'), 'error', 'warning')}: {' '.join(ws)} | since {version}: {rate(still.get(i, 0), np)} | newest: {rate(newest.get(i, 0), zp)} | last hour: {rate(last.get(i, 0), lp)} | older: {rate(was.get(i, 0), op)}")
-        limit_ids = [str(o.get("id")) for o in details(api, place, hashes[:MOST], start, now) if "sent too many events" in str(o.get("message"))]
-        if limit_ids:
-            slots = {}
-            for g in api.ask({"metric": "ErrorCount", "granularity": "HalfHour", "breakdown": ["PlaceVersion"], "filter": [here, {"dimension": "MessageHash", "values": limit_ids, "operation": "In"}], "startTime": stamp(start), "endTime": stamp(now)}):
-                for pt in g.get("dataPoints") or []:
-                    if (pt.get("value") or 0) > 0:
-                        slots[pt["time"][11:16]] = slots.get(pt["time"][11:16], 0) + pt["value"]
-            for slot, n in sorted(slots.items()):
-                tellt(f"- LIMIT {slot} {'few' if n < 5 else 'some' if n < 50 else 'many' if n < 500 else 'very many'}")
-        group = {}
-        for o in details(api, place, hashes[:MOST], start, now):
-            m = str(o.get("message") or "").lower()
-            k = "animation" if "animation" in m else "sound" if "load sound" in m else "asset" if "asset" in m and "failed" in m else None
-            if k:
-                group.setdefault(k, []).append(str(o.get("id")))
-        only = [here, {"dimension": "PlaceVersion", "values": [str(v) for v in versions if v >= version], "operation": "In"}]
-        where_seen = {}
-        for k, ids in group.items():
-            got = api.ask({"metric": "ErrorCount", "granularity": "HalfHour", "breakdown": ["PlaceVersion"], "filter": only + [{"dimension": "MessageHash", "values": ids, "operation": "In"}], "startTime": stamp(start), "endTime": stamp(now)})
-            slots = {}
-            for g in got:
-                for pt in g.get("dataPoints") or []:
-                    if (pt.get("value") or 0) > 0:
-                        slots[pt["time"]] = slots.get(pt["time"], 0) + pt["value"]
-            where_seen[k] = set(slots)
-            top = sum(sorted(slots.values(), reverse=True)[:2])
-            share = top / sum(slots.values()) if slots else 0
-            few = "one" if len(slots) == 1 else "two" if len(slots) == 2 else "a few" if len(slots) < 6 else "many"
-            tellt(f"- CLUMP {k}: in {few} half hours, the top two hold {'nearly all' if share > .9 else 'most' if share > .6 else 'some'}")
-            for cut in ("OperatingSystem", "Platform"):
-                try:
-                    by = by_key(api.ask({"metric": "ErrorCount", "granularity": "None", "breakdown": [cut], "filter": only + [{"dimension": "MessageHash", "values": ids, "operation": "In"}], "startTime": stamp(start), "endTime": stamp(now)}))
-                    tt = sum(t for _, t in by.values()) or 1
-                    names = " ".join(n for n in sorted(by, key=lambda n: -by[n][1]) if by[n][1] / tt > .2 and n in ("iOS", "Android", "Windows", "OSX", "PlayStation", "Xbox", "Phone", "Tablet", "Computer", "Console", "Desktop"))
-                    tellt(f"- CLUMP {k} by {cut}: mostly {names}")
-                except ApiError:
-                    tellt(f"- CLUMP {k} by {cut}: mostly unread")
-        common = set.intersection(*where_seen.values()) if where_seen else set()
-        tellt(f"- CLUMP all kinds together: {'share a half hour' if common else 'share none'}")
-        tot = lambda d: sum(d.values())
-        tellt(f"- TOTAL | since {version}: {rate(tot(still), np)} | newest: {rate(tot(newest), zp)} | last hour: {rate(tot(last), lp)} | older: {rate(tot(was), op)}")
-
 
     def script(key):
         return (*key[:2], key[2].split(":")[0], key[3])
@@ -450,8 +359,6 @@ def leaks(text, files):
     paths = set(files.values())
     found = []
     for one in text.split("\n"):
-        if text_fits(one):
-            continue
         fits = line.fullmatch(one)
         inside = fits and fits["inside"] or WORDS[0]
         ours = set(inside.split(", ")) <= set(WORDS) or (NEVER_COMES in one and (inside in WAITED_NAMES or inside in UNNAMED))
@@ -464,8 +371,6 @@ def main():
     if "--selftest" in sys.argv[1:]:
         selftest()
         return
-    global TEXTS_ON
-    TEXTS_ON = True
     universe, place = os.environ.get("UNIVERSE_ID", ""), os.environ.get("PLACE_ID", "")
     key, days = os.environ.get("ROBLOX_ANALYTICS_KEY", ""), os.environ.get("DAYS") or "3"
     version = os.environ.get("VERSION", "").strip().removeprefix("v")

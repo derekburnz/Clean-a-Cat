@@ -89,7 +89,6 @@ FUNNELS = [
 FIRST_MINUTE = (0.15, 0.30)
 FIRST_THREE = (0.15, 0.25)
 # Our own lines, set before any data was read: the share of players at a funnel step who never reach the next one.
-DEEP = False
 ONE_STEP = (0.10, 0.20)
 LOADING = (0.05, 0.15)  # of all sessions: left before the save loaded
 TEN_SECONDS = (0.05, 0.15)  # of first sessions: gone in the first 10 seconds
@@ -1238,25 +1237,6 @@ def read_players(api, now, since, days, say, place="", tally=None):
         return "being shown" if sum(numbers(api.ask(body))) > 0 else NO_DATA
 
     say("### What has arrived")
-    if DEEP:  # THROWAWAY: did Roblox drop this hour's steps, against our own count; nothing else is read
-        whole = now.replace(minute=0, second=0, microsecond=0)
-
-        def ratio(new, old):
-            part = new / old if old else 0
-            return "none before" if not old else "under half" if part < .5 else "fewer" if part < .83 else "about the same" if part < 1.2 else "more"
-
-        for back in range(5, 0, -1):
-            spans[f"new{back}"] = (whole - back * hour, whole - (back - 1) * hour)
-            own = tally.counts(*spans[f"new{back}"], "step_time", "CustomField1", {}).get("joined", 0) if tally else 0
-            told = []
-            for name in ("playtime_v3", "onboarding_v4", "quest_steps_v1", "wash_v4"):
-                try:
-                    mine = funnel(f"new{back}", name)
-                    told.append(f"{name} {ratio(mine[0][2] if mine else 0, own)}")
-                except ApiError:
-                    told.append(f"{name} unread")
-            say(f"- DEEP hour {(whole - back * hour).strftime('%H')}: {', '.join(told)}")
-        return failed
     check("Sessions since then", newest)
     check("New players", joins)
     check("Newest day of the custom events", arrived)
@@ -1948,8 +1928,6 @@ def main():
     if "--selftest" in sys.argv[1:]:
         selftest()
         return
-    global DEEP
-    DEEP = True
     universe, key = os.environ.get("UNIVERSE_ID", ""), os.environ.get("ROBLOX_ANALYTICS_KEY", "")
     if not universe.isdigit() or not key:
         sys.exit("UNIVERSE_ID and ROBLOX_ANALYTICS_KEY must be set.")
