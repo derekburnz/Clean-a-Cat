@@ -1,0 +1,1 @@
+- `foamFirst` a shorter Foam up in a save's first visit, as it was before version 138 (issue 5331). Needs washThorough; does nothing while that is off. No save or remote change. Goes live with its push; a day later read `wash_v4`, first session, scrubbed to foamed, against Dec 29.

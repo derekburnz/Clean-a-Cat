@@ -3675,7 +3675,11 @@ function ScrubController.thoroughLather(v: Visit, cat: Cat, point: Vector3, trav
 		work,
 		pivot:PointToObjectSpace(point),
 		math.min(travel, ScrubRules.MAX_RUB_PER_STEP),
-		Rules.timesOf(Rules.FOAM_STUDS, ScrubController.spongeLevel()),
+		Rules.foamStuds(
+			LiveFlags.isOn,
+			Players.LocalPlayer:GetAttribute("Visits"), -- StarterRules.VISITS_ATTRIBUTE
+			ScrubController.spongeLevel()
+		),
 		Rules.timesOf(Rules.FOAM_REACH, ScrubController.spongeLevel()),
 		Rules.FOAM_MISS,
 		seconds

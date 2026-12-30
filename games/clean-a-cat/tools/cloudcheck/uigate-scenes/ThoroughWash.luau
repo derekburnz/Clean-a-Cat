@@ -9,6 +9,8 @@
 --   * with the starter tools, a wash by a hand that stays on one spot is not at least 1.4 times a sweeping one's
 --   * scrub, foam and rinse together do not take 1.3 to 2 times as long as with the switch off, or better tools are
 --     no quicker than the starter ones
+--   * (foamFirst, issue 5331) Foam up in a save's first visit is not at least a fifth shorter than from the second on,
+--     or the scrub or the rinse changes with it
 -- Nothing is drawn; the scenes show no window. One size: a wash is the same work at each.
 local h = ...
 
@@ -228,6 +230,7 @@ local function staged(body)
 		for _, flag in FLAGS do
 			h.flag(flag, true)
 		end
+		h.flag("foamFirst", false) -- on in its own scene only
 		UIShim.setProjecting(true)
 		local realFrame = workspace.CurrentCamera.CFrame
 		if not started then
@@ -349,6 +352,27 @@ local function total(took)
 	return took.scrub + took.lather + took.rinse
 end
 
+local function washMean(tools)
+	own(tools)
+	-- one wash's steps move by a second or so with where the hand happens to be as he turns: a mean of four
+	-- the same cats and the same foam each time, whatever scenes ran before: his box, which the hand
+	-- follows, grows with the foam puffs, and those lie at random
+	catId = 7000
+	math.randomseed(5160)
+	local sum = { scrub = 0, lather = 0, rinse = 0 }
+	for _, start in { 0.1, 0.3 } do
+		for _, cat in { { "Biscuit", 3 }, { "Butterscotch", 2 } } do
+			local took = wash(cat[1], cat[2], function()
+				return sweep(start)
+			end, 60)
+			for step in sum do
+				sum[step] += took[step] / 4
+			end
+		end
+	end
+	return sum
+end
+
 local function say(took)
 	return string.format("scrub %.1f, foam %.1f, rinse %.1f", took.scrub, took.lather, took.rinse)
 end
@@ -384,24 +408,7 @@ return {
 			staged(function()
 				local function mean(on, tools)
 					h.flag("washThorough", on)
-					own(tools)
-					-- one wash's steps move by a second or so with where the hand happens to be as he turns: a mean of four
-					-- the same cats and the same foam each time, whatever scenes ran before: his box, which the hand
-					-- follows, grows with the foam puffs, and those lie at random
-					catId = 7000
-					math.randomseed(5160)
-					local sum = { scrub = 0, lather = 0, rinse = 0 }
-					for _, start in { 0.1, 0.3 } do
-						for _, cat in { { "Biscuit", 3 }, { "Butterscotch", 2 } } do
-							local took = wash(cat[1], cat[2], function()
-								return sweep(start)
-							end, 60)
-							for step in sum do
-								sum[step] += took[step] / 4
-							end
-						end
-					end
-					return sum
+					return washMean(tools)
 				end
 				local before = mean(false, {})
 				local starter = mean(true, {})
@@ -429,6 +436,40 @@ return {
 					or one.rinse < starter.rinse * 1.2
 				then
 					fail(`a hand on one spot took {say(one)}, sweeping {say(starter)}`)
+				end
+			end),
+		},
+		{
+			"ThoroughFirst",
+			staged(function()
+				h.flag("washThorough", true)
+				local me = Players.LocalPlayer
+				local real = me:GetAttribute("Visits")
+				local function mean(on, visits)
+					h.flag("foamFirst", on)
+					me:SetAttribute("Visits", visits)
+					return washMean({})
+				end
+				local ok, why = pcall(function()
+					local now = mean(false, 1)
+					local first = mean(true, 1)
+					local second = mean(true, 2)
+					local all = `off: {say(now)}; first visit: {say(first)}; second: {say(second)}`
+					if first.lather > now.lather * 0.8 then
+						fail(`Foam up is no shorter in the first visit ({all})`)
+					end
+					if math.abs(second.lather - now.lather) > 0.1 then
+						fail(`Foam up changed from the second visit on ({all})`)
+					end
+					for _, step in { "scrub", "rinse" } do
+						if math.abs(first[step] - now[step]) > now[step] * 0.15 then
+							fail(`the {step} changed too ({all})`)
+						end
+					end
+				end)
+				me:SetAttribute("Visits", real)
+				if not ok then
+					error(why, 0)
 				end
 			end),
 		},
