@@ -1238,6 +1238,54 @@ def read_players(api, now, since, days, say, place="", tally=None):
         return "being shown" if sum(numbers(api.ask(body))) > 0 else NO_DATA
 
     say("### What has arrived")
+    if DEEP:  # THROWAWAY: the wash with and without the longer steps and the damp dry
+        at = lambda text: datetime.strptime(text, "%Y-%m-%dT%H").replace(tzinfo=timezone.utc)
+        spans["off"], spans["on"], spans["dayago"], spans["plain"] = (
+            (at("2026-12-30T16"), at("2026-12-30T22")),
+            (at("2026-12-30T05"), at("2026-12-30T15")),
+            (at("2026-12-29T16"), at("2026-12-29T22")),
+            (at("2026-12-29T05"), at("2026-12-29T15")),
+        )
+        spans["taps"], spans["notaps"] = (at("2026-12-30T00"), at("2026-12-30T22")), (at("2026-12-29T00"), at("2026-12-29T22"))
+
+        def size(mine, theirs):
+            far = mine[0] / max(mine[1], 1) - theirs[0] / max(theirs[1], 1)
+            return ("same" if abs(far) < .01 else "hair" if abs(far) < .02 else "little" if abs(far) < .05 else "clear" if abs(far) < .1 else "far") + ("" if abs(far) < .01 else "+" if far > 0 else "-")
+
+        def reach(when, name, start, end, only):
+            rows = {one[1]: one[2] for one in funnel(when, name, **only) if one[0].isdigit()}
+            return max(rows.get(start, 0) - rows.get(end, 0), 0), rows.get(start, 0)
+
+        def told(name, start, end, only, *sides):
+            out = []
+            for new, old in sides:
+                mine, theirs = reach(new, name, start, end, only), reach(old, name, start, end, only)
+                word = against(*mine, *theirs).split(" ")[0]
+                out.append("few" if word == "too" else size(mine, theirs) + ("!" if word != "no" else ""))
+            say(f"- DEEP {safe(name)} {safe(start)} to {safe(end)}: {' '.join(out)}")
+
+        first_only = {"CustomField1": ["first_session"]}
+        four = (("off", "on"), ("off", "dayago"), ("on", "plain"), ("taps", "notaps"))
+        first_only = {"CustomField1": ["first_session"]}
+        for sessions in ("first_session", "later_session"):
+            for title, sides in (("off dayago", ("off", "dayago")), ("on plain", ("on", "plain")), ("off on", ("off", "on"))):
+                sets = [[one for one in funnel(when, "wash_v4", CustomField1=[sessions]) if one[0].isdigit()] for when in sides]
+                rows = [{b[1]: (max(a[2] - b[2], 0), a[2]) for a, b in zip(one, one[1:])} for one in sets]
+                out = []
+                for label, mine in rows[0].items():
+                    theirs = rows[1].get(label, (0, 0))
+                    word = against(*mine, *theirs).split(" ")[0]
+                    out.append(safe(label) + " " + ("few" if word == "too" else size(mine, theirs) + ("!" if word != "no" else "")))
+                say(f"- DEEP {sessions} {title}: {', '.join(out)}")
+        for label_from, label_to in (("bow", "photo_taken"), ("clipped", "photo_taken"), ("in_tub", "paid")):
+            out = []
+            for block in range(11, 23):
+                spans[f"h{block}"] = (at(f"2026-12-30T{block}"), at(f"2026-12-30T{block}") + hour)
+                mine, theirs = reach(f"h{block}", "wash_v4", label_from, label_to, first_only), reach("dayago", "wash_v4", label_from, label_to, first_only)
+                word = against(*mine, *theirs).split(" ")[0]
+                out.append(f"{block} " + ("few" if word == "too" else size(mine, theirs) + ("!" if word != "no" else "")))
+            say(f"- DEEP hours {label_from} to {label_to}: {', '.join(out)}")
+        return failed
     check("Sessions since then", newest)
     check("New players", joins)
     check("Newest day of the custom events", arrived)
@@ -1302,40 +1350,6 @@ def read_players(api, now, since, days, say, place="", tally=None):
     # (questTapClaim), or by itself when its card is in plain view (mainQuestPays), so there is no Claim to miss then.
     # wash_v4 holds more players than onboarding and the quests do (read on live 2026-12-28; why is not known). So a drop
     # from paid to first_coins is who is counted, and only one from first_coins to the quest is a quest not counted.
-    if DEEP:  # THROWAWAY: the wash with and without the longer steps and the damp dry
-        at = lambda text: datetime.strptime(text, "%Y-%m-%dT%H").replace(tzinfo=timezone.utc)
-        spans["off"], spans["on"], spans["dayago"], spans["plain"] = (
-            (at("2026-12-30T16"), at("2026-12-30T22")),
-            (at("2026-12-30T05"), at("2026-12-30T15")),
-            (at("2026-12-29T16"), at("2026-12-29T22")),
-            (at("2026-12-29T05"), at("2026-12-29T15")),
-        )
-        spans["taps"], spans["notaps"] = (at("2026-12-30T00"), at("2026-12-30T22")), (at("2026-12-29T00"), at("2026-12-29T22"))
-
-        def size(mine, theirs):
-            far = mine[0] / max(mine[1], 1) - theirs[0] / max(theirs[1], 1)
-            return ("same" if abs(far) < .01 else "hair" if abs(far) < .02 else "little" if abs(far) < .05 else "clear" if abs(far) < .1 else "far") + ("" if abs(far) < .01 else "+" if far > 0 else "-")
-
-        def reach(when, name, start, end, only):
-            rows = {one[1]: one[2] for one in funnel(when, name, **only) if one[0].isdigit()}
-            return max(rows.get(start, 0) - rows.get(end, 0), 0), rows.get(start, 0)
-
-        def told(name, start, end, only, *sides):
-            out = []
-            for new, old in sides:
-                mine, theirs = reach(new, name, start, end, only), reach(old, name, start, end, only)
-                word = against(*mine, *theirs).split(" ")[0]
-                out.append("few" if word == "too" else size(mine, theirs) + ("!" if word != "no" else ""))
-            say(f"- DEEP {safe(name)} {safe(start)} to {safe(end)}: {' '.join(out)}")
-
-        four = (("off", "on"), ("off", "dayago"), ("on", "plain"), ("taps", "notaps"))
-        first_only = {"CustomField1": ["first_session"]}
-        for start, end in (("in_tub", "scrubbed"), ("scrubbed", "foamed"), ("foamed", "rinsed"), ("rinsed", "clipped"), ("in_tub", "photo_taken"), ("in_tub", "paid")):
-            told("wash_v4", start, end, first_only, *four)
-        for start, end in (("cat2_in_tub", "cat2_mud_off"), ("cat2_mud_off", "cat2_foamed"), ("cat2_in_tub", "cat2_paid"), ("cat3_in_tub", "cat3_mud_off"), ("cat3_in_tub", "cat3_paid"), ("helper_hired", "cat2_taken")):
-            told("onboarding_v4", start, end, {}, *four)
-        told("playtime_v3", "played_1m", "played_3m", {}, *four)
-        told("playtime_v3", "played_1m", "played_5m", {}, *four)
     check("One wash paid but not in the onboarding funnel", between("paid", "coins", ONE_STEP))
     check("One wash paid but first quest not counted", between("coins", "two", ONE_STEP))
     check("Played three minutes, first quest not counted", between("three_minutes", "two", ONE_STEP))
