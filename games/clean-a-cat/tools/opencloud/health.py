@@ -525,7 +525,13 @@ def read_players(api, now, since, days, say, place="", tally=None):
             wanted += [{"dimension": cut, "values": values, "operation": "In"} for cut, values in only.items()]
             start, end = spans[when]
             body = {"metric": "FunnelUserTotalCount", "granularity": "None", "breakdown": ["FunnelStep"], "filter": wanted}
-            found = by_key(api.ask({**body, "startTime": stamp(start), "endTime": stamp(end)}))
+            for go in range(4):
+                try:
+                    found = by_key(api.ask({**body, "startTime": stamp(start), "endTime": stamp(end)}))
+                    break
+                except ApiError as error:
+                    if go == 3 or "HTTP 5" not in str(error):
+                        raise
             kept[key] = [(step, *found[step]) for step in sorted(found, key=step_order)]
         return [one for one in kept[key] if last is None or (one[0].isdigit() and int(one[0]) <= last)]
 
