@@ -237,6 +237,8 @@ Its steps, checked against the goals players get on 2026-12-25 (issue 4533; `Sha
 - `event_v1` stops while it is on. Leave out the day it goes on: Roblox counts the ten funnels by the UTC day.
 - In words: `health.yml` with `since`, lines "Steps inside the ten quests".
 
+On in live since 2026-12-29 23:27 UTC (version 135); the first whole day is 2026-12-30. On live Spa Level 2 is free, so `q9_enough_coins` always comes together with `q9_shown`: the space between them says nothing.
+
 **claim_wait** (switch `claimWait`, issue 4486) says why a quest is not counted. One custom event a finished main quest: value the seconds it waited in that visit, field 1 the quest's id, field 2 `claimed` or `left`. Many `left` on `wash1` are players who quit with the first Claim in front of them; a high average on `claimed` is a Claim that is not seen.
 
 **build_wait** (switch `buildWait`, issue 4590) says whether a running build makes players leave. Derek, 2026-12-25: "checks if players leave while waiting for a construction, and if so, which construction". A custom event, because all ten funnels are in use. One for each build a player waited on in a visit, sent as that wait ends.
