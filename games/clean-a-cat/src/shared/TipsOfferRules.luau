@@ -15,6 +15,8 @@ TipsOfferRules.AFTER_WASHES = 5
 -- a player who went straight from cat to cat never stood free, so the ask line alone never showed it.
 TipsOfferRules.LOOK_SECONDS = 15
 TipsOfferRules.LOOK_EVERY = 0.25
+-- A card the next wash took away sooner than this was hardly read (Studio, 2026-12-30: 3.7 s): it comes again later.
+TipsOfferRules.READ_SECONDS = 8
 
 -- Every switch the offer needs: its own, the line and the card it shows in, and the saved setting it turns off.
 TipsOfferRules.NEEDS = table.freeze({
@@ -60,6 +62,11 @@ function TipsOfferRules.washes(profile: unknown, badges: unknown, visit: number)
 		number(field(badges, "washes")),
 		visit
 	)
+end
+
+-- Whether the card is over for good as it goes: answered, or up long enough to be read (`seconds`, all its times added).
+function TipsOfferRules.over(answered: boolean, seconds: number): boolean
+	return answered or seconds >= TipsOfferRules.READ_SECONDS
 end
 
 export type State = {
