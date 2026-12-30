@@ -38,7 +38,7 @@ WashThoroughRules.PUFFS = WashThoroughRules.SIDES * WashThoroughRules.SPOTS -- o
 WashThoroughRules.TURN = math.pi / 2 -- radians from one side to the next
 -- by the Sponge's level (1 to 3)
 WashThoroughRules.SCRUB_TIMES = table.freeze({ 1.5, 1.1, 0.9 }) :: { number }
-WashThoroughRules.FOAM_STUDS = table.freeze({ 1.6, 1.05, 0.55 }) :: { number } -- of rubbing a spot takes
+WashThoroughRules.FOAM_STUDS = table.freeze({ 2.6, 1.5, 0.55 }) :: { number } -- of rubbing a spot takes
 WashThoroughRules.SCRUB_FULL = 0.95 -- share of the mud at which the scrub's bar is full
 WashThoroughRules.RINSE_SOAK = 0.14 -- seconds of water a spot's foam takes with the starter Shower
 -- Studs round the finger that the foam and the water reach. Their own numbers, not the sponge's radius: at the best
