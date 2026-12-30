@@ -223,21 +223,28 @@ local function checkMore(scroll, fail)
 	if whole == 0 or cut == 0 then
 		fail("%d whole rows in view and %d cut ones", whole, cut)
 	end
-	-- down to the end: the thumb is at its track's foot and the fade is gone; then back up
+	-- down to the end: the thumb is at its track's foot and the fade is gone; then back up. In both units the engine may
+	-- count CanvasPosition in (issue 5336; Studio: on-screen px)
 	local top = thumb.AbsolutePosition.Y
-	scroll.CanvasPosition = Vector2.new(0, 10000)
-	h.UIShim.advance(0.1)
-	if thumb.AbsolutePosition.Y <= top or math.abs(bottom(thumb) - bottom(track)) > 1.5 then
-		fail("the bar does not follow the list to its end")
+	for _, screenPx in { true, false } do
+		h.UIShim.canvasInScreenPx = screenPx
+		local reach = scroll.AbsoluteCanvasSize.Y - scroll.AbsoluteWindowSize.Y
+		local unit = if screenPx then 1 else track.AbsoluteSize.X / 12
+		scroll.CanvasPosition = Vector2.new(0, reach / unit)
+		h.UIShim.advance(0.1)
+		if thumb.AbsolutePosition.Y <= top or math.abs(bottom(thumb) - bottom(track)) > 1.5 then
+			fail("the bar does not follow the list to its end (screen px: %s)", tostring(screenPx))
+		end
+		if fade.Visible then
+			fail("the fade stays at the list's end (screen px: %s)", tostring(screenPx))
+		end
+		scroll.CanvasPosition = Vector2.zero
+		h.UIShim.advance(0.1)
+		if not fade.Visible or math.abs(thumb.AbsolutePosition.Y - top) > 1 then
+			fail("the bar and the fade do not come back at the top")
+		end
 	end
-	if fade.Visible then
-		fail("the fade stays at the list's end")
-	end
-	scroll.CanvasPosition = Vector2.zero
-	h.UIShim.advance(0.1)
-	if not fade.Visible or math.abs(thumb.AbsolutePosition.Y - top) > 1 then
-		fail("the bar and the fade do not come back at the top")
-	end
+	h.UIShim.canvasInScreenPx = nil
 end
 
 local function check(what)
@@ -288,7 +295,11 @@ local function check(what)
 	-- the rows add up to the total, and nothing in one runs into its amount
 	local sum, rows = 0, 0
 	for _, row in card:GetDescendants() do
-		if row:IsA("GuiObject") and string.sub(row.Name, 1, 4) == "Row_" and shownIn(row, gui()) then
+		if
+			row:IsA("GuiObject")
+			and string.sub(row.Name, 1, 4) == "Row_"
+			and shownIn(row, gui())
+		then
 			rows += 1
 			local say, value = row:FindFirstChild("Say"), row:FindFirstChild("Value")
 			sum += tonumber(string.sub(value.Text, 2))
@@ -384,7 +395,10 @@ return {
 				task.delay(0.3 + 0.12 + 0.13 * 4 + 0.28 + 0.2, function()
 					local burst = find("Burst", "Stars")
 					local claim = find("NextCat", "Card")
-					if not (burst and #burst:GetChildren() >= 5) and not game:GetService("GuiService").ReducedMotionEnabled then
+					if
+						not (burst and #burst:GetChildren() >= 5)
+						and not game:GetService("GuiService").ReducedMotionEnabled
+					then
 						error("recapStars: no burst at 5 of 5")
 					end
 					if not claim or not claim.Active then
