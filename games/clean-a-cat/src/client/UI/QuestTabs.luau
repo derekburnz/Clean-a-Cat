@@ -621,17 +621,17 @@ local function rowAll(): number?
 	return if inTabRow() and rowFits then nil else awardsAll()
 end
 
--- (titlesTab, issue 5220) The titles by achievement while they have their own tab, else nil: they stay under the tracks.
-local function titleGroups(): { QuestTabsViewRules.TitleGroup }?
+-- (titlesTab, issue 5220) The titles while they have their own tab, else nil: they stay under the tracks.
+local function titleList(): QuestTabsViewRules.TitleList?
 	if not LiveFlags.isOn(QuestTabsViewRules.TITLES_FLAG) then
 		return nil
 	end
-	local groups = QuestTabsViewRules.titleGroups(awards)
-	return if #groups > 0 then groups else nil
+	local list = QuestTabsViewRules.titleList(awards)
+	return if list.total > 0 then list else nil
 end
 
 function QuestTabs.hasTitles(): boolean
-	return titleGroups() ~= nil
+	return titleList() ~= nil
 end
 
 local function wear(id: string)
@@ -720,7 +720,8 @@ end
 
 function QuestTabs.height(tab: QuestTabsViewRules.Tab, s: Sizes): number
 	if tab == "titles" then
-		return TitleCards.height(titleGroups() or {})
+		local list = titleList()
+		return if list then TitleCards.height(list) else 0
 	end
 	if tab == "pass" then
 		local state = passState
@@ -757,7 +758,10 @@ function QuestTabs.draw(tab: QuestTabsViewRules.Tab, holder: Instance, s: Sizes)
 	elseif tab == "awards" then
 		drawAwards(holder, s)
 	elseif tab == "titles" then
-		TitleCards.draw(titleGroups() or {}, holder, wear)
+		local list = titleList()
+		if list then
+			TitleCards.draw(list, holder, wear)
+		end
 	end
 end
 

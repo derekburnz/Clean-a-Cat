@@ -37,6 +37,9 @@ QuestTabsViewRules.ROUND = 5
 -- (switch titlesTab, issue 5220) the titles leave the foot of the Achievements tab for a tab of their own
 QuestTabsViewRules.TITLES_FLAG = "titlesTab"
 QuestTabsViewRules.TAKE_OFF = "Take off"
+QuestTabsViewRules.TITLES_OWNED = "Your titles"
+QuestTabsViewRules.TITLES_NEXT = "Next to win"
+QuestTabsViewRules.TITLES_HOW = "Win stars in Achievements"
 
 export type Tab = "today" | "week" | "awards" | "titles" | "pass"
 
@@ -325,94 +328,71 @@ function QuestTabsViewRules.titleLine(title: Title): string
 	return if title.from then `From {title.from}` else "Win more stars"
 end
 
--- (titlesTab) One title as its tab draws it, and the achievement that gives it with its three titles.
+-- (titlesTab) One title as its tab draws it.
 export type TitleTile = {
 	id: string,
 	name: string,
+	icon: string, -- what it adds to; for one not won yet the achievement that gives it
+	line: string, -- what it gives while worn: "+3% faster wash"
 	owned: boolean,
 	worn: boolean,
-	bonus: string, -- what it gives while worn: "+3%"
 	stars: string, -- the stars won of those it asks for: "1/3"
-	rank: number, -- 1 bronze, 2 silver, 3 gold
+	track: string, -- the achievement's name: "Wash cats"
 }
-export type TitleGroup = {
-	id: string, -- the track's
-	name: string, -- "Wash cats"
-	icon: string,
-	perk: string, -- what its titles add to: "Faster wash"
-	perkIcon: string,
-	tiles: { TitleTile },
+export type TitleList = {
+	worn: TitleTile?,
+	owned: { TitleTile }, -- in the achievements' order, so a tile keeps its place when it is worn
+	next: { TitleTile }, -- the next title of each achievement, not every one still locked
+	total: number, -- every title there is
 }
 
-local function percent(share: number): string
-	return `+{math.floor(share * 100 + 0.5)}%`
-end
-
--- The titles by achievement, in the order the server sends the tracks. A title this build does not know is left out.
-function QuestTabsViewRules.titleGroups(awards: Awards): { TitleGroup }
-	local out: { TitleGroup } = {}
+-- A title this build does not know is left out.
+function QuestTabsViewRules.titleList(awards: Awards): TitleList
+	local out: TitleList = { worn = nil, owned = {}, next = {}, total = 0 }
 	for _, track in awards.tracks do
-		local group: TitleGroup? = nil
+		local waits = true -- this achievement's next title is still to come
 		for _, title in awards.titles do
 			local rule = TitleRules.get(title.id)
-			if rule and rule.track == track.id then
-				local words = PerkRules.SAY[rule.perk] or ""
-				local into: TitleGroup = group
-					or {
-						id = track.id,
-						name = track.name,
-						icon = track.icon,
-						perk = string.upper(string.sub(words, 1, 1)) .. string.sub(words, 2),
-						perkIcon = TitleRules.PERK_ICON[rule.perk] or "Star",
-						tiles = {},
-					}
-				group = into
-				table.insert(into.tiles, {
-					id = title.id,
-					name = title.name,
-					owned = title.owned,
-					worn = title.worn,
-					bonus = percent(TitleRules.wornShare(rule)),
-					stars = `{math.min(track.won, rule.tier)}/{rule.tier}`,
-					rank = #into.tiles + 1,
-				})
+			if rule == nil or rule.track ~= track.id then
+				continue
 			end
-		end
-		if group then
-			table.insert(out, group)
+			out.total += 1
+			local tile: TitleTile = {
+				id = title.id,
+				name = title.name,
+				icon = if title.owned
+					then TitleRules.PERK_ICON[rule.perk] or "Star"
+					else track.icon,
+				line = `+{math.floor(TitleRules.wornShare(rule) * 100 + 0.5)}% {PerkRules.SAY[rule.perk] or ""}`,
+				owned = title.owned,
+				worn = title.worn,
+				stars = `{math.min(track.won, rule.tier)}/{rule.tier}`,
+				track = track.name,
+			}
+			if title.owned then
+				table.insert(out.owned, tile)
+				if title.worn then
+					out.worn = tile
+				end
+			elseif waits then
+				waits = false
+				table.insert(out.next, tile)
+			end
 		end
 	end
 	return out
 end
 
-export type Wearing = {
-	name: string?, -- the worn title, nil for none
-	line: string, -- what it gives, or how to get or wear one
-	owned: number,
-	total: number,
-}
-
--- The card at the top of the Titles tab.
-function QuestTabsViewRules.wearing(groups: { TitleGroup }): Wearing
-	local out: Wearing = { name = nil, line = "", owned = 0, total = 0 }
-	for _, group in groups do
-		for _, tile in group.tiles do
-			out.total += 1
-			if tile.owned then
-				out.owned += 1
-			end
-			if tile.worn then
-				out.name = tile.name
-				out.line = `{tile.bonus} {string.lower(group.perk)}, on your spa sign`
-			end
-		end
+-- The words of the card at the top of the Titles tab: the title worn, or how to get or wear one.
+function QuestTabsViewRules.wornWords(list: TitleList): (string, string)
+	local worn = list.worn
+	if worn then
+		return worn.name, `{worn.line}, on your spa sign`
 	end
-	if out.name == nil then
-		out.line = if out.owned > 0
+	return "No title on",
+		if #list.owned > 0
 			then "Tap a title to wear it"
 			else "Win 3 stars in an achievement to get one"
-	end
-	return out
 end
 
 -- How many stars wait for a Claim (the Awards tab's red dot).
