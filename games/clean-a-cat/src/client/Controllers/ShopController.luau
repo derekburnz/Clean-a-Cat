@@ -191,9 +191,11 @@ function ShopController.Start()
 		if not LiveFlags.isOn(StoreTabRules.FLAG) then
 			return
 		end
-		local show: ((kind: string) -> boolean)? = if crateWindow then crateWindow.show else nil
+		local show: ((kind: string, shop: boolean?) -> boolean)? = if crateWindow
+			then crateWindow.show
+			else nil
 		if kind == "crate" and show then
-			show(CrateRules.SHOP_KIND)
+			show(CrateRules.SHOP_KIND, true)
 		elseif kind == "starter" and starter() ~= nil then
 			UI.open(StarterViewRules.WINDOW)
 		elseif
