@@ -296,16 +296,15 @@ return {
 					h.flag(flag, true)
 				end
 				local out = {}
-				for _, long in { false, true } do
+				-- the finger beside him from the start, on one cat for each length of wash
+				local spot = SPOTS[3]
+				for index, cat in CATS do
+					local long = index == 2
 					h.flag("washThorough", long)
-					for _, cat in CATS do
-						for _, spot in { SPOTS[2], SPOTS[3] } do
-							for _, still in { false, true } do
-								local tool, wet = hidden(cat[1], cat[2], spot[1], spot[2], long, still)
-								if tool > HIDDEN or wet > HIDDEN then
-									table.insert(out, `{cat[1]} {spot[1]},{spot[2]} {if long then "long " else ""}{if still then "still " else ""}{math.round(tool * 100)}% {math.round(wet * 100)}%`)
-								end
-							end
+					for _, still in { false, true } do
+						local tool, wet = hidden(cat[1], cat[2], spot[1], spot[2], long, still)
+						if tool > HIDDEN or wet > HIDDEN then
+							table.insert(out, `{cat[1]}{if still then ", still" else ""}: {math.round(tool * 100)}% and {math.round(wet * 100)}%`)
 						end
 					end
 				end

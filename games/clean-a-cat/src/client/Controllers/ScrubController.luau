@@ -3331,7 +3331,11 @@ function ScrubController.holdTool(
 	ScrubController.heldAt = if pressed and ray then { ray = ray, kind = kind } else nil
 	if result == nil and v.rinsing and camera and LiveFlags.isOn(Rest.FLAG) then
 		local box, size = cat.model:GetBoundingBox()
-		middle = Rest.front(camera.CFrame.Position, camera.CFrame.LookVector, box, size)
+		middle = Rest.front(camera.CFrame.Position, camera.CFrame.LookVector, box.Position, {
+			box.XVector * size.X,
+			box.YVector * size.Y,
+			box.ZVector * size.Z,
+		})
 		ScrubController.waterTo = box.Position
 	end
 	ToolOnCat.at(

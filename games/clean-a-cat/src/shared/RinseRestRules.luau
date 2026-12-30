@@ -59,14 +59,15 @@ end
 -- How far in front of him the shower is held, in studs: it is drawn a little behind the point it is held at.
 RinseRestRules.CLEAR = 0.5
 
--- The middle of the side of his box (`box`, `size`) that a camera at `eye` looking along `look` sees, CLEAR nearer to
+-- The middle of the side of his box (its `middle`, and its three edges as `sides`) that a camera at `eye` looking along `look` sees, CLEAR nearer to
 -- it, and never past halfway to it.
-function RinseRestRules.front(eye: Vector3, look: Vector3, box: CFrame, size: Vector3): Vector3
-	local deep = math.abs(box.XVector:Dot(look)) * size.X
-		+ math.abs(box.YVector:Dot(look)) * size.Y
-		+ math.abs(box.ZVector:Dot(look)) * size.Z
-	local far = math.max((box.Position - eye):Dot(look), 0)
-	return box.Position - look * math.min(deep / 2 + RinseRestRules.CLEAR, far / 2)
+function RinseRestRules.front(eye: Vector3, look: Vector3, middle: Vector3, sides: { Vector3 }): Vector3
+	local deep = 0
+	for _, side in sides do
+		deep += math.abs(side:Dot(look))
+	end
+	local far = math.max((middle - eye):Dot(look), 0)
+	return middle - look * math.min(deep / 2 + RinseRestRules.CLEAR, far / 2)
 end
 
 return table.freeze(RinseRestRules)
