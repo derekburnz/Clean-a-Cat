@@ -231,6 +231,20 @@ return function()
 				expect(NotifyAskRules.offered(false, isOn, true, true)).to.equal(false)
 			end)
 
+			it("names the daily gift only where that message can be sent (comeBackReal)", function()
+				local EVENT = NotifyAskRules.EVENT_FLAG
+				local both = flags({ EVENT, "comeBackReal", "comeBackNotify" })
+				expect(NotifyAskRules.bubble(both, true)).to.equal(NotifyAskRules.BUBBLE_DAILY)
+				expect(string.find(NotifyAskRules.BUBBLE_DAILY.line, "daily gift", 1, true)).to.be.ok()
+				expect(NotifyAskRules.bubble(both, nil)).to.equal(NotifyAskRules.BUBBLE_EVENT)
+				expect(NotifyAskRules.bubble(both, false)).to.equal(NotifyAskRules.BUBBLE_EVENT)
+				for _, one in { "comeBackReal", "comeBackNotify" } do
+					expect(NotifyAskRules.bubble(flags({ EVENT, one }), true)).to.equal(
+						NotifyAskRules.BUBBLE_EVENT
+					)
+				end
+			end)
+
 			it("can send the event message on dev and live, with the key only", function()
 				local NotifyRules = require(game:GetService("ReplicatedStorage").Shared.NotifyRules)
 				expect(NotifyRules.canSendEvent(10778775478, true)).to.equal(true)

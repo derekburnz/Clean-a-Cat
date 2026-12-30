@@ -9,6 +9,7 @@
 --   * the bar goes back, or stands still while the dryer blows
 --   * he rests with a dry side in hand while another is damp, was not shown from all four sides, or faces away after
 --   * staying on one spot is not at least 1.7 times as slow as sweeping, or the best dryer is no quicker
+--   * the show-how finger points at another place than the dot
 --   * a damp patch, or the dot, is left over once he is dry
 --   * a whole wash, mud to dry coat, with the longer wash (washThorough) on too, is not over in time
 -- and when a new save's first cats, or the switch off, do not get the old dry of 3.5 seconds with no patches.
@@ -215,6 +216,16 @@ local function dry(use, kind, input, name, most, knock)
 	advance(12) -- he stands still at his front
 	if tiles() < 20 then
 		fail(`{label}: only {tiles()} damp patches on him`)
+	end
+	-- the show-how finger and the dot name one place (a box beside the spot sends the finger to its middle)
+	local spot, box = ScrubController.hintSpot()
+	local dot = workspace:FindFirstChild("PH_SideDot", true)
+	if dot == nil then
+		fail(`{label}: no dot on a damp cat nobody dries`)
+	end
+	local dotAt = dot.Adornee.Position
+	if spot == nil or box ~= nil or (spot - dotAt).Magnitude > 0.3 then
+		fail(`{label}: the finger points at {spot}, the dot is at {dotAt}`)
 	end
 	local hand = pointer(input)
 	use(hand)

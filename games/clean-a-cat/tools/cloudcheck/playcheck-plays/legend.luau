@@ -67,18 +67,19 @@ function Play.run()
 		end
 		return n
 	end
-	-- until the Legendary walked in: the first cat is asked for, so the line fills, then each wash frees a place
+	-- until the Legendary walked in: the first cat is asked for, so the line fills, then each wash frees a place. One
+	-- rolled before, still waiting in the line, is the scripted one: it gets the mark and no notice.
 	local function waitFor(bot)
 		bot:up("RequestCat")
 		task.wait(8)
 		for _ = 1, 6 do
-			if told(bot) > 0 then
+			if told(bot) > 0 or cats(bot) ~= nil then
 				return true
 			end
 			serve(bot, 1) -- a free place in the line
 			task.wait(6)
 		end
-		return told(bot) > 0
+		return told(bot) > 0 or cats(bot) ~= nil
 	end
 
 	for index = 1, 4 do
@@ -116,7 +117,8 @@ function Play.run()
 		if CatRules.rarityOf(cats(bot)) ~= "Legendary" then
 			fail("the scripted cat is no Legendary", cats(bot))
 		end
-		if told(bot) ~= 1 then
+		local rolled = told(bot) == 0 and cats(bot) ~= nil -- it was in the line already
+		if told(bot) ~= (if rolled then 0 else 1) then
 			fail("its notice came another number of times than once", told(bot))
 		end
 		local place, entry = nil, nil
@@ -132,7 +134,7 @@ function Play.run()
 		if entry.reserved ~= true then
 			fail("a helper may take the Legendary", bot.name)
 		end
-		if entry.dirt ~= Rules.DIRT then
+		if not rolled and entry.dirt ~= Rules.DIRT then
 			fail("the Legendary has another dirt level", entry.dirt)
 		end
 		-- wash the line until it is served
@@ -149,7 +151,7 @@ function Play.run()
 		end
 		serve(bot, 1)
 		task.wait(8)
-		if told(bot) ~= 1 then
+		if told(bot) ~= (if rolled then 0 else 1) then
 			fail("a second Legendary was scripted", bot.name)
 		end
 		bot:leave()

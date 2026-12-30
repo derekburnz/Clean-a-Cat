@@ -21,7 +21,7 @@ import foam_wrap_sheet as F
 SCALE = 1.5  # ScrubController CAT_SCALE: the numbers below are studs on the tub cat
 CELL, SMALLEST, THICK, MOST, CLEAR = 0.52 / SCALE, 0.24 / SCALE, 0.02 / SCALE, 96, 0.25
 WET_DARKEN, DAMP = 0.3, 0.5
-COOL = np.array([92, 122, 158]) / 255
+COOL, BLUE = np.array([92, 122, 158]) / 255, np.array([120, 178, 225]) / 255
 DROP, DROP_COLOR = 0.1 / SCALE, np.array([176, 222, 255]) / 255
 SKIP = ("_Mud", "_Tangle", "_Fluff", "_Lather", "_Cake", "_Claw")
 
@@ -34,7 +34,8 @@ def damp(fur):
     fur = np.array(fur)
     if light(fur) < 0.3:
         return fur + (COOL - fur) * 0.3
-    return fur * 0.74 + (COOL - fur * 0.74) * 0.14
+    wet = fur * 0.74 + (COOL - fur * 0.74) * 0.14
+    return wet + (BLUE - wet) * 0.35 * min(max((light(fur) - 0.6) / 0.3, 0), 1)
 
 
 def inside(p, at):
