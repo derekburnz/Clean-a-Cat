@@ -32,6 +32,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ArrowClearRules = require(Shared:WaitForChild("ArrowClearRules"))
 local ArrowGateRules = require(Shared:WaitForChild("ArrowGateRules"))
 local ArrowHoldRules = require(Shared:WaitForChild("ArrowHoldRules"))
+local HireSpotRules = require(Shared:WaitForChild("HireSpotRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local QuestLeadRules = require(Shared:WaitForChild("QuestLeadRules"))
 
@@ -59,6 +60,7 @@ local stepping: RBXScriptConnection? = nil
 
 local pick: ArrowRoom.Pick? = nil -- (arrowClear) the side picked for the target
 local resting = false -- (questLead) no clear place beside a lit button: its gold ring points instead
+local ringed = false -- (arrowRing) so too beside a menu button that nothing lights: HireSpotController rings it
 
 local function build(): Parts?
 	if parts then
@@ -128,10 +130,14 @@ local function placeClear(p: Parts, lit: GuiObject, scale: number, wave: number)
 	local size = { box = SIZE * scale, gap = ArrowClearRules.GAP * scale, nudge = NUDGE * scale }
 	-- (questLead) a goal's arrow may stand on a corner of a button walled in on every side; with no clear corner
 	-- either it stays away from a button that is lit in calm moments (UI/HireSpot), also before the light comes
-	local corners = (heldBy == "goal" or heldBy == "walls") and LiveFlags.isOn(QuestLeadRules.FLAG)
+	-- (arrowRing) every guide's arrow does so at a menu button of the HUD
+	local menu = HireSpotRules.givesWay(lit:FindFirstAncestor("SideButtons") ~= nil, LiveFlags.isOn)
+	local corners = menu
+		or ((heldBy == "goal" or heldBy == "walls") and LiveFlags.isOn(QuestLeadRules.FLAG))
 	local kept = ArrowRoom.pick(lit, origin, p.layer.AbsoluteSize, { size }, pick, nil, corners)
 	pick = kept
-	resting = corners and not kept.clear and HireSpot.expected() == lit
+	resting = corners and not kept.clear and (menu or HireSpot.expected() == lit)
+	ringed = resting and menu
 	if resting then
 		p.holder.Visible = false
 		return
@@ -150,7 +156,7 @@ local function placeClear(p: Parts, lit: GuiObject, scale: number, wave: number)
 end
 
 local function draw()
-	resting = false
+	resting, ringed = false, false
 	local p, lit = parts, target
 	if p == nil then
 		return
@@ -206,6 +212,11 @@ end
 -- target before moving or clearing the arrow, so it never takes the tutorial's.
 function GuideArrow.pointed(): GuiObject?
 	return target
+end
+
+-- (arrowRing) The menu button the arrow has no place beside, so its ring points instead (HireSpotController), or nil.
+function GuideArrow.ringed(): GuiObject?
+	return if ringed then target else nil
 end
 
 function GuideArrow.isShown(): boolean
