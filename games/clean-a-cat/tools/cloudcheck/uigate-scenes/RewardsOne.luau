@@ -110,8 +110,44 @@ return {
 				tabs("PlayGifts")
 			end,
 		},
+		{
+			-- (packAfterGift, issue 5143) the free pet's tab comes into the open window when the server lets it
+			"RewardsOneTabComes",
+			function()
+				menu()
+				h.flag("packAfterGift", true)
+				h.flag("giftStand", true)
+				local me = game:GetService("Players").LocalPlayer
+				me:SetAttribute("GiftClaimed", false)
+				me:SetAttribute("GiftLit", nil)
+				h.UI.open("Checkin")
+				h.UIShim.advance(1)
+				local row =
+					h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.WindowTabs")
+				if row.button("PlayGifts") == nil or row.button("Gift") then
+					error("RewardsOne: the free pet's tab is there before the server lets it")
+				end
+				me:SetAttribute("GiftLit", true)
+				h.UIShim.advance(1)
+				if row.button("Gift") == nil then
+					error("RewardsOne: the free pet's tab did not come into the open window")
+				end
+				local rows = 0
+				for _, d in me.PlayerGui:GetDescendants() do
+					if d.Name == "Tabs" and d:FindFirstChild("PlayGifts") then
+						rows += 1
+					end
+				end
+				if rows ~= 1 then
+					error(`RewardsOne: {rows} tab rows in the window`)
+				end
+			end,
+		},
 	},
 	close = function()
+		h.flag("packAfterGift", false)
+		game:GetService("Players").LocalPlayer:SetAttribute("GiftLit", nil)
+		game:GetService("Players").LocalPlayer:SetAttribute("GiftClaimed", nil)
 		side().setAlert("PlayGifts", false)
 		side().setOffered("PlayGifts", false)
 		-- (issue 3561) the Daily window's place and height in its tab group, kept by UI/Window, would set where the
