@@ -9,6 +9,7 @@
 -- hides without the slide. It has its own ScreenGui, so it never touches the HUD's modules.
 --
 --   TomorrowCard.show(parent, pics, tapped)   builds it once under `parent` (PlayerGui) and slides it up
+--   TomorrowCard.showBig(parent, pic, tapped) (tomorrowSoon, issue 5298) one big picture on a bright card
 --   TomorrowCard.hide()                       slides it away (nothing when it is not up)
 --   TomorrowCard.isShown()
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,6 +19,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ReturnGiftRules = require(Shared:WaitForChild("ReturnGiftRules"))
 
+local BrightCard = require(script.Parent:WaitForChild("BrightCard"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -44,6 +46,12 @@ local DISPLAY_ORDER = 5 -- over the HUD, under Roblox's own menus
 local SLIDE = TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 local SLIDE_AWAY = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 
+-- (tomorrowSoon) the big card, design px
+local BIG = Vector2.new(360, 116)
+local BIG_PIC = 100
+local BIG_TITLE, BIG_WORDS = 28, 34
+local BIG_LOOK = 5 -- BrightCard's pink, the leaving screen's colour for tomorrow
+
 local gui: ScreenGui? = nil
 local card: TextButton? = nil
 local row: Frame? = nil
@@ -63,7 +71,13 @@ local function label(name: string, parent: Instance, size: number): TextLabel
 	return text
 end
 
-local function build(parent: Instance): TextButton
+-- The empty card in a layer of its own, in place of the one before.
+local function shell(parent: Instance): TextButton
+	local old = gui
+	if old then
+		old:Destroy()
+	end
+	row = nil
 	local screen = Instance.new("ScreenGui")
 	screen.Name = TomorrowCard.NAME
 	screen.ResetOnSpawn = false
@@ -80,12 +94,27 @@ local function build(parent: Instance): TextButton
 	box.AutoButtonColor = false
 	box.Selectable = false -- it never takes a controller's focus; it hides by itself
 	box.AnchorPoint = Vector2.new(0.5, 1)
+	box.Parent = screen
+	local scale = Instance.new("UIScale")
+	scale.Parent = box
+	scaler = scale
+	box.Activated:Connect(function()
+		local tapped = onTap
+		if tapped then
+			tapped()
+		end
+	end)
+	card = box
+	return box
+end
+
+local function build(parent: Instance): TextButton
+	local box = shell(parent)
 	box.BackgroundColor3 = Kit.WHITE
 	Kit.corner(box, UDim.new(0, RADIUS))
 	-- On a TextButton a stroke goes on the text unless told otherwise, and this text is empty, so without Border the
 	-- card had no edge at all and blended into the floor (issue 2618).
 	Kit.stroke(box, EDGE).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	box.Parent = screen
 
 	-- the pink band behind the calendar and "Tomorrow", rounded at the top like the card
 	local band = Instance.new("Frame")
@@ -103,10 +132,6 @@ local function build(parent: Instance): TextButton
 	square.Position = UDim2.fromScale(0, 1)
 	square.Size = UDim2.new(1, 0, 0, RADIUS)
 	square.Parent = band
-
-	local scale = Instance.new("UIScale")
-	scale.Parent = box
-	scaler = scale
 
 	local head = Instance.new("Frame")
 	head.Name = "Head"
@@ -149,14 +174,6 @@ local function build(parent: Instance): TextButton
 	list.SortOrder = Enum.SortOrder.LayoutOrder
 	list.Parent = pics
 	row = pics
-
-	box.Activated:Connect(function()
-		local tapped = onTap
-		if tapped then
-			tapped()
-		end
-	end)
-	card = box
 	return box
 end
 
@@ -197,10 +214,9 @@ local function placed(box: TextButton, up: boolean): UDim2
 	return UDim2.new(0.5, 0, 1, if up then -BOTTOM else away)
 end
 
-local function fit(box: TextButton, count: number)
+local function fit(box: TextButton, size: Vector2)
 	local scale = Kit.screenScale()
 	local camera = Workspace.CurrentCamera
-	local size = sizeFor(count)
 	-- a small phone keeps the card inside the screen's width
 	if camera and size.X * scale > camera.ViewportSize.X - 2 * BOTTOM then
 		scale = math.max((camera.ViewportSize.X - 2 * BOTTOM) / size.X, 0.5)
@@ -241,8 +257,17 @@ local function play(box: TextButton, to: UDim2, info: TweenInfo, done: (() -> ()
 	t:Play()
 end
 
+local function slideUp(box: TextButton, tapped: () -> ())
+	onTap = tapped
+	shown = true
+	local screen = gui :: ScreenGui
+	screen.Enabled = true
+	box.Position = placed(box, false)
+	play(box, placed(box, true), SLIDE)
+end
+
 function TomorrowCard.show(parent: Instance, pics: { ReturnGiftRules.Pic }, tapped: () -> ())
-	local box = card or build(parent)
+	local box = if card and row then card else build(parent)
 	local pics0 = row :: Frame
 	for _, child in pics0:GetChildren() do
 		if child:IsA("Frame") then
@@ -255,13 +280,41 @@ function TomorrowCard.show(parent: Instance, pics: { ReturnGiftRules.Pic }, tapp
 		end
 		tile(index, pic, pics0)
 	end
-	onTap = tapped
-	fit(box, math.min(#pics, 3))
-	shown = true
-	local screen = gui :: ScreenGui
-	screen.Enabled = true
-	box.Position = placed(box, false)
-	play(box, placed(box, true), SLIDE)
+	fit(box, sizeFor(math.min(#pics, 3)))
+	slideUp(box, tapped)
+end
+
+function TomorrowCard.showBig(parent: Instance, pic: ReturnGiftRules.Pic, tapped: () -> ())
+	local box = shell(parent)
+	local middle = PAD + BIG_PIC / 2
+	BrightCard.paint(box, BrightCard.look(BIG_LOOK, false, 0), {
+		width = BIG.X,
+		tall = BIG.Y,
+		x = middle,
+		y = BIG.Y / 2,
+		rim = EDGE,
+		grid = false,
+		faint = false,
+	})
+	local picture = BrightCard.frame("Pic", box)
+	picture.AnchorPoint = Vector2.new(0.5, 0.5)
+	picture.Position = UDim2.new(0, middle, 0.5, 0)
+	picture.Size = UDim2.fromOffset(BIG_PIC, BIG_PIC)
+	picture.ZIndex = 3
+	BrightCard.glow(picture, false, false)
+	Icons.draw(pic.icon, picture)
+	local from = PAD + BIG_PIC + 8
+	local room = BIG.X - from - PAD
+	local function line(name: string, text: string, size: number, y: number, tall: number)
+		local words = BrightCard.outlined(name, box)
+		words.Position = UDim2.fromOffset(from, y)
+		words.Size = UDim2.fromOffset(room, tall)
+		BrightCard.put(words, text, size, room)
+	end
+	line("Title", string.upper(ReturnGiftRules.CARD_TITLE), BIG_TITLE, 16, 38)
+	line("Words", pic.words, BIG_WORDS, 54, 46)
+	fit(box, BIG)
+	slideUp(box, tapped)
 end
 
 function TomorrowCard.hide()

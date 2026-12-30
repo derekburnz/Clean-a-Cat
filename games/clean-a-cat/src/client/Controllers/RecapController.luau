@@ -48,8 +48,9 @@ local ClaimCoinsRules =
 
 local RecapController = {}
 
--- (issue 2155) Fires each time the player closes a recap card, for wash_v2's recap_closed (FunnelController).
-RecapController.closed = Signal.new() :: Signal.Signal<>
+-- (issue 2155) Fires each time the player closes a recap card, for wash_v2's recap_closed (FunnelController). Its argument:
+-- whether it was Suds's own card, not a paid customer's (tomorrowSoon, issue 5298).
+RecapController.closed = Signal.new() :: Signal.Signal<boolean>
 
 -- (issue 3879) os.clock() until which a handed over recap waits for the photo print
 local comingUntil = -math.huge
@@ -114,7 +115,7 @@ end
 
 local function show(recap: any, nextCat: () -> ())
 	UI.showRecap(recap, function(how: string?, pick: { place: number, cat: string }?)
-		RecapController.closed:Fire()
+		RecapController.closed:Fire(recap.mascot == true)
 		UI.recapClosed(recap.mascot == true) -- (hudStaged, issue 3838) the HUD's staged arrival
 		-- (switch recapPickWide, issue 3212) the bubbles hear of every card closing at once: a customer's is a finished
 		-- wash, and Suds's naming card brings his tub guide now, not after the view's ease and the cat's walk in

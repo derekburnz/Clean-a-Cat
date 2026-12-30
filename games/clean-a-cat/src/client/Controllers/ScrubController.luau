@@ -3313,13 +3313,91 @@ function ScrubController.thoroughRinse(v: Visit, cat: Cat, point: Vector3, norma
 	end)
 end
 
+-- The step's tool for the pointer's `ray`, which met him at `result` or passed him. (rinseRest, issue 5210) Beside him
+-- in the rinse the shower is held in front of him, not at the depth of his middle, where he covered it once he turned.
+function ScrubController.holdTool(
+	v: Visit,
+	cat: Cat,
+	ray: Ray?,
+	result: RaycastResult?,
+	kind: string,
+	pressed: boolean
+)
+	local Rest = require(Shared:WaitForChild("RinseRestRules"))
+	local camera = Workspace.CurrentCamera
+	local middle = cat.model:GetPivot().Position
+	ScrubController.waterTo = nil
+	ScrubController.waterHit = if LiveFlags.isOn(Rest.FLAG) then result else nil
+	ScrubController.heldAt = if pressed and ray then { ray = ray, kind = kind } else nil
+	if result == nil and v.rinsing and camera and LiveFlags.isOn(Rest.FLAG) then
+		local box, size = cat.model:GetBoundingBox()
+		middle = Rest.front(camera.CFrame.Position, camera.CFrame.LookVector, box.Position, {
+			box.XVector * size.X,
+			box.YVector * size.Y,
+			box.ZVector * size.Z,
+		})
+		ScrubController.waterTo = box.Position
+	end
+	ToolOnCat.at(
+		ToolOnCat.modelFor(v.stage, LaterStepRules.toolStep(v.step, v.rinsing), ownsUpgrade),
+		ray,
+		result,
+		middle,
+		if cat.head then cat.head.Parent else nil,
+		kind,
+		pressed
+	)
+end
+
+-- (rinseRest) The shower of a finger that has not moved: he may have turned under it, so it is held anew.
+ScrubController.heldAt = nil :: { ray: Ray, kind: string }?
+function ScrubController.holdStill(v: Visit, cat: Cat)
+	local at = ScrubController.heldAt
+	if at and LiveFlags.isOn(require(Shared:WaitForChild("RinseRestRules")).FLAG) then
+		ScrubController.holdTool(v, cat, at.ray, cast(at.ray, v.catParams), at.kind, true)
+	end
+end
+
+-- Where the water for a spray at `point` is seen to land, and the fur's normal there. (rinseRest) From a shower held
+-- beside him that is where its line meets his fur: `point` can be past him or on his far side. From one held on him it
+-- is where the finger meets him now, which a turn moves away from the `point` of a finger that has not moved.
+ScrubController.waterTo = nil :: Vector3?
+ScrubController.waterHit = nil :: RaycastResult?
+function ScrubController.waterOn(v: Visit, point: Vector3, normal: Vector3): (Vector3, Vector3)
+	local on = ScrubController.waterHit
+	if on then
+		return on.Position, on.Normal
+	end
+	local to = ScrubController.waterTo
+	local nozzle = if to then ToolOnCat.nozzle() else nil
+	if to == nil or nozzle == nil then
+		return point, normal
+	end
+	local line = (if v.work then to else point) - nozzle.Position
+	local hit = if line.Magnitude > 0
+		then cast(Ray.new(nozzle.Position, line.Unit), v.catParams)
+		else nil
+	local spot, out = point, normal
+	if hit then
+		spot, out = hit.Position, hit.Normal
+	end
+	-- where he covers that spot from the camera, the water lands on the fur in front of it
+	local sight = spot - (Workspace.CurrentCamera :: Camera).CFrame.Position
+	local front = cast(Ray.new(spot - sight, sight.Unit), v.catParams)
+	if front and (front.Position - spot):Dot(sight) < 0 then
+		return front.Position, front.Normal
+	end
+	return spot, out
+end
+
 -- (washMeter) Spraying the foam off: each puff within the shower's reach of `point` pops. At a full bar the rest
 -- drops off as he shakes, and the bath is done.
 local function rinseAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
 	if v.shaking then
 		return
 	end
-	Moments.RinseSpray:Fire(cat.model, point, normal)
+	local wet, out = ScrubController.waterOn(v, point, normal)
+	Moments.RinseSpray:Fire(cat.model, wet, out)
 	if v.work then
 		ScrubController.thoroughRinse(v, cat, point, normal)
 		return
@@ -4698,12 +4776,11 @@ local function onPointer(input: InputObject)
 	-- goes away, or (switch washTool, issue 2106) floats at the pointer beside him
 	-- (switch clipStay, issue 3325) in the claw step the clipper stays by the next claw: the pointer leaves it be
 	if not ScrubController.clipStays(v) then
-		ToolOnCat.at(
-			ToolOnCat.modelFor(v.stage, LaterStepRules.toolStep(v.step, v.rinsing), ownsUpgrade),
+		ScrubController.holdTool(
+			v,
+			cat,
 			ray,
 			result,
-			cat.model:GetPivot().Position,
-			if cat.head then cat.head.Parent else nil,
 			if input.UserInputType == Enum.UserInputType.Touch
 				then "touch"
 				elseif ScrubController.pad.key(input) then "pad"
@@ -6158,15 +6235,7 @@ local function enable()
 		local ray = pointerRay(input)
 		local hit = if ray then cast(ray, v.catParams) else nil
 		if toolOn and not ScrubController.clipStays(v) then -- (clipStay) the clipper stays by the next claw
-			ToolOnCat.at(
-				ToolOnCat.modelFor(v.stage, LaterStepRules.toolStep(v.step, v.rinsing), ownsUpgrade),
-				ray,
-				hit,
-				cat.model:GetPivot().Position,
-				if cat.head then cat.head.Parent else nil,
-				"mouse",
-				false
-			)
+			ScrubController.holdTool(v, cat, ray, hit, "mouse", false)
 		end
 		ScrubController.restingOnCat:Fire(
 			if handOn and hit then Vector2.new(input.Position.X, input.Position.Y) else nil
@@ -6430,6 +6499,7 @@ local function enable()
 			then
 				rinseHold = nil
 			elseif os.clock() - (sprayedAt[hv] or 0) >= RINSE_GAP / 2 then
+				ScrubController.holdStill(hv, hold.cat)
 				rinseAt(hv, hold.cat, hold.point, hold.normal)
 			end
 		end

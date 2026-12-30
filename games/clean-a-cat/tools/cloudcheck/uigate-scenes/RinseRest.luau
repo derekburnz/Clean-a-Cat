@@ -8,6 +8,8 @@
 --   * switch off: no such rinse stands still (the stall is then not what this scene measures)
 --   * a hand that sweeps over him and off his sides rinses slower with the switch on than off, or quicker than a hand
 --     that stays on him: its water now runs on beside him, which saves about a fifth, and never more than that
+--   * switch on: the shower is behind him, or its water ends where he covers it, for more than HIDDEN of a rinse under a
+--     finger beside him (it glides to its place, so a moment as he turns is let go)
 -- Built from ThoroughWash.luau. Nothing is drawn, and one size: a rinse is the same work at each.
 local h = ...
 
@@ -18,6 +20,8 @@ local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
 local ScrubController = UIShim.require(CLIENT .. "Controllers.ScrubController")
 local WashView = UIShim.require(CLIENT .. "Spa.WashView")
 local LiveFlags = UIShim.require("ReplicatedStorage.Shared.LiveFlags")
+local ToolOnCat = UIShim.require(CLIENT .. "Spa.ToolOnCat")
+local Moments = UIShim.require("ReplicatedStorage.Shared.Moments")
 local Remotes = UIShim.require("ReplicatedStorage.Shared.Remotes")
 
 local FRAME = 1 / 20
@@ -199,6 +203,45 @@ local function rest(x, y)
 	end
 end
 
+-- Whether he covers `point` from the camera.
+local function covered(cat, point)
+	local eye = workspace.CurrentCamera.CFrame.Position
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { cat }
+	local to = point - eye
+	return workspace:Raycast(eye, to * (1 - 0.1 / to.Magnitude), params) ~= nil
+end
+
+-- The share of a rinse under a finger held at this spot in which he covers the shower, and in which he covers the end
+-- of its water. `still`: the finger sends nothing once it is there.
+local HIDDEN = 0.1
+local SEED = 5210
+local function hidden(kind, dirt, x, y, long, still)
+	local hold, water = rest(x, y), nil
+	local seen, tool, wet, placed = 0, 0, 0, false
+	local spray = Moments.RinseSpray:Connect(function(_, point)
+		water = point
+	end)
+	local took = rinsed(kind, dirt, function(...)
+		if not (still and placed) then
+			placed = true
+			hold(...)
+		end
+		local nozzle, cat = ToolOnCat.nozzle(), catModel()
+		if nozzle and water and cat then
+			seen += 1
+			tool += if covered(cat, nozzle.Position) then 1 else 0
+			wet += if covered(cat, water) then 1 else 0
+		end
+	end, long)
+	spray:Disconnect()
+	if took == nil or seen == 0 then
+		fail(`{kind} at {x}, {y}: {if took then "no shower was shown" else "the rinse was not over"}`)
+	end
+	return tool / seen, wet / seen
+end
+
 local function sweep(t, x1, y1, x2, y2)
 	local across = math.abs(t * 1.4 % 2 - 1)
 	local down = math.abs(t * 0.3 % 2 - 1)
@@ -244,6 +287,33 @@ return {
 					end
 				end
 				h.flag("washThorough", false)
+			end),
+		},
+		{
+			"RinseRestSeen",
+			staged(function()
+				h.flag("rinseRest", true)
+				for _, flag in { "washTool", "toolOnCat", "showerAim", "showerGlide" } do
+					h.flag(flag, true)
+				end
+				local out = {}
+				-- the finger beside him from the start, on one cat for each length of wash
+				local spot = SPOTS[3]
+				for index, cat in CATS do
+					local long = index == 2
+					h.flag("washThorough", long)
+					for _, still in { false, true } do
+						math.randomseed(SEED + index) -- the foam lies at random
+						local tool, wet = hidden(cat[1], cat[2], spot[1], spot[2], long, still)
+						if tool > HIDDEN or wet > HIDDEN then
+							table.insert(out, `{cat[1]}{if still then ", still" else ""}: {math.round(tool * 100)}% and {math.round(wet * 100)}%`)
+						end
+					end
+				end
+				h.flag("washThorough", false)
+				if #out > 0 then
+					fail(`he covered the shower or the end of its water ({table.concat(out, "; ")})`)
+				end
 			end),
 		},
 		{
