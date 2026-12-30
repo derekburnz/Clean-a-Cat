@@ -563,7 +563,7 @@ local function sendDailies()
 			outcome = post(userId, messageId, message.kind, {
 				[message.parameter] = { string_value = message.value },
 			})
-			EventTallyService.add("come_back", { outcome, message.kind }, "")
+			EventTallyService.add("come_back", { outcome :: string, message.kind }, "")
 			if outcome == "sent" then
 				lastSent = now
 				entry.said = message.value
