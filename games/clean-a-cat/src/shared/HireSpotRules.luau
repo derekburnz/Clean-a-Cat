@@ -10,11 +10,14 @@
 -- (switch questLead, issue 5112) The Main Quests that lead by themselves (QuestLeadRules) light the HUD button their arrow
 -- is on the same way; once its window was opened the dim stays away and only the gold ring comes back.
 -- (switch hireAgain, issue 5187) Helpers opened and closed without a hire: one more wash and the light may come again.
+-- (switch arrowRing, issue 5303) A menu button of the HUD with no free place beside it for the arrow gets the ring alone in
+-- calm moments, whoever points at it and also with Hints off, where the arrow lay small on the button's own picture.
 -- Pure, so tests/specs/HireSpotRules.spec.luau covers it; HireSpotController asks it and UI/HireSpot draws it.
 local HireSpotRules = {}
 
 HireSpotRules.FLAG = "hireSpot"
 HireSpotRules.AGAIN_FLAG = "hireAgain" -- (issue 5187) the light comes back after one more wash; one arrow with a cat in the arms
+HireSpotRules.RING_FLAG = "arrowRing" -- (issue 5303) the ring instead of an arrow that has no place
 HireSpotRules.STEP = "hireJo" -- the GuideRules step it is for
 HireSpotRules.WINDOW = "Helpers"
 HireSpotRules.SETTLE = 0.6 -- seconds of calm before it shows
@@ -54,6 +57,17 @@ function HireSpotRules.forgets(
 	isOn: (flag: string) -> boolean
 ): boolean
 	return washing and step == HireSpotRules.STEP and isOn(HireSpotRules.AGAIN_FLAG)
+end
+
+-- (arrowRing) Whether the arrow gives way to the ring on a button with no clear place beside it. `menu`: it is one of the
+-- HUD's menu buttons.
+function HireSpotRules.givesWay(menu: boolean, isOn: (flag: string) -> boolean): boolean
+	return menu and isOn(HireSpotRules.RING_FLAG) and isOn(HireSpotRules.FLAG)
+end
+
+-- (arrowRing) Whether that ring shows now. `coming`: the button's full light is due and only waits its SETTLE seconds.
+function HireSpotRules.rings(facts: Facts, coming: boolean): boolean
+	return facts.on and not coming and not facts.carrying and not facts.washing and not facts.busy
 end
 
 function HireSpotRules.due(facts: Facts): boolean
