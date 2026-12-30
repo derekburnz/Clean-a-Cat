@@ -6,5 +6,5 @@ return {
 	date = "2026-12-22",
 	flag = "roofSplit",
 	line = "Wallpaper and roof decor are two picks now.",
-	more = "Mix any wallpaper with any roof you own in Upgrades, Spa decor, Roof. One roof hangs at a time.",
+	more = "Mix any wallpaper with any roof you own in Build, Spa decor, Roof. One roof hangs at a time.",
 }
