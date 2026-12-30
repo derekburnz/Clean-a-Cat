@@ -1312,6 +1312,8 @@ def read_players(api, now, since, days, say, place="", tally=None):
             told = []
             for block in range(0, 12, wide):
                 a = at("2026-12-29T22") + block * hour
+                if a >= whole:
+                    break
                 spans[f"b{block}w{wide}"] = (a, min(a + wide * hour, whole))
                 mine, theirs = reach(f"b{block}w{wide}", name, start, end, only), reach("calm", name, start, end, only)
                 word = against(*mine, *theirs).split(" ")[0]
