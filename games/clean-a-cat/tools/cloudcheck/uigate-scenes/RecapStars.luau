@@ -223,21 +223,28 @@ local function checkMore(scroll, fail)
 	if whole == 0 or cut == 0 then
 		fail("%d whole rows in view and %d cut ones", whole, cut)
 	end
-	-- down to the end: the thumb is at its track's foot and the fade is gone; then back up
+	-- down to the end: the thumb is at its track's foot and the fade is gone; then back up. In both units the engine may
+	-- count CanvasPosition in (issue 5336; Studio: on-screen px)
 	local top = thumb.AbsolutePosition.Y
-	scroll.CanvasPosition = Vector2.new(0, 10000)
-	h.UIShim.advance(0.1)
-	if thumb.AbsolutePosition.Y <= top or math.abs(bottom(thumb) - bottom(track)) > 1.5 then
-		fail("the bar does not follow the list to its end")
+	for _, screenPx in { true, false } do
+		h.UIShim.canvasInScreenPx = screenPx
+		local reach = scroll.AbsoluteCanvasSize.Y - scroll.AbsoluteWindowSize.Y
+		local unit = if screenPx then 1 else track.AbsoluteSize.X / 12
+		scroll.CanvasPosition = Vector2.new(0, reach / unit)
+		h.UIShim.advance(0.1)
+		if thumb.AbsolutePosition.Y <= top or math.abs(bottom(thumb) - bottom(track)) > 1.5 then
+			fail("the bar does not follow the list to its end (screen px: %s)", tostring(screenPx))
+		end
+		if fade.Visible then
+			fail("the fade stays at the list's end (screen px: %s)", tostring(screenPx))
+		end
+		scroll.CanvasPosition = Vector2.zero
+		h.UIShim.advance(0.1)
+		if not fade.Visible or math.abs(thumb.AbsolutePosition.Y - top) > 1 then
+			fail("the bar and the fade do not come back at the top")
+		end
 	end
-	if fade.Visible then
-		fail("the fade stays at the list's end")
-	end
-	scroll.CanvasPosition = Vector2.zero
-	h.UIShim.advance(0.1)
-	if not fade.Visible or math.abs(thumb.AbsolutePosition.Y - top) > 1 then
-		fail("the bar and the fade do not come back at the top")
-	end
+	h.UIShim.canvasInScreenPx = nil
 end
 
 local function check(what)
