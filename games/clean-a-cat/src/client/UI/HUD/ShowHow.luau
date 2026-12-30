@@ -934,7 +934,7 @@ local function step(dt: number)
 		end
 	end
 	local pictureOn = handOn and not fingerOn and LiveFlags.isOn(PICTURE_FLAG)
-	local handName = if pictureOn then "Hand" else "Pointer"
+	local handName = CalmTipsRules.hand(pictureOn, LiveFlags.isOn(CalmTipsRules.WHITE_FLAG))
 	if handName ~= drawnHand then
 		drawnHand = handName
 		Icons.draw(handName, p.hand)
@@ -993,12 +993,19 @@ local function step(dt: number)
 	-- (pawCarry) the tool fades with the hand, so the two read as one thing
 	local toolSee = if carry then see * 0.6 else see
 	p.tool.Visible = tool > 0 and icon ~= nil
-	if icon ~= drawnIcon and icon ~= nil then
-		drawnIcon = icon
+	-- (calmFinger) the dry's stage is the perfume's already: the dryer by the finger, not the bottle
+	local picture = CalmTipsRules.tool(
+		icon,
+		KidWordsRules.icon("", meterStep),
+		stage == "perfume" and meterStep == "dry",
+		LiveFlags.isOn(CalmTipsRules.WHITE_FLAG)
+	)
+	if picture ~= drawnIcon and picture ~= nil then
+		drawnIcon = picture
 		for _, child in p.tool:GetChildren() do
 			child:Destroy()
 		end
-		Icons.draw(icon, p.tool)
+		Icons.draw(picture, p.tool)
 	end
 	for _, piece in p.tool:GetDescendants() do
 		if piece:IsA("ImageLabel") then
