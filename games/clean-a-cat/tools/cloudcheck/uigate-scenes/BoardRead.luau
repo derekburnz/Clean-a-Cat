@@ -131,6 +131,18 @@ return {
 			end,
 		},
 		{
+			-- the First Update's first hour (issue 5191): its row on top with its four pictures
+			"BoardReadFaceFirstUpdate",
+			function()
+				local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+				local folder = Shared:FindFirstChild("BoardUpdates")
+				local now = require(folder:FindFirstChild("2026-12-30-firstUpdate")).startsAt + 3600
+				local board = updates(false, now)
+				assert(board.news[1].name == "First Update is here!", "First Update is not on top")
+				face(board, now)
+			end,
+		},
+		{
 			"BoardReadWindow",
 			function()
 				-- windowFit (on in dev) keeps a tall window's X off the coin pill on the shortest phone; without
