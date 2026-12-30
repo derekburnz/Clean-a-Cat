@@ -1320,13 +1320,17 @@ def read_players(api, now, since, days, say, place="", tally=None):
                 told.append("few" if word == "too" else size(mine, theirs) + ("!" if word != "no" else ""))
             say(f"- DEEP hours {safe(name)} {safe(end)} {safe(str(list(only.values())[0][0])) if only else 'all'}: {' '.join(told)}")
 
-        steps = ("cat2_taken", "cat2_in_tub", "cat2_mud_off", "cat2_foamed", "cat2_rinsed", "cat2_brushed", "cat2_bow", "cat2_photo", "cat2_paid")
-        for start, end in (*zip(steps, steps[1:]), ("cat2_taken", "cat2_paid"), ("first_recap_closed", "cat2_paid")):
-            hours("onboarding_v4", start, end, {}, 2)
-        for start, end in (("in_tub", "scrubbed"), ("scrubbed", "foamed"), ("in_tub", "photo_taken")):
-            hours("wash_v4", start, end, {"CustomField1": ["first_session"]}, 2)
-        hours("goals_v4", "build_second_tub", "claim_daily_gift", {}, 4)
-        hours("goals_v4", "claim_daily_gift", "open_a_crate", {}, 4)
+        spans["long"], spans["dayago"], spans["twodays"] = (at("2026-12-30T05"), at("2026-12-30T13")), (at("2026-12-29T05"), at("2026-12-29T13")), (at("2026-12-28T05"), at("2026-12-28T13"))
+        spans["allold"] = (at("2026-12-28T14"), at("2026-12-30T03"))
+        for session in ("first_session", "later_session"):
+            only = {"CustomField1": [session]}
+            for start, end in (("picked", "in_tub"), ("in_tub", "scrubbed"), ("scrubbed", "foamed"), ("foamed", "rinsed"), ("in_tub", "rinsed"), ("in_tub", "photo_taken"), ("in_tub", "paid")):
+                told = []
+                for new, old in (("long", "dayago"), ("long", "twodays"), ("long", "allold"), ("dayago", "allold")):
+                    mine, theirs = reach(new, "wash_v4", start, end, only), reach(old, "wash_v4", start, end, only)
+                    word = against(*mine, *theirs).split(" ")[0]
+                    told.append("few" if word == "too" else size(mine, theirs) + ("!" if word != "no" else ""))
+                say(f"- DEEP long {safe(session)} {safe(start)} to {safe(end)}: {' '.join(told)}")
     check("One wash paid but not in the onboarding funnel", between("paid", "coins", ONE_STEP))
     check("One wash paid but first quest not counted", between("coins", "two", ONE_STEP))
     check("Played three minutes, first quest not counted", between("three_minutes", "two", ONE_STEP))
