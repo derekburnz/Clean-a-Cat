@@ -1320,11 +1320,11 @@ def read_players(api, now, since, days, say, place="", tally=None):
             return ("same" if abs(far) < .01 else "hair" if abs(far) < .02 else "little" if abs(far) < .05 else "clear" if abs(far) < .1 else "far") + ("" if abs(far) < .01 else "+" if far > 0 else "-")
 
         first_only = {"CustomField1": ["first_session"]}
-        for name, only, label in (*(("wash_v4", first_only, one) for one in ("in_tub", "scrubbed", "foamed", "clipped", "photo_taken")), *(("onboarding_v4", {}, one) for one in ("loaded", "cat2_taken", "helpers_opened")), *(("goals_v4", {}, one) for one in ("wash_first_cats", "use_bubble_shampoo", "open_a_crate"))):
+        for name, only, label in (*(("onboarding_v4", {}, one) for one in ("helper_hired", "cat2_taken", "cat2_paid")), *(("onboarding_v4", {"Platform": [one]}, "cat2_taken") for one in ("iOS", "Android", "Windows"))):
             told = []
-            for block in range(9):
-                a = at("2026-12-29T04") + block * 3 * hour
-                spans[f"b{block}"] = (a, min(a + 3 * hour, whole))
+            for block in range(16):
+                a = at("2026-12-29T15") + block * hour
+                spans[f"b{block}"] = (a, min(a + hour, whole))
                 mine, theirs = pairs(f"b{block}", name, only).get(label, (0, 0, "0"))[:2], pairs("xepic", name, only).get(label, (0, 0, "0"))[:2]
                 word = against(*mine, *theirs).split(" ")[0]
                 told.append("few" if word == "too" else size(mine, theirs) + ("!" if word != "no" else ""))
