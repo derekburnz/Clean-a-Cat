@@ -32,9 +32,19 @@ function Play.run()
 	local tub = nil -- the cat in the tub: { id, kind, at, needs }
 	local arms = nil -- the kind last taken up
 	local since = {} -- kind -> when it first went into the tub, for a cat given up and taken again (it keeps its clock)
+	local twin = {} -- kind -> true: one given up and another of its kind waited at once, so which clock runs is not known
+	local function twins()
+		for kind in since do
+			local first = table.find(line, kind)
+			if first and table.find(line, kind, first + 1) then
+				twin[kind] = true
+			end
+		end
+	end
 	bot.onEvent = function(event, x)
 		if event == "CustomerQueue" then
 			line = x[1]
+			twins()
 		elseif event == "CatReady" then
 			if tub == nil or tub.id ~= x[1] then
 				tub = { id = x[1], kind = x[2], at = since[x[2]] or os.clock(), needs = x[3] }
@@ -66,7 +76,7 @@ function Play.run()
 			local seconds = math.max((tub.styledAt or os.clock()) - tub.at, 0)
 			local got = FiveStarRules.unpack(recap.earned)
 			-- faster than a second a step is no real wash; the server counts those its own way
-			if got and seconds >= steps then
+			if got and seconds >= steps and not twin[tub.kind] then
 				local want = FiveStarRules.earned(math.max(seconds, 2 * steps), steps, 1)
 				for star = 2, 3 do -- the two time stars
 					if want[star] ~= got[star] then
@@ -84,6 +94,7 @@ function Play.run()
 		elseif event == "CatGaveUp" then -- the customer waits on with the cat, or (x[3]) has gone with it
 			if tub and tub.id == x[1] then
 				since[tub.kind] = if x[3] == true then nil else tub.at
+				twins()
 			end
 		end
 	end
@@ -182,6 +193,9 @@ function Play.run()
 				end
 				mine.done = true
 				since[mine.kind] = nil
+				if table.find(line, mine.kind) == nil then
+					twin[mine.kind] = nil
+				end
 				arms = nil
 				task.wait(roll() * 3)
 			end
