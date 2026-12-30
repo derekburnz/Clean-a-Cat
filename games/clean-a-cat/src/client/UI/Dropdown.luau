@@ -347,9 +347,13 @@ function Dropdown.new(
 					index = at
 				end
 			end
-			local y = DropdownRules.scrollTo(#options, index, shownRows)
 			ScrollPlace.hold(list, function(): number?
-				return if list.Visible then y * ScrollPlace.scaleOf(list) else nil
+				if not list.Visible then
+					return nil
+				end
+				-- asked again each time: the list can grow by a row as the window settles (the 7 inch tablet)
+				return DropdownRules.scrollTo(#options, index, shownRows)
+					* ScrollPlace.scaleOf(list)
 			end)
 			showInView()
 			hold(function()
