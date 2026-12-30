@@ -1,7 +1,7 @@
 --!nocheck
 -- ListJumps (issue 5343): a list that is sent to a place lands on it on every screen size, as Studio counts
--- CanvasPosition (screen px). The songs dropdown opened on a song part way down, the Build window's lit row, and the
--- Shop's column of tabs with a middle one open. Each fails when the list stops short of its place or runs past it.
+-- CanvasPosition (screen px). The songs dropdown opened on a song part way down, the Build window's lit row, the Shop's
+-- column of tabs with a middle one open, and the CatPass opened at the player's level. Each fails when the list stops short of its place or runs past it.
 local h = ...
 
 local function inUi(name)
@@ -195,9 +195,56 @@ return {
 				end
 			end,
 		},
+		{
+			"ListJumpsPass",
+			function()
+				for _, key in { "catPass", "catPassPaid" } do
+					h.flag(key, true)
+				end
+				local free = {}
+				for level = 1, 13 do
+					free[tostring(level)] = true
+				end
+				h.UI.setCatPass({
+					season = 1,
+					daysLeft = 23,
+					points = 1340,
+					level = 13,
+					inLevel = 40,
+					free = free,
+					paid = {},
+					owned = false,
+					paidOn = true,
+				}, 199, true)
+				h.UI.open("CatPass")
+				h.UIShim.advance(2, 1 / 60)
+				for _, track in pieces() do
+					if track.Name == "Track" and track:IsA("ScrollingFrame") then
+						-- the next level is 14, with the one before it at the track's left
+						local tile = track:FindFirstChild("Level13")
+						assert(tile, "ListJumps: no level 13 on the track")
+						local off = tile.AbsolutePosition.X - track.AbsolutePosition.X
+						assert(
+							math.abs(off) < 12,
+							`ListJumps: level 13 stands {off} px from the track's left`
+						)
+						for level = 13, 15 do
+							local one = track:FindFirstChild(`Level{level}`)
+							assert(
+								one and #one:GetChildren() > 0,
+								`ListJumps: level {level} is in view and empty`
+							)
+						end
+						return
+					end
+				end
+				error("ListJumps: the levels did not open")
+			end,
+		},
 	},
 	close = function()
 		inUi("Settings").showDropList("song", false)
 		inUi("Settings").setMusic(nil)
+		h.UI.setCatPass(nil, nil, false)
 	end,
 }
