@@ -110,8 +110,9 @@ export const LIMITS = {
   sideShare: 0.1,
 };
 
-// (issue 5166) What Roblox writes on a new TextLabel, TextButton and TextBox until a script sets Text
-const UNWRITTEN = new Set(['Label', 'Button', 'TextBox']);
+// (issue 5166) What Roblox writes on a new TextLabel, TextButton and TextBox until a script sets Text. Each class
+// against its own word: a cat is called Button, and that name on a TextLabel was written.
+const UNWRITTEN = { TextLabel: 'Label', TextButton: 'Button', TextBox: 'TextBox' };
 
 // gate: fails the run when new; warn: in the report only
 const GATED = new Set(['centre', 'corners', 'closecoins', 'tap', 'text', 'offscreen', 'topbar', 'notch', 'fonts', 'jitter', 'error', 'tiles', 'strokeclip', 'darkstroke', 'cut', 'coverpic', 'unwritten']);
@@ -373,7 +374,7 @@ export function checkScene(profile, scene) {
     if (node.press && (node.w < tapMin - LIMITS.tapSlack || node.h < tapMin - LIMITS.tapSlack)) {
       add('tap', node, `${px(node.w)} x ${px(node.h)} px, needs ${tapMin}${label(node)}`);
     }
-    if (UNWRITTEN.has(node.text)) {
+    if (node.text !== undefined && node.text === UNWRITTEN[node.class]) {
       add('unwritten', node, `shows Roblox's own default word "${node.text}": nothing was ever written on it (an empty one needs Text = "")`);
     }
     if (node.text !== undefined && node.ts < LIMITS.text - LIMITS.textSlack) {
