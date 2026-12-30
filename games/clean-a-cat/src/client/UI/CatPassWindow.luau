@@ -321,6 +321,11 @@ local function list(parent: Instance, horizontal: boolean, gap: number): UIListL
 	return layout
 end
 
+-- (passNoWear) the wear state this window draws: none once Looks is the one place to put things on
+local function wearNow(): PassWearRules.State?
+	return if CatPassViewRules.wearsHere(LiveFlags.isOn) then wearState else nil
+end
+
 local function laidOut(): boolean
 	return LiveFlags.isOn(CatPassLayout.FLAG)
 end
@@ -372,7 +377,7 @@ local function drawCell(
 	local shut = cell.state == CatPassViewRules.SHUT
 	-- (passWear) a claimed outfit or theme is a button: the one that is on has a gold edge and says "On", any other
 	-- the player owns says "Wear" or "Use"
-	local how = CatPassViewRules.wearOf(cell, wearState)
+	local how = CatPassViewRules.wearOf(cell, wearNow())
 	local wearKind = cell.wearKind
 	local worn = how == CatPassViewRules.WORN
 	local card: GuiObject
@@ -856,7 +861,7 @@ local function keepTrack(
 	end
 	local keys: { string } = {}
 	for index, column in columns do
-		keys[index] = CatPassKeepRules.columnKey(column, wearState, pictureOf)
+		keys[index] = CatPassKeepRules.columnKey(column, wearNow(), pictureOf)
 	end
 	local layout = layoutKey(s, short)
 	local first: Frame? = kept.holders[1]
@@ -922,7 +927,7 @@ local function drawNow()
 	-- (roomFill, issue 3646) what the tab group's frame leaves under the outfits page goes to its rows
 	local fill = 0
 
-	if wearState == nil then
+	if wearNow() == nil then
 		wardrobe = false -- (passWear) the switch went off: back to the track
 	end
 	local now = state
@@ -1003,7 +1008,7 @@ local function drawNow()
 		footH = Kit.tapSize(s.foot)
 	end
 	-- (passWear) the outfits and themes page has neither: it is only for putting things on
-	local page = wardrobe and wearState ~= nil
+	local page = wardrobe and wearNow() ~= nil
 	-- (issue 2838) the rewards page's buttons: the outfits page keeps their room, so the window keeps one size and its
 	-- page button stays under the finger (on an iPad the window shrank 148 px and a second tap missed the button)
 	local trackBuy = sell == nil and CatPassViewRules.canBuy(now) and paidPrice ~= nil
@@ -1093,7 +1098,7 @@ local function drawNow()
 	local inner = width - 2 * s.pad - side
 	-- (issue 4952) the page button at the row's end is a full tap on a phone, taller than the row's words: with no
 	-- other button in the row (nothing on sale, nothing to claim) the row under it cut its foot off
-	local headH = if inHead then footH elseif wearState ~= nil then Kit.tapSize(s.head) else s.head
+	local headH = if inHead then footH elseif wearNow() ~= nil then Kit.tapSize(s.head) else s.head
 	p.head.Size = UDim2.new(1, 0, 0, headH)
 	p.headList.Padding = UDim.new(0, s.gap)
 	p.paw.Visible = not short
@@ -1116,7 +1121,7 @@ local function drawNow()
 		then CatPassInfoViewRules.endsText(now.daysLeft)
 		else CatPassViewRules.daysText(now)
 	-- (passWear) the page button: a bow for the outfits and themes, the paw to come back to the rewards
-	local wear = wearState
+	local wear = wearNow()
 	local paging = wear ~= nil
 	local tab = Kit.tapSize(s.head)
 	p.wearTab.Visible = paging
@@ -1603,7 +1608,7 @@ end
 
 -- Shows the outfits and themes page (true) or the track (false); the page button does the same.
 function CatPassWindow.showWear(page: boolean)
-	wardrobe = page and wearState ~= nil
+	wardrobe = page and wearNow() ~= nil
 	local p = parts
 	if p and p.window.layer.Visible then
 		redraw()

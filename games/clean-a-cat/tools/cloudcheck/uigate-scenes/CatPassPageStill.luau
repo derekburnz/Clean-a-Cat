@@ -35,6 +35,7 @@ return {
 		{
 			"CatPassPageStill",
 			function()
+				game:GetService("ReplicatedStorage"):SetAttribute("LiveFlag_passNoWear", false) -- (issue 5342) it takes this page away
 				turnOn("catPass")
 				turnOn("catPassPaid")
 				turnOn("passWear")

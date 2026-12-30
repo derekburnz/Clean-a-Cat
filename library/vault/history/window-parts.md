@@ -23,3 +23,4 @@ The calls are in [preferences/window-parts.md](../preferences/window-parts.md). 
 | No arrow at anything the player cannot do now | 2026-12-25 | 4607 | "floating arrows staying after the task is done, or arrows showing when it's something they can't currently do" |
 | A Robux price asks to buy at once | 2026-12-23 | 4135 | "should just prompt you with the buy for 5 robux right away not take you to this pop up" |
 | A sideways row has arrows at its sides | 2026-12-24 | 4290 | "maybe make side arrows like the battlepass to click along it" |
+| No On, Wear or Use buttons in the Cat Pass | 2026-12-30 | 5342 | "Don't show the on and where buttons in Battle Pass, it just adds bloat." |
