@@ -5,7 +5,7 @@
 --   QuestRoom         on a phone the lists take less of the screen's height than they must, the window covers Roblox's
 --                     buttons or leaves the screen, a tab, the Claim all or the X runs over the next one, or words do not
 --                     fit; on any other screen, when the title is gone or the window left its usual place
---   QuestRoomStill    the window or its tabs move or change size on another tab, or after a close and an opening
+--   QuestRoomStill    on a phone, the window or its tabs move or change size on another tab, or after a close and an opening
 --   QuestRoomOff      with the switch turned off the title and the usual place do not come back
 local h = ...
 
@@ -98,6 +98,14 @@ local function open(on)
 			"windowFit",
 			"windowBig",
 			"windowSteady",
+			-- as in live: without these a small tablet opens the window smaller, its tabs under 44 px (issue 5382)
+			"windowCentre",
+			"windowRoom",
+			"tabRowStill",
+			"tabRowWide",
+			"tabRowFirst",
+			"tabFrame",
+			"tabFrameFirst",
 			"menuFrame",
 		}
 	do
@@ -220,6 +228,9 @@ return {
 			"QuestRoomStill",
 			function()
 				open(true)
+				if not phone() then
+					return -- questRoom changes nothing there: TabRowStillQuests holds that window still (issue 5382)
+				end
 				local before = { card = box(card()), tab = box(find("TabAwards")) }
 				for _, tab in { "awards", "titles", "today" } do
 					h.UI.questTab(tab)
