@@ -1,0 +1,1 @@
+- `crateNoBuy` (issue 5338): the Crates window no longer sells crates for Robux: no Get more button on the Bubble Crate and no Robux rows on its chances page. A crate card in the Shop still leads to them. Client only, no save, price or product change. Needs nothing. May go live with the next live push once it is checked on dev.

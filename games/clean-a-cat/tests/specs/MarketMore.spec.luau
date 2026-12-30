@@ -72,6 +72,7 @@ return function()
 				local at = TownStallRules.stockOffer
 				local wall, small = at(w, 7, all) :: any, at(w, 9, all) :: any
 				expect(wall.price).to.equal((PatternLookRules.get(wall.id) :: any).price)
+				expect(table.find(BuildRules.offered(all), small.id)).to.be.ok()
 				expect(small.price).to.equal((BuildRules.item(small.id, all) :: any).price)
 				expect((at(w, 10, all) :: any).id ~= (at(w, 3, all) :: any).id).to.equal(true)
 			end

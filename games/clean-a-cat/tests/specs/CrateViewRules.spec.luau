@@ -299,6 +299,25 @@ return function()
 		end)
 	end)
 
+	describe("CrateViewRules.sellsHere (crateNoBuy, issue 5338)", function()
+		local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+
+		it("sells crates everywhere with the switch off, only from the Shop with it on", function()
+			local real = LiveFlags.isOn
+			local on = false
+			(LiveFlags :: any).isOn = function(flag: string): boolean
+				return on and flag == CrateViewRules.NO_BUY_FLAG
+			end
+			local before = CrateViewRules.sellsHere(false)
+			on = true
+			local menu, shop = CrateViewRules.sellsHere(false), CrateViewRules.sellsHere(true);
+			(LiveFlags :: any).isOn = real
+			expect(before).to.equal(true)
+			expect(menu).to.equal(false)
+			expect(shop).to.equal(true)
+		end)
+	end)
+
 	describe("CrateViewRules.petsRow (crateBuyRow, issue 1801)", function()
 		it("ships behind its switch, off by default", function()
 			local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
