@@ -8,6 +8,8 @@
 --   * CalmTipsFinger: in any step, on a new player's first wash or later, with a finger down or not, the show-how finger
 --     comes before 5 seconds with no progress, does not come soon after, or stays once the bar moves; or the "hold to
 --     clean" hand shows
+--   * CalmFinger (issue 5362, switch calmFinger): the finger is not the white arrow, or the dry step's has another
+--     tool beside it than the dryer, or the perfume's than the bottle
 local h = ...
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,6 +18,7 @@ local BowDrag = h.UIShim.require(CLIENT .. "Spa.BowDrag")
 local BowGuide = h.UIShim.require(CLIENT .. "Spa.BowGuide")
 local BowTable = h.UIShim.require(CLIENT .. "Spa.BowTable")
 local ClawGlow = h.UIShim.require(CLIENT .. "Effects.ClawGlow")
+local Icons = h.UIShim.require(CLIENT .. "UI.HUD.Icons")
 local PhotoTap = h.UIShim.require(CLIENT .. "Spa.PhotoTap")
 local PressHint = h.UIShim.require(CLIENT .. "UI.HUD.PressHint")
 local SideSpots = h.UIShim.require(CLIENT .. "Spa.SideSpots")
@@ -306,10 +309,62 @@ local function fingerScene()
 	end
 end
 
+-- (calmFinger) The dry comes in the perfume's stage, as the wash sends it: the stage first, then the meter's step.
+local function whiteScene()
+	h.hud(true)
+	for _, flag in TIP_FLAGS do
+		h.flag(flag, true)
+	end
+	h.flag("handPicture", false)
+	h.flag("perfumeBeat", false)
+	h.flag("calmTips", true)
+	h.flag("calmFinger", true)
+	h.UIShim.setProjecting(true)
+	local at = Vector3.new(0, 3, 0)
+	workspace.CurrentCamera.FieldOfView = 50
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(0, 4, -10), at)
+	h.UI.setHintSpot(function()
+		return at, CFrame.new(at), Vector3.new(2, 3, 2)
+	end)
+	h.UI.setWashPlan({ "bath", "claws", "perfume" })
+	local real, names = Icons.draw, {}
+	Icons.draw = function(name, parent, ...)
+		names[parent] = name
+		return real(name, parent, ...)
+	end
+	local ok, why = pcall(function()
+		local function shows(label, tool)
+			h.UIShim.advance(5.5)
+			if not finger() then
+				fail(`{label}: no finger`)
+			end
+			local holder = game:GetService("Players").LocalPlayer.PlayerGui.ShowHow.Finger
+			if names[holder.Hand] ~= "PointerWhite" then
+				fail(`{label}: the finger is {names[holder.Hand] or "the yellow arrow"}`)
+			end
+			if not holder.Tool.Visible or names[holder.Tool] ~= tool then
+				fail(`{label}: {names[holder.Tool] or "nothing"} beside the finger, not {tool}`)
+			end
+		end
+		h.UI.setWashStage("perfume")
+		h.UI.setWashMeter(0, "dry")
+		shows("dry", "ShopBuildDryer")
+		h.UI.setWashMeter(0, "perfume")
+		shows("perfume", "Perfume")
+		h.UI.setWashMeter(0, "dry") -- the picture the gate takes
+		shows("dry again", "ShopBuildDryer")
+	end)
+	Icons.draw = real
+	if not ok then
+		error(why, 0)
+	end
+end
+
 return {
 	scenes = {
 		{ "CalmTipsMarks", marksScene },
 		{ "CalmTipsFinger", fingerScene },
+		{ "CalmFinger", whiteScene },
 	},
 	close = function()
 		h.UIShim.setProjecting(false)

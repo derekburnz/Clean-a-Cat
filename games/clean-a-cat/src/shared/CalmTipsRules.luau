@@ -8,6 +8,7 @@ local CalmTipsRules = {}
 
 CalmTipsRules.FLAG = "calmTips"
 CalmTipsRules.WAIT = 5 -- seconds
+CalmTipsRules.WHITE_FLAG = "calmFinger" -- (issue 5362) the finger is white, and the dry's shows the dryer
 
 -- When the player last got further, after the bar went from `was` to `fill` at `now`.
 function CalmTipsRules.gainAt(gainAt: number, was: number, fill: number, now: number): number
@@ -16,6 +17,19 @@ end
 
 function CalmTipsRules.due(waited: number): boolean
 	return waited >= CalmTipsRules.WAIT -- false for NaN
+end
+
+-- The Icons name the finger is drawn with: the paw with handPicture, else the arrow, white with calmFinger.
+function CalmTipsRules.hand(paw: boolean, white: boolean): string
+	if paw then
+		return "Hand"
+	end
+	return if white then "PointerWhite" else "Pointer"
+end
+
+-- The tool's picture beside the finger: the dryer's while the cat is dried, else the step's own.
+function CalmTipsRules.tool(icon: string?, dryer: string, drying: boolean, on: boolean): string?
+	return if on and drying and icon ~= nil then dryer else icon
 end
 
 return table.freeze(CalmTipsRules)

@@ -61,6 +61,8 @@ Icons.IMAGES = {
 	Smell = "rbxassetid://90154094606142", -- the Bubble Bath's need (#267)
 	Claws = "rbxassetid://103500513726470", -- the Pawdicure's need (#267)
 	Pointer = "rbxassetid://86511050552339",
+	-- the same arrow in white with a dark rim, the wash tips' finger (calmFinger, issue 5362)
+	PointerWhite = "",
 	-- the show-how hand, a paw pointing up (handPicture, issue 1704; Model-Agent's picture, upload run 47425770134)
 	Hand = "rbxassetid://118978981681317",
 	-- CleanACat_Icon_Hud_Helper. No cheek blush on people (issue 1140, PR 1157); was 73988627805858 with blush (#784)
@@ -403,7 +405,7 @@ local STAND_INS: { [string]: StandIn } = {
 	Brush = { glyph = "🖌", fill = Color3.fromHex("FFB3C7"), round = false },
 	Bow = { glyph = "🎀", fill = Color3.fromHex("FFD6E7"), round = false },
 	-- (spaSupplies, issue 1616) the four spa supplies until Model-Agent's pictures are uploaded
-	Hand = { glyph = "👆", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the show-how hand (handPicture), until its picture lands
+	Hand = { glyph = "👈", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the show-how hand (handPicture), until its picture lands
 	-- (christmasEvent, issue 2051) Winter Bells, for a picture that will not load
 	WinterBell = { glyph = "🔔", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Moon = { glyph = "🌙", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
@@ -604,6 +606,7 @@ local STAND_INS: { [string]: StandIn } = {
 	RoofRainbowStripes = { glyph = "🏠", fill = Color3.fromHex("FFA68C"), round = true },
 	Helpers = { glyph = "🧑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Pointer = { glyph = "👈", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the tutorial's arrow
+	PointerWhite = { glyph = "👈", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Helper = { glyph = "🧑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	StaffJo = { glyph = "👩", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	StaffSam = { glyph = "👨", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
