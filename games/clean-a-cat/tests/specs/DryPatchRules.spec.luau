@@ -116,5 +116,9 @@ return function()
 				expect(gap > 0.15).to.equal(true)
 			end
 		end)
+		it("damp white fur is blue, not grey", function()
+			local wet = Rules.damp(Color3.fromRGB(250, 246, 235))
+			expect(wet.B - wet.R > 0.1).to.equal(true)
+		end)
 	end)
 end
