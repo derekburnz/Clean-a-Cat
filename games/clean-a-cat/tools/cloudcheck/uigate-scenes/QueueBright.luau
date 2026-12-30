@@ -16,6 +16,12 @@ local function open(cats, vip: boolean)
 	if vip then
 		cards[2].vip, cards[2].rarity = true, "Legendary"
 		cards[3].special, cards[3].rarity = true, "Special"
+		cards[2].heart = {
+			since = workspace:GetServerTimeNow(),
+			lasts = 600,
+			stops = false,
+			paused = false,
+		}
 	end
 	h.UI.setQueue(cards, Rules.headline(cards, 1), { [2] = true })
 	h.UI.open("Queue")
@@ -75,6 +81,23 @@ return {
 			"QueueBrightVip",
 			function()
 				open({ "Muffin", "Cotton", "Patches" }, true)
+				-- (issue 5334) the quick bonus tag and the crown both show whole
+				local gui = game:GetService("Players").LocalPlayer
+					:FindFirstChildOfClass("PlayerGui")
+				local card = gui.HUD.Root.Queue:FindFirstChild("Customer2", true)
+				local tag = card:FindFirstChild("Quick", true)
+				local crown = card:FindFirstChild("Crown", true)
+				if tag == nil or not tag.Visible or crown == nil then
+					error("queueBright: the VIP has no quick bonus tag or no crown")
+				end
+				local a, b = tag.AbsolutePosition, crown.AbsolutePosition
+				local wide = math.min(a.X + tag.AbsoluteSize.X, b.X + crown.AbsoluteSize.X)
+					- math.max(a.X, b.X)
+				local high = math.min(a.Y + tag.AbsoluteSize.Y, b.Y + crown.AbsoluteSize.Y)
+					- math.max(a.Y, b.Y)
+				if wide > 2 and high > 2 then
+					error(`queueBright: the quick bonus tag covers the crown by {wide} x {high} px`)
+				end
 			end,
 		},
 	},

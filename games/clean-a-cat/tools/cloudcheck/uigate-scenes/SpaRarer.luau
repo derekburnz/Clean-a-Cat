@@ -154,6 +154,20 @@ local function check(built, level: number, coins: number)
 			)
 		end
 	end
+	if isOn("buildBright") then
+		-- (issue 5334) on the strong card the words over and under the cats are white with an outline, as its others
+		for _, item in strip:GetChildren() do
+			if item:IsA("TextLabel") then
+				local c = item.TextColor3
+				if
+					math.min(c.R, c.G, c.B) < 0.9
+					or item:FindFirstChildOfClass("UIStroke") == nil
+				then
+					error(`spaRarer: "{item.Text}" is hard to read on the strong card`)
+				end
+			end
+		end
+	end
 	-- nothing of the card under the cats
 	local top, low = strip.AbsolutePosition.Y, strip.AbsolutePosition.Y + strip.AbsoluteSize.Y
 	for _, name in { "Piece1", "Piece2", "Piece3", "Piece4", "Action", "Progress" } do
@@ -178,6 +192,13 @@ return {
 		{
 			"SpaRarerBuy",
 			function()
+				check({ SecondTub = true }, 2, 400)
+			end,
+		},
+		{
+			"SpaRarerBright",
+			function()
+				h.flag("buildBright", true)
 				check({ SecondTub = true }, 2, 400)
 			end,
 		},
