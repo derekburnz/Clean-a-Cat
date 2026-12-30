@@ -1,1 +1,0 @@
-- Strong Who's next colours (queueBright, issue 5207): `client/UI/QueueWindow.luau` (`BRIGHT_FLAG`), `client/UI/BrightRow.luau`, switch `shared/LiveFlagSwitches/queueBright.luau`, gate scene `uigate-scenes/QueueBright.luau`.

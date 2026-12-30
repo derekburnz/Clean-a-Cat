@@ -126,8 +126,8 @@ local function preloadWindows(loaded: { [string]: boolean })
 	fetch(PreloadRules.windowList(Portraits.IMAGES, loaded))
 end
 
--- (switch windowPreload, issue 3649) the waiting cats' faces as the Queue window and the HUD's waiting faces draw them,
--- at each cat's dirt level, fetched as soon as the line changes rather than when the window opens. Dirt level faces are
+-- (switch windowPreload, issue 3649) the waiting cats' faces as the recap card draws them (recapPick),
+-- at each cat's dirt level, fetched as soon as the line changes rather than when the card opens. Dirt level faces are
 -- 432 pictures, too many to fetch all at join, so only the ones in the line are. `cards` holds QueueViewRules cards.
 function Preload.cats(cards: { { cat: string, dirt: number? } })
 	if not LiveFlags.isOn(PreloadRules.WINDOW_FLAG) then

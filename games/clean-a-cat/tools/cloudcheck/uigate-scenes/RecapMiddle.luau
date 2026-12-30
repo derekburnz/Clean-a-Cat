@@ -204,7 +204,7 @@ return {
 				switches()
 				local QueueViewRules = h.UIShim.require("ReplicatedStorage.Shared.QueueViewRules")
 				local line = { "Muffin", "Toffee", "Patches", "LilacCloud" }
-				local cards = QueueViewRules.cards(line, {}, {}, nil, { 2, 4, 3, 2, 1 })
+				local cards = QueueViewRules.cards(line, {}, { 2, 4, 3, 2, 1 })
 				local pickable = {}
 				for place = 2, #line do
 					pickable[place] = true
@@ -212,7 +212,7 @@ return {
 				h.UI.setRecapPickReady(function()
 					return true
 				end)
-				h.UI.setQueue(cards, "", pickable)
+				h.UI.setQueue(cards, pickable)
 				common()
 				measure("card with faces")
 				local count = 0

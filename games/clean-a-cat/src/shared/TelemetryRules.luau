@@ -99,7 +99,7 @@ end
 local clientEvents: { [string]: { string } } = {
 	hint_shown = { "pick", "wash" }, -- the opening's tip line showed (OpeningController)
 	hint_followed_10s = { "pick", "wash" }, -- the player did what it said within HINT_FOLLOW_SECONDS
-	window_opened = { "Settings", "Queue", "CatIndex", "Example", "other" }, -- UI.open's window names
+	window_opened = { "Settings", "CatIndex", "Example", "other" }, -- UI.open's window names
 }
 TelemetryRules.CLIENT_EVENTS = table.freeze(clientEvents)
 TelemetryRules.HINT_FOLLOW_SECONDS = 10

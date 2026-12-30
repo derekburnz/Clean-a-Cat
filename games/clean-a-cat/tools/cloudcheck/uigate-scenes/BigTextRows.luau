@@ -1,7 +1,6 @@
 --!nocheck
 -- BigTextRows (issue 4459, switch bigTextRows): rows with Roblox's bigger text sizes. Settings: a row's words stop
--- before its switch and "Normal" is whole. Crate: "+15% tips" is whole beside the chance. Who's next?: the New! tag
--- stands clear of the name. A Legendary pet card: "LEGENDARY!" stays on its card. Snow Globe: Odds stays clear of the
+-- before its switch and "Normal" is whole. Crate: "+15% tips" is whole beside the chance. A Legendary pet card: "LEGENDARY!" stays on its card. Snow Globe: Odds stays clear of the
 -- bells. Christmas Pass: the level's number stays under its word in the badge. A scene that only shows its fault on
 -- the smallest phone sets the largest text itself, so the row takes its big text layout at every size.
 local h = ...
@@ -103,39 +102,6 @@ return {
 						local wide, box = boost.TextBounds.X, boost.AbsoluteSize.X
 						if string.find(boost.Text, "tips", 1, true) and boost.TextFits == false then
 							error(`BigTextRows: "{boost.Text}" is {wide} px wide in {box}`, 0)
-						end
-					end
-				end
-			end,
-		},
-		{
-			"BigRowsQueue",
-			function()
-				on({ "queueWindow" })
-				local QueueViewRules = h.UIShim.require("ReplicatedStorage.Shared.QueueViewRules")
-				local cards = QueueViewRules.cards(
-					{ "Smudge", "Toffee", "LilacCloud" },
-					h.indexEntries(),
-					{}
-				)
-				h.UI.setQueue(cards, QueueViewRules.headline(cards, 2), {})
-				h.UI.open("Queue")
-				h.UIShim.advance(0.6)
-				for _, new in gui():GetDescendants() do
-					if new.Name == "New" and new.Parent and new.Parent.Name == "Pic" then
-						local name = new.Parent.Parent:FindFirstChild("Name", true)
-						local beside = name and name.AbsolutePosition.X >= right(new.Parent)
-						if beside then
-							local start = name.AbsolutePosition.X
-							if name.TextXAlignment == Enum.TextXAlignment.Center then
-								start += (name.AbsoluteSize.X - name.TextBounds.X) / 2
-							end
-							if right(new) > start then
-								error(
-									`BigTextRows: New! covers {right(new) - start} px of "{name.Text}"`,
-									0
-								)
-							end
 						end
 					end
 				end

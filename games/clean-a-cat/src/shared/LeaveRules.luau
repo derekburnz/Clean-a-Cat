@@ -151,7 +151,6 @@ LeaveRules.WINDOWS = table.freeze({
 	"Pets",
 	"Checkin",
 	"CatIndex",
-	"Queue",
 	"Settings",
 	"Starter",
 	"EventBooth",

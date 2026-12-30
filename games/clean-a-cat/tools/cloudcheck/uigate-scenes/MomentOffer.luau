@@ -204,7 +204,7 @@ local function waiting()
 		return true
 	end)
 	local line = { "Muffin", "Toffee", "Patches", "LilacCloud" }
-	h.UI.setQueue(QueueViewRules.cards(line, {}, {}, nil, { 2, 4, 3, 2, 1 }), "", {
+	h.UI.setQueue(QueueViewRules.cards(line, {}, { 2, 4, 3, 2, 1 }), {
 		[2] = true,
 		[3] = true,
 		[4] = true,
@@ -476,6 +476,6 @@ return {
 		player:SetAttribute("TutorialDone", nil)
 		h.UI.setRecapPickReady(nil)
 		h.UI.setRecapHire(nil)
-		h.UI.setQueue({}, "", {})
+		h.UI.setQueue({}, {})
 	end,
 }
