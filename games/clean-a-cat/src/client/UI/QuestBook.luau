@@ -25,6 +25,7 @@ local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PawLess = require(Shared:WaitForChild("PawLess"))
 local QuestCardViewRules = require(Shared:WaitForChild("QuestCardViewRules"))
+local QuestRoomRules = require(Shared:WaitForChild("QuestRoomRules"))
 local QuestRules = require(Shared:WaitForChild("QuestRules"))
 local QuestTabsViewRules = require(Shared:WaitForChild("QuestTabsViewRules"))
 local QuestViewRules = require(Shared:WaitForChild("QuestViewRules"))
@@ -34,6 +35,7 @@ local ClaimAllButton = require(script.Parent:WaitForChild("ClaimAllButton"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local MenuFrame = require(script.Parent:WaitForChild("MenuFrame"))
 local OddsBadge = require(script.Parent:WaitForChild("OddsBadge"))
 local QuestCards = require(script.Parent:WaitForChild("QuestCards"))
 local QuestTabs = require(script.Parent:WaitForChild("QuestTabs"))
@@ -51,13 +53,17 @@ local TABS_WIDTH = { full = 680, short = 580 } -- design px: one column, so the 
 local CARDS_WIDTH = { full = 900, short = 880 } -- (questCards) design px: two columns
 local TAB_H = 44 -- design px; a tab is at least MIN_TAP real px
 local TOPBAR = 58 -- real px of Roblox's top bar
-local ROOM = 40 -- design px kept clear above and below the window
+local CLEAR = 40 -- design px kept clear above and below the window
 local PIC_SHARE = 0.78 -- (questTabs) a quest's picture inside its soft tile
 local BAR_FILL = Color3.fromHex("4FCF93")
 local SCREEN_MARGIN = 64 -- design px kept clear beside the window
 local SHORT_SHIFT = 8 -- design px below the middle on a short screen (Window's default is 33)
 local MIN_TAP = 44 -- real px
 local CHIP_TEXT = 19 -- (menuTidy) Kit's text floor: a reward chip's number is never drawn smaller
+-- (questRoom, issue 5340) design px: the window's sides beside Roblox's buttons, the air over and under the tabs in the
+-- band, under the band, under the lists, the X's place at the band's end (64, 6 from the edge, and a gap), the gap
+-- between tabs, and how far a tab's red count sits under its top, so the top of the screen never cuts it
+local ROOM = { pad = 6, bandAir = 3, top = 2, foot = 8, close = 76, gap = 8, dot = 9 }
 local NOTE_LEAST = 190 -- (smallFit) design px: the reset line's least room in the tab row
 
 -- Sizes in design pixels: full, then compact for a short screen (a phone held sideways).
@@ -166,6 +172,39 @@ local WEEK_CARD_FLAG = "weekCrateCard"
 local TIGHT_FLAG = "questTight"
 local TAB_SLACK = 8 -- design px: room in a fixed tab pill for the chosen pill's outlined words (crateWeek)
 local redrawNow: () -> () = function() end -- set to redraw below (a tab tap redraws)
+local barWatched = false -- (questRoom)
+
+-- (questRoom) Before a redraw: the tabs go from the title band, and it holds new ones (`on`) or its title again, with
+-- the window back in its usual place.
+local function holdTabs(p: Parts, on: boolean)
+	local band = p.window.band
+	local held = band:GetAttribute(MenuFrame.TABS_ATTR) == true
+	local old = if held then band:FindFirstChild("Tabs") else nil
+	if old then
+		old:Destroy()
+	end
+	if not on then
+		Window.leaveRoom(p.window)
+	end
+	if held ~= on then
+		band:SetAttribute(MenuFrame.TABS_ATTR, if on then true else nil)
+		p.window.title.Visible = not on
+	end
+end
+
+-- (questRoom) Once, when the switch is first seen on: Roblox's buttons at the top left changed their width, and the
+-- window stands beside them.
+local function watchBar(p: Parts)
+	if barWatched then
+		return
+	end
+	barWatched = true
+	game:GetService("GuiService"):GetPropertyChangedSignal("TopbarInset"):Connect(function()
+		if p.window.layer.Visible and LiveFlags.isOn(QuestRoomRules.FLAG) then
+			redrawNow()
+		end
+	end)
+end
 
 local function frame(name: string, parent: Instance): Frame
 	local f = Instance.new("Frame")
@@ -736,7 +775,7 @@ end
 
 -- (questPassAwards, issue 2215) the Awards and Pass pills: a picture before the word, so they read from the picture
 -- alone, and a red dot with the count while stars or pass rewards wait.
-local function extraPill(parent: Frame, key: Tab, order: number, scale: number)
+local function extraPill(parent: Frame, key: Tab, order: number, scale: number, inBand: boolean)
 	local accent, picture, label = QuestTabs.awardsPill()
 	if key == "titles" then
 		accent, picture, label = QuestTabs.TITLES_ACCENT, "Crown", QuestTabsViewRules.TITLES
@@ -750,7 +789,7 @@ local function extraPill(parent: Frame, key: Tab, order: number, scale: number)
 	if waiting > 0 then
 		local d = frame("Dot", pill)
 		d.AnchorPoint = Vector2.new(0.5, 0.5)
-		d.Position = UDim2.new(1, -4, 0, 2)
+		d.Position = UDim2.new(1, -4, 0, if inBand then ROOM.dot else 2)
 		local dotText = QuestTabsViewRules.dotText(waiting)
 		-- a round dot for one digit, a pill for "9+" (the UI gate's pillfit at 667 x 375, issue 2533)
 		d.Size = UDim2.fromOffset(22 + (#dotText - 1) * 12, 22)
@@ -770,29 +809,36 @@ local function extraPill(parent: Frame, key: Tab, order: number, scale: number)
 end
 
 -- (questTabs, questCards) The tab row at the top of column `p.today`: the pills `drawPills` puts in it, then Awards and
--- Pass where `shownTabs` has them, and the Claim all at its right end. Returns the row, the award stars its Claim all
+-- Pass where `shownTabs` has them, and the Claim all at its right end. (questRoom) With `band` the row stands in the title
+-- band, before the X. Returns the row, the award stars its Claim all
 -- claims (nil without one) and the width it may fill.
 local function tabRow(
 	p: Parts,
 	shownTabs: { Tab },
 	colW: number,
 	scale: number,
-	drawPills: (tabs: Frame) -> ()
+	drawPills: (tabs: Frame) -> (),
+	band: number?
 ): (Frame, number?, number)
-	local tabs = frame("Tabs", p.today)
+	local tabs = frame("Tabs", if band then p.window.band else p.today)
 	tabs.LayoutOrder = -2
 	tabs.Size = UDim2.new(1, 0, 0, math.max(TAB_H, math.ceil(MIN_TAP / scale)))
-	list(tabs, true, 10).VerticalAlignment = Enum.VerticalAlignment.Center
+	list(tabs, true, if band then ROOM.gap else 10).VerticalAlignment =
+		Enum.VerticalAlignment.Center
+	if band then
+		tabs.Position = UDim2.fromOffset(band, ROOM.bandAir)
+		tabs.Size = UDim2.new(1, -band, 0, tabs.Size.Y.Offset)
+	end
 	drawPills(tabs)
 	for index, key in shownTabs do
 		if key ~= "today" and key ~= "week" then
-			extraPill(tabs, key :: Tab, 2 + index, scale)
+			extraPill(tabs, key :: Tab, 2 + index, scale, band ~= nil)
 		end
 	end
 	-- (questClaimRow, issue 3780) the Claim all at the right end of the tab row, on every tab, while two or more
 	-- award stars wait (one is enough with questClaimOne, issue 3910): a spacer pushes it right; where the row is too short for its words it is the gift and count
 	local rowAll = QuestTabs.rowClaimAll()
-	local rowW = colW - SmallFit.closeRoom()
+	local rowW = colW - (if band then ROOM.close - band else SmallFit.closeRoom())
 	if rowAll then
 		local tabH = math.max(TAB_H, math.ceil(MIN_TAP / scale))
 		local used = 0
@@ -806,8 +852,10 @@ local function tabRow(
 			end
 		end
 		-- the list's gaps (the spacer adds one), the pills' outlines and room for words drawn wider than measured
-		local gaps = pills * 10 + 6 + 12
-		local bare = rowW - used - gaps < ClaimAllButton.topWidth(tabH)
+		-- (questRoom) the band's pills all have a set width, so theirs needs no room for wider words
+		local gaps = if band then pills * ROOM.gap + 6 else pills * 10 + 6 + 12
+		-- (questRoom) the 10 the button needs beside it below counts here too, or it was too wide by a hair and went
+		local bare = rowW - used - gaps - (if band then 10 else 0) < ClaimAllButton.topWidth(tabH)
 		local claimW = if bare
 			then ClaimAllButton.bareWidth(tabH)
 			else ClaimAllButton.topWidth(tabH)
@@ -941,7 +989,7 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 	local room = math.floor(
 		screenH
 			- TOPBAR / scale
-			- ROOM * 2
+			- CLEAR * 2
 			- s.band
 			- s.pad * 2
 			- tabsH
@@ -1084,6 +1132,19 @@ end
 local function redrawCards(p: Parts, scale: number, short: boolean)
 	local s: Sizes = if short then SIZES.short else SIZES.full
 	local c = QuestCards.sizes(short)
+	-- (questRoom, issue 5340) on a phone: the box the window fills, beside Roblox's buttons where two columns fit there
+	local roomW: number?, roomH, beside = nil, 0, false
+	if LiveFlags.isOn(QuestRoomRules.FLAG) then
+		watchBar(p)
+		local slim = QuestCards.sizes(short, true)
+		roomW, roomH, beside =
+			Window.takeRoom(p.window, 2 * (QuestCards.least(slim) + slim.colGap + ROOM.pad) + 4)
+		if beside then
+			c = slim
+			s = table.clone(s)
+			s.pad = ROOM.pad
+		end
+	end
 	local daily, weekly = QuestViewRules.split(entries)
 	if LiveFlags.isOn(QuestCardViewRules.RARITY_FLAG) then
 		daily = QuestCardViewRules.byRarity(daily)
@@ -1094,14 +1155,26 @@ local function redrawCards(p: Parts, scale: number, short: boolean)
 		Window.wide(if short then CARDS_WIDTH.short else CARDS_WIDTH.full, p.window),
 		QuestCards.least(c),
 		2 * s.pad + between,
-		Kit.screenWidth(scale) - SCREEN_MARGIN
+		if roomW then roomW else Kit.screenWidth(scale) - SCREEN_MARGIN
 	)
+	local bandTabs: number? = nil
+	local band = p.window.band
+	if roomW then
+		width = roomW
+		bandTabs = s.pad + 2
+		s = table.clone(s)
+		s.band = math.max(TAB_H, math.ceil(MIN_TAP / scale)) + 2 * ROOM.bandAir
+	end
+	holdTabs(p, roomW ~= nil)
 	local two = room2 and #weekly > 0
 	Window.fillPause(p.window)
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
 	local pad = UDim.new(0, s.pad)
 	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
-		pad, pad, UDim.new(0, s.pad - 4), pad
+		pad,
+		pad,
+		UDim.new(0, if roomW then ROOM.top else s.pad - 4),
+		if roomW then UDim.new(0, ROOM.foot) else pad
 	local colW = width - 2 * s.pad
 	local halfW = math.floor((colW - between) / 2)
 	local shownTabs = QuestTabsViewRules.tabs(
@@ -1117,7 +1190,7 @@ local function redrawCards(p: Parts, scale: number, short: boolean)
 	-- the columns stay from one drawing to the next while the window, the screen and the number of quests are the same:
 	-- only the cards that say something new are made again
 	local look =
-		`{colW}|{scale}|{short}|{screenHeight(scale)}|{Comfort.textAdded()}|{#daily}|{#weekly}`
+		`{colW}|{scale}|{short}|{beside}|{screenHeight(scale)}|{Comfort.textAdded()}|{#daily}|{#weekly}`
 	local keep = columns and QuestCards.look(p.today) == look
 	QuestCards.fresh(dayEnds, keep)
 	-- (titlesTab) a title worn far down the list is drawn again in the same place, not from the top
@@ -1161,7 +1234,7 @@ local function redrawCards(p: Parts, scale: number, short: boolean)
 				scale
 			)
 		end
-	end)
+	end, bandTabs)
 	local tabsH = tabs.Size.Y.Offset
 
 	-- the line under the tabs: the time to the reset, or what the Awards are. The two columns have the times in their
@@ -1204,13 +1277,15 @@ local function redrawCards(p: Parts, scale: number, short: boolean)
 	-- the area under the tab row: as tall as the longer quest list, up to the room of the screen
 	local room = screenHeight(scale)
 		- TOPBAR / scale
-		- ROOM * 2
+		- CLEAR * 2
 		- s.band
 		- s.pad * 2
 		- tabsH
 		- s.rowGap
 	local cardRoom = SmallFit.cardRoom()
-	if cardRoom then
+	if roomW then
+		room = roomH - band.Size.Y.Offset - ROOM.top - ROOM.foot
+	elseif cardRoom then
 		room = math.max(
 			room,
 			cardRoom - p.window.band.Size.Y.Offset - (s.pad * 2 - 4) - tabsH - s.rowGap
@@ -1330,7 +1405,9 @@ local function redraw()
 	if LiveFlags.isOn(QuestViewRules.TABS_FLAG) and QuestCards.on() then
 		redrawCards(p, scale, short)
 		return
-	elseif LiveFlags.isOn(QuestViewRules.TABS_FLAG) then
+	end
+	holdTabs(p, false)
+	if LiveFlags.isOn(QuestViewRules.TABS_FLAG) then
 		redrawTabs(p, s, scale, short)
 		return
 	end

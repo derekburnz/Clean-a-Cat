@@ -1,0 +1,1 @@
+- `questRoom` (issue 5340): on a phone the Quests window has one thin top bar and uses the height beside Roblox's buttons, so about twice as many quests show. Needs questCards on. Client only, no products or uploads. May go live in the next live push once seen on dev.
