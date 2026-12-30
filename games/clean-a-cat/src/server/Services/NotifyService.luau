@@ -22,6 +22,9 @@
 -- is dropped at once. The amount is the window tips they get on return (NotifyRules.comeBackCoins). Offline players
 -- cannot be logged, so a join from any of these messages logs notify_join with the message's category, and Creator
 -- Hub's notification analytics count the sends.
+-- (comeBackReal, issue 5299) The same daily message for every player: their helpers' coins, or the daily gift that
+-- waits (ComeBackRules), in a map of its own, DAILY_QUEUE, since a server without this switch would throw its entries
+-- away. It takes the place of COMEBACK_QUEUE's while on.
 -- (eventNotify, issue 3407) Leaving after Suds's event ask queues one event start message in EVENT_QUEUE. With
 -- eventDing (issue 4028) it is for the next event players see (nextEvent, NotifyRules.eventPick), and a message no
 -- server was open to send moves to a later event. Some server of this experience has to be open when it is due: the
@@ -34,7 +37,9 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
+local CheckinRules = require(Shared:WaitForChild("CheckinRules"))
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
+local ComeBackRules = require(Shared:WaitForChild("ComeBackRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local NotifyAskRules = require(Shared:WaitForChild("NotifyAskRules"))
@@ -43,7 +48,9 @@ local WindowRules = require(Shared:WaitForChild("WindowRules"))
 
 local CatRules = require(Shared:WaitForChild("CatRules"))
 local ExpeditionRules = require(Shared:WaitForChild("ExpeditionRules"))
+local HelperAwayRules = require(Shared:WaitForChild("HelperAwayRules"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
+local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local DayService = require(script.Parent:WaitForChild("DayService"))
@@ -55,6 +62,7 @@ local FLAG = "longBuildOffer"
 local QUEUE = "CleanACat_NotifyQueue"
 local EVENT_QUEUE = "CleanACat_EventQueue" -- (eventNotify) one event start message per player
 local COMEBACK_QUEUE = "CleanACat_ComeBackQueue" -- (comeBackNotify) one daily come back message per player
+local DAILY_QUEUE = "CleanACat_DailyQueue" -- (comeBackReal) the same, once more: ComeBackRules.Entry
 local SENT = "CleanACat_NotifySent" -- last send time per player, kept two days
 local SECRET_NAME = "CleanACat_NotifyKey"
 local MESSAGE_ATTRIBUTE = "NotifyMessageId"
@@ -68,6 +76,7 @@ local queue: MemoryStoreSortedMap? = nil
 local sent: MemoryStoreSortedMap? = nil
 local comeBacks: MemoryStoreSortedMap? = nil
 local events: MemoryStoreSortedMap? = nil
+local dailies: MemoryStoreSortedMap? = nil
 local warned: { [string]: boolean } = {}
 
 -- What a send came to: sent, refused (Roblox will not deliver to this player: drop it) or retry (anything else).
@@ -94,6 +103,13 @@ local function eventMap(): MemoryStoreSortedMap
 	return events :: MemoryStoreSortedMap
 end
 
+local function dailyMap(): MemoryStoreSortedMap
+	if dailies == nil then
+		dailies = MemoryStoreService:GetSortedMap(DAILY_QUEUE)
+	end
+	return dailies :: MemoryStoreSortedMap
+end
+
 local function isCat(name: string): boolean
 	return CatRules.rarityOf(name) ~= nil
 end
@@ -112,6 +128,49 @@ local function onReportOptIn(player: Player, rawResult: unknown)
 		return
 	end
 	Telemetry.event(player, "notify_opt_in", 1, { result })
+end
+
+-- (comeBackReal) Keeps `entry` in the queue until it is due, and a day longer for a server to find it.
+local function keepDaily(key: string, entry: ComeBackRules.Entry, now: number)
+	local dueAt = ComeBackRules.dueAt(entry)
+	local map = dailyMap()
+	local ok, err = pcall(function()
+		map:SetAsync(key, entry, math.max(60, dueAt - now + NotifyRules.DAY_SECONDS), dueAt)
+	end)
+	if not ok then
+		warn("[NotifyService] could not queue a daily message:", err)
+	end
+end
+
+-- (comeBackReal) Queues the first daily message for a player who leaves, when it has something to say and a text.
+local function queueDaily(player: Player, save: SaveSchema.Save)
+	local now = os.time()
+	local dueAt = now + NotifyRules.DAY_SECONDS
+	local entry: ComeBackRules.Entry = {
+		leftAt = now,
+		day = 1,
+		levels = HelperAwayRules.levels(save.workers),
+		residents = math.min(
+			#WindowRules.validResidents(save.residents, isCat),
+			WindowRules.CUSHIONS
+		),
+		-- the day CheckinService will have waiting when they come back
+		gift = CheckinRules.ready(
+			save.checkin,
+			SaveSchema.day(save, dueAt),
+			Telemetry.played(player) or save.playSeconds,
+			CheckinRules.firstAt(LiveFlags.isOn),
+			if save.createdAt > 0 and LiveFlags.isOn(CheckinRules.SURE_FLAG)
+				then SaveSchema.day(save, save.createdAt)
+				else nil
+		),
+		weeks = save.checkin.weeks or 0,
+		at = nil,
+	}
+	local message = ComeBackRules.message(entry, LiveFlags.isOn)
+	if message ~= nil and NotifyRules.messageId(message.kind, game.GameId) ~= "" then
+		keepDaily(tostring(player.UserId), entry, now)
+	end
 end
 
 -- (comeBackNotify) Queues the first come back message for a player leaving with window cats.
@@ -157,7 +216,16 @@ end
 
 -- (eventDing) The event message for a player who left at `leftAt`, picked at `now` (NotifyRules.eventPick).
 local function nextEvent(now: number, leftAt: number, otherAt: number?): NotifyRules.EventDue?
-	return NotifyRules.eventPick(now, leftAt, DayService.nextStart, nextDated(now), otherAt)
+	return NotifyRules.eventPick(
+		now,
+		leftAt,
+		DayService.nextStart,
+		nextDated(now),
+		otherAt,
+		if ComeBackRules.on(LiveFlags.isOn) and ComeBackRules.ready(game.GameId, true)
+			then ComeBackRules.EVENT_WITHIN
+			else nil
+	)
 end
 
 -- (eventNotify) Queues the event start message for a player who saw the event ask, due when the next event starts.
@@ -238,7 +306,11 @@ end
 local function queueAtLeave(player: Player, save: any)
 	local now = os.time()
 	local due = dueAtLeave(save, now)
-	queueComeBack(player, save)
+	if ComeBackRules.on(LiveFlags.isOn) then
+		queueDaily(player, save)
+	else
+		queueComeBack(player, save)
+	end
 	queueEvent(player, save, due)
 	if due == nil then
 		return
@@ -450,6 +522,65 @@ local function sendComeBacks()
 	end
 end
 
+-- (comeBackReal) Sends the daily messages that are due, then queues each player's next day.
+local function sendDailies()
+	local map = dailyMap()
+	local _, sentMap = maps()
+	local now = os.time()
+	local ok, items = pcall(function()
+		return map:GetRangeAsync(Enum.SortDirection.Ascending, BATCH, nil, { sortKey = now + 1 })
+	end)
+	if not ok or type(items) ~= "table" then
+		return
+	end
+	for _, item in items :: { any } do
+		local key = item.key
+		local userId = tonumber(key)
+		local entry = ComeBackRules.clean(item.value)
+		if type(key) ~= "string" or userId == nil or entry == nil then
+			pcall(function()
+				map:RemoveAsync(key)
+			end)
+			continue
+		end
+		if
+			ComeBackRules.dueAt(entry) > now
+			or Players:GetPlayerByUserId(userId)
+			or not claim(map, key, game.JobId)
+		then
+			continue
+		end
+		local message = ComeBackRules.message(entry, LiveFlags.isOn)
+		local messageId = if message then NotifyRules.messageId(message.kind, game.GameId) else ""
+		local lastSent = lastSentOf(sentMap, key)
+		local outcome: Outcome = "retry"
+		if message == nil or messageId == "" then
+			outcome = "refused" -- nothing waits for them any more, or it has no text
+		elseif lastSent == nil or now >= lastSent + ComeBackRules.GAP_SECONDS then
+			outcome = post(userId, messageId, message.kind, {
+				[message.parameter] = { string_value = message.value },
+			})
+			if outcome == "sent" then
+				lastSent = now
+				pcall(function()
+					sentMap:SetAsync(key, now, 2 * NotifyRules.DAY_SECONDS)
+				end)
+			end
+			print(`[NotifyService] daily message {outcome}: {message.kind}, day {entry.day}`)
+		end
+		local nextEntry = if outcome == "refused"
+			then nil
+			else ComeBackRules.following(entry, now, lastSent, outcome == "retry")
+		if nextEntry then
+			keepDaily(key, nextEntry, now)
+		else
+			pcall(function()
+				map:RemoveAsync(key)
+			end)
+		end
+	end
+end
+
 -- (comeBackNotify) A join from one of these messages: log which kind brought the player back.
 local function logJoin(player: Player)
 	if not LiveFlags.isOn(NotifyRules.COMEBACK_FLAG) then
@@ -463,6 +594,7 @@ local function logJoin(player: Player)
 		type(launch) == "string"
 		and (
 			launch == NotifyRules.COMEBACK_KIND
+			or launch == NotifyRules.GIFT_KIND
 			or launch == "build_done"
 			or launch == "hotel_ready"
 			or launch == "expedition_back"
@@ -537,7 +669,11 @@ local function sendEvents()
 end
 
 local function sendDue()
-	sendComeBacks()
+	if ComeBackRules.on(LiveFlags.isOn) then
+		sendDailies()
+	else
+		sendComeBacks()
+	end
 	sendEvents()
 	if not LiveFlags.isOn(FLAG) then
 		return
@@ -602,6 +738,10 @@ local function publishReady()
 		NotifyRules.EVENT_READY_ATTRIBUTE,
 		NotifyRules.canSendEvent(game.GameId, hasKey)
 	)
+	ReplicatedStorage:SetAttribute(
+		ComeBackRules.READY_ATTRIBUTE,
+		ComeBackRules.ready(game.GameId, hasKey)
+	)
 end
 
 function NotifyService.Start()
@@ -623,6 +763,12 @@ function NotifyService.Start()
 			pcall(function()
 				map:RemoveAsync(tostring(player.UserId))
 			end)
+			if ComeBackRules.on(LiveFlags.isOn) then
+				local daily = dailyMap()
+				pcall(function()
+					daily:RemoveAsync(tostring(player.UserId))
+				end)
+			end
 			logJoin(player)
 		end
 	end)
