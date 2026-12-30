@@ -10,6 +10,7 @@
 --
 --   TomorrowCard.show(parent, pics, tapped)   builds it once under `parent` (PlayerGui) and slides it up
 --   TomorrowCard.showBig(parent, pic, tapped) (tomorrowSoon, issue 5298) one big picture on a bright card
+--   TomorrowCard.paint(box, pic, width, tall) (tomorrowRecap, issue 5316) that card's look in any box, design px
 --   TomorrowCard.hide()                       slides it away (nothing when it is not up)
 --   TomorrowCard.isShown()
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -48,8 +49,13 @@ local SLIDE_AWAY = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirectio
 
 -- (tomorrowSoon) the big card, design px
 local BIG = Vector2.new(360, 116)
-local BIG_PIC = 100
-local BIG_TITLE, BIG_WORDS = 28, 34
+-- where its two lines stand (from the top, how tall, text size), for a box as tall as the card; a wider box has room for
+-- bigger words
+type Lines = { title: { number }, words: { number } }
+local BIG_LINES: Lines = { title = { 16, 38, 28 }, words = { 54, 46, 34 } }
+local WIDE_LINES: Lines = { title = { 10, 42, 34 }, words = { 50, 56, 46 } }
+local WIDE = 4 -- a box this many times wider than tall takes the wide lines
+local WIDE_MOST = 4.5 -- the picture and the words keep together in the middle of a box wider than this
 local BIG_LOOK = 5 -- BrightCard's pink, the leaving screen's colour for tomorrow
 
 local gui: ScreenGui? = nil
@@ -284,14 +290,18 @@ function TomorrowCard.show(parent: Instance, pics: { ReturnGiftRules.Pic }, tapp
 	slideUp(box, tapped)
 end
 
-function TomorrowCard.showBig(parent: Instance, pic: ReturnGiftRules.Pic, tapped: () -> ())
-	local box = shell(parent)
-	local middle = PAD + BIG_PIC / 2
+function TomorrowCard.paint(box: GuiObject, pic: ReturnGiftRules.Pic, width: number, tall: number)
+	local k = tall / BIG.Y
+	local lines = if width >= tall * WIDE then WIDE_LINES else BIG_LINES
+	local inner = math.min(width, tall * WIDE_MOST)
+	local left = (width - inner) / 2 + PAD
+	local side = tall - 16
+	local middle = left + side / 2
 	BrightCard.paint(box, BrightCard.look(BIG_LOOK, false, 0), {
-		width = BIG.X,
-		tall = BIG.Y,
+		width = width,
+		tall = tall,
 		x = middle,
-		y = BIG.Y / 2,
+		y = tall / 2,
 		rim = EDGE,
 		grid = false,
 		faint = false,
@@ -299,20 +309,25 @@ function TomorrowCard.showBig(parent: Instance, pic: ReturnGiftRules.Pic, tapped
 	local picture = BrightCard.frame("Pic", box)
 	picture.AnchorPoint = Vector2.new(0.5, 0.5)
 	picture.Position = UDim2.new(0, middle, 0.5, 0)
-	picture.Size = UDim2.fromOffset(BIG_PIC, BIG_PIC)
+	picture.Size = UDim2.fromOffset(side, side)
 	picture.ZIndex = 3
 	BrightCard.glow(picture, false, false)
 	Icons.draw(pic.icon, picture)
-	local from = PAD + BIG_PIC + 8
-	local room = BIG.X - from - PAD
-	local function line(name: string, text: string, size: number, y: number, tall: number)
+	local from = left + side + 8
+	local room = inner - side - 8 - 2 * PAD
+	local function line(name: string, text: string, at: { number })
 		local words = BrightCard.outlined(name, box)
-		words.Position = UDim2.fromOffset(from, y)
-		words.Size = UDim2.fromOffset(room, tall)
-		BrightCard.put(words, text, size, room)
+		words.Position = UDim2.fromOffset(from, at[1] * k)
+		words.Size = UDim2.fromOffset(room, at[2] * k)
+		BrightCard.put(words, text, math.floor(at[3] * k), room)
 	end
-	line("Title", string.upper(ReturnGiftRules.CARD_TITLE), BIG_TITLE, 16, 38)
-	line("Words", pic.words, BIG_WORDS, 54, 46)
+	line("Title", string.upper(ReturnGiftRules.CARD_TITLE), lines.title)
+	line("Words", pic.words, lines.words)
+end
+
+function TomorrowCard.showBig(parent: Instance, pic: ReturnGiftRules.Pic, tapped: () -> ())
+	local box = shell(parent)
+	TomorrowCard.paint(box, pic, BIG.X, BIG.Y)
 	fit(box, BIG)
 	slideUp(box, tapped)
 end
