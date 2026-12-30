@@ -1319,21 +1319,18 @@ def read_players(api, now, since, days, say, place="", tally=None):
                 out.append("few" if word == "too" else size(mine, theirs) + ("!" if word != "no" else ""))
             say(f"- DEEP {words} {safe(name)} {safe(label)}: {' '.join(out)}")
 
+        first_only = {"CustomField1": ["first_session"]}
+
         spans["day"] = (at("2026-12-29T14"), at("2026-12-30T03"))
-        nights, late, hours = [], [], []
-        for d in (26, 27, 28, 29, 30):
-            spans[f"n{d}"] = (at(f"2026-12-{d}T03"), at(f"2026-12-{d}T08"))
-            nights.append(f"n{d}")
-        for h in range(0, 9):
-            a = at("2026-12-30T00") + h * hour
-            if a + hour <= whole:
-                spans[f"h{h}"] = (a, a + hour)
-                hours.append(f"h{h}")
-        for name, label in (("onboarding_v4", "helpers_opened"), ("onboarding_v4", "helper_hired"), ("onboarding_v4", "cat2_taken"), ("onboarding_v4", "cat2_in_tub"), ("onboarding_v4", "cat2_paid"), ("onboarding_v4", "play_gift_taken"), ("onboarding_v4", "shampoo_bought"), ("onboarding_v4", "shampoo_used"), ("onboarding_v4", "cat3_taken"), ("goals_v4", "hire_jo"), ("goals_v4", "use_bubble_shampoo"), ("quest_steps_v1", "q3_supplies_opened"), ("quest_steps_v1", "q3_done_use_shampoo")):
-            told("nights 26 to 30", name, {}, label, nights, "day")
-            told("hours 7PM on", name, {}, label, hours, "day")
+        spans["v137"], spans["later"], spans["same29"] = (at("2026-12-30T03"), at("2026-12-30T07")), (at("2026-12-30T07"), whole), (at("2026-12-29T03"), at("2026-12-29T07"))
+        three = ["v137", "later", "same29"]
         for one in ("iOS", "Android", "Windows"):
-            told(f"nights {one}", "onboarding_v4", {"Platform": [one]}, "cat2_taken", nights, "day")
+            told(f"v137, later, 29th {one}", "onboarding_v4", {"Platform": [one]}, "cat2_taken", three, "day")
+        for word in (*AD_WORDS, "none"):
+            told(f"v137, later, 29th word {safe(word)}", "onboarding_v4", {"CustomField2": [word]}, "cat2_taken", three, "day")
+        for name, only in (("wash_v4", first_only), ("playtime_v3", {}), ("goals_v4", {}), ("quest_steps_v1", {})):
+            for label in list(pairs("day", name, only))[:14]:
+                told("v137, later, 29th", name, only, label, three, "day")
     check("One wash paid but not in the onboarding funnel", between("paid", "coins", ONE_STEP))
     check("One wash paid but first quest not counted", between("coins", "two", ONE_STEP))
     check("Played three minutes, first quest not counted", between("three_minutes", "two", ONE_STEP))
