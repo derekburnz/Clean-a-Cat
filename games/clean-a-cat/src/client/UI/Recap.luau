@@ -1557,8 +1557,15 @@ local function syncOffer(p: Parts)
 	-- the room beside three faces, also before they come, so the offer does not go when one does
 	local side = RecapPickWideRules.face(p.next.Size.Y.Offset)
 	local faces = if RecapPickWideRules.on(LiveFlags.isOn) and select(2, Kit.screenScale())
-		then RecapPickWideRules.row(RecapPickRules.MAX, side) + p.footList.Padding.Offset
+		then RecapPickWideRules.row(RecapPickRules.MAX, side)
 		else 0
+	-- (issue 5375) and what stands there now: faces on a tablet too, or the quest's button, wider than the faces
+	if p.pickIn.Visible then
+		faces = math.max(faces, p.pickIn.Size.X.Offset)
+	end
+	if faces > 0 then
+		faces += p.footList.Padding.Offset
+	end
 	local footRight = p.foot.AbsolutePosition.X + p.foot.AbsoluteSize.X
 	local taken = p.next.Size.X.Offset
 		+ faces
