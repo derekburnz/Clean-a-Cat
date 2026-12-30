@@ -1,0 +1,1 @@
+- A list sent to a place (issue 5346): `client/UI/ScrollPlace.luau` (`hold`: screen px, kept until the window stands still), used by the Index's rarity buttons (`scrollToBlock` in `client/UI/IndexTabs.luau`); gate scene `tools/cloudcheck/uigate-scenes/IndexJumps.luau`.
