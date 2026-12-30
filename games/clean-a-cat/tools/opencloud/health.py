@@ -1319,16 +1319,28 @@ def read_players(api, now, since, days, say, place="", tally=None):
             far = mine[0] / max(mine[1], 1) - theirs[0] / max(theirs[1], 1)
             return ("same" if abs(far) < .01 else "hair" if abs(far) < .02 else "little" if abs(far) < .05 else "clear" if abs(far) < .1 else "far") + ("" if abs(far) < .01 else "+" if far > 0 else "-")
 
-        first_only = {"CustomField1": ["first_session"]}
-        for name, only, label in (*(("onboarding_v4", {}, one) for one in ("helper_hired", "cat2_taken", "cat2_paid")), *(("onboarding_v4", {"Platform": [one]}, "cat2_taken") for one in ("iOS", "Android", "Windows"))):
-            told = []
-            for block in range(16):
-                a = at("2026-12-29T15") + block * hour
-                spans[f"b{block}"] = (a, min(a + hour, whole))
-                mine, theirs = pairs(f"b{block}", name, only).get(label, (0, 0, "0"))[:2], pairs("xepic", name, only).get(label, (0, 0, "0"))[:2]
+        spans["fresh"], spans["steady"], spans["older"] = (at("2026-12-30T04"), whole - hour), (at("2026-12-29T17"), at("2026-12-30T03")), (at("2026-12-28T14"), at("2026-12-30T03"))
+
+        def reach(when, name, start, end):
+            rows = {one[1]: one[2] for one in funnel(when, name) if one[0].isdigit()}
+            return max(rows.get(start, 0) - rows.get(end, 0), 0), rows.get(start, 0)
+
+        def told(name, start, end):
+            out = []
+            for old in ("steady", "older"):
+                mine, theirs = reach("fresh", name, start, end), reach(old, name, start, end)
                 word = against(*mine, *theirs).split(" ")[0]
-                told.append("few" if word == "too" else size(mine, theirs) + ("!" if word != "no" else ""))
-            say(f"- DEEP blocks {safe(name)} {safe(label)}: {' '.join(told)}")
+                out.append("few" if word == "too" else size(mine, theirs) + ("!" if word != "no" else ""))
+            say(f"- DEEP reach {safe(name)} {safe(start)} to {safe(end)}: {' '.join(out)}")
+
+        for start, end in (("first_recap_closed", "helpers_opened"), ("helpers_opened", "helper_hired"), ("helper_hired", "cat2_taken"), ("first_recap_closed", "helper_hired"), ("first_recap_closed", "cat2_taken"), ("first_recap_closed", "cat2_paid"), ("loaded", "cat2_taken"), ("loaded", "cat2_paid"), ("loaded", "shampoo_used"), ("loaded", "cat3_paid")):
+            told("onboarding_v4", start, end)
+        for start, end in (("hire_jo", "use_bubble_shampoo"), ("wash_first_cats", "hire_jo"), ("wash_first_cats", "use_bubble_shampoo"), ("wash_first_cats", "build_second_tub")):
+            told("goals_v4", start, end)
+        for start, end in (("q1_done_wash_2_cats", "q2_done_hire_jo"), ("q2_done_hire_jo", "q3_supplies_opened"), ("q3_supplies_opened", "q3_done_use_shampoo"), ("q1_done_wash_2_cats", "q3_done_use_shampoo")):
+            told("quest_steps_v1", start, end)
+        for mark in ("played_3m", "played_5m", "played_10m"):
+            told("playtime_v3", "played_1m", mark)
     check("One wash paid but not in the onboarding funnel", between("paid", "coins", ONE_STEP))
     check("One wash paid but first quest not counted", between("coins", "two", ONE_STEP))
     check("Played three minutes, first quest not counted", between("three_minutes", "two", ONE_STEP))
