@@ -851,7 +851,7 @@ local function step(dt: number)
 	shownFor += dt
 	-- (calmFinger, issue 5385) at a claw the finger leans in from the lower right: the clippers' white head is under it
 	local leans = CalmTipsRules.leans(
-		claw ~= nil and not ofTask,
+		if claw then not ofTask else false,
 		LiveFlags.isOn(CalmTipsRules.WHITE_FLAG),
 		LiveFlags.isOn(HAND_FLAG)
 			and (LiveFlags.isOn(FINGER_FLAG) or not LiveFlags.isOn(PICTURE_FLAG))
