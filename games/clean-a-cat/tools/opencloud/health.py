@@ -85,6 +85,7 @@ FUNNELS = [
 FIRST_MINUTE = (0.15, 0.30)
 FIRST_THREE = (0.15, 0.25)
 # Our own lines, set before any data was read: the share of players at a funnel step who never reach the next one.
+DEEP = False  # THROWAWAY
 ONE_STEP = (0.10, 0.20)
 LOADING = (0.05, 0.15)  # of all sessions: left before the save loaded
 TEN_SECONDS = (0.05, 0.15)  # of first sessions: gone in the first 10 seconds
@@ -512,7 +513,13 @@ def read_players(api, now, since, days, say, place="", tally=None):
             wanted += [{"dimension": cut, "values": values, "operation": "In"} for cut, values in only.items()]
             start, end = spans[when]
             body = {"metric": metric, "granularity": "OneHour", "breakdown": [by], "filter": wanted}
-            found = by_key(api.ask({**body, "startTime": stamp(start), "endTime": stamp(end)}))
+            for go in range(4):
+                try:
+                    found = by_key(api.ask({**body, "startTime": stamp(start), "endTime": stamp(end)}))
+                    break
+                except ApiError as error:
+                    if go == 3 or "HTTP 5" not in str(error):
+                        raise
             kept[key] = {value: total for value, (_, total) in found.items()}
         return kept[key]
 
@@ -527,6 +534,47 @@ def read_players(api, now, since, days, say, place="", tally=None):
             found = by_key(api.ask({**body, "startTime": stamp(start), "endTime": stamp(end)}))
             kept[key] = [(step, *found[step]) for step in sorted(found, key=step_order)]
         return [one for one in kept[key] if last is None or (one[0].isdigit() and int(one[0]) <= last)]
+
+    if DEEP:  # THROWAWAY: from the first recap to the second cat as one stretch, in words
+        at = lambda text: datetime.strptime("2026-12-" + text, "%Y-%m-%dT%H").replace(tzinfo=timezone.utc)
+        whole = now.replace(minute=0, second=0, microsecond=0)
+        spans.update(
+            before3=(at("26T17"), at("29T15")), night=(at("30T02"), at("30T08")), nightbefore=(at("29T02"), at("29T08")),
+            morning=(at("30T08"), whole), morningbefore=(at("29T08"), at("29T15")),
+            fresh=(at("30T00"), whole),
+        )
+        PAIRS = (
+            ("first_recap_closed", "helper_hired"), ("first_recap_closed", "cat2_taken"), ("first_recap_closed", "cat2_paid"),
+            ("customer_at_door", "cat2_taken"), ("joined", "cat2_paid"), ("helper_hired", "cat2_taken"), ("helper_hired", "cat2_paid"),
+        )
+
+        def size(mine, theirs):
+            far = mine[0] / max(mine[1], 1) - theirs[0] / max(theirs[1], 1)
+            return ("same" if abs(far) < .01 else "hair" if abs(far) < .02 else "little" if abs(far) < .05 else "clear" if abs(far) < .1 else "far") + ("" if abs(far) < .01 else "+" if far > 0 else "-")
+
+        def told(mine, theirs):
+            word = against(*mine, *theirs).split(" ")[0]
+            return "few" if word == "too" else size(mine, theirs) + ("!" if word != "no" else "")
+
+        def lost(when, one, two, name="onboarding_v4", **only):
+            counts = {label: players for _, label, players in funnel(when, name, **only)}
+            return max(counts.get(one, 0) - counts.get(two, 0), 0), counts.get(one, 0)
+
+        for system in ({}, {"OperatingSystem": ["Android"]}, {"OperatingSystem": ["iOS"]}):
+            who = system.get("OperatingSystem", ["all"])[0]
+            for one, two in PAIRS:
+                try:
+                    said = [f"{a} against {b} {told(lost(a, one, two, **system), lost(b, one, two, **system))}" for a, b in (("fresh", "before3"), ("night", "nightbefore"), ("night", "before3"), ("morning", "morningbefore"), ("morning", "before3"))]
+                    say(f"- DEEP {who} lost {one} to {two}: " + " | ".join(said))
+                except ApiError as error:
+                    say(f"- DEEP {who} {one} {two}: refused {error}")
+            for two in ("played_2m", "played_3m", "played_4m", "played_5m", "played_10m"):
+                try:
+                    said = [f"{a} against {b} {told(lost(a, 'moved', two, 'playtime_v3', **system), lost(b, 'moved', two, 'playtime_v3', **system))}" for a, b in (("fresh", "before3"), ("night", "nightbefore"), ("morning", "morningbefore"))]
+                    say(f"- DEEP {who} gone moved to {two}: " + " | ".join(said))
+                except ApiError as error:
+                    say(f"- DEEP {who} {two}: refused {error}")
+        return failed
 
     def gift_joins():
         """Whether the server has seen players in the group after the gift's Join, tile or not (GiftService)."""
@@ -1918,6 +1966,8 @@ def selftest():
 
 
 def main():
+    global DEEP
+    DEEP = "--selftest" not in sys.argv
     if "--selftest" in sys.argv[1:]:
         selftest()
         return
