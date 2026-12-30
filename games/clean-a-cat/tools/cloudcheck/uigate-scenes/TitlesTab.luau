@@ -1,9 +1,9 @@
 --!nocheck
--- TitlesTab (issue 5220, switch titlesTab). Derek 2026-12-29: "make a better section for titles inside quests (have it
+-- TitlesTab (issues 5220 and 5308, switch titlesTab). Derek 2026-12-29: "make a better section for titles inside quests (have it
 -- have its own tab so it can be found)". Fails when
 --   TitlesTab        the tab is missing, does not say Titles or a pill runs over the next or out of the row (two stars
---                    wait, so Claim all wants its room too), a title is still on the Achievements tab, a tile misses its
---                    words, or a word does not fit
+--                    wait, so Claim all wants its room too), a title is still on the Achievements tab, the tiles are
+--                    not one size or not owned first, or a word does not fit
 --   TitlesTabLast    the last title cannot be scrolled to, or wearing a title jumps the list back to the top
 --   TitlesTabNone    with no title won, the top card offers Take off, or a locked tile can be pressed
 local h = ...
@@ -117,15 +117,15 @@ end
 
 local function tiles()
 	local out = {}
-	for _, group in find("Cards"):GetChildren() do
-		if group.Name:match("^Group%d") then
-			for _, tile in group.Tiles:GetChildren() do
-				if tile:IsA("TextButton") then
-					table.insert(out, tile)
-				end
-			end
+	for _, d in find("Cards"):GetDescendants() do
+		if d:IsA("TextButton") and d.Name:match("^Title%d") then
+			table.insert(out, d)
 		end
 	end
+	table.sort(out, function(a, b)
+		local p, q = a.AbsolutePosition, b.AbsolutePosition
+		return if math.abs(p.Y - q.Y) > 1 then p.Y < q.Y else p.X < q.X
+	end)
 	return out
 end
 
@@ -158,8 +158,19 @@ return {
 						error(`{piece.Name} runs {right - limit} px too far in the tab row`)
 					end
 				end
-				if #tiles() ~= 18 then
-					error(`{#tiles()} titles, not 18`)
+				-- 7 owned, then the next one of the five achievements that still have one
+				local all = tiles()
+				if #all ~= 12 then
+					error(`{#all} titles, not 12`)
+				end
+				for index, tile in all do
+					if tile.AbsoluteSize ~= all[1].AbsoluteSize then
+						error(`{tile.Name} is not the size of the first tile`)
+					end
+					local owned = tile.State:FindFirstChild("Stars") == nil
+					if owned ~= (index <= 7) then
+						error(`tile {index} is in the wrong section`)
+					end
 				end
 				for _, d in find("Cards"):GetDescendants() do
 					if d:IsA("TextLabel") then
