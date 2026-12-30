@@ -1,11 +1,10 @@
 --!strict
 return function()
-	local Shared = game:GetService("ReplicatedStorage").Shared
-	local CheckinRules = require(Shared.CheckinRules)
-	local ComeBackRules = require(Shared.ComeBackRules)
-	local HelperAwayRules = require(Shared.HelperAwayRules)
-	local LiveFlags = require(Shared.LiveFlags)
-	local NotifyRules = require(Shared.NotifyRules)
+	local CheckinRules = require(game:GetService("ReplicatedStorage").Shared.CheckinRules)
+	local ComeBackRules = require(game:GetService("ReplicatedStorage").Shared.ComeBackRules)
+	local HelperAwayRules = require(game:GetService("ReplicatedStorage").Shared.HelperAwayRules)
+	local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+	local NotifyRules = require(game:GetService("ReplicatedStorage").Shared.NotifyRules)
 
 	local DAY = NotifyRules.DAY_SECONDS
 	local HOUR = 3600
