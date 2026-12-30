@@ -113,9 +113,7 @@ local function check(names)
 		end
 		local got = takes(root, piece)
 		if not got or got.Name ~= "StartedTap" then
-			error(
-				`goalTouch: a touch on {name} goes to {if got then got.Name else "the world"}, not the tap button`
-			)
+			error(`goalTouch: a touch on {name} goes to {if got then got.Name else "the world"}, not the tap button`)
 		end
 		table.clear(presses)
 		h.UIShim.fire(h.UIShim.eventOf(got, "Activated"))

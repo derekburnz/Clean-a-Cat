@@ -142,14 +142,8 @@ return {
 				remote(OpenAllRules.REMOTE)
 				Shelf.askAll()
 				hold({}, 0) -- the counts come before the summary: the cards wait for it
-				check(
-					find("Card_normal"):GetAttribute("Count") == 3,
-					"the cards moved before the answer"
-				)
-				check(
-					find("OpenAll"):FindFirstChild("Words", true).Text == "...",
-					"the tap does not show"
-				)
+				check(find("Card_normal"):GetAttribute("Count") == 3, "the cards moved before the answer")
+				check(find("OpenAll"):FindFirstChild("Words", true).Text == "...", "the tap does not show")
 			end,
 		},
 		{
@@ -169,10 +163,7 @@ return {
 				local pets = {}
 				for _, kind in { "normal", "garden", "good" } do
 					for i, odd in CrateRules.odds(kind) do
-						table.insert(
-							pets,
-							{ kind = odd.pet, count = 1 + i % 12, fresh = i % 3 == 0 }
-						)
+						table.insert(pets, { kind = odd.pet, count = 1 + i % 12, fresh = i % 3 == 0 })
 					end
 				end
 				haul(pets, { "FishTank", "Chandelier", "BubbleWallpaper" }, 8750, 100)

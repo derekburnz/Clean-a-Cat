@@ -65,13 +65,7 @@ return {
 			"VisitSpas",
 			function()
 				local kept = {}
-				for _, name in
-					{
-						SpaLayout.PLACED_ATTRIBUTE,
-						SpaLayout.INSIDE_ATTRIBUTE,
-						SpaLayout.BIG_ATTRIBUTE,
-					}
-				do
+				for _, name in { SpaLayout.PLACED_ATTRIBUTE, SpaLayout.INSIDE_ATTRIBUTE, SpaLayout.BIG_ATTRIBUTE } do
 					kept[name] = { ReplicatedStorage:GetAttribute(name) }
 					ReplicatedStorage:SetAttribute(name, true)
 				end

@@ -10,10 +10,7 @@ local player = game:GetService("Players").LocalPlayer
 local function shown(inst)
 	local node = inst
 	while node and not node:IsA("PlayerGui") do
-		if
-			(node:IsA("GuiObject") and not node.Visible)
-			or (node:IsA("LayerCollector") and not node.Enabled)
-		then
+		if (node:IsA("GuiObject") and not node.Visible) or (node:IsA("LayerCollector") and not node.Enabled) then
 			return false
 		end
 		node = node.Parent
@@ -153,20 +150,8 @@ return {
 					open = true,
 					rooms = 3,
 					stays = {
-						["1"] = {
-							kind = "Marble",
-							rarity = "Rare",
-							hours = 1,
-							minutes = 60,
-							endsAt = t - 10,
-						},
-						["2"] = {
-							kind = "Cotton",
-							rarity = "Common",
-							hours = 0.5,
-							minutes = 30,
-							endsAt = t + 720,
-						},
+						["1"] = { kind = "Marble", rarity = "Rare", hours = 1, minutes = 60, endsAt = t - 10 },
+						["2"] = { kind = "Cotton", rarity = "Common", hours = 0.5, minutes = 30, endsAt = t + 720 },
 					},
 					guest = { kind = "LilacCloud", rarity = "Epic" },
 					now = t,
@@ -178,23 +163,11 @@ return {
 		{
 			"ClaimAllOneCrate",
 			function()
-				flags({
-					"pets",
-					"crateWindow",
-					"crateMenu",
-					"crateShelf",
-					"crateTypes",
-					"crateKinds",
-					"cratePics",
-					"crateOpenAll",
-				})
+				flags({ "pets", "crateWindow", "crateMenu", "crateShelf", "crateTypes", "crateKinds", "cratePics", "crateOpenAll" })
 				local Shelf = h.UIShim.require(CLIENT .. "Controllers.CrateShelfController")
 				local CrateRules = h.UIShim.require("ReplicatedStorage.Shared.CrateRules")
 				for _, kind in CrateRules.KINDS do
-					player:SetAttribute(
-						CrateRules.CRATE_ATTRIBUTE_PREFIX .. kind,
-						if kind == "normal" then 1 else 0
-					)
+					player:SetAttribute(CrateRules.CRATE_ATTRIBUTE_PREFIX .. kind, if kind == "normal" then 1 else 0)
 				end
 				Shelf.setPets({ { id = 1, kind = "Clover", star = 1 } })
 				Shelf.show()

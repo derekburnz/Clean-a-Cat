@@ -114,12 +114,7 @@ return {
 				local seen = {}
 				for _, tile in tiles() do
 					if seen[tile.LayoutOrder] then
-						error(
-							string.format(
-								"petsQuick: two tiles at place %d after a new pet",
-								tile.LayoutOrder
-							)
-						)
+						error(string.format("petsQuick: two tiles at place %d after a new pet", tile.LayoutOrder))
 					end
 					seen[tile.LayoutOrder] = true
 				end

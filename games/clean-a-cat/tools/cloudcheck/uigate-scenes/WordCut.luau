@@ -31,63 +31,50 @@ local MEASURED = {
 
 return {
 	scenes = {
-		{
-			"WordCut",
-			function()
-				local gui = game:GetService("Players").LocalPlayer.PlayerGui:FindFirstChild("HUD")
-				local holder = Instance.new("Frame")
-				holder.Name = "WordCut"
-				holder.BackgroundTransparency = 1
-				holder.Size = UDim2.fromOffset(320, 40)
-				holder.Parent = gui
-				local scaler = Instance.new("UIScale")
-				scaler.Parent = holder
-				local bad = {}
-				-- a label that does not shrink grows with a larger text size, and only Medium was measured
-				local medium = game:GetService("GuiService").PreferredTextSize
-					== Enum.PreferredTextSize.Medium
-				for i, m in MEASURED do
-					local text, wide, tall, floor, most, off, scale, dots, size, lines, whole =
-						table.unpack(m)
-					scaler.Scale = scale
-					local label = Instance.new("TextLabel")
-					label.Size = UDim2.fromOffset(wide, tall)
-					label.Font = Enum.Font.FredokaOne
-					label.TextSize = 30
-					local limit = Instance.new("UITextSizeConstraint")
-					limit.MinTextSize, limit.MaxTextSize = floor, most
-					limit.Parent = label
-					label.Text = text
-					label.TextWrapped = false -- before TextScaled it does nothing: TextScaled turns it on
-					label.TextScaled = true
-					if off then
-						label.TextWrapped = false
-					end
-					label.TextTruncate = if dots
-						then Enum.TextTruncate.AtEnd
-						else Enum.TextTruncate.None
-					label.Parent = holder
-					local high = label.TextBounds.Y / lines
-					if label.TextScaled == off or label.TextWrapped == off then
-						table.insert(
-							bad,
-							`{i}: TextScaled {label.TextScaled}, TextWrapped {label.TextWrapped}`
-						)
-					elseif off and not medium then
-					-- only the pair of settings is read
-					elseif math.abs(high - size) > 1 or label.TextFits ~= whole then
-						table.insert(
-							bad,
-							`{i}: {lines} line(s) of {high} px, whole {label.TextFits}; Studio {size} px, {whole}`
-						)
-					end
-					label:Destroy()
-				end
-				holder:Destroy()
-				if #bad > 0 then
-					error("WordCut: not as measured in Studio. " .. table.concat(bad, "; "), 0)
-				end
-			end,
-		},
+		{ "WordCut", function()
+	local gui = game:GetService("Players").LocalPlayer.PlayerGui:FindFirstChild("HUD")
+	local holder = Instance.new("Frame")
+	holder.Name = "WordCut"
+	holder.BackgroundTransparency = 1
+	holder.Size = UDim2.fromOffset(320, 40)
+	holder.Parent = gui
+	local scaler = Instance.new("UIScale")
+	scaler.Parent = holder
+	local bad = {}
+	-- a label that does not shrink grows with a larger text size, and only Medium was measured
+	local medium = game:GetService("GuiService").PreferredTextSize == Enum.PreferredTextSize.Medium
+	for i, m in MEASURED do
+		local text, wide, tall, floor, most, off, scale, dots, size, lines, whole = table.unpack(m)
+		scaler.Scale = scale
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.fromOffset(wide, tall)
+		label.Font = Enum.Font.FredokaOne
+		label.TextSize = 30
+		local limit = Instance.new("UITextSizeConstraint")
+		limit.MinTextSize, limit.MaxTextSize = floor, most
+		limit.Parent = label
+		label.Text = text
+		label.TextWrapped = false -- before TextScaled it does nothing: TextScaled turns it on
+		label.TextScaled = true
+		if off then
+			label.TextWrapped = false
+		end
+		label.TextTruncate = if dots then Enum.TextTruncate.AtEnd else Enum.TextTruncate.None
+		label.Parent = holder
+		local high = label.TextBounds.Y / lines
+		if label.TextScaled == off or label.TextWrapped == off then
+			table.insert(bad, `{i}: TextScaled {label.TextScaled}, TextWrapped {label.TextWrapped}`)
+		elseif off and not medium then
+			-- only the pair of settings is read
+		elseif math.abs(high - size) > 1 or label.TextFits ~= whole then
+			table.insert(bad, `{i}: {lines} line(s) of {high} px, whole {label.TextFits}; Studio {size} px, {whole}`)
+		end
+		label:Destroy()
+	end
+	holder:Destroy()
+	if #bad > 0 then
+		error("WordCut: not as measured in Studio. " .. table.concat(bad, "; "), 0)
+	end
+end },
 	},
 }

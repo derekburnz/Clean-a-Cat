@@ -82,9 +82,7 @@ return {
 			"BoxGuideFar",
 			function()
 				h.hud(true)
-				for _, name in
-					{ "boxGuide", "boxGuideFind", "trailLine", "arrowClear", "arrowGate" }
-				do
+				for _, name in { "boxGuide", "boxGuideFind", "trailLine", "arrowClear", "arrowGate" } do
 					h.flag(name, true)
 				end
 				realBox()
@@ -101,9 +99,7 @@ return {
 				body.Parent = workspace
 				before = player.Character
 				player.Character = body
-				scene = h.UIShim
-					.require(CLIENT .. "Effects.OpeningScene")
-					.play(CFrame.new(), { shot = false })
+				scene = h.UIShim.require(CLIENT .. "Effects.OpeningScene").play(CFrame.new(), { shot = false })
 				if scene.box.Name ~= BOX then
 					error(`BoxGuide: the scene plays {scene.box.Name}, not the real box`, 0)
 				end

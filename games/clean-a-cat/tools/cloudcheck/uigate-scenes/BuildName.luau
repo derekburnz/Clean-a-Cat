@@ -51,8 +51,7 @@ return {
 				local BuildViewRules = h.UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
 				local BuildTabRules = h.UIShim.require("ReplicatedStorage.Shared.BuildTabRules")
 				local function isOn(name)
-					return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name)
-						== true
+					return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name) == true
 				end
 				local rows = BuildViewRules.builds({}, { SecondTub = true }, 1000, isOn)
 				local decor = {}

@@ -96,11 +96,7 @@ return {
 		{
 			"LeaveLoudFirst",
 			function()
-				show(
-					{ ready = 1, days = 0, week = 1, windowCats = 0 },
-					2,
-					{ "EPIC PET!", "ROYAL CRATE!", "FREE NOW" }
-				)
+				show({ ready = 1, days = 0, week = 1, windowCats = 0 }, 2, { "EPIC PET!", "ROYAL CRATE!", "FREE NOW" })
 			end,
 		},
 		{
@@ -108,11 +104,7 @@ return {
 			function()
 				-- (dayTwoSure, issue 5297) the same first day: tomorrow's pet with no condition, today's gift beside it
 				sure = true
-				show(
-					{ ready = 1, days = 0, week = 1, windowCats = 0 },
-					2,
-					{ "TOMORROW", "EPIC PET!", "FREE NOW" }
-				)
+				show({ ready = 1, days = 0, week = 1, windowCats = 0 }, 2, { "TOMORROW", "EPIC PET!", "FREE NOW" })
 			end,
 		},
 		{
@@ -168,8 +160,7 @@ return {
 			"LeaveLoudStill",
 			function()
 				-- the pictures pulse, and stand still with Less screen shake (or Roblox's Reduced Motion)
-				local Comfort =
-					h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.Comfort")
+				local Comfort = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.Comfort")
 				local input = { days = 1, week = 1, windowCats = 4 }
 				local function scale()
 					h.UI.setLeaveSell(nil)

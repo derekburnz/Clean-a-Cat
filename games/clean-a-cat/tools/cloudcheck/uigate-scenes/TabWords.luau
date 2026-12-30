@@ -63,9 +63,7 @@ local function seedBuild()
 	local function isOn(name)
 		return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name) == true
 	end
-	for _, name in
-		{ "buildWindow", "builds", "buildTabs", "tubBuilds", "dirtLevels", "buildCatalogue" }
-	do
+	for _, name in { "buildWindow", "builds", "buildTabs", "tubBuilds", "dirtLevels", "buildCatalogue" } do
 		turnOn(name)
 	end
 	h.UI.setBuildOld(nil)
@@ -104,10 +102,7 @@ local function check(windows)
 			stop = math.min(stop, coins.AbsolutePosition.X)
 		end
 		if right(tabs) > stop + 0.5 then
-			table.insert(
-				wrong,
-				string.format("%s: row ends %.1f, stop %.1f", window, right(tabs), stop)
-			)
+			table.insert(wrong, string.format("%s: row ends %.1f, stop %.1f", window, right(tabs), stop))
 		end
 		for _, pill in tabs:GetChildren() do
 			if not pill:IsA("GuiButton") then
@@ -128,14 +123,7 @@ local function check(windows)
 			elseif math.abs(was.x - pill.AbsolutePosition.X) > 0.5 or math.abs(was.w - w) > 0.5 then
 				table.insert(
 					wrong,
-					string.format(
-						"%s: x %.1f w %.1f, was %.1f w %.1f",
-						at,
-						pill.AbsolutePosition.X,
-						w,
-						was.x,
-						was.w
-					)
+					string.format("%s: x %.1f w %.1f, was %.1f w %.1f", at, pill.AbsolutePosition.X, w, was.x, was.w)
 				)
 			end
 		end
@@ -154,16 +142,7 @@ return {
 			"TabWordsUpgrades",
 			function()
 				h.hud(true)
-				for _, name in
-					{
-						"shopOnly",
-						"spaSupplies",
-						"cosmeticsMenu",
-						"passWear",
-						"looksSwap",
-						"spaDecorTab",
-					}
-				do
+				for _, name in { "shopOnly", "spaSupplies", "cosmeticsMenu", "passWear", "looksSwap", "spaDecorTab" } do
 					turnOn(name)
 				end
 				check({ "Build", "Supplies", "SpaDecor", "Build" })
@@ -175,16 +154,7 @@ return {
 			"TabWordsTitleMiddle",
 			function()
 				h.hud(true)
-				for _, name in
-					{
-						"shopOnly",
-						"spaSupplies",
-						"cosmeticsMenu",
-						"passWear",
-						"looksSwap",
-						"spaDecorTab",
-					}
-				do
+				for _, name in { "shopOnly", "spaSupplies", "cosmeticsMenu", "passWear", "looksSwap", "spaDecorTab" } do
 					turnOn(name)
 				end
 				check({ "Build" })
@@ -194,8 +164,7 @@ return {
 				end
 				local title = band:FindFirstChild("Title")
 				title:SetAttribute("HomeX", nil)
-				title.Position =
-					UDim2.new(0, math.floor(band.Parent.Parent.Size.X.Offset * 0.6), 0.5, 0)
+				title.Position = UDim2.new(0, math.floor(band.Parent.Parent.Size.X.Offset * 0.6), 0.5, 0)
 				h.UIShim.deferSignals = true
 				h.UIShim
 					.require("StarterPlayer.StarterPlayerScripts.Client.UI.WindowTabs")
@@ -242,13 +211,7 @@ return {
 				hook:Disconnect()
 				local now = title:GetAttribute("HomeX")
 				if now == 367 or now ~= home then
-					error(
-						string.format(
-							"TabWords: the title's left place is %s, was %s",
-							tostring(now),
-							tostring(home)
-						)
-					)
+					error(string.format("TabWords: the title's left place is %s, was %s", tostring(now), tostring(home)))
 				end
 			end,
 		},

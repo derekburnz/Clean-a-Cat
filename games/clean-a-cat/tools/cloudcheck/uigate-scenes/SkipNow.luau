@@ -97,9 +97,7 @@ return {
 				h.UI.showLoading(40)
 				h.UIShim.advance(0.1)
 				if count() ~= 0 then
-					error(
-						"skipNow: menu buttons show under the loading screen before the pictures are in"
-					)
+					error("skipNow: menu buttons show under the loading screen before the pictures are in")
 				end
 				local gui = player():FindFirstChildOfClass("PlayerGui")
 				local front = gui:FindFirstChild("LoadingScreenFront")
@@ -109,10 +107,7 @@ return {
 				end
 				h.UIShim.fire(h.UIShim.eventOf(skip, "Activated"))
 				h.UIShim.advance(1 / 60)
-				if
-					gui:FindFirstChild("LoadingScreenFront")
-					or gui:FindFirstChild("LoadingScreenBack")
-				then
+				if gui:FindFirstChild("LoadingScreenFront") or gui:FindFirstChild("LoadingScreenBack") then
 					error("skipNow: Skip left the loading screen up")
 				end
 				local n = count()
@@ -130,9 +125,7 @@ return {
 				local before = h.UIShim.now()
 				ready.wait(0.5)
 				if h.UIShim.now() - before < 0.4 then
-					error(
-						"skipNow: after Skip the rest of the preload no longer waits for the HUD's pictures"
-					)
+					error("skipNow: after Skip the rest of the preload no longer waits for the HUD's pictures")
 				end
 				for _, d in gui:GetDescendants() do
 					if d:IsA("ImageLabel") then

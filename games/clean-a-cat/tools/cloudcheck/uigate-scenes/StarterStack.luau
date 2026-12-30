@@ -252,9 +252,7 @@ return {
 				local mine = check(true)
 				local list = colours()
 				if #list ~= 3 then
-					error(
-						`starterStack: {#list} words have the rainbow, not the price, the x2 and its price`
-					)
+					error(`starterStack: {#list} words have the rainbow, not the price, the x2 and its price`)
 				end
 				h.UIShim.advance(0.5)
 				if moved(list) ~= 3 then
@@ -328,8 +326,7 @@ return {
 			"StarterStackTv",
 			function()
 				setUp(true)
-				local tv = game:GetService("GuiService").ViewportDisplaySize
-					== Enum.DisplaySize.Large
+				local tv = game:GetService("GuiService").ViewportDisplaySize == Enum.DisplaySize.Large
 				if not tv or game:GetService("UserInputService").TouchEnabled then
 					return -- the other sizes' own scenes cover them
 				end
@@ -339,9 +336,7 @@ return {
 					local mine = check(true)
 					local at, spot = box(mine), box(hud("SideButtons").find("CoinBoost"))
 					if mine.Parent.Name ~= "Offers" or spot[1] - at[3] > 40 then
-						error(
-							`starterStack: on a TV the pile ends at {at[3]}, the 2x money starts at {spot[1]}`
-						)
+						error(`starterStack: on a TV the pile ends at {at[3]}, the 2x money starts at {spot[1]}`)
 					end
 				end)
 				if not ok then

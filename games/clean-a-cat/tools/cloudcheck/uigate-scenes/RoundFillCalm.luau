@@ -17,8 +17,7 @@ return {
 				local BarRoundRules = h.UIShim.require("ReplicatedStorage.Shared.BarRoundRules")
 				local gui = Instance.new("ScreenGui")
 				gui.Name = "RoundFillCalm"
-				gui.Parent = game:GetService("Players").LocalPlayer
-					:FindFirstChildOfClass("PlayerGui")
+				gui.Parent = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
 				local bar = Instance.new("Frame")
 				bar.Size = UDim2.fromOffset(200, 20)
 				bar.Position = UDim2.fromOffset(100, 100)

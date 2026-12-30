@@ -126,10 +126,7 @@ return {
 				local CatPassRules = h.UIShim.require("ReplicatedStorage.Shared.CatPassRules")
 				local now = CatPassRules.SEASONS[2].startsAt + 3600
 				local board = updates(false, now)
-				assert(
-					board.news[1].name == "CatPass season 2",
-					"season 2 is not the newest update"
-				)
+				assert(board.news[1].name == "CatPass season 2", "season 2 is not the newest update")
 				face(board, now)
 			end,
 		},

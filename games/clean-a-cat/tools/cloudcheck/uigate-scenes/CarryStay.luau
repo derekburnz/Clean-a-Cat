@@ -59,17 +59,7 @@ end
 local function start()
 	finish()
 	h.hud(true)
-	for _, name in
-		{
-			"toastCards",
-			"toastMiddle",
-			"toastTop",
-			"toastPlain",
-			"trailLine",
-			"goalArrow",
-			"goalSlim",
-		}
-	do
+	for _, name in { "toastCards", "toastMiddle", "toastTop", "toastPlain", "trailLine", "goalArrow", "goalSlim" } do
 		h.flag(name, true)
 	end
 	h.flag(Rules.FLAG, true)

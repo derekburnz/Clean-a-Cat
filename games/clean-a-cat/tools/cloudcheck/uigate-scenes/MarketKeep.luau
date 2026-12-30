@@ -105,15 +105,7 @@ end
 
 local function check(scene, trim)
 	for _, key in
-		{
-			"townStall",
-			"stallStock",
-			"coinBand",
-			"phoneFill",
-			"windowFit",
-			"edgeRoom",
-			"textSizeFit",
-		}
+		{ "townStall", "stallStock", "coinBand", "phoneFill", "windowFit", "edgeRoom", "textSizeFit" }
 	do
 		h.flag(key, true) -- as on dev and live
 	end
@@ -162,10 +154,7 @@ local function check(scene, trim)
 
 	give(tiles(2600), "New stock 3:10") -- coins spent: the crate's 3,000 is out of reach now
 	only("fewer coins", { "s1" })
-	assert(
-		find("Next"):FindFirstChild("Words").Text == "New stock 3:10",
-		`{scene}: the countdown stood still`
-	)
+	assert(find("Next"):FindFirstChild("Words").Text == "New stock 3:10", `{scene}: the countdown stood still`)
 
 	local price = before.s4:FindFirstChild("Price", true)
 	h.UIShim.fire(h.UIShim.eventOf(price, "Activated"))

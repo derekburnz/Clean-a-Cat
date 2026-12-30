@@ -85,10 +85,7 @@ local function market(look, owned)
 	for _, tile in tiles do
 		local card = slots():FindFirstChild(`Slot_{tile.slot}`, true)
 		assert(card, `MarketMore: no card for {tile.slot}`)
-		assert(
-			card:FindFirstChild("Name", true).Text == tile.name,
-			`MarketMore: {tile.slot}'s name`
-		)
+		assert(card:FindFirstChild("Name", true).Text == tile.name, `MarketMore: {tile.slot}'s name`)
 		assert(tile.short ~= "" and tile.say ~= "", `MarketMore: {tile.slot} has no words`)
 	end
 end

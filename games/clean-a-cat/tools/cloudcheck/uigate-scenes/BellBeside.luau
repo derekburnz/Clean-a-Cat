@@ -75,8 +75,7 @@ end
 local function pastOffer(chip, coins, goal: boolean)
 	local HUD = "StarterPlayer.StarterPlayerScripts.Client.UI.HUD."
 	-- (starterStack, issue 4747) the pile in place of the pack's button
-	local offer = h.UIShim.require(HUD .. "StarterStack").card()
-		or h.UIShim.require(HUD .. "SideButtons").find("Starter")
+	local offer = h.UIShim.require(HUD .. "StarterStack").card() or h.UIShim.require(HUD .. "SideButtons").find("Starter")
 	if offer == nil or not shownIn(offer) or offer.Parent.Name ~= "Offers" then
 		error("BellBesideOffer: the Starter Pack is not beside the coins")
 	end
@@ -115,9 +114,7 @@ local function pastOffer(chip, coins, goal: boolean)
 		error(`BellBesideOffer: the chip {say(mine)} left the pill's row, which has room for it`)
 	end
 	if mine[2] < under or mine[2] > under + 24 then
-		error(
-			`BellBesideOffer: the chip {say(mine)} is not just under the row that ends at {under}`
-		)
+		error(`BellBesideOffer: the chip {say(mine)} is not just under the row that ends at {under}`)
 	end
 end
 
@@ -132,17 +129,7 @@ local function beside(goal: boolean, offer: boolean)
 	end
 	workspace:SetAttribute("ChristmasOn", true)
 	if offer then
-		for _, name in
-			{
-				"hudQuick",
-				"topIconRow",
-				"boostBeside",
-				"starterCard",
-				"starterTile",
-				"starterStay",
-				"phoneMenu",
-			}
-		do
+		for _, name in { "hudQuick", "topIconRow", "boostBeside", "starterCard", "starterTile", "starterStay", "phoneMenu" } do
 			h.flag(name, true)
 		end
 	end

@@ -6,8 +6,7 @@ local h = ...
 
 local function check()
 	h.UIShim.advance(1.5) -- past the pop-in
-	local FeedbackCard =
-		h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.FeedbackCard")
+	local FeedbackCard = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.FeedbackCard")
 	local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	local touch = game:GetService("UserInputService").PreferredInput == Enum.PreferredInput.Touch
 	local seen, count = {}, 0
@@ -34,12 +33,7 @@ local function check()
 		local low, high = button.AbsolutePosition, button.AbsolutePosition + button.AbsoluteSize
 		for _, piece in { pic, words } do
 			local a, b = piece.AbsolutePosition, piece.AbsolutePosition + piece.AbsoluteSize
-			if
-				a.X < low.X - 0.5
-				or a.Y < low.Y - 0.5
-				or b.X > high.X + 0.5
-				or b.Y > high.Y + 0.5
-			then
+			if a.X < low.X - 0.5 or a.Y < low.Y - 0.5 or b.X > high.X + 0.5 or b.Y > high.Y + 0.5 then
 				error(`FeedbackPics: {button.Name}'s {piece.Name} leaves its button`)
 			end
 		end
@@ -65,9 +59,7 @@ local function scene(name, fill)
 			h.flag("feedback", true)
 			h.flag("feedbackPics", true)
 			h.UI.open("Feedback")
-			h.UIShim
-				.require("StarterPlayer.StarterPlayerScripts.Client.UI.FeedbackCard")
-				.pick("idea")
+			h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.FeedbackCard").pick("idea")
 			check()
 		end,
 	}

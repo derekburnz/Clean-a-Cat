@@ -190,9 +190,7 @@ end
 local function caption(button)
 	for _, label in button:GetDescendants() do
 		-- (starterStack, issue 4747) the price is a number and Roblox's Robux sign there
-		local text = if label:IsA("TextLabel")
-			then string.gsub(label.Text, "\u{E002}", "Robux")
-			else ""
+		local text = if label:IsA("TextLabel") then string.gsub(label.Text, "\u{E002}", "Robux") else ""
 		if string.find(text, "Robux") and shownIn(label) then
 			return text
 		end

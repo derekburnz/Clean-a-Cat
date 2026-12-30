@@ -7,9 +7,7 @@ local h = ...
 local UIShim = h.UIShim
 
 local function open(wins, crews)
-	for _, flag in
-		{ "catHotel", "expansionDoor", "hotelExpeditions", "expeditionBoard", "crewBackWord" }
-	do
+	for _, flag in { "catHotel", "expansionDoor", "hotelExpeditions", "expeditionBoard", "crewBackWord" } do
 		h.flag(flag, true)
 	end
 	h.UI.setExpeditions({ open = true, wins = wins, crews = crews, now = os.time() }, 0, {
@@ -58,10 +56,7 @@ return {
 		{
 			"CrewBackWordLongest",
 			function()
-				open(
-					{ easy = 3, medium = 2 },
-					{ ["1"] = back("medium", 1), ["2"] = back("easy", 2) }
-				)
+				open({ easy = 3, medium = 2 }, { ["1"] = back("medium", 1), ["2"] = back("easy", 2) })
 				expect("Crew1", "Line", "Back! Tap Collect")
 				expect("Crew2", "Line", "Back! Tap Collect")
 				expect("Triphard", "Why", "Collect Medium")

@@ -165,10 +165,7 @@ return {
 			"SecondTakeGift",
 			function()
 				start("playGift")
-				player:SetAttribute(
-					PlayGiftRules.START_ATTRIBUTE,
-					workspace:GetServerTimeNow() - 3000
-				)
+				player:SetAttribute(PlayGiftRules.START_ATTRIBUTE, workspace:GetServerTimeNow() - 3000)
 				expectArrow(false, "at a cat while a play gift is ready")
 				player:SetAttribute(PlayGiftRules.START_ATTRIBUTE, workspace:GetServerTimeNow())
 				expectArrow(true, "while no play gift is ready yet")

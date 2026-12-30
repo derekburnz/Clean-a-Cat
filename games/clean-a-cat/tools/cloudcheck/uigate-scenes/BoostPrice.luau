@@ -48,13 +48,7 @@ local function below()
 		if piece:IsA("ImageLabel") or piece:IsA("TextLabel") then
 			local ends = piece.AbsolutePosition.Y + piece.AbsoluteSize.Y
 			if ends > top + 0.5 then -- less than a pixel is rounding
-				error(
-					string.format(
-						"boostPriceBelow: the price is %.1f px over %s",
-						ends - top,
-						piece.Name
-					)
-				)
+				error(string.format("boostPriceBelow: the price is %.1f px over %s", ends - top, piece.Name))
 			end
 		end
 	end

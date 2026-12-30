@@ -174,8 +174,7 @@ local function check(what, side)
 			-- in dev's switch state (--devstate) recapLoneLeft is pinned on: the lone row keeps to the left there
 			if
 				side
-				or game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_recapLoneLeft")
-					== true
+				or game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_recapLoneLeft") == true
 			then
 				-- (recapLoneLeft, issue 3735) the lone last row keeps to the left column
 				local off = last.AbsolutePosition.X - left

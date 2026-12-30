@@ -6,16 +6,7 @@ local h = ...
 
 local LINE = 4 -- Window.button's outline
 local MIN_CLEAR = 3 -- real px, counted with the outline at its full size (the strictest reading on a small screen)
-local FLAGS = {
-	"pets",
-	"crateWindow",
-	"crateMenu",
-	"crateShelf",
-	"crateTypes",
-	"crateKinds",
-	"cratePics",
-	"openRoom",
-}
+local FLAGS = { "pets", "crateWindow", "crateMenu", "crateShelf", "crateTypes", "crateKinds", "cratePics", "openRoom" }
 
 local function show(counts, canBuy, name)
 	for _, flag in FLAGS do
@@ -45,17 +36,11 @@ local function show(counts, canBuy, name)
 		local odds = wide and d:FindFirstChild("Odds")
 		if odds then
 			seen += 1
-			local clear = odds.AbsolutePosition.X
-				- (wide.AbsolutePosition.X + wide.AbsoluteSize.X)
-				- 2 * LINE
-			assert(
-				clear >= MIN_CLEAR,
-				`OpenRoom: {name} is {clear} px from the odds button, under {MIN_CLEAR}`
-			)
+			local clear = odds.AbsolutePosition.X - (wide.AbsolutePosition.X + wide.AbsoluteSize.X) - 2 * LINE
+			assert(clear >= MIN_CLEAR, `OpenRoom: {name} is {clear} px from the odds button, under {MIN_CLEAR}`)
 			assert(
 				wide.AbsolutePosition.X >= d.AbsolutePosition.X - 1
-					and odds.AbsolutePosition.X + odds.AbsoluteSize.X
-						<= d.AbsolutePosition.X + d.AbsoluteSize.X + 1,
+					and odds.AbsolutePosition.X + odds.AbsoluteSize.X <= d.AbsolutePosition.X + d.AbsoluteSize.X + 1,
 				`OpenRoom: {name} and the odds button run past their row`
 			)
 		end

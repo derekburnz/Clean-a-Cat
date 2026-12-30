@@ -137,10 +137,7 @@ return {
 					and picture.ImageTransparency == 0
 				key:Destroy()
 				if not letterFirst then
-					error(
-						"padClear: no letter, or a picture over it, before the picture is there",
-						0
-					)
+					error("padClear: no letter, or a picture over it, before the picture is there", 0)
 				end
 				if not pictureAfter then
 					error("padClear: the letter stays under a loaded picture", 0)

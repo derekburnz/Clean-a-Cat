@@ -37,9 +37,7 @@ local function shown(name)
 end
 
 local function open(name, owned, level, price, sale, event)
-	for _, key in
-		{ "catPass", "catPassPaid", "passSales", "passPitch", "shopLook", "passPaidEarly" }
-	do
+	for _, key in { "catPass", "catPassPaid", "passSales", "passPitch", "shopLook", "passPaidEarly" } do
 		h.flag(key, true)
 	end
 	h.flag("christmasEvent", event == true)
@@ -146,9 +144,7 @@ return {
 				-- (bellsGone, issue 4744) with the event taken out, as in dev, the looks stay and no date does
 				local dated = page:FindFirstChild("EventNote", true) ~= nil
 				if dated == ChristmasRules.gone() then
-					error(
-						"PassPitchEvent: the day to claim by must show while the event runs, and only then"
-					)
+					error("PassPitchEvent: the day to claim by must show while the event runs, and only then")
 				end
 			end,
 		},

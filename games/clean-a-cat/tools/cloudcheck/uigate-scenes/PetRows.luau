@@ -376,10 +376,7 @@ local function checkEven(what, list, tiles, slots, scale)
 				0
 			)
 		end
-		if
-			box.AbsolutePosition.X < left - 1
-			or box.AbsolutePosition.X + box.AbsoluteSize.X > right + 1
-		then
+		if box.AbsolutePosition.X < left - 1 or box.AbsolutePosition.X + box.AbsoluteSize.X > right + 1 then
 			error(`petEven: {what}: {box.Name} runs out of the list sideways`, 0)
 		end
 	end
@@ -677,11 +674,7 @@ return {
 				local function slotsFoot()
 					local low = 0
 					for _, child in list:GetChildren() do
-						if
-							child:IsA("GuiObject")
-							and child.Visible
-							and child.Name == "EmptySlot"
-						then
+						if child:IsA("GuiObject") and child.Visible and child.Name == "EmptySlot" then
 							low = math.max(low, foot(child))
 						end
 					end
@@ -690,8 +683,7 @@ return {
 				local own = list.Size
 				local first = slotsFoot() - foot(list)
 				for _, off in { 16, 120, -9, 0 } do
-					list.Size =
-						UDim2.new(own.X.Scale, own.X.Offset, own.Y.Scale, own.Y.Offset - off)
+					list.Size = UDim2.new(own.X.Scale, own.X.Offset, own.Y.Scale, own.Y.Offset - off)
 					h.UIShim.advance(0.2)
 					local what = string.format("two pets, the list %d px shorter", off)
 					local now = check(what, list)

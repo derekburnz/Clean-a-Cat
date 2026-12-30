@@ -4,8 +4,7 @@
 -- error) when the pill touches the button, when a pill clear of it moved, or when it does not come back down.
 local h = ...
 
-local PromptController =
-	h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.Controllers.PromptController")
+local PromptController = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.Controllers.PromptController")
 local PillLayout = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.Spa.PillLayout")
 local GuiService = game:GetService("GuiService")
 local player = game:GetService("Players").LocalPlayer

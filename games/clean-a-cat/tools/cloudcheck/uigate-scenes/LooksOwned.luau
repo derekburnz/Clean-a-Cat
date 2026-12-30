@@ -16,11 +16,7 @@ local function find(name, parent)
 end
 
 local FEW = {
-	owned = {
-		outfit = { "BowTie", "SantaHat", "ReindeerAntlers" },
-		face = { "RoundSpecs" },
-		back = { "CozyCape" },
-	},
+	owned = { outfit = { "BowTie", "SantaHat", "ReindeerAntlers" }, face = { "RoundSpecs" }, back = { "CozyCape" } },
 	wear = { outfit = "SantaHat", face = "RoundSpecs" },
 }
 local ONE = { owned = { outfit = { "BowTie" } }, wear = { outfit = "BowTie" } }

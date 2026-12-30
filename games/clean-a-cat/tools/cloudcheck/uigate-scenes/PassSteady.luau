@@ -64,10 +64,7 @@ return {
 				h.flag("passBanner", true) -- as on dev: the plain Buy button runs onto the page button at Roblox's largest text
 				workspace:SetAttribute("ChristmasOn", true)
 				-- the page button shows where passWear is on (dev's state); elsewhere its tap size is passWear's own matter
-				h.UI.setPassWear({
-					owned = { outfit = { "BowTie" }, theme = {} },
-					wear = { outfit = "BowTie" },
-				})
+				h.UI.setPassWear({ owned = { outfit = { "BowTie" }, theme = {} }, wear = { outfit = "BowTie" } })
 				h.UI.setCatPass({
 					season = 1,
 					daysLeft = 17,
@@ -83,9 +80,7 @@ return {
 				h.UIShim.advance(3)
 				h.UI.open("Shop")
 				h.UIShim.advance(2)
-				h.UIShim
-					.require("StarterPlayer.StarterPlayerScripts.Client.UI.ShopWindow")
-					.showTab("CatPass")
+				h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.ShopWindow").showTab("CatPass")
 				h.UIShim.advance(2)
 				local layer = windowLayer()
 				if layer == nil then
@@ -113,21 +108,13 @@ return {
 				end
 				connection:Disconnect()
 				if made > 0 then
-					error(
-						`PassSteady: {made} pieces in view were made in the CatPass after the frame it opened in`
-					)
+					error(`PassSteady: {made} pieces in view were made in the CatPass after the frame it opened in`)
 				end
 				if big ~= iconIn(layer, "NextBig") or page ~= iconIn(layer, "WearTab") then
-					error(
-						"PassSteady: the Next big reward or page button picture was drawn again after the open"
-					)
+					error("PassSteady: the Next big reward or page button picture was drawn again after the open")
 				end
 				for _, piece in layer:GetDescendants() do
-					if
-						piece:IsA("TextLabel")
-						and piece.Text == "Label"
-						and onScreen(piece, layer)
-					then
+					if piece:IsA("TextLabel") and piece.Text == "Label" and onScreen(piece, layer) then
 						error(`PassSteady: {piece:GetFullName()} reads Roblox's default "Label"`)
 					end
 				end

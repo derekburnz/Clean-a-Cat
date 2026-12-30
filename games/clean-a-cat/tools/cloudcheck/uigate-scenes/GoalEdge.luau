@@ -11,11 +11,7 @@ end
 
 local function find(name, parentName)
 	for _, o in gui():GetDescendants() do
-		if
-			o.Name == name
-			and o:IsA("GuiObject")
-			and (parentName == nil or o.Parent.Name == parentName)
-		then
+		if o.Name == name and o:IsA("GuiObject") and (parentName == nil or o.Parent.Name == parentName) then
 			return o
 		end
 	end

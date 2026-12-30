@@ -39,9 +39,7 @@ return {
 				local grid = page.Parent
 				local gridFoot = grid.AbsolutePosition.Y + grid.AbsoluteSize.Y
 				if math.abs(foot - gridFoot) > 2 then
-					error(
-						`ShopFeaturedBack: the page ends at {foot}, the window's room at {gridFoot}`
-					)
+					error(`ShopFeaturedBack: the page ends at {foot}, the window's room at {gridFoot}`)
 				end
 				local picks = page:FindFirstChild("Picks")
 				if picks == nil then
@@ -51,9 +49,7 @@ return {
 				local above = page:FindFirstChildWhichIsA("GuiObject").AbsolutePosition.Y
 					- page.AbsolutePosition.Y
 				if left < 0 or left > above + 12 then
-					error(
-						`ShopFeaturedBack: {left} px under the last row, {above} px above the first`
-					)
+					error(`ShopFeaturedBack: {left} px under the last row, {above} px above the first`)
 				end
 			end,
 		},

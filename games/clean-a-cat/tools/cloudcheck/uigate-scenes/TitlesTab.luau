@@ -17,10 +17,7 @@ end
 local function visible(inst)
 	local node = inst
 	while node and not node:IsA("PlayerGui") do
-		if
-			(node:IsA("GuiObject") and not node.Visible)
-			or (node:IsA("LayerCollector") and not node.Enabled)
-		then
+		if (node:IsA("GuiObject") and not node.Visible) or (node:IsA("LayerCollector") and not node.Enabled) then
 			return false
 		end
 		node = node.Parent
@@ -75,15 +72,7 @@ local function send(worn, none)
 end
 
 local function quest(id, weekly)
-	return {
-		id = id,
-		text = id,
-		goal = 5,
-		progress = 1,
-		coins = 50,
-		weekly = weekly == true,
-		done = false,
-	}
+	return { id = id, text = id, goal = 5, progress = 1, coins = 50, weekly = weekly == true, done = false }
 end
 
 local function open(worn, none)

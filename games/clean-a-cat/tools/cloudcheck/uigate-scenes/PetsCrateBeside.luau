@@ -142,11 +142,7 @@ local function open(crates, fuse, none)
 	h.UI.closeAll()
 	h.UIShim.advance(1.5)
 	h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.Window").forget()
-	h.UI.setPets(
-		if none then {} else pets(3, fuse),
-		if none then {} else { Jo = true, Sam = true },
-		false
-	)
+	h.UI.setPets(if none then {} else pets(3, fuse), if none then {} else { Jo = true, Sam = true }, false)
 	h.UI.setPetCrates("normal", crates)
 	h.UI.open("Pets")
 end

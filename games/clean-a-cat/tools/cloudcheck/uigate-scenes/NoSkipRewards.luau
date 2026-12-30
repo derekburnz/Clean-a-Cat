@@ -22,16 +22,7 @@ local function pass(points, owned)
 end
 
 local function on()
-	for _, key in
-		{
-			"catPass",
-			"catPassPaid",
-			"passLayout",
-			"passPaidEarly",
-			"passShortWords",
-			"noSkipRewards",
-		}
-	do
+	for _, key in { "catPass", "catPassPaid", "passLayout", "passPaidEarly", "passShortWords", "noSkipRewards" } do
 		h.flag(key, true)
 	end
 end
@@ -44,9 +35,7 @@ local function check(name, wants, picture)
 	for _, piece in gui:GetDescendants() do
 		local shown, at = true, piece
 		while at and at ~= gui do
-			if
-				(at:IsA("GuiObject") and not at.Visible) or (at:IsA("ScreenGui") and not at.Enabled)
-			then
+			if (at:IsA("GuiObject") and not at.Visible) or (at:IsA("ScreenGui") and not at.Enabled) then
 				shown = false
 				break
 			end
@@ -54,12 +43,7 @@ local function check(name, wants, picture)
 		end
 		-- (issue 4931) only the game's own screen: the preload rows hold every picture, always "shown"
 		shown = shown and string.find(piece:GetFullName(), ".HUD.Root.", 1, true) ~= nil
-		if
-			shown
-			and piece:IsA("ImageLabel")
-			and piece.Image ~= ""
-			and piece.Image == Icons.IMAGES.Finish
-		then
+		if shown and piece:IsA("ImageLabel") and piece.Image ~= "" and piece.Image == Icons.IMAGES.Finish then
 			error(`{name}: the build skip's picture still shows`)
 		elseif shown and piece:IsA("ImageLabel") and piece.Image == Icons.IMAGES[picture] then
 			drawn = true
@@ -109,13 +93,10 @@ return {
 				h.UI.setStore({}, nil, true, 199, 25, nil)
 				h.UI.open("Shop")
 				h.UIShim.advance(2)
-				h.UIShim
-					.require("StarterPlayer.StarterPlayerScripts.Client.UI.ShopWindow")
-					.showTab("CatPass")
+				h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.ShopWindow").showTab("CatPass")
 				h.UIShim.advance(3)
 				check("NoSkipShop", { "+4 h of 2x coins" }, "ShopCoins2x")
-				local gui = game:GetService("Players").LocalPlayer
-					:FindFirstChildOfClass("PlayerGui")
+				local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
 				for _, piece in gui:GetDescendants() do
 					if piece.Name == "Extras" and piece.Parent:IsA("ScrollingFrame") then
 						piece.Parent.CanvasPosition = Vector2.new(0, 100000)
@@ -128,13 +109,10 @@ return {
 			"NoSkipGifts",
 			function()
 				h.allButtons(true)
-				for _, key in
-					{ "windowFit", "giftBoard", "playGiftSteps", "claimAll", "noSkipRewards" }
-				do
+				for _, key in { "windowFit", "giftBoard", "playGiftSteps", "claimAll", "noSkipRewards" } do
 					h.flag(key, true)
 				end
-				local ladder =
-					h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.PlayGiftLadder")
+				local ladder = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.PlayGiftLadder")
 				ladder.setShown(true)
 				ladder.set(1210, 4)
 				h.UI.open("PlayGifts")
@@ -152,13 +130,7 @@ return {
 					h.flag(key, true)
 				end
 				local CatPassRules = h.UIShim.require("ReplicatedStorage.Shared.CatPassRules")
-				local reward = CatPassRules.rewards(
-					CatPassRules.SEASONS[1],
-					CatPassRules.PAID,
-					true,
-					false,
-					true
-				)[2]
+				local reward = CatPassRules.rewards(CatPassRules.SEASONS[1], CatPassRules.PAID, true, false, true)[2]
 				h.UI.toast(`{reward.text}!`, "info", reward.icon)
 				check("NoSkipClaimed", { "30 min of 2x coins!" }, "ShopCoins2x")
 			end,
