@@ -55,18 +55,21 @@ return function()
 			expect(ReturnGiftRules.CARD_SECONDS).to.equal(12)
 		end)
 
-		it("with tomorrowSoon: due after the tutorial with one paid wash, first visit only", function()
-			local SpaRules = require(game:GetService("ReplicatedStorage").Shared.SpaRules)
-			local at = SpaRules.TUTORIAL_ENDS_AT
-			expect(ReturnGiftRules.soonDue(true, 1, at, true)).to.equal(true)
-			expect(ReturnGiftRules.soonDue(true, 1, at - 1, true)).to.equal(false)
-			expect(ReturnGiftRules.soonDue(true, 1, at, false)).to.equal(false)
-			expect(ReturnGiftRules.soonDue(true, 2, at + 600, true)).to.equal(false)
-			expect(ReturnGiftRules.soonDue(true, nil, at + 600, true)).to.equal(false)
-			expect(ReturnGiftRules.soonDue(false, 1, at + 600, true)).to.equal(false)
-			expect(ReturnGiftRules.soonDue(true, 1, 0 / 0, true)).to.equal(false)
-			expect(LiveFlags.isOn(ReturnGiftRules.SOON_FLAG)).to.equal(false)
-		end)
+		it(
+			"with tomorrowSoon: due after the tutorial with one paid wash, first visit only",
+			function()
+				local SpaRules = require(game:GetService("ReplicatedStorage").Shared.SpaRules)
+				local at = SpaRules.TUTORIAL_ENDS_AT
+				expect(ReturnGiftRules.soonDue(true, 1, at, true)).to.equal(true)
+				expect(ReturnGiftRules.soonDue(true, 1, at - 1, true)).to.equal(false)
+				expect(ReturnGiftRules.soonDue(true, 1, at, false)).to.equal(false)
+				expect(ReturnGiftRules.soonDue(true, 2, at + 600, true)).to.equal(false)
+				expect(ReturnGiftRules.soonDue(true, nil, at + 600, true)).to.equal(false)
+				expect(ReturnGiftRules.soonDue(false, 1, at + 600, true)).to.equal(false)
+				expect(ReturnGiftRules.soonDue(true, 1, 0 / 0, true)).to.equal(false)
+				expect(LiveFlags.isOn(ReturnGiftRules.SOON_FLAG)).to.equal(false)
+			end
+		)
 
 		it("with tomorrowSoon: shows what the server pays the next day", function()
 			local Shared = game:GetService("ReplicatedStorage").Shared
@@ -86,8 +89,7 @@ return function()
 						CheckinRules.claim(save, JOINED, 0, plus, true, 0, joined)
 					end
 					local pic = ReturnGiftRules.bigPic(isOn, save.days, 1)
-					local _, reward =
-						CheckinRules.claim(save, JOINED + 1, 0, plus, true, 0, joined)
+					local _, reward = CheckinRules.claim(save, JOINED + 1, 0, plus, true, 0, joined)
 					assert(pic and reward, "a card and a gift")
 					expect(pic.icon).to.equal(CheckinViewRules.icon(reward))
 					local name = LeaveLoudRules.gift(reward, 1, isOn)

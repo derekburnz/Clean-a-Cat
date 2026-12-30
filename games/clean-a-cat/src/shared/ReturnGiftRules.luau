@@ -72,7 +72,12 @@ ReturnGiftRules.SOON_FLAG = "tomorrowSoon"
 ReturnGiftRules.READ_SECONDS = 5 -- (tomorrowSoon) a card the next step took away sooner than this comes again later
 
 -- (tomorrowSoon) As cardDue, from the end of the tutorial once a customer's wash was paid this session (`paid`).
-function ReturnGiftRules.soonDue(on: boolean, visits: unknown, played: number, paid: boolean): boolean
+function ReturnGiftRules.soonDue(
+	on: boolean,
+	visits: unknown,
+	played: number,
+	paid: boolean
+): boolean
 	return on and paid and visits == 1 and played >= SpaRules.TUTORIAL_ENDS_AT
 end
 
