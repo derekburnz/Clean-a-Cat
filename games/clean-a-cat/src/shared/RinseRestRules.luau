@@ -4,7 +4,8 @@
 -- him: no water counted and the bar stood still at 0.67 for as long as the finger stayed. With the switch on, a finger
 -- off him but still beside him sprays the foam nearest to where it points. On a cat with the longer wash (washThorough)
 -- the water lands where the finger passes him, and WashThoroughRules.work counts it as slowly as any hand that stays on
--- one spot. Pure: ScrubController.rinseBeside sprays.
+-- one spot. The shower is then held in front of him (`front`), as at the depth of his middle his own side covered it.
+-- Pure: ScrubController.rinseBeside sprays, ScrubController.holdTool holds the shower.
 local RinseRestRules = {}
 
 RinseRestRules.FLAG = "rinseRest"
@@ -53,6 +54,19 @@ function RinseRestRules.aim(
 		end
 	end
 	return best
+end
+
+-- How far in front of him the shower is held, in studs: it is drawn a little behind the point it is held at.
+RinseRestRules.CLEAR = 0.5
+
+-- The middle of the side of his box (`box`, `size`) that a camera at `eye` looking along `look` sees, CLEAR nearer to
+-- it, and never past halfway to it.
+function RinseRestRules.front(eye: Vector3, look: Vector3, box: CFrame, size: Vector3): Vector3
+	local deep = math.abs(box.XVector:Dot(look)) * size.X
+		+ math.abs(box.YVector:Dot(look)) * size.Y
+		+ math.abs(box.ZVector:Dot(look)) * size.Z
+	local far = math.max((box.Position - eye):Dot(look), 0)
+	return box.Position - look * math.min(deep / 2 + RinseRestRules.CLEAR, far / 2)
 end
 
 return table.freeze(RinseRestRules)
