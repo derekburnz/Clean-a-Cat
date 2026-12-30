@@ -10,7 +10,8 @@
 // them all with what each one plays. The same seed plays the same game, so a red is red again on any machine.
 // An error raised anywhere in the server's code fails the check too.
 // --full plays longer with three seeds. --selftest turns fixes off that this check would have caught before they
-// shipped and passes only when each one is reported.
+// shipped and passes only when each one is reported: a fix is played with seed 1, then 2 and on to 8, until its findings
+// have all come, since a change to the game moves the dice and one seed can miss a rare bug (issue 5293).
 // Read only: it changes no file. Exit code 1 on any failure.
 import { once } from 'node:events';
 import fs from 'node:fs';
@@ -28,6 +29,7 @@ const list = (name) => {
   return at >= 0 && args[at + 1] ? args[at + 1].split(',').map((s) => s.trim()).filter(Boolean) : [];
 };
 const verbose = has('--verbose');
+const SELFTEST_SEEDS = 8;
 // what the server says on dev too and is right to; a warning only one play causes stands in that play's own file
 const KNOWN_WARNINGS = ['no event_next message id'];
 const PLAYS_DIR = path.join(here, 'playcheck-plays');
@@ -111,7 +113,7 @@ async function playAll() {
   const jobs = [];
   const seeds = list('--seed').length ? list('--seed') : has('--full') ? ['1', '2', '3'] : ['1'];
   if (has('--selftest')) {
-    for (const play of order) for (const test of plays.get(play).selftest ?? []) jobs.push({ play, seed: '1', ...test });
+    for (const play of order) for (const test of plays.get(play).selftest ?? []) jobs.push({ play, seed: '1', ...test, left: test.want, found: [] });
   } else {
     for (const play of order) for (const seed of seeds) jobs.push({ play, seed, off: [], want: null });
   }
@@ -142,11 +144,19 @@ async function playAll() {
       if (fails) bad += 1;
       return;
     }
-    const missed = job.want.filter((w) => !said.includes(w));
-    if (missed.length || !fails) {
+    // with no finding at all the play proved nothing, whatever its notes say
+    const now = fails ? job.left.filter((w) => said.includes(w)) : [];
+    const found = [...job.found, ...now.map((w) => `seed ${job.seed}: ${w}`)];
+    const left = job.left.filter((w) => !now.includes(w));
+    const name = `Play check self test, ${job.play} with ${job.off.join(' and ')} off`;
+    if (!left.length) {
+      console.log(`${name}: reported, as it must be (${found.join('; ')})`);
+    } else if (Number(job.seed) < SELFTEST_SEEDS) {
+      waiting.unshift({ ...job, seed: String(Number(job.seed) + 1), left, found }); // this lane takes it next
+    } else {
       bad += 1;
-      console.error(`Play check self test, ${job.play} with ${job.off.join(' and ')} off: not reported: ${missed.join('; ') || 'nothing'} (${fails} findings)\n${said}`);
-    } else console.log(`Play check self test, ${job.play} with ${job.off.join(' and ')} off: reported, as it must be`);
+      console.error(`${name}: not reported by seeds 1 to ${SELFTEST_SEEDS}: ${left.join('; ')}${found.length ? ` (reported: ${found.join('; ')})` : ''}. Seed ${job.seed} said, ${fails} findings:\n${said}`);
+    }
   };
   const waiting = [...jobs];
   await Promise.all(Array.from({ length: lanes }, lane));
