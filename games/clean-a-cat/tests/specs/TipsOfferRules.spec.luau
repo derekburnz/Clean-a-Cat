@@ -29,6 +29,12 @@ return function()
 			end)).to.equal(true)
 		end)
 
+		it("is over once answered or read, not when the next cat took it away at once", function()
+			expect(TipsOfferRules.over(true, 0)).to.equal(true)
+			expect(TipsOfferRules.over(false, 3.7)).to.equal(false)
+			expect(TipsOfferRules.over(false, TipsOfferRules.READ_SECONDS)).to.equal(true)
+		end)
+
 		it("is due from the fifth wash, once, and not with tips off already", function()
 			expect(due(4)).to.equal(false)
 			expect(due(5)).to.equal(true)

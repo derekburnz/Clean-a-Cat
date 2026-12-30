@@ -36,7 +36,7 @@ local function check(player: Player)
 	end
 end
 
--- The card went up on the player's screen: never again for this save. Only while it is due.
+-- The card was answered or up long enough to read: never again for this save. Only while it is due.
 local function onSeen(player: Player)
 	local save = DataService.get(player)
 	if save == nil or player:GetAttribute(TipsOfferRules.ATTRIBUTE) ~= true then
