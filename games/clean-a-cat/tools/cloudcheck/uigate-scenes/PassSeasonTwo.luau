@@ -69,6 +69,7 @@ local function start(level, owned, price)
 	for _, key in { "christmasEvent", "passChristmas", "launchSale", "saleEnds" } do
 		h.flag(key, false)
 	end
+	game:GetService("ReplicatedStorage"):SetAttribute("LiveFlag_passNoWear", false) -- (issue 5342) it takes this page away
 	h.UI.setPassWear(wear)
 	local free, paid = {}, {}
 	for each = 1, level - 2 do

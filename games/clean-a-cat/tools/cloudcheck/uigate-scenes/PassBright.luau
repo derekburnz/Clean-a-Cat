@@ -148,6 +148,7 @@ return {
 		{
 			"PassBrightWear",
 			function()
+				game:GetService("ReplicatedStorage"):SetAttribute("LiveFlag_passNoWear", false) -- (issue 5342) it takes this page away
 				h.flag("passWear", true)
 				worn = true
 				h.UI.setPassWear({

@@ -159,6 +159,13 @@ function CatPassViewRules.wearOf(tile: Cell, wear: PassWearRules.State?): string
 		else CatPassViewRules.OWNED
 end
 
+-- (switch passNoWear, issue 5342) Whether the CatPass window has the On, Wear and Use buttons and the outfits page.
+-- With the switch on they are gone, while the Looks window is there to put every look on and off.
+CatPassViewRules.NO_WEAR_FLAG = "passNoWear"
+function CatPassViewRules.wearsHere(isOn: IsOn): boolean
+	return not (isOn(CatPassViewRules.NO_WEAR_FLAG) and isOn(CosmeticsViewRules.FLAG))
+end
+
 -- The pill's words on such a tile, and what a tap asks for: the item, or NONE to take the worn one off.
 function CatPassViewRules.wearWords(tile: Cell, how: string): string
 	if how == CatPassViewRules.WORN then
