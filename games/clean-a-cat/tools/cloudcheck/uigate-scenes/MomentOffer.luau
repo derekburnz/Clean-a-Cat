@@ -206,7 +206,9 @@ end
 
 local function spots()
 	local out = {}
-	for _, name in { "Total", "NextCat", "PickFace1", "PickFace2", "PickFace3", "Card" } do
+	for _, name in
+		{ "Total", "NextCat", "PickFace1", "PickFace2", "PickFace3", "DailyGift", "Card" }
+	do
 		local piece = under(name, "Card") or under(name, "Recap") or under(name, "RecapPick")
 		if piece then
 			out[name] = { piece.AbsolutePosition, piece.AbsoluteSize }
@@ -215,8 +217,14 @@ local function spots()
 	return out
 end
 
-local function checkRecap(isNew)
+-- `way`: the quest's own button in the foot in place of the faces (RecapHireRules)
+local function checkRecap(isNew, way)
 	start(false, RECAP)
+	h.UI.setRecapHire(if way
+		then function()
+			return way
+		end
+		else nil)
 	h.flag("recapBeforeAfter", false)
 	h.UI.setToolRow(nil)
 	h.UI.setCoins(999999)
@@ -237,7 +245,7 @@ local function checkRecap(isNew)
 		end
 	end
 	if one == nil then
-		if isNew and workspace.CurrentCamera.ViewportSize.Y < 350 then
+		if isNew and workspace.CurrentCamera.ViewportSize.Y < (if way then 500 else 350) then
 			return -- the lowest phones have no room under two chips: the offer waits for the next recap
 		end
 		error("MomentOffer: no row on three recaps")
@@ -256,11 +264,17 @@ local function checkRecap(isNew)
 	if one.AbsolutePosition.X < card.AbsolutePosition.X or bottom(one) > bottom(card) then
 		error("MomentOffer: the row leaves the card")
 	end
-	for _, name in
-		{ "Total", "NextCat", "TileBox", "RarityChip", "NewChip", "PickFace1", "RowsBox" }
-	do
+	for _, name in { "Total", "NextCat", "TileBox", "PickFace1", "DailyGift", "RowsBox" } do
 		local piece = under(name, "Card")
 		if piece and touch(one, piece) then
+			error(`MomentOffer: the row lies on {name}`)
+		end
+	end
+	for _, name in if isNew then { "Name", "Rarity", "New" } else { "Name", "Rarity" } do
+		local piece = under(name, "Who")
+		if piece == nil then
+			error(`MomentOffer: no {name} under the portrait`)
+		elseif touch(one, piece) then
 			error(`MomentOffer: the row lies on {name}`)
 		end
 	end
@@ -343,6 +357,12 @@ return {
 			"MomentOfferRecapNew",
 			function()
 				checkRecap(true)
+			end,
+		},
+		{
+			"MomentOfferRecapDaily",
+			function()
+				checkRecap(true, h.UIShim.require("ReplicatedStorage.Shared.RecapHireRules").DAILY)
 			end,
 		},
 		{
@@ -437,6 +457,7 @@ return {
 		end
 		player:SetAttribute("TutorialDone", nil)
 		h.UI.setRecapPickReady(nil)
+		h.UI.setRecapHire(nil)
 		h.UI.setQueue({}, "", {})
 	end,
 }
