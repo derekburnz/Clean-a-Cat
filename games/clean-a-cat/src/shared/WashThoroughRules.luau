@@ -64,6 +64,7 @@ WashThoroughRules.STAY = table.freeze({ near = 0.6, after = 0.8, share = 0.2 })
 -- studs wide round it, in place of the whole cat's, so all of it stays where work counts for that spot.
 WashThoroughRules.POINT_FLAG = "foamPoint"
 WashThoroughRules.POINT_BOX = 1.1
+WashThoroughRules.FOAM_FLAG = "spotsFoam" -- (issue 5391) no spot on his face, ears or what he wears, where no foam is drawn (SideSpots)
 WashThoroughRules.SHOW_AFTER = 2 -- seconds with a finger down and nothing done before the dot shows
 
 -- One spot: where it is on the cat, from his pivot in his own axes, and how much of its work is done, 0 to 1.

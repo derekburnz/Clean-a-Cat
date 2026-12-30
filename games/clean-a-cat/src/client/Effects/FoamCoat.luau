@@ -39,6 +39,7 @@
 --   FoamCoat.tone(u, mint?) -> Color3            pure: the clump's off-white for a roll in [0, 1), or its mint
 --   FoamCoat.fits(cat) -> boolean                 the cat has lather areas (the old foam stays off for it)
 --   FoamCoat.start(cat)                           the Foam up step started (BathStart): watch for its puffs
+--   FoamCoat.bareAt(cat) -> (world) -> boolean    (spotsFoam) is a place on him one with no foam: face, ears, props
 --   FoamCoat.full(cat)                            he is covered (BathFoamy): every clump left pops in
 --   FoamCoat.popped(cat, at, left)                one puff rinsed off (SudsPopped)
 --   FoamCoat.clear(cat, now?)                     the shake or the end: the coat goes top first; `now`: this frame
@@ -72,6 +73,7 @@ FoamCoat.ORDER = "LatherOrder" -- the area Models' attribute (1 to 12, the growi
 FoamCoat.AREA = "LatherArea" -- "Cap", "Tuft", "LegL", ... on the same Models
 FoamCoat.PUFFS = 14 -- ScrubController's LATHER.count: the puffs that fill the Foam up bar
 FoamCoat.PUFF_NAME = "^PH_Suds%d+$"
+FoamCoat.OFF_NEAR = 0.02 -- (bareAt) of the cat's width: a place this near an ear or a prop is on it
 -- Spacing between clumps, as a share of the cat's width, by device tier; a clump is SOFT_ROUND times that across, so
 -- neighbours overlap into lumps. SOFT_KEEP of the grid gets a clump, so a few gaps show fur.
 FoamCoat.SPACING = table.freeze({ low = 0.27, high = 0.2 })
@@ -693,6 +695,29 @@ local function wrapInput(cat: Model, tier: string, width: number): (FoamWrap.Inp
 		max = if tier ~= "low" then FoamCoat.MAX.high else FoamCoat.MAX.low,
 	}
 	return input, carrierParts
+end
+
+-- (switch spotsFoam, issue 5391) For the longer wash's spots: a test for a place in the world on `cat` as he stands now,
+-- true where the coat lays no foam: his face, by the wrap's own rule, his ears, and what he wears.
+function FoamCoat.bareAt(cat: Model): (Vector3) -> boolean
+	local pivot = cat:GetPivot()
+	local width = FoamCoat.bodyWidth(cat, slabsOf(cat))
+	local input = wrapInput(cat, "low", width)
+	local guard = if input.head then FoamWrap.guardOf(input.head, width) else nil
+	return function(world: Vector3): boolean
+		local at = pivot:PointToObjectSpace(world)
+		if guard and FoamWrap.inFace(guard, at, 0) then
+			return true
+		end
+		for _, list in { input.ears, input.blocks } do
+			for _, box in list do
+				if FoamWrap.outside(box, at) < FoamCoat.OFF_NEAR * width then
+					return true
+				end
+			end
+		end
+		return false
+	end
 end
 
 -- (foamWrap) The puffs as the coat's spots, each riding the cat's own part.

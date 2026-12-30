@@ -78,6 +78,23 @@ function SideSpots.find(
 			table.insert(outs, hit.Normal)
 		end
 	end
+	if LiveFlags.isOn(Rules.FOAM_FLAG) then
+		-- (spotsFoam, issue 5391) only where foam shows: a spot on his face looked clean all along. Unless none is left
+		local bare =
+			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("FoamCoat")).bareAt(
+				model
+			)
+		local foamy: { Vector3 }, foamyOuts: { Vector3 } = {}, {}
+		for index, point in points do
+			if not bare(point) then
+				table.insert(foamy, point)
+				table.insert(foamyOuts, outs[index])
+			end
+		end
+		if #foamy > 0 then
+			points, outs = foamy, foamyOuts
+		end
+	end
 	if #points == 0 then
 		points, outs = plain, plainOuts
 	end

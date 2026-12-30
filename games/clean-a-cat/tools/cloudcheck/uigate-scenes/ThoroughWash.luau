@@ -13,6 +13,7 @@
 --     or the scrub or the rinse changes with it
 --   * (foamPoint, issue 5390) a player who stops in Foam up or the rinse does not get the show-how finger on a spot of
 --     the side still to do, or it leaves that spot, or rubbing just where it points does not get the step done
+--   * (spotsFoam, issue 5391) a spot of any side is at a place where a full coat of foam has no clump
 -- Nothing is drawn; the scenes show no window. One size: a wash is the same work at each.
 local h = ...
 
@@ -232,7 +233,9 @@ local function staged(body)
 		for _, flag in FLAGS do
 			h.flag(flag, true)
 		end
-		h.flag("foamFirst", false) -- on in its own scene only
+		for _, flag in { "foamFirst", "spotsFoam", "foamCoat", "foamWrap" } do
+			h.flag(flag, false) -- each on in its own scenes only
+		end
 		UIShim.setProjecting(true)
 		local realFrame = workspace.CurrentCamera.CFrame
 		if not started then
@@ -379,6 +382,60 @@ local function say(took)
 	return string.format("scrub %.1f, foam %.1f, rinse %.1f", took.scrub, took.lather, took.rinse)
 end
 
+-- (spotsFoam) Real cats, each turned to all four sides, under the real coat of foam: how far is each spot from foam?
+local function spotsScene()
+	h.flag("foamCoat", true)
+	h.flag("foamWrap", true)
+	h.flag("spotsFoam", true)
+	local FoamCoat = UIShim.require(CLIENT .. "Effects.FoamCoat")
+	local SideSpots = UIShim.require(CLIENT .. "Spa.SideSpots")
+	local misses = {}
+	for _, kind in { "Cosmo", "Butterscotch", "Clockwork", "Biscuit" } do
+		local cat = ReplicatedStorage.Assets:FindFirstChild(`CleanACat_Cat_{kind}_Dirty_Sit`):Clone()
+		cat:PivotTo(CFrame.new(0, 20, 0))
+		cat.Parent = workspace
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Include
+		params.FilterDescendantsInstances = { cat }
+		frame(cat)
+		local eye = workspace.CurrentCamera.CFrame.Position
+		local home = cat:GetPivot()
+		local found = {}
+		for side = 1, 4 do
+			cat:PivotTo(home * CFrame.Angles(0, (side - 1) * math.pi / 2, 0))
+			for _, spot in SideSpots.find(cat, params, eye, home.Position.Y - 100) do
+				table.insert(found, { side = side, at = spot.at })
+			end
+		end
+		cat:PivotTo(home)
+		FoamCoat.start(cat)
+		advance(20)
+		FoamCoat.full(cat)
+		advance(20)
+		local clumps = {}
+		FoamCoat.each(cat, function(_, part, at, size)
+			table.insert(clumps, { at = home:PointToObjectSpace(part.CFrame:PointToWorldSpace(at)), r = size / 2 })
+		end)
+		for _, spot in found do
+			local gap = math.huge
+			for _, clump in clumps do
+				gap = math.min(gap, (clump.at - spot.at).Magnitude - clump.r)
+			end
+			if gap > 0.15 then
+				table.insert(misses, `{kind} side {spot.side}: {math.floor(gap * 100) / 100}`)
+			end
+		end
+		if #clumps == 0 then
+			table.insert(misses, `{kind}: no foam at all`)
+		end
+		FoamCoat.clear(cat, true)
+		cat:Destroy()
+	end
+	if #misses > 0 then
+		fail(`{#misses} spots lie where no foam shows, studs to the nearest: ({table.concat(misses, "; ")})`)
+	end
+end
+
 -- (foamPoint) The tip's switches as dev and live have them.
 local POINT_FLAGS = {
 	"everyTip", "washShowHow", "stepHint", "hintOnCat", "hintAim", "showHand", "fingerHint", "pawSmall", "pressHand",
@@ -433,6 +490,8 @@ local function pointed(kind)
 					return
 				end
 				target = nil
+				hand.up()
+				return -- the finger learns of the bar a frame later
 			end
 			hand.up()
 			local at = tip()
@@ -495,6 +554,7 @@ return {
 			"ThoroughFinish",
 			staged(function()
 				h.flag("washThorough", true)
+				h.flag("spotsFoam", true)
 				own({})
 				for index, kind in { "Cosmo", "Butterscotch", "Clockwork", "Acorn" } do
 					h.flag("foamCoat", index == 1) -- the coat's layout is slow in the gate, so on one cat only
@@ -585,6 +645,7 @@ return {
 				end
 			end),
 		},
+		{ "ThoroughSpots", staged(spotsScene) },
 		{ "ThoroughPoint", pointScene("Cosmo") },
 		{ "ThoroughPointWide", pointScene("Butterscotch") },
 	},
