@@ -1,0 +1,1 @@
+- `calmFinger` (issue 5362): the wash tips' finger is white, not yellow, and the dry step's shows the dryer. Needs the picture PointerWhite loading. No save change.
