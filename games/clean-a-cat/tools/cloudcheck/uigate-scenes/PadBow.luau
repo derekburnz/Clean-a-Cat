@@ -266,7 +266,9 @@ return {
 					return true -- the controller has no cat here, so its next frame puts the hand away
 				end
 				local said = nil
-				for _ = 1, 100 do
+				-- calmTips (issue 5341), on in dev's switch state, holds the finger back for 5 seconds
+				local calm = LiveFlags.isOn("calmTips")
+				for _ = 1, if calm then math.ceil(5.5 / FRAME) else 100 do
 					advance(FRAME)
 					local layer = game:GetService("Players").LocalPlayer.PlayerGui
 						:FindFirstChild("ShowHow")
