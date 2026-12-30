@@ -329,6 +329,15 @@ local function cheapTop(pack: boolean, sale: boolean?)
 	if list.CatPass.Position.Y.Offset < list.Passes.Position.Y.Offset then
 		fail("the CatPass stands over the passes")
 	end
+	-- (starterTitle, issue 5364) on a phone the "i" after STARTER PACK stands clear of the K's outline
+	local dot = list.Featured:FindFirstChild("Dot", true)
+	local last = list.Featured:FindFirstChild("Pack", true)
+	if dot and last and dot:FindFirstAncestor("Name") then
+		local gap = dot.AbsolutePosition.X - (last.AbsolutePosition.X + last.AbsoluteSize.X)
+		if gap < 6 then
+			fail(string.format('the "i" stands %.1f px after STARTER PACK', gap))
+		end
+	end
 	return list
 end
 

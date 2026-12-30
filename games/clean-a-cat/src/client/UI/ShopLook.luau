@@ -666,8 +666,12 @@ local function hero(entry: StoreTabRules.Entry, page: Instance, ctx: Ctx, s: Siz
 		local info = name:FindFirstChild("Info") :: GuiObject?
 		if info then
 			info.AnchorPoint = Vector2.new(0, 0.5)
-			info.Position =
-				UDim2.new(0, math.min(measure(called, s.heroName), nameRoom) + 6, 0.5, 0)
+			info.Position = UDim2.new(
+				0,
+				math.min(measure(called, s.heroName), nameRoom) + (if titled then 14 else 6),
+				0.5,
+				0
+			)
 			local dot = info:FindFirstChild("Dot") :: GuiObject?
 			if dot then
 				dot.AnchorPoint = Vector2.new(0, 0.5)
