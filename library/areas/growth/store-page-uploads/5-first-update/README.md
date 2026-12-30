@@ -4,7 +4,7 @@ Roblox event on the live game, Wed Dec 30 2026, 7:00 PM ET to Sun Jan 3 2027, 7:
 
 Name: First Update
 
-Subtitle: New wallpapers, titles and menus!
+Subtitle (25 characters at most): New wallpapers and titles
 
 Description:
 
