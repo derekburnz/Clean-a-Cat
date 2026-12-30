@@ -9,6 +9,7 @@ local StarterStackRules = {}
 
 StarterStackRules.FLAG = "starterStack"
 StarterStackRules.SMALL_FLAG = "offerSmall" -- (issue 5134) the smaller pile, and the 2x money's price close under it
+StarterStackRules.TITLE_FLAG = "starterTitle" -- (issue 5364) STARTER PACK over the pile, drawn by UI/StarterTitle
 StarterStackRules.SIGN = "\u{E002}" -- Roblox's own Robux sign, a letter of its fonts (nothing to upload)
 
 type IsOn = (flag: string) -> boolean
@@ -16,7 +17,8 @@ type IsOn = (flag: string) -> boolean
 -- The offer's sizes, design px. `side` is the room right of the pile that the "i" stands in, `foot` how far the price
 -- hangs under it, `time` and `price` the words' sizes, `dot` the "i",
 -- `up` how far its tap reaches above the piece: far on a phone, where it would else cover the small pile's middle, which buys; little
--- where the goal card's Go stands right above.
+-- where the goal card's Go stands right above. `title` is the size of the pack's name over the pile and `head` the room
+-- it takes there; none without starterTitle.
 export type Sizes = {
 	pile: number,
 	side: number,
@@ -25,6 +27,8 @@ export type Sizes = {
 	price: number,
 	dot: number,
 	up: number,
+	title: number?,
+	head: number?,
 }
 local FULL: Sizes = { pile = 148, side = 26, foot = 26, time = 46, price = 46, dot = 32, up = 6 }
 local SHORT: Sizes = { pile = 104, side = 20, foot = 18, time = 33, price = 33, dot = 26, up = 6 }
@@ -33,10 +37,36 @@ local FULL_SMALL: Sizes =
 	{ pile = 96, side = 18, foot = 18, time = 28, price = 33, dot = 26, up = 6 }
 local SHORT_SMALL: Sizes =
 	{ pile = 74, side = 16, foot = 14, time = 22, price = 26, dot = 22, up = 24 }
+-- (starterTitle, issue 5364) the name over the pile, which gives a little of its height for it and no width
+local FULL_TITLE: Sizes = {
+	pile = 88,
+	side = 24,
+	foot = 14,
+	time = 26,
+	price = 31,
+	dot = 26,
+	up = 6,
+	title = 24,
+	head = 48,
+}
+local SHORT_TITLE: Sizes = {
+	pile = 66,
+	side = 22,
+	foot = 10,
+	time = 20,
+	price = 25,
+	dot = 22,
+	up = 24,
+	title = 18,
+	head = 37,
+}
 
 -- The sizes on this screen: `short` is a phone held sideways (Kit.screenScale).
 function StarterStackRules.sizes(isOn: IsOn, short: boolean): Sizes
 	if isOn(StarterStackRules.SMALL_FLAG) then
+		if isOn(StarterStackRules.TITLE_FLAG) then
+			return if short then SHORT_TITLE else FULL_TITLE
+		end
 		return if short then SHORT_SMALL else FULL_SMALL
 	end
 	return if short then SHORT else FULL

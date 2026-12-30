@@ -108,6 +108,19 @@ return function()
 			end
 		end)
 
+		it("gives the pack's name room without a wider piece (starterTitle, issue 5364)", function()
+			for _, short in { true, false } do
+				local was = StarterStackRules.sizes(only("starterStack", "offerSmall"), short)
+				local now = StarterStackRules.sizes(
+					only("starterStack", "offerSmall", "starterTitle"),
+					short
+				)
+				expect(was.title).to.equal(nil)
+				expect(now.title ~= nil and now.head ~= nil).to.equal(true)
+				expect(now.pile + now.side <= was.pile + was.side).to.equal(true)
+			end
+		end)
+
 		it("comes round to where it began with no jump", function()
 			local first, again =
 				StarterStackRules.sweep(0), StarterStackRules.sweep(StarterStackRules.STEPS)
