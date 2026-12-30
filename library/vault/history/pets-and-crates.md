@@ -17,3 +17,4 @@ The calls are in [preferences/pets-and-crates.md](../preferences/pets-and-crates
 | The fuse all confirm is plain at a glance | 2026-12-23 | 4196 | "make the fuse all menu better" |
 | Crates the player holds come first | 2026-12-25 | 4698 | "always have crates that you have qty of brought to first slots so you can claim them easier instead of scrolling and crate menu always opens on first slots and can click arrow to go right" |
 | Looks and decor come from one crate | 2026-12-29 | 5171 | "merge the cosmetic and decor crate into one" |
+| A crate that comes never stops play | 2026-12-29 | 5137 | "too many crate popups around steps 8-10 that stop you from playing game tone it down or just have it be a side popup on screen" |

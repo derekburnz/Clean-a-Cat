@@ -11,7 +11,7 @@ match: ["too far away", "sticks on screen", "from far away", "walk away", "take 
 
 **Keeps happening:** A screen button for something in the world (Take on a counter cat) shows, or stays, while the player is across the room. A reach that "sounds small" in studs is most of the spa, and a 3D distance to a raised thing (the counter) adds its height.
 
-**Seen:** Issue 3491 (takeNear, 12 and 15 studs, Derek 2026-12-17), issue 3568 (takeClose, Derek 2026-12-19: "take button sticks on to screen too far away").
+**Seen:** Issue 3491 (takeNear, 12 and 15 studs, Derek 2026-12-17), issue 3568 (takeClose, Derek 2026-12-19: "take button sticks on to screen too far away"). Nightly: PRs 5315 (2026-12-30).
 
 **Check:** A screen button for a world thing shows only a few steps from it (Take: 7 studs, gone past 9), measured along the floor, and only while the thing is in view. Try it standing at the tub and at the door: no button.
 
