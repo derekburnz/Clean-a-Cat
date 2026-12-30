@@ -8,6 +8,7 @@
 -- Pure, so tests/specs/NotifyAskRules.spec.luau covers it; NotifyAskService and NotifyAskController use it.
 local BubbleRules = require(script.Parent:WaitForChild("BubbleRules"))
 local BuildRules = require(script.Parent:WaitForChild("BuildRules"))
+local ComeBackRules = require(script.Parent:WaitForChild("ComeBackRules"))
 local NotifyRules = require(script.Parent:WaitForChild("NotifyRules"))
 local SpaRules = require(script.Parent:WaitForChild("SpaRules"))
 
@@ -121,6 +122,16 @@ NotifyAskRules.BUBBLE_EVENT = table.freeze({
 	icon = "bell",
 }) :: BubbleRules.Bubble
 
+-- (switch comeBackReal, issue 5299) the event ask where the daily message can be sent too.
+NotifyAskRules.BUBBLE_DAILY = table.freeze({
+	id = "notify",
+	title = "Want a heads up?",
+	line = "A ding for your daily gift and the next event.",
+	showMe = false,
+	button = "Sure!",
+	icon = "bell",
+}) :: BubbleRules.Bubble
+
 -- eventAsk: whether the ask is due `session` seconds into this session for a save that has `asked` before.
 function NotifyAskRules.dueEvent(session: number, asked: boolean): boolean
 	return not asked and session == session and session >= NotifyAskRules.EVENT_AT
@@ -149,10 +160,15 @@ function NotifyAskRules.tileWait(since: number?, isOn: (flag: string) -> boolean
 end
 
 -- The bubble for the switches: notifyAsk3's words and bell when it is on (the honest line with notifyAskTrue), else
--- notifyAsk's.
-function NotifyAskRules.bubble(isOn: (flag: string) -> boolean): BubbleRules.Bubble
+-- notifyAsk's. `dailyReady`: the server's word that it can send the daily message (ComeBackRules.READY_ATTRIBUTE).
+function NotifyAskRules.bubble(
+	isOn: (flag: string) -> boolean,
+	dailyReady: unknown?
+): BubbleRules.Bubble
 	if isOn(NotifyAskRules.EVENT_FLAG) then
-		return NotifyAskRules.BUBBLE_EVENT
+		return if dailyReady == true and ComeBackRules.on(isOn)
+			then NotifyAskRules.BUBBLE_DAILY
+			else NotifyAskRules.BUBBLE_EVENT
 	end
 	if not isOn(NotifyAskRules.FLAG3) then
 		return NotifyAskRules.BUBBLE

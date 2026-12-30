@@ -214,19 +214,22 @@ return function()
 			expect(board.news[15].name).to.equal("U15")
 		end)
 
-		it("small fixes past SMALL_MAX go, the oldest first, and push no headline off (issue 5191)", function()
-			local news: { any } = { { icon = "Star", name = "Headline", date = "2026-12-27" } }
-			for index = 1, BoardRules.WINDOW_MAX + 4 do
-				table.insert(
-					news,
-					{ icon = "Paw", name = `Fix {index}`, date = "2026-12-28", small = true }
-				)
+		it(
+			"small fixes past SMALL_MAX go, the oldest first, and push no headline off (issue 5191)",
+			function()
+				local news: { any } = { { icon = "Star", name = "Headline", date = "2026-12-27" } }
+				for index = 1, BoardRules.WINDOW_MAX + 4 do
+					table.insert(
+						news,
+						{ icon = "Paw", name = `Fix {index}`, date = "2026-12-28", small = true }
+					)
+				end
+				local board = BoardRules.clean({ news = news })
+				expect(#board.news).to.equal(BoardRules.SMALL_MAX + 1)
+				expect(board.news[1].name).to.equal("Fix 1")
+				expect(board.news[#board.news].name).to.equal("Headline")
 			end
-			local board = BoardRules.clean({ news = news })
-			expect(#board.news).to.equal(BoardRules.SMALL_MAX + 1)
-			expect(board.news[1].name).to.equal("Fix 1")
-			expect(board.news[#board.news].name).to.equal("Headline")
-		end)
+		)
 
 		it(
 			"walkedAway closes a Look window only past LEAVE_REACH (boardLeave, issue 3569)",

@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AskRules = require(Shared:WaitForChild("AskRules"))
 local BubbleRules = require(Shared:WaitForChild("BubbleRules"))
+local ComeBackRules = require(Shared:WaitForChild("ComeBackRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local NotifyAskRules = require(Shared:WaitForChild("NotifyAskRules"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
@@ -63,7 +64,12 @@ local function show()
 	shown = true
 	Remotes.event("RequestNotifyAskSeen"):FireServer()
 	local pressed = false
-	local bubble = table.clone(NotifyAskRules.bubble(LiveFlags.isOn))
+	local bubble = table.clone(
+		NotifyAskRules.bubble(
+			LiveFlags.isOn,
+			ReplicatedStorage:GetAttribute(ComeBackRules.READY_ATTRIBUTE)
+		)
+	)
 	bubble.title = PlainWordsRules.now(bubble.title)
 	UI.showBubble(bubble, function()
 		pressed = true

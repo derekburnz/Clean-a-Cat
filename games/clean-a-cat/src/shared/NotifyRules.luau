@@ -79,6 +79,15 @@ NotifyRules.COMEBACK_MESSAGE_IDS = table.freeze({
 	[10778773655] = "", -- Clean a Cat
 }) :: { [number]: string }
 
+-- (switch comeBackReal, issue 5299) "Your free gift is ready in Clean a Cat: {gift}!": the come back message of a player
+-- with no helper (ComeBackRules). Also the launch data and the analytics category. The gift_ready string's id per
+-- experience (notify-key workflow, string_name gift_ready); "" until it is made: nothing is queued.
+NotifyRules.GIFT_KIND = "gift_ready"
+NotifyRules.GIFT_MESSAGE_IDS = table.freeze({
+	[10778775478] = "", -- Clean-a-Cat-Dev
+	[10778773655] = "", -- Clean a Cat
+}) :: { [number]: string }
+
 -- A queued come back message: the player left at `leftAt` with `residents` window cats; this is message `day`
 -- (1 to COMEBACK_DAYS), due at leftAt + day days.
 export type ComeBack = { leftAt: number, residents: number, day: number }
@@ -154,6 +163,7 @@ function NotifyRules.messageId(kind: string?, gameId: number): string
 		then NotifyRules.HOTEL_MESSAGE_IDS
 		elseif kind == NotifyRules.EXPEDITION_KIND then NotifyRules.EXPEDITION_MESSAGE_IDS
 		elseif kind == NotifyRules.COMEBACK_KIND then NotifyRules.COMEBACK_MESSAGE_IDS
+		elseif kind == NotifyRules.GIFT_KIND then NotifyRules.GIFT_MESSAGE_IDS
 		elseif kind == NotifyRules.EVENT_KIND then NotifyRules.EVENT_MESSAGE_IDS
 		else NotifyRules.MESSAGE_IDS
 	return ids[gameId] or ""
@@ -195,18 +205,23 @@ end
 --   A player gets one message a day, so a day event on the same UTC day as `otherAt` gives way: the first day event of
 --   the day after is picked instead, and both messages arrive.
 --   A dated event is the bigger news: it is picked over a day event on its own UTC day.
+--   (comeBackReal) `within`: only an event that starts at most this many seconds after the leave, dated ones too.
 function NotifyRules.eventPick(
 	now: number,
 	leftAt: number,
 	dayAfter: (after: number) -> EventStart?,
 	dated: EventStart?,
-	otherAt: number?
+	otherAt: number?,
+	within: number?
 ): EventDue?
+	if within ~= nil and dated ~= nil and dated.start > leftAt + within then
+		dated = nil
+	end
 	local found = dayAfter(now)
 	if found ~= nil and otherAt ~= nil and utcDay(found.start) == utcDay(otherAt) then
 		found = dayAfter((utcDay(otherAt) + 1) * NotifyRules.DAY_SECONDS - 1)
 	end
-	if found ~= nil and found.start > leftAt + NotifyRules.EVENT_KEEP_SECONDS then
+	if found ~= nil and found.start > leftAt + (within or NotifyRules.EVENT_KEEP_SECONDS) then
 		found = nil
 	end
 	if
