@@ -1324,36 +1324,22 @@ def read_players(api, now, since, days, say, place="", tally=None):
         spans["day"] = (at("2026-12-29T14"), at("2026-12-30T03"))
         spans["v137"], spans["later"], spans["same29"] = (at("2026-12-30T03"), at("2026-12-30T07")), (at("2026-12-30T07"), whole), (at("2026-12-29T03"), at("2026-12-29T07"))
         three = ["v137", "later", "same29"]
-        def cut(when, by, label):
-            """{value: (lost before label, players at the step before it)} of onboarding_v4 by one dimension."""
-            start, end = spans[when]
-            body = {"metric": "FunnelUserTotalCount", "granularity": "None", "breakdown": [by], "startTime": stamp(start), "endTime": stamp(end)}
-            sides = []
-            for step in STEP_PAIRS[label]:
-                wanted = [{"dimension": "FunnelName", "values": ["onboarding_v4"], "operation": "In"}, {"dimension": "FunnelStep", "values": [step], "operation": "In"}]
-                sides.append({key: value[-1] for key, value in by_key(api.ask({**body, "filter": wanted})).items()})
-            return {key: (max(count - sides[1].get(key, 0), 0), count) for key, count in sides[0].items()}
-
-        STEP_PAIRS = {"cat2_taken": ("29", "30")}
-        for by in ("PlaceVersion", "Country", "Locale", "OperatingSystem", "AgeGroup", "FirstPlayAcquisitionSource", "AcquisitionSource"):
-            try:
-                window, usual = cut("v137", by, "cat2_taken"), cut("day", by, "cat2_taken")
-            except (ApiError, KeyError, TypeError, IndexError) as error:
-                say(f"- DEEP {by}: refused ({type(error).__name__})")
-                continue
-            all_w, all_u = (max(sum(n for _, n in side.values()), 1) for side in (window, usual))
-            lines = []
-            for key in sorted(set(window) | set(usual), key=lambda one: -(window.get(one, (0, 0))[1] + usual.get(one, (0, 0))[1]))[:8]:
-                mine, theirs = window.get(key, (0, 0)), usual.get(key, (0, 0))
-                share = mine[1] / all_w - theirs[1] / all_u
-                crowd = "same share" if abs(share) < .05 else ("more of them" if share > 0 else "less of them")
-                word = against(*mine, *theirs).split(" ")[0]
-                shown = f"v{key}" if by == "PlaceVersion" else called(key)
-                lines.append(f"{shown}: {crowd}, lost {'few' if word == 'too' else size(mine, theirs) + ('!' if word != 'no' else '')}")
-            say(f"- DEEP by {by}: {'; '.join(lines)}")
-            if by == "PlaceVersion":
-                rows = sorted(((key, *value) for key, value in window.items()), key=lambda row: -row[2])
-                say("- DEEP versions in the window, most players first: " + ", ".join(f"v{key} {'few' if n < FEW else size((lost, n), (sum(v[0] for v in usual.values()), all_u))}" for key, lost, n in rows[:6]))
+        for by, values in (("PlaceVersion", ("133", "134", "135", "136", "137", "138", "139")), ("Country", ("US", "BR", "PH", "ID", "MX", "GB", "VN", "TH", "IN", "RU")), ("AgeGroup", ("AgeUnder13", "Age13AndOver")), ("FirstPlayAcquisitionSource", ("HomeRecommendation", "Search", "Ads", "SponsoredAds", "Charts"))):
+            for value in values:
+                try:
+                    lost = {when: pairs(when, "onboarding_v4", {by: [value]}).get("cat2_taken", (0, 0, "0")) for when in ("v137", "later", "day")}
+                    everyone = {when: max(pairs(when, "onboarding_v4", {}).get("cat2_taken", (0, 1, "0"))[1], 1) for when in lost}
+                except ApiError as error:
+                    say(f"- DEEP by {by}: refused {error}")
+                    break
+                usual = pairs("day", "onboarding_v4", {}).get("cat2_taken", (0, 0, "0"))
+                words = []
+                for when in ("v137", "later", "day"):
+                    share = lost[when][1] / everyone[when]
+                    crowd = "none" if lost[when][1] == 0 else "small part" if share < .1 else "part" if share < .35 else "large part" if share < .7 else "most"
+                    word = against(*lost[when][:2], *usual[:2]).split(" ")[0]
+                    words.append(f"{when} {crowd} {'few' if word == 'too' else size(lost[when], usual) + ('!' if word != 'no' else '')}")
+                say(f"- DEEP by {by} {'v' if by == 'PlaceVersion' else ''}{value}: {', '.join(words)}")
     check("One wash paid but not in the onboarding funnel", between("paid", "coins", ONE_STEP))
     check("One wash paid but first quest not counted", between("coins", "two", ONE_STEP))
     check("Played three minutes, first quest not counted", between("three_minutes", "two", ONE_STEP))
