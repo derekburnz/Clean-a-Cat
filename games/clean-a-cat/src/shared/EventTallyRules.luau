@@ -37,6 +37,7 @@ local events: { [string]: Kept } = {
 	come_back = {}, -- the daily come back message: what became of a send, and whether the join paid it (issue 5299)
 	notify_join = {}, -- joins from a tap on one of our notifications
 	step_time = { only = "joined" }, -- new players
+	return_who = {}, -- which new players come back the next day (issue 5300)
 }
 EventTallyRules.EVENTS = table.freeze(events)
 

@@ -12,6 +12,8 @@
 --   Recap.pickReady              set by the caller: whether the cat at a counter place is out of its crate
 --   Recap.hire                   set by the caller (recapHire, issue 5168): whether Jo can be hired now; his button then
 --                                stands where the faces do, and a tap closes the card with RecapHireRules.HOW
+--   Recap.gift, giftSeen         set by the caller (tomorrowRecap, issue 5316): tomorrow's gift for the card that opens now,
+--                                or nil, and told once it is on screen. That card shows it big in the coin rows' place
 --   Recap.isOpen()
 --   Recap.setHidden(on)          hides the card or strip while a window is open over it, without closing it: opening
 --                                the Cat Index or Settings is not "Next cat" (Review-QA); UI shows it again once
@@ -57,6 +59,7 @@ local RecapPickWideRules = require(Shared:WaitForChild("RecapPickWideRules"))
 local RecapRules = require(Shared:WaitForChild("RecapRules"))
 local RecapStarsRules = require(Shared:WaitForChild("RecapStarsRules"))
 local RecapTidyRules = require(Shared:WaitForChild("RecapTidyRules"))
+local ReturnGiftRules = require(Shared:WaitForChild("ReturnGiftRules"))
 local Settle = require(Shared:WaitForChild("Settle"))
 
 local ButtonInk = require(script.Parent:WaitForChild("ButtonInk"))
@@ -72,6 +75,7 @@ local RarityTag = require(script.Parent:WaitForChild("RarityTag"))
 local RecapBeforeAfter = require(script.Parent:WaitForChild("RecapBeforeAfter"))
 local RecapMore = require(script.Parent:WaitForChild("RecapMore"))
 local RecapStars = require(script.Parent:WaitForChild("RecapStars"))
+local TomorrowCard = require(script.Parent:WaitForChild("TomorrowCard"))
 
 local Recap = {}
 
@@ -368,6 +372,7 @@ type Parts = {
 	rowsBox: Frame,
 	rowsScroll: ScrollingFrame,
 	rowsList: UIListLayout,
+	giftBox: Frame,
 	foot: Frame,
 	footList: UIListLayout,
 	offerSpot: Frame,
@@ -395,6 +400,7 @@ local parts: Parts? = nil
 local shown: RecapRules.Recap? = nil
 local offerFor: MomentOffer.Offer? = nil -- (momentOffer) the coin pass this recap may offer, picked once as it opens
 local offerTold = false -- it has been on screen
+local giftFor: ReturnGiftRules.Pic? = nil -- (tomorrowRecap) tomorrow's gift on this recap, picked once as it opens
 local OFFER_TILE = 0.6 -- the portrait keeps at least this much of its side beside the offer
 local onClosed: ((how: string?, pick: RecapPickRules.Pick?) -> ())? = nil
 local hidden = false -- a window is open over it (Recap.setHidden)
@@ -414,6 +420,8 @@ local pickInKey = "" -- (recapPickWide, issue 3212) the faces inside the wide ca
 -- CarryController); while it is nil no face shows.
 Recap.pickReady = nil :: ((place: number) -> boolean)?
 Recap.hire = nil :: (() -> boolean)?
+Recap.gift = nil :: (() -> ReturnGiftRules.Pic?)?
+Recap.giftSeen = nil :: (() -> ())?
 
 local function frame(name: string, parent: Instance): Frame
 	local f = Instance.new("Frame")
@@ -677,6 +685,30 @@ local function placeRows(p: Parts, room: number, content: number, scrolls: boole
 		end
 		p.rows.Position = UDim2.new()
 		p.rows.Size = UDim2.new(1, 0, 0, room)
+	end
+end
+
+-- (switch tomorrowRecap, issue 5316) Tomorrow's gift in the rows' place, `width` by `room` design px: the total, Claim! and
+-- what stands beside them stay where they are. Without the room (a card that is not recapMiddle's) the rows stay.
+local function placeGift(p: Parts, width: number, room: number)
+	local pic = giftFor
+	local shows = pic ~= nil and room > 0
+	p.giftBox.Visible = shows
+	p.rows.Visible = not shows
+	if pic == nil or not shows then
+		return
+	end
+	p.rowsBox.Visible = false
+	p.giftBox.Size = UDim2.new(1, 0, 0, room)
+	local key = `{pic.icon}|{pic.words}|{width}|{room}|{Kit.textGrow(20)}`
+	if p.giftBox:GetAttribute("Drawn") ~= key then
+		p.giftBox:SetAttribute("Drawn", key)
+		p.giftBox:ClearAllChildren()
+		TomorrowCard.paint(p.giftBox, pic, width, room)
+	end
+	local seen = Recap.giftSeen
+	if seen then
+		seen()
 	end
 end
 
@@ -1966,6 +1998,7 @@ local function redraw()
 		scrolls,
 		s.row
 	)
+	placeGift(p, s.width - 2 * s.pad - s.who - BODY_GAP, if mid then rowsMin else 0)
 	p.total.Size = UDim2.fromOffset(0, s.button)
 	p.totalIcon.Size = UDim2.fromOffset(s.totalIcon, s.totalIcon)
 	p.totalText.TextSize = s.total
@@ -2130,7 +2163,10 @@ function Recap.show(
 	end
 	shown = recap
 	local forRecap = MomentOffer.forRecap
-	offerFor, offerTold = if forRecap then forRecap(recap) else nil, false
+	local gift = Recap.gift
+	giftFor = if gift and recap.full and not recap.mascot then gift() else nil
+	-- one thing to look at: no pass offer on the card with tomorrow's gift
+	offerFor, offerTold = if forRecap and giftFor == nil then forRecap(recap) else nil, false
 	onClosed = onClose
 	-- (switch recapPick, issue 3195) a waiting cat comes out of its crate with no word from the line: while this card
 	-- is open its pill looks again twice a second
@@ -2303,6 +2339,9 @@ function Recap.build(root: Frame)
 	rowsScroll.ScrollingDirection = Enum.ScrollingDirection.Y
 	rowsScroll.CanvasSize = UDim2.new()
 	rowsScroll.Parent = rowsBox
+	local giftBox = frame("GiftBox", right)
+	giftBox.LayoutOrder = 3
+	giftBox.Visible = false
 	local foot = frame("Foot", right)
 	foot.LayoutOrder = 4
 	foot.Size = UDim2.fromScale(1, 0)
@@ -2457,6 +2496,7 @@ function Recap.build(root: Frame)
 		rowsBox = rowsBox,
 		rowsScroll = rowsScroll,
 		rowsList = rowsList,
+		giftBox = giftBox,
 		foot = foot,
 		footList = footList,
 		offerSpot = offerSpot,

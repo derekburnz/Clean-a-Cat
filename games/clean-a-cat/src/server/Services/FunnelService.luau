@@ -47,6 +47,7 @@
 -- (switch buildWait, issue 4590) build_wait, players who leave while a build runs: BuildWaitService, called from here.
 -- (switch leaveWhere, issue 4763) leave_where, where players stand as they leave: LeaveWhereService, called from here.
 -- (switch questSteps, issue 5135) quest_steps_v1, inside each of the ten Main Quests: QuestStepService, called from here.
+-- (switch returnWho, issue 5300) return_who, which new players come back the next day: ReturnWhoService, called from here.
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -76,6 +77,7 @@ local LeaveTrackService = require(script.Parent:WaitForChild("LeaveTrackService"
 local LeaveWhereService = require(script.Parent:WaitForChild("LeaveWhereService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local QuestStepService = require(script.Parent:WaitForChild("QuestStepService"))
+local ReturnWhoService = require(script.Parent:WaitForChild("ReturnWhoService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 local VisitFunnelService = require(script.Parent:WaitForChild("VisitFunnelService"))
 
@@ -1197,6 +1199,7 @@ function FunnelService.Start()
 		VisitFunnelService.start(player, save.playSeconds <= 0) -- (visitFunnel, issue 4532) visit_v1
 		BuildWaitService.start(player, save.playSeconds <= 0) -- (buildWait, issue 4590) build_wait
 		LeaveWhereService.start(player, save.playSeconds <= 0) -- (leaveWhere, issue 4763) leave_where
+		ReturnWhoService.start(player) -- (returnWho, issue 5300) return_who
 		-- (adHold, issue 3470) the stuck and early window timers count from the player coming in from behind
 		-- Roblox's pre-roll ad, not from the load
 		AdHold.onConnected(player, function()
@@ -1240,6 +1243,7 @@ function FunnelService.Start()
 		BuildWaitService.quit(player)
 		QuestStepService.tick(player, devices[player]) -- (questSteps) a step done in the last second
 		LeaveWhereService.quit(player)
+		ReturnWhoService.quit(player, save)
 		-- (onboardingV2) the same for onboarding_v2, with the device; held steps go first, as "unknown" if need be
 		local watch = watches[player]
 		if watch and watch.first and LiveFlags.isOn(V2_FLAG) then
@@ -1291,6 +1295,7 @@ function FunnelService.Start()
 				LeaveWhereService.tick(player)
 				QuestStepService.tick(player, devices[player])
 				checkReturn(player)
+				ReturnWhoService.tick(player)
 			end
 		end
 	end)

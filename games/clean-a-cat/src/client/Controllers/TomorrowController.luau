@@ -11,6 +11,9 @@
 -- paid. It takes the first free screen (as every ask: standing still, no wash, window or cat in the arms) in which no
 -- quest points at anything: no arrow, light, floor line or Take button. The player may walk on with it up; it goes the
 -- moment a step comes, and if that was too soon to read it comes again a later time.
+--
+-- (switch tomorrowRecap, issue 5316) From the end of the tutorial on, the first customer's result card itself shows the same
+-- picture (UI/Recap), and then this card does not come: the promise is made once.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -85,6 +88,14 @@ local function close()
 	end
 end
 
+local function bigPic(): ReturnGiftRules.Pic?
+	return ReturnGiftRules.bigPic(
+		LiveFlags.isOn,
+		player:GetAttribute(CheckinRules.DAYS_ATTRIBUTE),
+		player:GetAttribute(CheckinRules.WEEK_ATTRIBUTE)
+	)
+end
+
 local function show()
 	if stage == "up" or stage == "done" then
 		return
@@ -98,13 +109,7 @@ local function show()
 	end
 	stage = "up"
 	upAt = os.clock()
-	local big = if soon()
-		then ReturnGiftRules.bigPic(
-			LiveFlags.isOn,
-			player:GetAttribute(CheckinRules.DAYS_ATTRIBUTE),
-			player:GetAttribute(CheckinRules.WEEK_ATTRIBUTE)
-		)
-		else nil
+	local big = if soon() then bigPic() else nil
 	if big then
 		TomorrowCard.showBig(player:WaitForChild("PlayerGui"), big, function()
 			seconds = math.huge -- tapped away: seen
@@ -121,6 +126,25 @@ local function show()
 	)
 	TomorrowCard.show(player:WaitForChild("PlayerGui"), pics, close)
 	task.delay(ReturnGiftRules.CARD_SECONDS, close)
+end
+
+-- (tomorrowRecap) Tomorrow's gift for the result card that opens now: a customer's, so a paid wash.
+local function recapGift(): ReturnGiftRules.Pic?
+	local due = (stage == "wait" or stage == "queued")
+		and ReturnGiftRules.soonDue(
+			LiveFlags.isOn(ReturnGiftRules.RECAP_FLAG),
+			player:GetAttribute(StarterRules.VISITS_ATTRIBUTE),
+			os.clock() - started,
+			true
+		)
+	return if due then bigPic() else nil
+end
+
+local function recapSeen()
+	if stage == "queued" and lineOn() then
+		ask.drop(ID)
+	end
+	stage = "done"
 end
 
 -- With the ask line off, and for tomorrowSoon: the same free screen test, held SETTLE_SECONDS.
@@ -185,6 +209,7 @@ end
 
 function TomorrowController.Start()
 	started = os.clock()
+	UI.setRecapGift(recapGift, recapSeen)
 	recap.closed:Connect(function(mascot: boolean)
 		paid = paid or not mascot
 	end)

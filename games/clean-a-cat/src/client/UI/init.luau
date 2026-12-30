@@ -1579,6 +1579,12 @@ function UI.setRecapHire(fn: (() -> boolean)?)
 	Recap.hire = fn
 end
 
+-- (switch tomorrowRecap, issue 5316) fn(): tomorrow's gift for the result card that opens now, or nil; seen() once it is on
+-- screen (TomorrowController).
+function UI.setRecapGift(fn: typeof(Recap.gift), seen: typeof(Recap.giftSeen))
+	Recap.gift, Recap.giftSeen = fn, seen
+end
+
 -- fn(place) when the player presses Wash next on "Who's next?".
 function UI.onQueuePick(fn: (place: number) -> ())
 	QueueWindow.onPick(fn)
