@@ -9,8 +9,7 @@
 -- hides without the slide. It has its own ScreenGui, so it never touches the HUD's modules.
 --
 --   TomorrowCard.show(parent, pics, tapped)   builds it once under `parent` (PlayerGui) and slides it up
---   TomorrowCard.showBig(parent, pic, tapped) (tomorrowSoon, issue 5298) one big picture on a bright card, above the
---                                             Drop button's place
+--   TomorrowCard.showBig(parent, pic, tapped) (tomorrowSoon, issue 5298) one big picture on a bright card
 --   TomorrowCard.hide()                       slides it away (nothing when it is not up)
 --   TomorrowCard.isShown()
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -52,7 +51,6 @@ local BIG = Vector2.new(360, 116)
 local BIG_PIC = 100
 local BIG_TITLE, BIG_WORDS = 28, 34
 local BIG_LOOK = 5 -- BrightCard's pink, the leaving screen's colour for tomorrow
-local DROP_ROOM = 66 -- design px, and real px at the least: the Drop button's place under it (HUD/DropButton)
 
 local gui: ScreenGui? = nil
 local card: TextButton? = nil
@@ -61,7 +59,6 @@ local scaler: UIScale? = nil
 local shown = false
 local tween: Tween? = nil
 local onTap: (() -> ())? = nil
-local bottom = BOTTOM
 
 local function label(name: string, parent: Instance, size: number): TextLabel
 	local text = Instance.new("TextLabel")
@@ -213,8 +210,8 @@ end
 
 local function placed(box: TextButton, up: boolean): UDim2
 	local scale = if scaler then scaler.Scale else 1
-	local away = box.Size.Y.Offset * scale + EDGE * 2 + bottom + 8
-	return UDim2.new(0.5, 0, 1, if up then -bottom else away)
+	local away = box.Size.Y.Offset * scale + EDGE * 2 + BOTTOM + 8
+	return UDim2.new(0.5, 0, 1, if up then -BOTTOM else away)
 end
 
 local function fit(box: TextButton, size: Vector2)
@@ -283,7 +280,6 @@ function TomorrowCard.show(parent: Instance, pics: { ReturnGiftRules.Pic }, tapp
 		end
 		tile(index, pic, pics0)
 	end
-	bottom = BOTTOM
 	fit(box, sizeFor(math.min(#pics, 3)))
 	slideUp(box, tapped)
 end
@@ -318,8 +314,6 @@ function TomorrowCard.showBig(parent: Instance, pic: ReturnGiftRules.Pic, tapped
 	line("Title", string.upper(ReturnGiftRules.CARD_TITLE), BIG_TITLE, 16, 38)
 	line("Words", pic.words, BIG_WORDS, 54, 46)
 	fit(box, BIG)
-	local scale = if scaler then scaler.Scale else 1
-	bottom = math.max(DROP_ROOM * scale, DROP_ROOM)
 	slideUp(box, tapped)
 end
 

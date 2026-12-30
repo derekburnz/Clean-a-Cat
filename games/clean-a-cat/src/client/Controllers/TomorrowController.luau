@@ -8,9 +8,9 @@
 -- the ask line's own ask_shown and ask_answered reports; nothing is given here (ReturnGiftService gives the crate).
 --
 -- (switch tomorrowSoon with askQueue, issue 5298) The card comes from the end of the tutorial on, once a customer's wash is
--- paid. The line's free screen hardly ever comes in the ten Main Quests, so it takes the first moment between two washes
--- in which no quest points at anything: a cat in the arms (the quest's arrow rests then) or no arrow, light, floor
--- line or Take button up. It goes the moment that ends, and if that was too soon to read it comes again a later time.
+-- paid. It takes the first free screen (as every ask: standing still, no wash, window or cat in the arms) in which no
+-- quest points at anything: no arrow, light, floor line or Take button. The player may walk on with it up; it goes the
+-- moment a step comes, and if that was too soon to read it comes again a later time.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -33,7 +33,7 @@ local WashView = require(Client:WaitForChild("Spa"):WaitForChild("WashView"))
 
 local CHECK_SECONDS = 1
 local SOON_CHECK_SECONDS = 0.25 -- (tomorrowSoon) a moment between two washes is short
-local SETTLE_SECONDS = 1.5 -- with the ask line off: the screen stays free this long first (AskController's)
+local SETTLE_SECONDS = 1.5 -- with the ask line off, and for tomorrowSoon: the screen stays free this long first (AskController's)
 local ID = ReturnGiftRules.ASK_ID
 
 local TomorrowController = {}
@@ -62,13 +62,16 @@ local function soon(): boolean
 	return LiveFlags.isOn(ReturnGiftRules.SOON_FLAG) and lineOn()
 end
 
--- (tomorrowSoon) Between two washes, with no step of a quest to cover.
-local function calm(): boolean
-	if not ask.between() or HireSpot.isShown() then
-		return false
-	end
-	return player:GetAttribute(CarryRules.ATTRIBUTE) == CarryRules.ARMS
-		or not (GuideArrow.isShown() or FloorTrail.isShown() or TakeButton.shown())
+-- (tomorrowSoon) No step of the game for the card to cover: it may stay up.
+local function clear(): boolean
+	return ask.between()
+		and player:GetAttribute(CarryRules.ATTRIBUTE) ~= CarryRules.ARMS
+		and not (
+			HireSpot.isShown()
+			or GuideArrow.isShown()
+			or FloorTrail.isShown()
+			or TakeButton.shown()
+		)
 end
 
 local function close()
@@ -121,7 +124,7 @@ local function show()
 	task.delay(ReturnGiftRules.CARD_SECONDS, close)
 end
 
--- With the ask line off: the same free screen test, held SETTLE_SECONDS.
+-- With the ask line off, and for tomorrowSoon: the same free screen test, held SETTLE_SECONDS.
 local function freeLong(): boolean
 	if ask == nil or not ask.free() or WashView.active() then
 		freeSince = -math.huge
@@ -144,7 +147,8 @@ local function step()
 		if soon() then
 			if
 				ReturnGiftRules.soonDue(on(), visits, os.clock() - started, paid)
-				and calm()
+				and freeLong()
+				and clear()
 				and ask.takeNow(ID)
 			then
 				show()
@@ -169,7 +173,7 @@ local function step()
 			stage = "wait" -- the line was emptied: wait for a free screen without it
 		end
 	elseif stage == "up" then
-		if not on() or WashView.active() or UI.anyWindowOpen() or (soon() and not calm()) then
+		if not on() or WashView.active() or UI.anyWindowOpen() or (soon() and not clear()) then
 			close()
 		end
 	end

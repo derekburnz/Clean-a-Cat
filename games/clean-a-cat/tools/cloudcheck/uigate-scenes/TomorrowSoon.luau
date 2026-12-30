@@ -1,9 +1,9 @@
 --!nocheck
 -- TomorrowSoon (issue 5298, switch tomorrowSoon): the Tomorrow card in a new player's first minutes, with the real
 -- TomorrowController and ask line. A miss is a script error, which the gate counts.
---   TomorrowSoonWhen  not with only Suds washed, not while a quest's arrow is up; a wash takes it away and, too soon to
+--   TomorrowSoonWhen  not with only Suds washed, not with a cat in the arms, not while a quest's arrow is up; a wash takes it away and, too soon to
 --                     read, it comes again two minutes later; a read one goes by itself and never comes back
---   TomorrowSoon      the card as a player sees it: the Main Quest card up, a cat in the arms, Drop free under it
+--   TomorrowSoon      the card as a player sees it: the Main Quest card up, nothing in the arms
 local h = ...
 
 local UIShim = h.UIShim
@@ -76,7 +76,6 @@ local function start(visits)
 			"questTracker",
 			"guideQuest",
 			"goalCardPanel",
-			"dropButton",
 		}
 	do
 		h.flag(name, true)
@@ -143,12 +142,18 @@ return {
 				UIShim.advance(5)
 				want("the quest's arrow", GuideArrow.isShown(), true)
 				want("the card while a quest points", TomorrowCard.isShown(), false)
+				GuideArrow.clear()
+				carry(true)
+				UIShim.advance(5)
+				want("the card with the next cat in the arms", TomorrowCard.isShown(), false)
+				carry(false)
+				UIShim.advance(3)
+				want("the card at a free moment", TomorrowCard.isShown(), true)
 				carry(true)
 				UIShim.advance(1)
-				want("the card with the next cat in the arms", TomorrowCard.isShown(), true)
-				stage = "scrub"
+				want("the card once a cat is picked up", TomorrowCard.isShown(), false)
 				carry(false)
-				GuideArrow.clear()
+				stage = "scrub"
 				UIShim.advance(1)
 				want("the card with a cat in the tub", TomorrowCard.isShown(), false)
 				stage = "waiting"
@@ -166,18 +171,12 @@ return {
 			"TomorrowSoon",
 			function()
 				start(1)
-				h.UI.setDrop(true)
-				carry(true)
 				closed(false)
 				UIShim.advance(END, 1)
 				UIShim.advance(2)
 				want("the card", TomorrowCard.isShown(), true)
 				local card = player.PlayerGui:FindFirstChild("TomorrowCard").Card
 				want("its words", card.Words.Text, "FREE EPIC PET!")
-				local drop = player.PlayerGui:FindFirstChild("DropBar").Drop
-				want("Drop", drop.Visible, true)
-				local foot = card.AbsolutePosition.Y + card.AbsoluteSize.Y
-				want("Drop clear of the card", foot + 4 <= drop.AbsolutePosition.Y, true)
 			end,
 		},
 	},
@@ -188,7 +187,6 @@ return {
 		used = false
 		TomorrowCard.hide()
 		GuideArrow.clear()
-		h.UI.setDrop(false)
 		h.UI.setGuide(nil)
 		for _, name in
 			{
