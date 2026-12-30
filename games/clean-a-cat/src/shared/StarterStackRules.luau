@@ -56,7 +56,7 @@ local SHORT_TITLE: Sizes = {
 	time = 20,
 	price = 25,
 	dot = 22,
-	up = 24,
+	up = 29,
 	title = 18,
 	head = 37,
 }
