@@ -31,6 +31,7 @@ INDIRECT = {
     "BuildWaitRules.EVENT": read_const("shared/BuildWaitRules.luau", "BuildWaitRules.EVENT"),
     "ClaimWaitRules.EVENT": read_const("shared/ClaimWaitRules.luau", "ClaimWaitRules.EVENT"),
     "QuitWhenRules.EVENT": read_const("shared/QuitWhenRules.luau", "QuitWhenRules.EVENT"),
+    "ReturnWhoRules.EVENT": read_const("shared/ReturnWhoRules.luau", "ReturnWhoRules.EVENT"),
     "`invite_{result}`": ["invite_" + r for r in read_list("shared/FriendViewRules.luau", "FriendViewRules.INVITE_RESULTS")],
     "name": client_events(),  # Telemetry.clientEvent and Telemetry.event's own definition
 }
