@@ -112,6 +112,15 @@ local function partsOn(): boolean
 	return ok and on == true
 end
 
+-- (calmTips, issue 5341) No claw is yellow: the next one looks like the rest, and any claw can be tapped.
+local function calmOn(): boolean
+	local ok, on = pcall(function(): boolean
+		local LiveFlags = require(Shared:WaitForChild("LiveFlags")) :: any
+		return LiveFlags.isOn("calmTips") == true
+	end)
+	return ok and on == true
+end
+
 export type Look = {
 	see: number, -- the core's Transparency
 	rimSee: number,
@@ -334,6 +343,7 @@ type Shown = {
 	lookedAt: number,
 	pick: boolean, -- (clawPick) read once as the step starts
 	parts: boolean, -- (clawParts) read once as the step starts
+	calm: boolean, -- (calmTips) read once as the step starts
 }
 
 local shown: Shown? = nil
@@ -443,7 +453,7 @@ local function retarget(s: Shown)
 		if not claw.long then
 			continue
 		end
-		if claw.paw == pawIndex and claw.index == clawIndex then
+		if not s.calm and claw.paw == pawIndex and claw.index == clawIndex then
 			s.next = claw
 			local look =
 				ClawGlow.look(true, ClawGlow.wave(os.clock() - s.startedAt), still(), s.pick)
@@ -583,6 +593,7 @@ function ClawGlow.show(cat: Model)
 	table.sort(found, function(a: Found, b: Found): boolean
 		return a.order < b.order
 	end)
+	local calm = calmOn()
 	local s: Shown = {
 		cat = cat,
 		claws = {},
@@ -591,7 +602,8 @@ function ClawGlow.show(cat: Model)
 		beat = nil,
 		startedAt = os.clock(),
 		lookedAt = os.clock(),
-		pick = pickOn(),
+		pick = pickOn() or calm, -- (calmTips) a waiting claw without clawPick is yellow too
+		calm = calm,
 		parts = partsOn(),
 	}
 	local pawOf: { [Instance]: number } = {}

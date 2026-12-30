@@ -6,5 +6,5 @@ return {
 	date = "2026-12-22",
 	flag = "toolsMaxed",
 	line = "A tool at its top level now says Maxed.",
-	more = "Open Upgrades and tap Tools to see all your tools.",
+	more = "Open Build and tap Tools to see all your tools.",
 }

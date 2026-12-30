@@ -29,6 +29,8 @@ local function awards(ready)
 			track("bows", "Bow Master", "Bow", 4, 10, 1, false),
 			track("coins", "Big Earner", "Coins", 700, 1000, 0, false),
 			track("pets", "Pet Finder", "Gift", 20, 40, 1, false),
+			track("crates", "Open crates", "Crate", 4, 10, 1, false),
+			track("dirty", "Very dirty cats", "Mud", 6, 15, 1, false), -- six, as the game has (questRoom)
 		},
 		titles = {},
 	}

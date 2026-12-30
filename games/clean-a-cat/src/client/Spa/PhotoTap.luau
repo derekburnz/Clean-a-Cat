@@ -16,6 +16,7 @@ local Workspace = game:GetService("Workspace")
 local ArrowGateRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ArrowGateRules"))
 local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
+local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local PhotoTapRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PhotoTapRules"))
 local TapArrow = require(script.Parent:WaitForChild("TapArrow"))
@@ -71,6 +72,7 @@ function PhotoTap.show(target: BasePart, model: Model?)
 			return target.Parent ~= nil and target.CanQuery -- the camera is there and still takes the tap
 		end)
 	)
+	arrow.Enabled = not LiveFlags.isOn("calmTips") -- never for a frame
 	arrow.Parent = target
 	Hints.mark(arrow) -- (hintsToggle) off with Hints off
 	local light: Highlight? = nil
@@ -109,7 +111,7 @@ function PhotoTap.show(target: BasePart, model: Model?)
 		local waited = os.clock() - now.began
 		local wave = PhotoTapRules.wave(waited, still)
 		TapArrow.bob(arrow, lift, PhotoTapRules.ARROW_BOB * wave)
-		local mayShow = TapArrow.mayShow(arrow) -- (tapArrow, issue 3918) none while the player is out of the wash view
+		local mayShow = not LiveFlags.isOn("calmTips") and TapArrow.mayShow(arrow) -- (tapArrow, issue 3918) none while the player is out of the wash view
 		arrow.Enabled = mayShow
 		local made = now.light
 		if made then

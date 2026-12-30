@@ -559,7 +559,7 @@ local function draw(state: State, now: number, waiting: boolean): boolean
 
 		-- the gold glow behind the right tool; on the pick it grows and fades with the tool
 		local flash = popped ~= nil and held and pop < 1
-		tool.ring.Enabled = (right or flash) and not useRow
+		tool.ring.Enabled = (right or flash) and not useRow and not LiveFlags.isOn("calmTips")
 		if tool.ring.Enabled then
 			local share, fill = PickToolRules.glow(now - waitSince, bright, still)
 			if flash then

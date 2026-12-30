@@ -11,9 +11,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Guard = require(Shared:WaitForChild("Guard"))
+local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SaveKeep = require(Shared:WaitForChild("SaveKeep"))
 local ShampooFirstRules = require(Shared:WaitForChild("ShampooFirstRules"))
+local ShampooGoalRules = require(Shared:WaitForChild("ShampooGoalRules"))
 local ShampooOnRules = require(Shared:WaitForChild("ShampooOnRules"))
 local SupplyRules = require(Shared:WaitForChild("SupplyRules"))
 
@@ -55,9 +57,41 @@ end
 -- (shampooFirst) until when another Bubble Shampoo buy is a leftover fast tap and is ignored (os.clock)
 local quietUntil: { [Player]: number } = {}
 
+-- (switch shampooOn, issue 5159) Bubble Shampoo that was just bought is ready with no press on Use.
+local function turnOn(save: SupplyRules.Save)
+	if not LiveFlags.isOn(ShampooOnRules.FLAG) then
+		return
+	elseif LiveFlags.isOn(SupplyRules.STACK_FLAG) then
+		SupplyRules.readyOne(save, SupplyRules.SHAMPOO, true)
+	else
+		SupplyRules.ready(save, SupplyRules.SHAMPOO)
+	end
+end
+
+-- (switch shampooGift, issue 5353) On the quest "Use Bubble Shampoo" uses that came as a gift turn on too. The 5 minute
+-- play gift holds some, and a player who had them was asked for a press on Use in a tab they never opened.
+local function giftOn(save: SupplyRules.Save)
+	if
+		LiveFlags.isOn(ShampooOnRules.GIFT_FLAG)
+		and LiveFlags.read() -- before that every switch shows its default, and another list may be the guide's
+		and SupplyRules.count(save.supplies, SupplyRules.SHAMPOO) > 0
+	then
+		local guide = (save :: any).guide
+		local step = if guide
+			then GuideRules.stepNow(GuideRules.clean(guide).at, LiveFlags.isOn)
+			else nil
+		if step and step.id == ShampooGoalRules.USE_STEP then
+			turnOn(save)
+		end
+	end
+end
+
 -- The attributes follow the save and the switch: nothing with the switch off or no save loaded.
 local function mirror(player: Player)
 	local save = if LiveFlags.isOn(SupplyRules.FLAG) then supplySave(player) else nil
+	if save then
+		giftOn(save)
+	end
 	local text: string? = if save then SupplyRules.text(save.supplies) else nil
 	local ready: string? = if save
 		then SupplyRules.readyText(save, LiveFlags.isOn(SupplyRules.STACK_FLAG))
@@ -71,17 +105,6 @@ local function mirror(player: Player)
 	local first: boolean? = if save and firstDue(save) then true else nil
 	if player:GetAttribute(SupplyRules.FIRST_ATTRIBUTE) ~= first then
 		player:SetAttribute(SupplyRules.FIRST_ATTRIBUTE, first)
-	end
-end
-
--- (switch shampooOn, issue 5159) Bubble Shampoo that was just bought is ready with no press on Use.
-local function turnOn(save: SupplyRules.Save)
-	if not LiveFlags.isOn(ShampooOnRules.FLAG) then
-		return
-	elseif LiveFlags.isOn(SupplyRules.STACK_FLAG) then
-		SupplyRules.readyOne(save, SupplyRules.SHAMPOO, true)
-	else
-		SupplyRules.ready(save, SupplyRules.SHAMPOO)
 	end
 end
 

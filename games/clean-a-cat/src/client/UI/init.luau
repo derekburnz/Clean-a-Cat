@@ -1471,7 +1471,7 @@ end
 
 function UI.setWashMeter(fraction: number?, step: string?)
 	HUD.setMeter(fraction, step)
-	ShowHow.meter(step) -- (stepHint) the lather and the rinse are two minigames
+	ShowHow.meter(step, fraction) -- (stepHint) the lather and the rinse are two minigames
 	require(script:WaitForChild("HUD"):WaitForChild("PressHint")).step(step) -- (tapRub) it rubs where the step does
 	if fraction ~= nil and fraction > 0 then
 		ShowHow.progress()
@@ -1574,8 +1574,9 @@ function UI.setRecapPickReady(fn: ((place: number) -> boolean)?)
 	Recap.pickReady = fn
 end
 
--- (switch recapHire, issue 5168) fn(): whether Jo can be hired now, so the recap card shows his button (RecapController).
-function UI.setRecapHire(fn: (() -> boolean)?)
+-- (switches recapHire and recapDaily, issues 5168 and 5354) fn(): the quest's own way now, whose button the recap card
+-- shows, or nil (RecapController).
+function UI.setRecapHire(fn: typeof(Recap.hire))
 	Recap.hire = fn
 end
 

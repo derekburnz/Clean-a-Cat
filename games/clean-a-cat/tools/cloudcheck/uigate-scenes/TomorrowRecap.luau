@@ -12,6 +12,7 @@ local SHARED = "ReplicatedStorage.Shared."
 local CheckinRules = UIShim.require(SHARED .. "CheckinRules")
 local GuideArrow = UIShim.require(CLIENT .. "UI.GuideArrow")
 local QueueViewRules = UIShim.require(SHARED .. "QueueViewRules")
+local RecapHireRules = UIShim.require(SHARED .. "RecapHireRules")
 local SpaRules = UIShim.require(SHARED .. "SpaRules")
 local StarterRules = UIShim.require(SHARED .. "StarterRules")
 local TomorrowCard = UIShim.require(CLIENT .. "UI.TomorrowCard")
@@ -150,7 +151,7 @@ local function start(visits, jo)
 		return true
 	end)
 	h.UI.setRecapHire(function()
-		return jo
+		return if jo then RecapHireRules.JO else nil
 	end)
 	h.UI.setQueue(
 		QueueViewRules.cards(

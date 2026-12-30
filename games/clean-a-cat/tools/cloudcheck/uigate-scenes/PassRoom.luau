@@ -31,6 +31,7 @@ local function open(points, wear)
 	for _, key in SWITCHES do
 		h.flag(key, true)
 	end
+	game:GetService("ReplicatedStorage"):SetAttribute("LiveFlag_passNoWear", false) -- (issue 5342) it takes this page away
 	h.flag("passWear", wear ~= nil)
 	h.UI.setPassWear(wear)
 	christmas = true

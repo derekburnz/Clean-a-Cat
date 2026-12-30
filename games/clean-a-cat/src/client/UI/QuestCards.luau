@@ -4,7 +4,8 @@
 -- tab row and says which list goes where.
 --
 --   QuestCards.on()                                 the switch
---   QuestCards.sizes(short)                         the pieces' sizes in design px, for a phone or a larger screen
+--   QuestCards.sizes(short, slim)                   the pieces' sizes in design px, for a phone or a larger screen;
+--                                                   `slim` (questRoom) for a phone's window beside Roblox's buttons
 --   QuestCards.least(s)                             the narrowest column that holds every quest's words
 --   QuestCards.height(count, s)                     how tall `count` cards are in a list
 --   QuestCards.look(parent)                         what the columns in `parent` were drawn for, nil without any
@@ -89,6 +90,13 @@ local SIZES = {
 }
 export type Sizes = typeof(SIZES.full)
 
+-- (questRoom, issue 5340) a phone's cards with less air across, so two columns fit beside Roblox's buttons
+local SLIM: Sizes = table.clone(SIZES.short)
+SLIM.colGap = 5
+SLIM.pad = 5
+SLIM.pic = 36
+SLIM.reward = 52
+
 export type Extra = { picture: string, amount: string } -- an Icons name and "x2"
 export type Crate = {
 	picture: string, -- an Icons name
@@ -104,7 +112,10 @@ function QuestCards.on(): boolean
 	return LiveFlags.isOn(QuestCardViewRules.FLAG)
 end
 
-function QuestCards.sizes(short: boolean): Sizes
+function QuestCards.sizes(short: boolean, slim: boolean?): Sizes
+	if slim then
+		return SLIM
+	end
 	return if short then SIZES.short else SIZES.full
 end
 

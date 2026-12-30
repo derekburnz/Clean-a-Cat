@@ -418,6 +418,9 @@ return {
 		{
 			"TapRubHand",
 			function()
+				if game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_calmTips") then
+					return -- dev's switch state: calmTips (issue 5341) replaced this, scene CalmTips; the other sizes check it
+				end
 				h.flag("tapRub", true)
 				h.flag("pressHand", true)
 				local gui = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")

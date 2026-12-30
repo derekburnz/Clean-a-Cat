@@ -27,6 +27,9 @@ end
 local inView = true
 local function watched(body)
 	return function()
+		if game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_calmTips") then
+			return -- dev's switch state: calmTips (issue 5341) replaced this, scene CalmTips; the other sizes check it
+		end
 		local real = WashView.active
 		WashView.active = function()
 			return inView
