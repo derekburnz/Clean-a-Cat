@@ -36,6 +36,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AwayRules = require(Shared:WaitForChild("AwayRules"))
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
 local CheckinRules = require(Shared:WaitForChild("CheckinRules"))
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
@@ -55,6 +56,7 @@ local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local DayService = require(script.Parent:WaitForChild("DayService"))
 local EventService = require(script.Parent:WaitForChild("EventService"))
+local EventTallyService = require(script.Parent:WaitForChild("EventTallyService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 
@@ -68,6 +70,7 @@ local SECRET_NAME = "CleanACat_NotifyKey"
 local MESSAGE_ATTRIBUTE = "NotifyMessageId"
 local CHECK_SECONDS = 60
 local BATCH = 20
+local PAID_SECONDS = 10 -- after a join: its coins are paid and CheckinService (every 5 s) has looked for the gift
 local CLAIM_SECONDS = 300 -- a claimed message expires after this, so one a server failed to send is dropped
 
 local NotifyService = {}
@@ -560,8 +563,10 @@ local function sendDailies()
 			outcome = post(userId, messageId, message.kind, {
 				[message.parameter] = { string_value = message.value },
 			})
+			EventTallyService.add("come_back", { outcome, message.kind }, "")
 			if outcome == "sent" then
 				lastSent = now
+				entry.said = message.value
 				pcall(function()
 					sentMap:SetAsync(key, now, 2 * NotifyRules.DAY_SECONDS)
 				end)
@@ -578,6 +583,38 @@ local function sendDailies()
 				map:RemoveAsync(key)
 			end)
 		end
+	end
+end
+
+-- (comeBackReal) The player is back: their queue entry goes, and what the last message named is held against what this
+-- join pays, for our own count (EventTallyRules, come_back).
+local function endDaily(player: Player)
+	local map, key = dailyMap(), tostring(player.UserId)
+	local ok, raw = pcall(function()
+		return map:GetAsync(key)
+	end)
+	pcall(function()
+		map:RemoveAsync(key)
+	end)
+	local entry = if ok then ComeBackRules.clean(raw) else nil
+	local said = if entry then entry.said else nil
+	if entry == nil or said == nil or not LiveFlags.isOn(AwayRules.FLAG) then
+		return -- with awayCoins off nothing shows what the helpers paid
+	end
+	local paid = false
+	for _ = 1, PAID_SECONDS do -- looked at each second: a gift taken at once waits no more
+		local coins = player:GetAttribute(AwayRules.ATTRIBUTE)
+		local waits = player:GetAttribute(CheckinRules.READY_ATTRIBUTE)
+		entry.gift = if type(waits) == "number" then waits else nil
+		paid = (type(coins) == "number" and NotifyRules.coinsText(coins) == said)
+			or ComeBackRules.giftText(entry, LiveFlags.isOn) == said
+		if paid or player.Parent ~= Players then
+			break
+		end
+		task.wait(1)
+	end
+	if paid or player.Parent == Players then
+		EventTallyService.add("come_back", { "joined", if paid then "as_said" else "differs" }, "")
 	end
 end
 
@@ -764,10 +801,7 @@ function NotifyService.Start()
 				map:RemoveAsync(tostring(player.UserId))
 			end)
 			if ComeBackRules.on(LiveFlags.isOn) then
-				local daily = dailyMap()
-				pcall(function()
-					daily:RemoveAsync(tostring(player.UserId))
-				end)
+				task.spawn(endDaily, player)
 			end
 			logJoin(player)
 		end

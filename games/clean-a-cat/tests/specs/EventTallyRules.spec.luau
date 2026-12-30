@@ -15,6 +15,9 @@ return function()
 				"purchase_step|CatPass1|cancelled|other|"
 			)
 			expect(Rules.row("leave_where", nil, "phone")).to.equal("leave_where||||")
+			expect(Rules.row("come_back", { "sent", "gift_ready" }, "")).to.equal(
+				"come_back|sent|gift_ready||"
+			)
 		end)
 
 		it("keeps five words whatever a field holds", function()
@@ -40,7 +43,9 @@ return function()
 		end)
 
 		it("starts afresh from anything that is not an entry", function()
-			for _, old in { false, "x", {}, { counts = 4 }, { counts = { a = "2", b = -1 } } } :: { any } do
+			for _, old in
+				{ false, "x", {}, { counts = 4 }, { counts = { a = "2", b = -1 } } } :: { any }
+			do
 				local entry = Rules.merge(old, { a = 1 })
 				expect(entry.counts.a).to.equal(1)
 				expect(entry.counts.b).to.equal(nil)
