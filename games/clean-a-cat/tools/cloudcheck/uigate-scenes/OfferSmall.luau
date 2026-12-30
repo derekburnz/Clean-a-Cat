@@ -2,7 +2,7 @@
 -- OfferSmall (issue 5134, switch offerSmall; Derek 2026-12-29: "the starter pack is too in the middle of screen and to
 -- big on mobile and prob all devices" and "the gap between the 2x couns and the cost 5robux showing is too big"). Each
 -- scene fails (a script error, which the gate counts) when the pack's pile is over WIDE of the screen's width or HIGH of
--- its height, starts left of LEFT of the width, covers the 2x money, when
+-- its height (TITLED with the pack's name over it, starterTitle), starts left of LEFT of the width, covers the 2x money, when
 -- a tap on its middle would open the window and not buy, or when the 2x money's price is over its "x2" or
 -- more than GAP of the picture's side under it.
 --   OfferSmallHud    the pile and the 2x money, with the widest count of coins
@@ -10,7 +10,7 @@
 local h = ...
 
 local HUD = "StarterPlayer.StarterPlayerScripts.Client.UI.HUD."
-local WIDE, HIGH, LEFT, GAP = 0.105, 0.2, 0.53, 0.06
+local WIDE, HIGH, TITLED, LEFT, GAP = 0.105, 0.2, 0.26, 0.53, 0.06
 
 local function show(boost)
 	h.allButtons(true)
@@ -64,7 +64,9 @@ local function show(boost)
 	end
 	local screen = workspace.CurrentCamera.ViewportSize
 	local at, size = card.AbsolutePosition, card.AbsoluteSize
-	if size.X > WIDE * screen.X or size.Y > HIGH * screen.Y or at.X < LEFT * screen.X then
+	local title = card:FindFirstChild("PackName", true)
+	local high = if title and title.Visible then TITLED else HIGH
+	if size.X > WIDE * screen.X or size.Y > high * screen.Y or at.X < LEFT * screen.X then
 		error(
 			string.format(
 				"offerSmall: the pile is %.0f x %.0f at %.0f on a %.0f x %.0f screen",
@@ -80,15 +82,20 @@ local function show(boost)
 	local middle = pile.AbsolutePosition + pile.AbsoluteSize / 2
 	local low = info.AbsolutePosition.Y + info.AbsoluteSize.Y
 	if middle.X > info.AbsolutePosition.X and middle.Y < low - 1 then
-		error(string.format('offerSmall: a tap on the pile\'s middle hits the "i" (%.0f, %.0f)', middle.Y, low))
+		error(
+			string.format(
+				'offerSmall: a tap on the pile\'s middle hits the "i" (%.0f, %.0f)',
+				middle.Y,
+				low
+			)
+		)
 	end
 	local other = button.AbsolutePosition
 	if at.X + size.X > other.X and at.Y < other.Y + button.AbsoluteSize.Y and at.X < other.X then
 		error("offerSmall: the pile is over the 2x money")
 	end
 	local word, picture = button.IconBox:FindFirstChild("Word", true), button.IconBox.AbsoluteSize.Y
-	local gap = button.Caption.AbsolutePosition.Y
-		- (word.AbsolutePosition.Y + word.AbsoluteSize.Y)
+	local gap = button.Caption.AbsolutePosition.Y - (word.AbsolutePosition.Y + word.AbsoluteSize.Y)
 	if gap < -0.5 or gap > GAP * picture then
 		error(string.format("offerSmall: the price starts %.1f px under the x2", gap))
 	end
