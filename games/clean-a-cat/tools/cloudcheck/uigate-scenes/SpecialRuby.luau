@@ -8,6 +8,7 @@ local h = ...
 local UI = "StarterPlayer.StarterPlayerScripts.Client.UI."
 local Kit = h.UIShim.require(UI .. "Kit")
 local RarityTag = h.UIShim.require(UI .. "RarityTag")
+local BrightRow = h.UIShim.require(UI .. "BrightRow")
 
 local CATS = {
 	{ "Tabby", "Common" },
@@ -28,7 +29,8 @@ local function hueApart(a, b)
 end
 
 local function wantRuby(where, edge)
-	if edge == nil or edge.Color ~= Kit.SPECIAL_RUBY then
+	local bright = BrightRow.of(Kit.SPECIAL_RUBY).rim -- (indexBright, queueBright) the ruby's own darker rim
+	if edge == nil or (edge.Color ~= Kit.SPECIAL_RUBY and edge.Color:ToHex() ~= bright:ToHex()) then
 		error(`{where}: a Special outline is not the ruby`)
 	end
 end
