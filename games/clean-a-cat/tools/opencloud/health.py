@@ -1325,7 +1325,7 @@ def read_players(api, now, since, days, say, place="", tally=None):
         spans["v137"], spans["later"], spans["same29"] = (at("2026-12-30T03"), at("2026-12-30T07")), (at("2026-12-30T07"), whole), (at("2026-12-29T03"), at("2026-12-29T07"))
         three = ["v137", "later", "same29"]
         for one in ("iOS", "Android", "Windows"):
-            told(f"v137, later, 29th {one}", "onboarding_v4", {"Platform": [one]}, "cat2_taken", three, "day")
+            told(f"v137, later, 29th {one}", "onboarding_v4", {"OperatingSystem": [one]}, "cat2_taken", three, "day")
         for word in (*AD_WORDS, "none"):
             told(f"v137, later, 29th word {safe(word)}", "onboarding_v4", {"CustomField2": [word]}, "cat2_taken", three, "day")
         for name, only in (("wash_v4", first_only), ("playtime_v3", {}), ("goals_v4", {}), ("quest_steps_v1", {})):
