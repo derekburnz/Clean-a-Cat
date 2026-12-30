@@ -1195,13 +1195,8 @@ local function syncHireIn(p: Parts, room: number, way: RecapHireRules.Way): bool
 		end
 		p.pickIn.Size = UDim2.fromOffset(width, high)
 		local says = width > HIRE.face
-		local button = chunky(
-			way.name,
-			if says then way.say else "",
-			p.pickIn,
-			HIRE.top,
-			HIRE.bottom
-		)
+		local button =
+			chunky(way.name, if says then way.say else "", p.pickIn, HIRE.top, HIRE.bottom)
 		button.Size = UDim2.fromScale(1, 1)
 		button.TextSize = text
 		button:SetAttribute("Says", way.say)
@@ -1495,7 +1490,7 @@ local function placePick(p: Parts)
 		p.pickPill.Size = UDim2.fromOffset(size.X, size.Y)
 		p.pickSay.Size = UDim2.fromOffset(size.X, look.sayRoom - 8)
 		-- the words keep to the pill's width at the bigger text sizes too (Kit.fitWide, switch textSizeFit)
-		p.pickSay.Text = if hire then hire.say else RecapPickRules.SAY
+		p.pickSay.Text = if hire then hire.short else RecapPickRules.SAY
 		p.pickSay.TextSize = Kit.fitWide(p.pickSay.Text, look.saySize, size.X)
 		p.pick.Size = UDim2.fromOffset(size.X, size.Y + look.sayRoom)
 		-- a gamepad: Next cat keeps the first focus, the faces follow to its right (down a column)

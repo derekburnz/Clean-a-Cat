@@ -36,15 +36,18 @@ return function()
 			expect(RecapHireRules.wanted("hireJo", nil, false, only(daily.flag))).to.equal(nil)
 		end)
 
-		it("does not with too few coins, once it is done, on another quest or switched off", function()
-			expect(RecapHireRules.wanted("hireJo", nil, true, on)).to.equal(nil)
-			expect(RecapHireRules.wanted("hireJo", true, false, on)).to.equal(nil)
-			expect(RecapHireRules.wanted("wash1", nil, false, on)).to.equal(nil)
-			expect(RecapHireRules.wanted("shampooUse", nil, false, on)).to.equal(nil)
-			expect(RecapHireRules.wanted(nil, nil, false, on)).to.equal(nil)
-			expect(RecapHireRules.wanted("hireJo", nil, false, off)).to.equal(nil)
-			expect(RecapHireRules.wanted("checkin", nil, false, off)).to.equal(nil)
-		end)
+		it(
+			"does not with too few coins, once it is done, on another quest or switched off",
+			function()
+				expect(RecapHireRules.wanted("hireJo", nil, true, on)).to.equal(nil)
+				expect(RecapHireRules.wanted("hireJo", true, false, on)).to.equal(nil)
+				expect(RecapHireRules.wanted("wash1", nil, false, on)).to.equal(nil)
+				expect(RecapHireRules.wanted("shampooUse", nil, false, on)).to.equal(nil)
+				expect(RecapHireRules.wanted(nil, nil, false, on)).to.equal(nil)
+				expect(RecapHireRules.wanted("hireJo", nil, false, off)).to.equal(nil)
+				expect(RecapHireRules.wanted("checkin", nil, false, off)).to.equal(nil)
+			end
+		)
 
 		it("opens the tapped quest's window and none for another way the card closes", function()
 			expect(RecapHireRules.opens("hire")).to.equal("Helpers")

@@ -21,6 +21,7 @@ export type Way = {
 	window: string, -- what a tap opens
 	name: string, -- the button's name
 	say: string,
+	short: string, -- over the small round button beside the card, as narrow as one face
 	picture: string, -- an Icons name
 	face: RecapPickRules.Face, -- the one entry of the pill beside the card
 }
@@ -32,6 +33,7 @@ local function way(
 	window: string,
 	name: string,
 	say: string,
+	short: string,
 	picture: string,
 	place: number -- under 1, where no counter place is, so it is never mistaken for a cat
 ): Way
@@ -42,6 +44,7 @@ local function way(
 		window = window,
 		name = name,
 		say = say,
+		short = short,
 		picture = picture,
 		face = table.freeze({ place = place, cat = name, rarity = "Common", isNew = false }) :: any,
 	})
@@ -55,6 +58,7 @@ RecapHireRules.JO = way(
 	HireSpotRules.WINDOW,
 	"HireJo",
 	"Hire Jo!",
+	"Hire Jo!",
 	"StaffJo",
 	0
 )
@@ -65,6 +69,7 @@ RecapHireRules.DAILY = way(
 	"Checkin",
 	"DailyGift",
 	"Daily gift!",
+	"Daily!",
 	"Calendar", -- the quest card's and the Daily tab's picture
 	-1
 )

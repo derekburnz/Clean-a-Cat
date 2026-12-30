@@ -98,10 +98,7 @@ local function questWay(): RecapHireRules.Way?
 		id,
 		attribute(GuideRules.READY_ATTRIBUTE),
 		GoAffordRules.waits(id, attribute, neverShort, LiveFlags.isOn)
-			or (
-				id == RecapHireRules.DAILY.step
-				and attribute(CheckinRules.READY_ATTRIBUTE) == nil
-			),
+			or (id == RecapHireRules.DAILY.step and attribute(CheckinRules.READY_ATTRIBUTE) == nil),
 		LiveFlags.isOn
 	)
 end
