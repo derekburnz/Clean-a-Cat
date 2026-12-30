@@ -27,12 +27,44 @@ local Remotes = UIShim.require("ReplicatedStorage.Shared.Remotes")
 local FRAME = 1 / 20
 -- the wash's switches as dev and live have them (washView is off: the gate has no stand-in for its camera)
 local FLAGS = {
-	"washPace", "starterSlow", "scrubFeel", "scrubGrit", "scrubFair", "scrubSpot", "scrubReach", "scrubWear",
-	"scrubTurn", "mudTurnNow", "mudSight", "turnWait", "turnClean", "turnSure", "faceFront",
-	"washMeter", "meterFresh", "washTrim", "washFinal", "barsNeverStick", "brushParts", "washSides", "brushTurn",
-	"foamSplit", "foamStep", "latherFoam", "foamTurn",
-	"rinseSlow", "rinseLocal", "foamTidy", "rinseNow", "rinseSnap", "shakeQuick",
-	"toolsBoard", "toolLevels", "brushHold", "firstLoud", "dirtLevels",
+	"washPace",
+	"starterSlow",
+	"scrubFeel",
+	"scrubGrit",
+	"scrubFair",
+	"scrubSpot",
+	"scrubReach",
+	"scrubWear",
+	"scrubTurn",
+	"mudTurnNow",
+	"mudSight",
+	"turnWait",
+	"turnClean",
+	"turnSure",
+	"faceFront",
+	"washMeter",
+	"meterFresh",
+	"washTrim",
+	"washFinal",
+	"barsNeverStick",
+	"brushParts",
+	"washSides",
+	"brushTurn",
+	"foamSplit",
+	"foamStep",
+	"latherFoam",
+	"foamTurn",
+	"rinseSlow",
+	"rinseLocal",
+	"foamTidy",
+	"rinseNow",
+	"rinseSnap",
+	"shakeQuick",
+	"toolsBoard",
+	"toolLevels",
+	"brushHold",
+	"firstLoud",
+	"dirtLevels",
 }
 
 local function fail(what)
@@ -156,7 +188,6 @@ local function staged(body)
 	end
 end
 
-
 -- One rinse: a circling hand does the scrub and the foam, then `rinse` moves the finger. Its seconds, or nil when it is
 -- not over in MOST, or MOST_LONG on a cat with the longer wash (`long`).
 local MOST, MOST_LONG = 6, 40
@@ -164,7 +195,18 @@ local catId = 5210
 local function rinsed(kind, dirt, rinse, long)
 	catId += 1
 	hand.up()
-	UIShim.fire(Remotes.event("CatReady").OnClientEvent, catId, kind, { "smell" }, {}, nil, 5, dirt, true, long == true)
+	UIShim.fire(
+		Remotes.event("CatReady").OnClientEvent,
+		catId,
+		kind,
+		{ "smell" },
+		{},
+		nil,
+		5,
+		dirt,
+		true,
+		long == true
+	)
 	advance(4)
 	local cat = catModel()
 	if cat == nil then
@@ -185,7 +227,10 @@ local function rinsed(kind, dirt, rinse, long)
 			rinse(took, x1, y1, x2, y2)
 		else
 			local wide = 0.45 * stud
-			hand.move((x1 + x2) / 2 + math.sin(t * 8) * wide, (y1 + y2) / 2 + math.cos(t * 8) * wide)
+			hand.move(
+				(x1 + x2) / 2 + math.sin(t * 8) * wide,
+				(y1 + y2) / 2 + math.cos(t * 8) * wide
+			)
 			if t > 60 then
 				fail(`{kind}: still at {step} after a minute`)
 			end
@@ -199,7 +244,10 @@ end
 -- A finger that rests at this share of his box as he faces the camera, give or take a pixel.
 local function rest(x, y)
 	return function(t, x1, y1, x2, y2)
-		hand.move(x1 + (x2 - x1) * x + math.sin(t * 8) * 1.5, y1 + (y2 - y1) * y + math.cos(t * 8) * 1.5)
+		hand.move(
+			x1 + (x2 - x1) * x + math.sin(t * 8) * 1.5,
+			y1 + (y2 - y1) * y + math.cos(t * 8) * 1.5
+		)
 	end
 end
 
@@ -237,7 +285,9 @@ local function hidden(kind, dirt, x, y, long, still)
 	end, long)
 	spray:Disconnect()
 	if took == nil or seen == 0 then
-		fail(`{kind} at {x}, {y}: {if took then "no shower was shown" else "the rinse was not over"}`)
+		fail(
+			`{kind} at {x}, {y}: {if took then "no shower was shown" else "the rinse was not over"}`
+		)
 	end
 	return tool / seen, wet / seen
 end
@@ -272,7 +322,12 @@ return {
 				h.flag("rinseRest", true)
 				local out = stuck()
 				if #out > 0 then
-					fail(`the rinse was not over after {MOST} s under a resting finger ({table.concat(out, "; ")})`)
+					fail(
+						`the rinse was not over after {MOST} s under a resting finger ({table.concat(
+							out,
+							"; "
+						)})`
+					)
 				end
 			end),
 		},
@@ -283,7 +338,9 @@ return {
 				h.flag("washThorough", true)
 				for _, cat in CATS do
 					if rinsed(cat[1], cat[2], rest(0.62, 0.3), true) == nil then
-						fail(`the longer rinse of {cat[1]} was not over after {MOST_LONG} s under a resting finger`)
+						fail(
+							`the longer rinse of {cat[1]} was not over after {MOST_LONG} s under a resting finger`
+						)
 					end
 				end
 				h.flag("washThorough", false)
@@ -306,13 +363,20 @@ return {
 						math.randomseed(SEED + index) -- the foam lies at random
 						local tool, wet = hidden(cat[1], cat[2], spot[1], spot[2], long, still)
 						if tool > HIDDEN or wet > HIDDEN then
-							table.insert(out, `{cat[1]}{if still then ", still" else ""}: {math.round(tool * 100)}% and {math.round(wet * 100)}%`)
+							table.insert(
+								out,
+								`{cat[1]}{if still then ", still" else ""}: {math.round(tool * 100)}% and {math.round(
+									wet * 100
+								)}%`
+							)
 						end
 					end
 				end
 				h.flag("washThorough", false)
 				if #out > 0 then
-					fail(`he covered the shower or the end of its water ({table.concat(out, "; ")})`)
+					fail(
+						`he covered the shower or the end of its water ({table.concat(out, "; ")})`
+					)
 				end
 			end),
 		},
@@ -334,14 +398,18 @@ return {
 					local sum = 0
 					for index, cat in CATS do
 						math.randomseed(5210 + index)
-						sum += rinsed(cat[1], cat[2], hand) or fail(`a hand on him never rinsed {cat[1]}`)
+						sum += rinsed(cat[1], cat[2], hand) or fail(
+							`a hand on him never rinsed {cat[1]}`
+						)
 					end
 					return sum
 				end
 				local before, after = total(false, sweep), total(true, sweep)
 				local still = total(true, rest(0.5, 0.5))
 				if after > before * 1.05 or after < still * 0.85 then
-					fail(`a sweeping hand took {before} s without the switch and {after} s with it, a still one {still} s`)
+					fail(
+						`a sweeping hand took {before} s without the switch and {after} s with it, a still one {still} s`
+					)
 				end
 			end),
 		},

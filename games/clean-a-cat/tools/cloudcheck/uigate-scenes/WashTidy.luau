@@ -179,7 +179,14 @@ return {
 			function()
 				h.hud(true)
 				for _, name in
-					{ "recapCard", "toastCards", "toastMiddle", "toastTop", "toastNear", "washTidy" }
+					{
+						"recapCard",
+						"toastCards",
+						"toastMiddle",
+						"toastTop",
+						"toastNear",
+						"washTidy",
+					}
 				do
 					h.flag(name, true)
 				end

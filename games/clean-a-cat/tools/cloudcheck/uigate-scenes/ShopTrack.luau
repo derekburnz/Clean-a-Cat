@@ -49,7 +49,9 @@ local function sentIn(walk: () -> ()): string
 		}
 	end)
 	if controller == nil then
-		controller = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.Controllers.ShopTrackController")
+		controller = h.UIShim.require(
+			"StarterPlayer.StarterPlayerScripts.Client.Controllers.ShopTrackController"
+		)
 		local names = { "onShopTrack", "onOpened", "onWindowsChanged" }
 		local reals = {}
 		for _, name in names do

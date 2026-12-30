@@ -82,7 +82,10 @@ local function scene()
 		local at = fingerAfter()
 		if at ~= nil then
 			error(
-				string.format("photoOneArrow: a second arrow (the finger) at the camera after %.2f s", at),
+				string.format(
+					"photoOneArrow: a second arrow (the finger) at the camera after %.2f s",
+					at
+				),
 				0
 			)
 		end

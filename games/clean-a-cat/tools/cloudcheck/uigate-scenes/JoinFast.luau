@@ -99,13 +99,17 @@ return {
 				h.UIShim.advance(0.2)
 				local held = count()
 				if held ~= 0 then
-					error(`joinFast: {held} buttons showed before Suds's card closed in a first session`)
+					error(
+						`joinFast: {held} buttons showed before Suds's card closed in a first session`
+					)
 				end
 				h.UI.recapClosed(true)
 				h.UIShim.advance(0.1)
 				local n = count()
 				if n ~= 1 then
-					error(`joinFast: {n} buttons arrived in the first step of a first session, not 1`)
+					error(
+						`joinFast: {n} buttons arrived in the first step of a first session, not 1`
+					)
 				end
 			end,
 		},

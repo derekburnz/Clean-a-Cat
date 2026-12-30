@@ -83,7 +83,9 @@ local function checkHeading(want, what)
 		error("mainQuest: no heading or reward on the goal card for " .. what)
 	end
 	if string.sub(head.Text, 1, #want) ~= want then
-		error(string.format("mainQuest: the heading says %q, not %s, for %s", head.Text, want, what))
+		error(
+			string.format("mainQuest: the heading says %q, not %s, for %s", head.Text, want, what)
+		)
 	end
 	if want == "Main Quest" and string.find(string.lower(head.Text), "goal", 1, true) then
 		error(string.format("mainQuest: the heading %q still says goal", head.Text))
@@ -120,7 +122,14 @@ local function walk(filled)
 			-- one form for the whole list: "Main Quest # / #" must not turn into "Main Quest #/#" at goal 10
 			local now = string.gsub(heading().Text, "%d+", "#")
 			if form and now ~= form then
-				error(string.format("mainQuest: the heading changes form at %s: %s then %s", step.id, form, now))
+				error(
+					string.format(
+						"mainQuest: the heading changes form at %s: %s then %s",
+						step.id,
+						form,
+						now
+					)
+				)
 			end
 			form = now
 			seen += 1

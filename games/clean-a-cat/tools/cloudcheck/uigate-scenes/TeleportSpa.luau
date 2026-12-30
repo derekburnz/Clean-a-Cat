@@ -47,7 +47,10 @@ return {
 			function()
 				local pill = town()
 				h.UIShim.advance(0.3)
-				assert(pill.Visible, "TeleportSpaMenu: the button does not show before the menu opens")
+				assert(
+					pill.Visible,
+					"TeleportSpaMenu: the button does not show before the menu opens"
+				)
 				h.UI.open("Shop")
 				h.UIShim.advance(0.05)
 				assert(h.UI.isOpen("Shop"), "TeleportSpaMenu: the Shop did not open")

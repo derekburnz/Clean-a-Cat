@@ -133,7 +133,8 @@ return {
 				GuideArrow.point(nil)
 				h.UI.closeAll()
 				local builds = BuildViewRules.builds({}, {}, 1000, function(name: string): boolean
-					return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name) == true
+					return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name)
+						== true
 				end)
 				builds[1].state = "ready"
 				h.UI.setBuild(builds, {})

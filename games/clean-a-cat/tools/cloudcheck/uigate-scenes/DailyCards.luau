@@ -143,7 +143,10 @@ return {
 			function()
 				-- (dayTwoSure, issue 5297) back the next day with nothing claimed: days 1 and 2 wait, one tap takes both
 				local cards = daily(2, 0, 5 * 3600, { "Claim", "Claim", "5h 0m", "Day 4" })
-				assert(cards[1]:FindFirstChild("Claim") and cards[2]:FindFirstChild("Claim"), "DailyCards: a waiting day has no tap")
+				assert(
+					cards[1]:FindFirstChild("Claim") and cards[2]:FindFirstChild("Claim"),
+					"DailyCards: a waiting day has no tap"
+				)
 			end,
 		},
 		{

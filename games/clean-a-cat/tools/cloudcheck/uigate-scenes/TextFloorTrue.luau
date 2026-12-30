@@ -11,7 +11,10 @@ local COPIES = { TextInkPlug = true, TextInkFace = true }
 
 local function shown(piece)
 	while piece do
-		if (piece:IsA("GuiObject") and not piece.Visible) or (piece:IsA("ScreenGui") and not piece.Enabled) then
+		if
+			(piece:IsA("GuiObject") and not piece.Visible)
+			or (piece:IsA("ScreenGui") and not piece.Enabled)
+		then
 			return false
 		end
 		piece = piece.Parent
@@ -31,7 +34,9 @@ local function strays(what)
 			local mine = copy:FindFirstChildOfClass("UITextSizeConstraint")
 			local floor = words:FindFirstChildOfClass("UITextSizeConstraint")
 			seen += 1
-			if (if floor then floor.MinTextSize else 0) ~= (if mine then mine.MinTextSize else 0) then
+			if
+				(if floor then floor.MinTextSize else 0) ~= (if mine then mine.MinTextSize else 0)
+			then
 				wrong += 1
 				first = words.Text
 			end
@@ -41,7 +46,9 @@ local function strays(what)
 		error(`TextFloorTrueCopies: no outlined words to look at {what}`)
 	end
 	if wrong > 0 then
-		error(`TextFloorTrueCopies: {wrong} of {seen} copies kept another least size {what}, such as on "{first}"`)
+		error(
+			`TextFloorTrueCopies: {wrong} of {seen} copies kept another least size {what}, such as on "{first}"`
+		)
 	end
 end
 
@@ -59,7 +66,8 @@ return {
 				}, {}, false)
 				h.UI.setPetCrates("normal", 0)
 				local Kit = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.Kit")
-				local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
+				local gui = game:GetService("Players").LocalPlayer
+					:FindFirstChildOfClass("PlayerGui")
 				local scale = Kit.screenScale()
 				local label = Instance.new("TextLabel")
 				label.Name = "FloorProbe"
@@ -73,14 +81,20 @@ return {
 				local floor = label:FindFirstChildOfClass("UITextSizeConstraint")
 				local want = math.floor(19 * scale + 0.5)
 				if floor.MinTextSize ~= want then
-					error(`TextFloorTrue: the least size is {floor.MinTextSize}, want {want} at scale {scale}`)
+					error(
+						`TextFloorTrue: the least size is {floor.MinTextSize}, want {want} at scale {scale}`
+					)
 				end
-				if not game:GetService("ReplicatedStorage"):GetAttribute("UIGatePin_textFloorTrue") then
+				if
+					not game:GetService("ReplicatedStorage"):GetAttribute("UIGatePin_textFloorTrue")
+				then
 					h.flag("textFloorTrue", false)
 					local off = floor.MinTextSize
 					h.flag("textFloorTrue", true)
 					if off ~= 19 or floor.MinTextSize ~= want then
-						error(`TextFloorTrue: {off} with the switch off, {floor.MinTextSize} on again`)
+						error(
+							`TextFloorTrue: {off} with the switch off, {floor.MinTextSize} on again`
+						)
 					end
 				end
 				label:Destroy()

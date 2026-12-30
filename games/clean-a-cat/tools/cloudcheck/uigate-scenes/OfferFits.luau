@@ -93,7 +93,8 @@ local function scene(price, tub)
 	local built = { SecondTub = true }
 	local storage = game:GetService("ReplicatedStorage")
 	storage:SetAttribute("PassPrice_" .. BuildViewRules.BUSY_PASS, price)
-	local rows = BuildViewRules.markShort(BuildViewRules.builds(running, built, now, isOn, 1), 50000)
+	local rows =
+		BuildViewRules.markShort(BuildViewRules.builds(running, built, now, isOn, 1), 50000)
 	h.UI.setHelperTub(if tub then HelperTabRules.view(rows, built, running, {}, now, isOn) else nil)
 	h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow").choose("Build")
 	h.UI.setBuild(

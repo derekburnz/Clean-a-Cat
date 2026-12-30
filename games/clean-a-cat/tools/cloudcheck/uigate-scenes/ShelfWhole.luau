@@ -90,16 +90,25 @@ local function scene()
 	late.IsLoaded = true
 	h.UIShim.advance(0.1)
 	assert(h.UI.isOpen("CrateShelf"), "ShelfWhole: did not open once its pictures were ready")
-	assert(window:FindFirstChild("Shelf", true) == shelf, "ShelfWhole: the open drew the cards again")
+	assert(
+		window:FindFirstChild("Shelf", true) == shelf,
+		"ShelfWhole: the open drew the cards again"
+	)
 	h.UIShim.advance(0.5)
 	local size = shelf.AbsoluteSize
 	-- shut and open again, the same crates
 	h.UI.close("CrateShelf")
 	h.UIShim.advance(0.3)
-	assert(gui:FindFirstChild("CrateShelfWarm") == warm, "ShelfWhole: the pictures were dropped on close")
+	assert(
+		gui:FindFirstChild("CrateShelfWarm") == warm,
+		"ShelfWhole: the pictures were dropped on close"
+	)
 	h.UI.setCrateShelf(cards(3), true)
 	h.UIShim.advance(0.5)
-	assert(window:FindFirstChild("Shelf", true) == shelf, "ShelfWhole: a reopen drew the cards again")
+	assert(
+		window:FindFirstChild("Shelf", true) == shelf,
+		"ShelfWhole: a reopen drew the cards again"
+	)
 	local now = shelf.AbsoluteSize
 	assert(
 		math.abs(now.X - size.X) < 1.5 and math.abs(now.Y - size.Y) < 1.5,

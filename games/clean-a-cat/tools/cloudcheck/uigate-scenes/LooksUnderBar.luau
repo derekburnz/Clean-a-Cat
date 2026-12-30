@@ -21,7 +21,12 @@ end
 local function tabOf(name)
 	local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	for _, piece in gui:GetDescendants() do
-		if piece.Name == "Tabs" and piece:IsA("Frame") and shownIn(piece, gui) and piece:FindFirstChild(name) then
+		if
+			piece.Name == "Tabs"
+			and piece:IsA("Frame")
+			and shownIn(piece, gui)
+			and piece:FindFirstChild(name)
+		then
 			return piece:FindFirstChild(name)
 		end
 	end
@@ -33,11 +38,16 @@ local function run(scene, petCount, owned, forced)
 	h.UI.setCoins(4987)
 	local list = {}
 	for i = 1, petCount do
-		table.insert(list, { id = i, kind = "Midas", star = 1, slot = if i <= 3 then "player" else nil })
+		table.insert(
+			list,
+			{ id = i, kind = "Midas", star = 1, slot = if i <= 3 then "player" else nil }
+		)
 	end
 	h.UI.setPets(list, {}, false)
 	local Rules = h.UIShim.require("ReplicatedStorage.Shared.CosmeticsViewRules")
-	local wear = if owned then { owned = { outfit = { "BowTie" } }, wear = { outfit = "BowTie" } } else { owned = {}, wear = {} }
+	local wear = if owned
+		then { owned = { outfit = { "BowTie" } }, wear = { outfit = "BowTie" } }
+		else { owned = {}, wear = {} }
 	local tiles = {}
 	for _, tab in Rules.tabsNow(true) do
 		tiles[tab.kind] = Rules.tabTiles(tab, wear, true, nil)
@@ -92,7 +102,13 @@ local function run(scene, petCount, owned, forced)
 		h.UIShim.advance(0.1)
 		check("forced")
 		if worst < -0.5 then
-			error(string.format("%s: the moved Looks card stayed %.1f px above the room", scene, -worst))
+			error(
+				string.format(
+					"%s: the moved Looks card stayed %.1f px above the room",
+					scene,
+					-worst
+				)
+			)
 		end
 		return
 	end
@@ -112,14 +128,36 @@ local function run(scene, petCount, owned, forced)
 		end
 	end
 	if worst < -0.5 then
-		error(string.format("%s: a card stood %.1f px above the room (%s)", scene, -worst, table.concat(log, "; ")))
+		error(
+			string.format(
+				"%s: a card stood %.1f px above the room (%s)",
+				scene,
+				-worst,
+				table.concat(log, "; ")
+			)
+		)
 	end
 end
 
 return {
 	scenes = {
-		{ "LooksUnderBarFew", function() run("LooksUnderBarFew", 1, false) end },
-		{ "LooksUnderBarMany", function() run("LooksUnderBarMany", 40, true) end },
-		{ "LooksUnderBarForced", function() run("LooksUnderBarForced", 1, false, true) end },
+		{
+			"LooksUnderBarFew",
+			function()
+				run("LooksUnderBarFew", 1, false)
+			end,
+		},
+		{
+			"LooksUnderBarMany",
+			function()
+				run("LooksUnderBarMany", 40, true)
+			end,
+		},
+		{
+			"LooksUnderBarForced",
+			function()
+				run("LooksUnderBarForced", 1, false, true)
+			end,
+		},
 	},
 }

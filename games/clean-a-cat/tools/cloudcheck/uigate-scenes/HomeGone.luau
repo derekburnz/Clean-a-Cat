@@ -39,11 +39,16 @@ return {
 			"HomeGone",
 			function()
 				far()
-				for _, look in { { pill = false, name = "Home" }, { pill = true, name = "HomeSpa" } } do
+				for _, look in
+					{ { pill = false, name = "Home" }, { pill = true, name = "HomeSpa" } }
+				do
 					set("homeFar", look.pill)
 					set("homeGone", false)
 					h.UIShim.advance(0.3)
-					assert(shown() == look.name, `HomeGone: before, "{shown()}" shows, not {look.name}`)
+					assert(
+						shown() == look.name,
+						`HomeGone: before, "{shown()}" shows, not {look.name}`
+					)
 					set("homeGone", true)
 					h.UIShim.advance(0.3)
 					assert(shown() == "", `HomeGone: {shown()} still shows far from the spa`)
@@ -55,12 +60,17 @@ return {
 			function()
 				far()
 				set("homeGone", true)
-				h.UI.setTownSpas({ { slot = 1, userId = 1, own = true }, { slot = 2, userId = nil, own = false } })
-				local card = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.TownMapCard")
+				h.UI.setTownSpas({
+					{ slot = 1, userId = 1, own = true },
+					{ slot = 2, userId = nil, own = false },
+				})
+				local card =
+					h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.TownMapCard")
 				h.UI.open("TownMap")
 				card.pick("Home")
 				h.UIShim.advance(0.3)
-				local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
+				local gui = game:GetService("Players").LocalPlayer
+					:FindFirstChildOfClass("PlayerGui")
 				local pick = gui:FindFirstChild("Pick", true)
 				assert(
 					pick and pick:FindFirstChild("Go") and pick.Go:GetAttribute("Says") == "Go home",

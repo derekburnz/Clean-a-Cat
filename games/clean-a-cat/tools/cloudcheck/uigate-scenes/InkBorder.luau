@@ -58,9 +58,7 @@ local function check(asked: boolean)
 	local function whole(when)
 		local plugs, face = fillers(words)
 		if plugs < 2 or not face then
-			error(
-				`inkBorder: {when}, the price has {plugs} letter fillers, its face: {face}`
-			)
+			error(`inkBorder: {when}, the price has {plugs} letter fillers, its face: {face}`)
 		end
 	end
 	whole("drawn")
@@ -72,9 +70,7 @@ local function check(asked: boolean)
 	whole("after a menu")
 	for _, kid in before do
 		if kid.Parent ~= words then
-			error(
-				`inkBorder: a menu opened and closed built the price's {kid.Name} again`
-			)
+			error(`inkBorder: a menu opened and closed built the price's {kid.Name} again`)
 		end
 	end
 end

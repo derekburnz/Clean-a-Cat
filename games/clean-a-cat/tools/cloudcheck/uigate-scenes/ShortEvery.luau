@@ -109,7 +109,9 @@ local scenes = {
 					error("ShortEveryDecor: " .. id .. " has no price")
 				end
 				if isRed(pill) ~= red then
-					error("ShortEveryDecor: " .. id .. " is " .. (if red then "not " else "") .. "red")
+					error(
+						"ShortEveryDecor: " .. id .. " is " .. (if red then "not " else "") .. "red"
+					)
 				end
 				local name = find("Name", card)
 				local foot = name.AbsolutePosition.Y + name.AbsoluteSize.Y
@@ -125,8 +127,23 @@ local scenes = {
 	{
 		"ShortEveryRefused",
 		function()
-			start(600, { "spaSupplies", "supplyRow", "supplyShop", "toastCards", "toastMiddle", "toastTop" })
-			h.UI.setSupplies({ BubbleShampoo = 1, SpeedySoap = 2, SilkRibbon = 0, CatnipBomb = 0 }, {}, {}, 600)
+			start(
+				600,
+				{
+					"spaSupplies",
+					"supplyRow",
+					"supplyShop",
+					"toastCards",
+					"toastMiddle",
+					"toastTop",
+				}
+			)
+			h.UI.setSupplies(
+				{ BubbleShampoo = 1, SpeedySoap = 2, SilkRibbon = 0, CatnipBomb = 0 },
+				{},
+				{},
+				600
+			)
 			local layer = openTab("Supplies")
 			h.UI.toast("Catnip Bubble Bomb costs 1800 coins", "warning")
 			h.UIShim.advance(0.3)
@@ -161,7 +178,13 @@ local scenes = {
 				if buy and info.price then
 					local want = info.price > coins and item ~= "BubbleShampoo" -- a full shelf stays pale
 					if isRed(buy) ~= want then
-						error("ShortEverySupplies: " .. item .. " is " .. (if want then "not " else "") .. "red")
+						error(
+							"ShortEverySupplies: "
+								.. item
+								.. " is "
+								.. (if want then "not " else "")
+								.. "red"
+						)
 					end
 					reds += if want then 1 else 0
 				end

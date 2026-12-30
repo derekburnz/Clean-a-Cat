@@ -1,0 +1,1 @@
+- `fuseCalm` (issue 5339) the Pets list stays at the top and the cards keep their size when a fuse is ready; Fuse is a gold button in the card's corner. Needs petsWindow on. May go live with the push that carries it, once the window is seen on dev. Off again: the Fuse pill under the bonuses comes back.

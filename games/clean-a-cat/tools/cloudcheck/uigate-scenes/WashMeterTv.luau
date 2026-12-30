@@ -47,7 +47,9 @@ end
 local function setUp()
 	h.hud(true)
 	h.flag("comfortSettings", true) -- the TV's margins
-	for _, name in { "washChecklist", "washMeter", "autoTool", "kidWords", "stepLineRow", "tutorialTip" } do
+	for _, name in
+		{ "washChecklist", "washMeter", "autoTool", "kidWords", "stepLineRow", "tutorialTip" }
+	do
 		h.flag(name, true)
 	end
 	h.flag("oneList", false)

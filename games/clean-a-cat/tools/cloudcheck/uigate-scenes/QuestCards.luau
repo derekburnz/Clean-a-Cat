@@ -174,10 +174,16 @@ local function wantCards(where, list, count)
 		end
 		wantFits(where, say)
 		wantFits(where, n)
-		if bar.AbsolutePosition.Y < say.AbsolutePosition.Y or n.AbsolutePosition.Y < bar.AbsolutePosition.Y then
+		if
+			bar.AbsolutePosition.Y < say.AbsolutePosition.Y
+			or n.AbsolutePosition.Y < bar.AbsolutePosition.Y
+		then
 			error(`{where}: {card.Name} is not words, bar, count from the top`)
 		end
-		if n.AbsolutePosition.Y + n.AbsoluteSize.Y > card.AbsolutePosition.Y + card.AbsoluteSize.Y + 1 then
+		if
+			n.AbsolutePosition.Y + n.AbsoluteSize.Y
+			> card.AbsolutePosition.Y + card.AbsoluteSize.Y + 1
+		then
 			error(`{where}: {card.Name}'s count runs out of the card`)
 		end
 	end
@@ -287,7 +293,9 @@ return {
 						- list.AbsolutePosition.Y
 						- list.AbsoluteSize.Y
 					if over > 1 then
-						error(`QuestCardsEnd: the last card of {list.Name} stays {math.floor(over)} px out of view`)
+						error(
+							`QuestCardsEnd: the last card of {list.Name} stays {math.floor(over)} px out of view`
+						)
 					end
 				end
 			end,
@@ -300,7 +308,10 @@ return {
 				local daily, weekly = both("QuestCardsAllDone")
 				for _, list in { daily, weekly } do
 					for _, card in cardsOf(list) do
-						if card.Middle.Count.Text ~= "Done!" or card.Reward:FindFirstChild("Amount") then
+						if
+							card.Middle.Count.Text ~= "Done!"
+							or card.Reward:FindFirstChild("Amount")
+						then
 							error(`QuestCardsAllDone: {card.Name} does not read as done`)
 						end
 					end

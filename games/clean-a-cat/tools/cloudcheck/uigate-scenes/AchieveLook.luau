@@ -14,7 +14,10 @@ end
 local function shown(inst)
 	local node = inst
 	while node and not node:IsA("PlayerGui") do
-		if (node:IsA("GuiObject") and not node.Visible) or (node:IsA("LayerCollector") and not node.Enabled) then
+		if
+			(node:IsA("GuiObject") and not node.Visible)
+			or (node:IsA("LayerCollector") and not node.Enabled)
+		then
 			return false
 		end
 		node = node.Parent
@@ -57,14 +60,46 @@ local AWARDS = {
 		row("bows", "Bow", "Tie bows", 4, 500, 200, 500, 500, "normal"),
 	},
 	titleEntries = {
-		{ key = "a", name = "Rookie Washer", icon = "Coins", owned = true, worn = true, owns = 1, wears = 5 },
-		{ key = "b", name = "Bow Beginner", icon = "Sparkle", owned = true, worn = false, owns = 1, wears = 5 },
-		{ key = "c", name = "Very Muddy Champion", icon = "Coins", owned = false, worn = false, owns = 1, wears = 5 },
+		{
+			key = "a",
+			name = "Rookie Washer",
+			icon = "Coins",
+			owned = true,
+			worn = true,
+			owns = 1,
+			wears = 5,
+		},
+		{
+			key = "b",
+			name = "Bow Beginner",
+			icon = "Sparkle",
+			owned = true,
+			worn = false,
+			owns = 1,
+			wears = 5,
+		},
+		{
+			key = "c",
+			name = "Very Muddy Champion",
+			icon = "Coins",
+			owned = false,
+			worn = false,
+			owns = 1,
+			wears = 5,
+		},
 	},
 }
 
 local function quest(id, weekly)
-	return { id = id, text = id, goal = 5, progress = 1, coins = 50, weekly = weekly == true, done = false }
+	return {
+		id = id,
+		text = id,
+		goal = 5,
+		progress = 1,
+		coins = 50,
+		weekly = weekly == true,
+		done = false,
+	}
 end
 
 local function open()
@@ -114,7 +149,11 @@ local function cards(prefix)
 				error(`{child.Name} is a plain white card`)
 			end
 			for _, d in child:GetDescendants() do
-				if d:IsA("TextLabel") and d.TextBounds.X > d.AbsoluteSize.X + 1 and d.Name ~= "Label" then
+				if
+					d:IsA("TextLabel")
+					and d.TextBounds.X > d.AbsoluteSize.X + 1
+					and d.Name ~= "Label"
+				then
 					error(`"{d.Text}" does not fit its box in {child.Name}`)
 				end
 			end
@@ -139,7 +178,8 @@ return {
 						other:IsA("GuiObject")
 						and other ~= pill
 						and other.AbsolutePosition.X >= pill.AbsolutePosition.X
-						and other.AbsolutePosition.X < pill.AbsolutePosition.X + pill.AbsoluteSize.X
+						and other.AbsolutePosition.X
+							< pill.AbsolutePosition.X + pill.AbsoluteSize.X
 					then
 						error(`the tab runs over {other.Name}`)
 					end
@@ -151,7 +191,14 @@ return {
 				local ready = 0
 				for _, card in tracks do
 					local mid, prize = card.Middle, card.Reward
-					if not (mid.Bar and mid.Count and mid.Top.Stars.Star5 and prize:FindFirstChild("Amount")) then
+					if
+						not (
+							mid.Bar
+							and mid.Count
+							and mid.Top.Stars.Star5
+							and prize:FindFirstChild("Amount")
+						)
+					then
 						error(`{card.Name} misses a piece`)
 					end
 					if mid.AbsolutePosition.X + mid.AbsoluteSize.X > prize.AbsolutePosition.X then
@@ -160,7 +207,10 @@ return {
 					local claim = card:FindFirstChild("Claim")
 					if claim then
 						ready += 1
-						if prize.AbsolutePosition.X + prize.AbsoluteSize.X > claim.AbsolutePosition.X then
+						if
+							prize.AbsolutePosition.X + prize.AbsoluteSize.X
+							> claim.AbsolutePosition.X
+						then
 							error(`{card.Name}: the prize runs into Claim`)
 						end
 					end

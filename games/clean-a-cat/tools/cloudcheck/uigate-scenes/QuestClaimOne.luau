@@ -109,7 +109,13 @@ local function inside(a, b, where, what)
 	local a1, a2 = a.AbsolutePosition, a.AbsolutePosition + a.AbsoluteSize
 	local b1, b2 = b.AbsolutePosition, b.AbsolutePosition + b.AbsoluteSize
 	if a1.X < b1.X - 1 or a1.Y < b1.Y - 1 or a2.X > b2.X + 1 or a2.Y > b2.Y + 1 then
-		error(`{where}: {what} leaves {b.Name} ({math.floor(a1.X)},{math.floor(a1.Y)} to {math.floor(a2.X)},{math.floor(a2.Y)} in {math.floor(b1.X)},{math.floor(b1.Y)} to {math.floor(b2.X)},{math.floor(b2.Y)})`)
+		error(
+			`{where}: {what} leaves {b.Name} ({math.floor(a1.X)},{math.floor(a1.Y)} to {math.floor(
+				a2.X
+			)},{math.floor(a2.Y)} in {math.floor(b1.X)},{math.floor(b1.Y)} to {math.floor(b2.X)},{math.floor(
+				b2.Y
+			)})`
+		)
 	end
 end
 
@@ -130,7 +136,9 @@ local function wantRow(where, awards)
 		-- a tab row with no room even for the gift and count (big text on a small phone): the Awards tab keeps
 		-- its own row, and only then
 		local tabs = find("Tabs")
-		local room = if tabs then tabs.AbsolutePosition.X + tabs.AbsoluteSize.X - pillsRight(tabs) else 999
+		local room = if tabs
+			then tabs.AbsolutePosition.X + tabs.AbsoluteSize.X - pillsRight(tabs)
+			else 999
 		if room > 70 then
 			error(`{where}: no Claim all in the tab row ({math.floor(room)} px free)`)
 		end

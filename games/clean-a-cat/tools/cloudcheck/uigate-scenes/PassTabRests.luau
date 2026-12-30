@@ -44,7 +44,10 @@ local function check(name: string, season: boolean, open: string)
 	for _, tab in rail:GetChildren() do
 		if tab:IsA("TextButton") then
 			table.insert(tabs, tab)
-			if tab:GetAttribute("Picked") ~= nil and tab:GetAttribute("Picked") ~= (tab.Name == open) then
+			if
+				tab:GetAttribute("Picked") ~= nil
+				and tab:GetAttribute("Picked") ~= (tab.Name == open)
+			then
 				error(`{name}: the {tab.Name} tab is lit wrongly, {open} is the open one`)
 			end
 		end

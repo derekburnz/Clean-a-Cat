@@ -75,7 +75,11 @@ local function wash(before, during, left)
 	end
 	for level, piece in mud do
 		if seen(piece) ~= (level <= left) then
-			fail(`bar {before} to {during}: level {level} mud {if seen(piece) then "is back" else "is gone"}`)
+			fail(
+				`bar {before} to {during}: level {level} mud {if seen(piece)
+					then "is back"
+					else "is gone"}`
+			)
 		end
 	end
 	cat:Destroy()

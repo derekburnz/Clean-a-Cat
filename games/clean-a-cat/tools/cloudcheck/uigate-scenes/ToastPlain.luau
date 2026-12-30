@@ -15,7 +15,10 @@ local function tab(shown: boolean)
 	local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	local label = gui and gui:FindFirstChild("Toast", true)
 	local piece = label and label:FindFirstChild("Tab")
-	assert(piece and piece.Visible == shown, "the notice's tab should be " .. (if shown then "shown" else "hidden"))
+	assert(
+		piece and piece.Visible == shown,
+		"the notice's tab should be " .. (if shown then "shown" else "hidden")
+	)
 end
 
 return {
@@ -32,7 +35,10 @@ return {
 			"ToastPlainLong",
 			function()
 				on()
-				h.UI.toast("That code has run out. Look on our page for the newest one to try", "info")
+				h.UI.toast(
+					"That code has run out. Look on our page for the newest one to try",
+					"info"
+				)
 				tab(false)
 			end,
 		},

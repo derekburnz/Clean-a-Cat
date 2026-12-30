@@ -165,7 +165,11 @@ return {
 		{
 			"PetsFuseClear",
 			function()
-				sure(pets({ { "Clover", 9 }, { "Ooze", 3 }, { "Midas", 1 }, { "Dragon", 1, 2 } }), 2, 2)
+				sure(
+					pets({ { "Clover", 9 }, { "Ooze", 3 }, { "Midas", 1 }, { "Dragon", 1, 2 } }),
+					2,
+					2
+				)
 			end,
 		},
 		{
@@ -178,7 +182,13 @@ return {
 			"PetsFuseClearMany",
 			function()
 				sure(
-					pets({ { "Clover", 3 }, { "Ooze", 3 }, { "Midas", 3 }, { "Dragon", 3 }, { "Angler", 3 } }),
+					pets({
+						{ "Clover", 3 },
+						{ "Ooze", 3 },
+						{ "Midas", 3 },
+						{ "Dragon", 3 },
+						{ "Angler", 3 },
+					}),
 					5,
 					5
 				)

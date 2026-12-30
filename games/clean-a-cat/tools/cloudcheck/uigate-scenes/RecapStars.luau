@@ -288,7 +288,11 @@ local function check(what)
 	-- the rows add up to the total, and nothing in one runs into its amount
 	local sum, rows = 0, 0
 	for _, row in card:GetDescendants() do
-		if row:IsA("GuiObject") and string.sub(row.Name, 1, 4) == "Row_" and shownIn(row, gui()) then
+		if
+			row:IsA("GuiObject")
+			and string.sub(row.Name, 1, 4) == "Row_"
+			and shownIn(row, gui())
+		then
 			rows += 1
 			local say, value = row:FindFirstChild("Say"), row:FindFirstChild("Value")
 			sum += tonumber(string.sub(value.Text, 2))
@@ -384,7 +388,10 @@ return {
 				task.delay(0.3 + 0.12 + 0.13 * 4 + 0.28 + 0.2, function()
 					local burst = find("Burst", "Stars")
 					local claim = find("NextCat", "Card")
-					if not (burst and #burst:GetChildren() >= 5) and not game:GetService("GuiService").ReducedMotionEnabled then
+					if
+						not (burst and #burst:GetChildren() >= 5)
+						and not game:GetService("GuiService").ReducedMotionEnabled
+					then
 						error("recapStars: no burst at 5 of 5")
 					end
 					if not claim or not claim.Active then

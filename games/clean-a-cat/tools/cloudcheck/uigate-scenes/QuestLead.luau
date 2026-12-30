@@ -206,8 +206,10 @@ local function stands(button, what)
 		table.insert(zones, picture)
 	end
 	for _, zone in zones do
-		local wide = math.min(middle.X + half.X, zone.max.X) - math.max(middle.X - half.X, zone.min.X)
-		local tall = math.min(middle.Y + half.Y, zone.max.Y) - math.max(middle.Y - half.Y, zone.min.Y)
+		local wide = math.min(middle.X + half.X, zone.max.X)
+			- math.max(middle.X - half.X, zone.min.X)
+		local tall = math.min(middle.Y + half.Y, zone.max.Y)
+			- math.max(middle.Y - half.Y, zone.min.Y)
 		check(wide <= 1 or tall <= 1, `{what}: the arrow lies on a button or on words`)
 	end
 end
@@ -259,7 +261,6 @@ local function daily()
 	h.UI.setCheckin(1, 0, true)
 end
 
-
 local function lit()
 	look()
 	return GuideArrow.pointed()
@@ -294,7 +295,10 @@ end
 
 local function inWindow(window, name)
 	local arrow = lit()
-	check(arrow and arrow.Name == name, `in {window} the arrow is on {arrow and arrow.Name}, not on {name}`)
+	check(
+		arrow and arrow.Name == name,
+		`in {window} the arrow is on {arrow and arrow.Name}, not on {name}`
+	)
 	check(arrow:IsDescendantOf(h.UI.windowFrame(window)), `the arrow is outside {window}`)
 end
 
@@ -404,7 +408,10 @@ return {
 				h.UI.open("Build")
 				local tab = lit()
 				local Tabs = h.UIShim.require(CLIENT .. "UI.WindowTabs")
-				check(tab and tab == Tabs.button("Supplies"), "in Build the arrow is not on the Supplies tab")
+				check(
+					tab and tab == Tabs.button("Supplies"),
+					"in Build the arrow is not on the Supplies tab"
+				)
 				check(not HireSpot.isShown(), "the light stayed with a window open")
 				h.UI.closeAll()
 				onHud("Build", "Build closed again", false)
@@ -425,7 +432,10 @@ return {
 				end
 				arrive("shampooUse")
 				onHud("Build", "drawn")
-				check(player.PlayerGui.CleanACat_GuideArrow.Arrow.Visible, "no arrow at Build for a new player")
+				check(
+					player.PlayerGui.CleanACat_GuideArrow.Arrow.Visible,
+					"no arrow at Build for a new player"
+				)
 			end,
 		},
 		{
@@ -445,7 +455,10 @@ return {
 				onHud("Build", "Build a Second Tub")
 				h.UI.open("Build")
 				local Build = h.UIShim.require(CLIENT .. "UI.BuildWindow")
-				check(lit() == Build.buttonFor("build", "SecondTub"), "the arrow is not on the tub's row")
+				check(
+					lit() == Build.buttonFor("build", "SecondTub"),
+					"the arrow is not on the tub's row"
+				)
 			end,
 		},
 		{
@@ -482,7 +495,10 @@ return {
 					check(lit() == button, `{what}: the arrow is not on Build`)
 					stands(button, what)
 					local arrow = player.PlayerGui.CleanACat_GuideArrow.Arrow
-					check(arrow.Visible ~= HireSpot.isShown(), `{what}: not one of the arrow and the ring`)
+					check(
+						arrow.Visible ~= HireSpot.isShown(),
+						`{what}: not one of the arrow and the ring`
+					)
 					check(HireSpot.dark() == 1, `{what}: the screen is dimmed`)
 				end
 				local quests = h.UI.sideButton("Quests")
@@ -560,7 +576,10 @@ return {
 				local own = Pets.slotSpot("player")
 				h.UIShim.fire(h.UIShim.eventOf(own, "Activated"))
 				local box = lit()
-				check(box and box == Pets.slotSpot("Jo1"), "with You picked the arrow is not on Jo's box")
+				check(
+					box and box == Pets.slotSpot("Jo1"),
+					"with You picked the arrow is not on Jo's box"
+				)
 				h.UIShim.fire(h.UIShim.eventOf(box, "Activated"))
 				gives("Jo1", "Jo picked by hand")
 				h.UI.closeAll()
@@ -579,7 +598,10 @@ return {
 				arrive("visitStall")
 				look()
 				if not LiveFlags.isOn("questLeadLate") then
-					check(FloorTrail.target() == nil, "the floor arrow is there with the switch off")
+					check(
+						FloorTrail.target() == nil,
+						"the floor arrow is there with the switch off"
+					)
 				end
 				h.flag("questLeadLate", true)
 				look()
@@ -588,7 +610,10 @@ return {
 				check(not h.UI.anyWindowOpen(), "the Market opened by itself")
 				h.UIShim.advance(130)
 				look()
-				check(FloorTrail.target() == spot, "the floor arrow went before the player was there")
+				check(
+					FloorTrail.target() == spot,
+					"the floor arrow went before the player was there"
+				)
 				player:SetAttribute(CarryRules.ATTRIBUTE, CarryRules.ARMS)
 				look()
 				check(FloorTrail.target() == nil, "the floor arrow stays with a cat in the arms")
@@ -600,7 +625,10 @@ return {
 				check(FloorTrail.target() == nil, "the floor arrow stays with the Market open")
 				h.UI.closeAll()
 				look()
-				check(FloorTrail.target() == spot, "the floor arrow does not come back from the Market")
+				check(
+					FloorTrail.target() == spot,
+					"the floor arrow does not come back from the Market"
+				)
 				player:SetAttribute(GuideRules.READY_ATTRIBUTE, true)
 				look()
 				check(FloorTrail.target() == nil, "the floor arrow stays once the gift is taken")

@@ -69,15 +69,17 @@ end
 
 local function open(held, ready)
 	h.hud(true)
-	for _, key in {
-		"supplyCountByUse",
-		"spaSupplies",
-		"supplyRow",
-		"supplyShop",
-		"supplyUsing",
-		"warmTheme",
-		"windowFit",
-	} do
+	for _, key in
+		{
+			"supplyCountByUse",
+			"spaSupplies",
+			"supplyRow",
+			"supplyShop",
+			"supplyUsing",
+			"warmTheme",
+			"windowFit",
+		}
+	do
 		h.flag(key, true)
 	end
 	h.UI.setCoins(254613)
@@ -101,7 +103,10 @@ return {
 		{
 			"SupplyCountByUse",
 			function()
-				open({ BubbleShampoo = 7, SpeedySoap = 12, SilkRibbon = 0, CatnipBomb = 3 }, { "BubbleShampoo" })
+				open(
+					{ BubbleShampoo = 7, SpeedySoap = 12, SilkRibbon = 0, CatnipBomb = 3 },
+					{ "BubbleShampoo" }
+				)
 			end,
 		},
 		{

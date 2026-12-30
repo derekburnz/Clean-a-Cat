@@ -106,7 +106,6 @@ local function noClaim()
 	end
 end
 
-
 local SOON = 0.4 -- seconds; with mainQuestPays alone it took 1.4 and the server's answer
 
 local function shows(text)

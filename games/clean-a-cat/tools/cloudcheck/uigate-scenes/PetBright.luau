@@ -110,19 +110,8 @@ local function places(columns)
 	return found
 end
 
-local function inside(outer, piece, what)
-	local a, b = outer.AbsolutePosition, outer.AbsolutePosition + outer.AbsoluteSize
-	local c, d = piece.AbsolutePosition, piece.AbsolutePosition + piece.AbsoluteSize
-	if c.X < a.X - 1 or c.Y < a.Y - 1 or d.X > b.X + 1 or d.Y > b.Y + 1 then
-		error(`PetBright: {what}`, 0)
-	end
-end
-
 local function readable(label, behind, least, what)
 	local line = label:FindFirstChildOfClass("UIStroke")
-	if line and line.ApplyStrokeMode == Enum.ApplyStrokeMode.Border then
-		line = nil -- the rim of the box the words stand on, not an outline of the words
-	end
 	local got = Rules.contrast(label.TextColor3, if line then line.Color else behind)
 	if line then
 		-- white words read by their dark line, which has to stand out from the card too
@@ -158,13 +147,12 @@ local function check(columns, want)
 			assert(math.abs(middle - from) < 2, `PetBright: {tile.Name}'s rays miss its pet`)
 			readable(stack:FindFirstChild("Name"), top, 3, tile.Name)
 			readable(stack:FindFirstChild("Name"), foot, 3, tile.Name)
-			local plate = stack:FindFirstChild("Plate")
-			assert(plate, `PetBright: {tile.Name} has no plate`)
-			inside(tile, plate, `{tile.Name}'s plate leaves its card`)
-			for _, line in plate:GetChildren() do
+			for _, line in stack:GetChildren() do
 				if line:IsA("TextLabel") then
-					inside(plate, line, `{tile.Name}'s "{line.Text}" leaves its plate`)
-					readable(line, plate.BackgroundColor3, 4.5, `{tile.Name}'s "{line.Text}"`)
+					local what = `{tile.Name}'s "{line.Text}"`
+					assert(line.BackgroundTransparency == 1, `PetBright: {what} has a box`)
+					readable(line, top, 3, what)
+					readable(line, foot, 3, what)
 				end
 			end
 		end
@@ -175,14 +163,9 @@ local function check(columns, want)
 			local colours = bar:FindFirstChild("Bright").Color.Keypoints
 			for _, piece in bar.Text:GetDescendants() do
 				if piece:IsA("TextLabel") and piece.Text ~= "" and SAID[piece.Name] then
-					readable(
-						piece,
-						if piece.Name == "Who" or bar.Text.Says.BackgroundTransparency > 0
-							then colours[#colours].Value
-							else bar.Text.Says.BackgroundColor3,
-						3,
-						`{bar.Name}'s "{piece.Text}"`
-					)
+					local what = `{bar.Name}'s "{piece.Text}"`
+					assert(piece.BackgroundTransparency == 1, `PetBright: {what} has a box`)
+					readable(piece, colours[#colours].Value, 3, what)
 				end
 			end
 		end

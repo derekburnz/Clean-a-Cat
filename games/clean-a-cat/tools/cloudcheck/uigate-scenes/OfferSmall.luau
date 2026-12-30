@@ -80,15 +80,20 @@ local function show(boost)
 	local middle = pile.AbsolutePosition + pile.AbsoluteSize / 2
 	local low = info.AbsolutePosition.Y + info.AbsoluteSize.Y
 	if middle.X > info.AbsolutePosition.X and middle.Y < low - 1 then
-		error(string.format('offerSmall: a tap on the pile\'s middle hits the "i" (%.0f, %.0f)', middle.Y, low))
+		error(
+			string.format(
+				'offerSmall: a tap on the pile\'s middle hits the "i" (%.0f, %.0f)',
+				middle.Y,
+				low
+			)
+		)
 	end
 	local other = button.AbsolutePosition
 	if at.X + size.X > other.X and at.Y < other.Y + button.AbsoluteSize.Y and at.X < other.X then
 		error("offerSmall: the pile is over the 2x money")
 	end
 	local word, picture = button.IconBox:FindFirstChild("Word", true), button.IconBox.AbsoluteSize.Y
-	local gap = button.Caption.AbsolutePosition.Y
-		- (word.AbsolutePosition.Y + word.AbsoluteSize.Y)
+	local gap = button.Caption.AbsolutePosition.Y - (word.AbsolutePosition.Y + word.AbsoluteSize.Y)
 	if gap < -0.5 or gap > GAP * picture then
 		error(string.format("offerSmall: the price starts %.1f px under the x2", gap))
 	end

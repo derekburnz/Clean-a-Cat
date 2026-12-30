@@ -59,7 +59,9 @@ local function remotes()
 		folder.Parent = storage
 		table.insert(made, folder)
 	end
-	for _, name in { "RequestFavouriteAskSeen", "RequestNotifyAskSeen", "ReportOptIn", "RequestLikeAnswer" } do
+	for _, name in
+		{ "RequestFavouriteAskSeen", "RequestNotifyAskSeen", "ReportOptIn", "RequestLikeAnswer" }
+	do
 		if folder:FindFirstChild(name) == nil then
 			local remote = Instance.new("RemoteEvent")
 			remote.Name = name
@@ -69,8 +71,7 @@ local function remotes()
 	end
 end
 
-local ATTRIBUTES =
-	{ FavouriteAskRules.ATTRIBUTE, NotifyAskRules.ATTRIBUTE, LikeAskRules.ATTRIBUTE }
+local ATTRIBUTES = { FavouriteAskRules.ATTRIBUTE, NotifyAskRules.ATTRIBUTE, LikeAskRules.ATTRIBUTE }
 
 local function quiet()
 	for _, name in ATTRIBUTES do

@@ -37,7 +37,8 @@ end
 local function sharesOutlines()
 	local _, short =
 		h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.Kit").screenScale()
-	return short and not h.UIShim.require("ReplicatedStorage.Shared.LiveFlags").isOn("tabFrameFirst")
+	return short
+		and not h.UIShim.require("ReplicatedStorage.Shared.LiveFlags").isOn("tabFrameFirst")
 end
 
 local function outline(row)
@@ -59,13 +60,19 @@ local function check(layer)
 	table.sort(rows, function(a, b)
 		return a.AbsolutePosition.Y < b.AbsolutePosition.Y
 	end)
-	local cardL, cardR =
-		card.AbsolutePosition.X, card.AbsolutePosition.X + card.AbsoluteSize.X
+	local cardL, cardR = card.AbsolutePosition.X, card.AbsolutePosition.X + card.AbsoluteSize.X
 	for index, row in rows do
 		local left = row.AbsolutePosition.X - cardL
 		local right = cardR - (row.AbsolutePosition.X + row.AbsoluteSize.X)
 		if right > SIDE_MOST or right < 0 or math.abs(left - right) > 4 then
-			error(string.format("SupplyWide: %s leaves %d px at its left, %d px at its right", row.Name, left, right))
+			error(
+				string.format(
+					"SupplyWide: %s leaves %d px at its left, %d px at its right",
+					row.Name,
+					left,
+					right
+				)
+			)
 		end
 		local under = rows[index + 1]
 		if under and not sharesOutlines() then
@@ -74,7 +81,14 @@ local function check(layer)
 				- outline(row)
 				- outline(under)
 			if clear < CLEAR_LEAST then
-				error(string.format("SupplyWide: %s touches %s (%.1f px)", row.Name, under.Name, clear))
+				error(
+					string.format(
+						"SupplyWide: %s touches %s (%.1f px)",
+						row.Name,
+						under.Name,
+						clear
+					)
+				)
 			end
 		end
 	end
@@ -82,31 +96,38 @@ end
 
 local function open(ready)
 	h.hud(true)
-	for _, key in {
-		"gapTidy",
-		"roomFill",
-		"spaSupplies",
-		"supplyCountByUse",
-		"supplyRow",
-		"supplyShop",
-		"supplyUsing",
-		"tabFill",
-		"tabFrame",
-		"tabRowStill",
-		"tabRowWide",
-		"windowBig",
-		"windowCentre",
-		"windowFit",
-		"windowRoom",
-	} do
+	for _, key in
+		{
+			"gapTidy",
+			"roomFill",
+			"spaSupplies",
+			"supplyCountByUse",
+			"supplyRow",
+			"supplyShop",
+			"supplyUsing",
+			"tabFill",
+			"tabFrame",
+			"tabRowStill",
+			"tabRowWide",
+			"windowBig",
+			"windowCentre",
+			"windowFit",
+			"windowRoom",
+		}
+	do
 		h.flag(key, true)
 	end
 	h.UI.setCoins(419)
-	h.UI.setSupplies({ BubbleShampoo = 27, SpeedySoap = 27, SilkRibbon = 0, CatnipBomb = 0 }, ready, {
-		{ rarity = "Rare", percent = 58 },
-		{ rarity = "Epic", percent = 28.8 },
-		{ rarity = "Legendary", percent = 13.2 },
-	}, 419)
+	h.UI.setSupplies(
+		{ BubbleShampoo = 27, SpeedySoap = 27, SilkRibbon = 0, CatnipBomb = 0 },
+		ready,
+		{
+			{ rarity = "Rare", percent = 58 },
+			{ rarity = "Epic", percent = 28.8 },
+			{ rarity = "Legendary", percent = 13.2 },
+		},
+		419
+	)
 	h.UI.closeAll()
 	h.UI.open("Build")
 	h.UIShim.advance(0.6)

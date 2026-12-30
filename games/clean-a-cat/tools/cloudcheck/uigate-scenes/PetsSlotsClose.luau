@@ -159,7 +159,10 @@ local function check(what)
 		if math.abs(bar.AbsoluteSize.Y - first.AbsoluteSize.Y) > 0.5 then
 			error(`slotsClose: {what}: the bars differ in height`, 0)
 		end
-		if bar.AbsolutePosition.X < left - 1 or bar.AbsolutePosition.X + bar.AbsoluteSize.X > right + 1 then
+		if
+			bar.AbsolutePosition.X < left - 1
+			or bar.AbsolutePosition.X + bar.AbsoluteSize.X > right + 1
+		then
 			error(
 				string.format(
 					"slotsClose: %s: %s runs out of the list's sides (%.0f to %.0f px, the list %.0f to %.0f px)",
@@ -193,7 +196,10 @@ local function check(what)
 	end
 	local last = bars[#bars]
 	if foot(last) > foot(list) + 1 and held + (#bars - 1) * 16 * scale <= list.AbsoluteSize.Y then
-		error(`slotsClose: {what}: {last.Name} is out of sight in a list with room for every bar`, 0)
+		error(
+			`slotsClose: {what}: {last.Name} is out of sight in a list with room for every bar`,
+			0
+		)
 	end
 end
 

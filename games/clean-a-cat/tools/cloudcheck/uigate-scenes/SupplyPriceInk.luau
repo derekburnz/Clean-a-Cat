@@ -61,7 +61,12 @@ end
 
 local function supplies(coins)
 	h.UI.setCoins(coins)
-	h.UI.setSupplies({ BubbleShampoo = 1, SpeedySoap = 2, SilkRibbon = 0, CatnipBomb = 0 }, {}, {}, coins)
+	h.UI.setSupplies(
+		{ BubbleShampoo = 1, SpeedySoap = 2, SilkRibbon = 0, CatnipBomb = 0 },
+		{},
+		{},
+		coins
+	)
 	h.UIShim.advance(0.3)
 end
 
@@ -71,18 +76,20 @@ return {
 			"SupplyPriceInkAfford",
 			function()
 				h.hud(true)
-				for _, key in {
-					"shortEvery",
-					"shortRed",
-					"warmTheme",
-					"windowFit",
-					"spaSupplies",
-					"supplyRow",
-					"supplyShop",
-					"textInk",
-					"inkPlugs",
-					"inkCover",
-				} do
+				for _, key in
+					{
+						"shortEvery",
+						"shortRed",
+						"warmTheme",
+						"windowFit",
+						"spaSupplies",
+						"supplyRow",
+						"supplyShop",
+						"textInk",
+						"inkPlugs",
+						"inkCover",
+					}
+				do
 					h.flag(key, true)
 				end
 				supplies(0)

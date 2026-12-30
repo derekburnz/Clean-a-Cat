@@ -110,7 +110,10 @@ local function toDry(ScrubController, label)
 			break
 		end
 		if turn % 10 == 1 and ScrubController.stage() ~= "fluffed" then
-			workspace:SetAttribute("CleanACat_TestStep", (workspace:GetAttribute("CleanACat_TestStep") or 0) + 1)
+			workspace:SetAttribute(
+				"CleanACat_TestStep",
+				(workspace:GetAttribute("CleanACat_TestStep") or 0) + 1
+			)
 		end
 		advance()
 	end
@@ -257,7 +260,8 @@ local function tools()
 	end
 	-- to the dryer's own row, not the end: other tools have rows below it
 	advance(1)
-	list.CanvasPosition = Vector2.new(0, row.AbsolutePosition.Y - list.AbsolutePosition.Y + list.CanvasPosition.Y)
+	list.CanvasPosition =
+		Vector2.new(0, row.AbsolutePosition.Y - list.AbsolutePosition.Y + list.CanvasPosition.Y)
 end
 
 return {

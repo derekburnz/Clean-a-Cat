@@ -8,6 +8,10 @@
 local FuseCheerRules = {}
 
 FuseCheerRules.FLAG = "fuseCheer"
+-- (issue 5339, Derek 2026-12-30: "Don't make pet menu go to the nearest fuse if there's one that has to be fused. Leave
+-- it at the top, and also don't extend boxes for fuse.") A fuse does not move the pets list, which opens at its top,
+-- and Fuse is a small button in a tile's corner.
+FuseCheerRules.CALM_FLAG = "fuseCalm"
 FuseCheerRules.MOST = 4 -- pets in one moment (the server sends the best four of a Fuse all: PetService MAX_STAR_UPS)
 FuseCheerRules.GATHER = 0.12 -- seconds the window waits for the other PetFused of one Fuse all
 FuseCheerRules.POP = 0.26 -- seconds a card takes to pop in

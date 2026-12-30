@@ -147,7 +147,13 @@ return {
 				local hotel = GuideViewRules.target("hotel").row
 				local built = { SecondTub = true, SpaTier2 = true }
 				local garden = h.UIShim.require(SHARED .. "BuildRules").ITEMS.Garden
-				rows(hotel, built, { [garden.slot] = { item = "Garden", endsAt = 1060 } }, "buy", true)
+				rows(
+					hotel,
+					built,
+					{ [garden.slot] = { item = "Garden", endsAt = 1060 } },
+					"buy",
+					true
+				)
 				Guide.go("hotel")
 				none("hotel", "Build", "the builder is busy")
 				rows(hotel, built, {}, "buy", false)

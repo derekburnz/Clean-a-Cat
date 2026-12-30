@@ -13,7 +13,8 @@
 local h = ...
 
 local SIDE = "StarterPlayer.StarterPlayerScripts.Client.UI.HUD."
-local MENU = { "Shop", "Build", "CatIndex", "Helpers", "Pets", "Quests", "Checkin", "CatPass", "Settings" }
+local MENU =
+	{ "Shop", "Build", "CatIndex", "Helpers", "Pets", "Quests", "Checkin", "CatPass", "Settings" }
 
 local function need(name)
 	return h.UIShim.require(SIDE .. name)
@@ -133,7 +134,9 @@ return {
 					end
 					for _, label in pictures(button) do
 						if not table.find(list, label.Image) then
-							error(`HudReady: {window} draws a picture PreloadRules.HUD_FIRST does not list`)
+							error(
+								`HudReady: {window} draws a picture PreloadRules.HUD_FIRST does not list`
+							)
 						end
 					end
 				end
@@ -211,7 +214,9 @@ return {
 				h.UIShim.advance(0.1)
 				for _, id in list do
 					if not ready.has(id) or ready.late(id) then
-						error("HudReady: a picture that landed is never counted as in (IsLoaded fires no signal)")
+						error(
+							"HudReady: a picture that landed is never counted as in (IsLoaded fires no signal)"
+						)
 					end
 				end
 				if told == before then
@@ -232,7 +237,9 @@ return {
 						error(`HudReady: {window} is missing once the wait is over`)
 					end
 					if #covers(button) == 0 then
-						error(`HudReady: {window} shows no stand-in while its picture is on its way`)
+						error(
+							`HudReady: {window} shows no stand-in while its picture is on its way`
+						)
 					end
 				end
 				land(gui)

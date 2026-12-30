@@ -73,7 +73,8 @@ local function want(where, words)
 	end
 end
 
-local QUESTS = { "Wash 1 special cat", "Wash 10 customer cats", "Take 2 cats early", "Put a bow on 3 cats" }
+local QUESTS =
+	{ "Wash 1 special cat", "Wash 10 customer cats", "Take 2 cats early", "Put a bow on 3 cats" }
 local WITH_CRATE = { "Daily crate", table.unpack(QUESTS) }
 
 return {

@@ -161,7 +161,10 @@ return {
 					"the idle hand points at Build for a hotel the player cannot pay for"
 				)
 				rows(1000000)
-				assert(Stuck.buttonFor("hotel") == button, "no idle hand at Build with the coins there")
+				assert(
+					Stuck.buttonFor("hotel") == button,
+					"no idle hand at Build with the coins there"
+				)
 			end,
 		},
 	},

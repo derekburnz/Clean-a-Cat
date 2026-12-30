@@ -24,7 +24,8 @@ local function words(button)
 			return label.TextColor3, child.Color
 		end
 	end
-	return label.TextColor3, if label.TextStrokeTransparency < 1 then label.TextStrokeColor3 else nil
+	return label.TextColor3,
+		if label.TextStrokeTransparency < 1 then label.TextStrokeColor3 else nil
 end
 
 local function look(when)
@@ -35,7 +36,10 @@ local function look(when)
 			error(`spectateBar: {when}: "{name}" is light words on a white button`, 0)
 		end
 		if edge then
-			error(`spectateBar: {when}: "{name}" is dark words with an edge, which fills its letters`, 0)
+			error(
+				`spectateBar: {when}: "{name}" is dark words with an edge, which fills its letters`,
+				0
+			)
 		end
 	end
 	local colour, edge = words(bar.Exit)

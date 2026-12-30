@@ -216,7 +216,10 @@ return {
 				h.UI.open("Pets")
 				h.UIShim.advance(0.6)
 				local found = lit()
-				check(found and found.Name == "LookInside", `in Pets it is on {found and found.Name}`)
+				check(
+					found and found.Name == "LookInside",
+					`in Pets it is on {found and found.Name}`
+				)
 			end,
 		},
 		{

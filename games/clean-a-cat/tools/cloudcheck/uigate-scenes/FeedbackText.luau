@@ -7,7 +7,8 @@
 -- scrolling. (The stand-in has no fault of Roblox's own automatic sizes: that one only shows in Studio, issue 5033.)
 local h = ...
 
-local LONG = string.sub(string.rep("I want a bath for big fluffy cats and more bubbles. ", 6), 1, 300)
+local LONG =
+	string.sub(string.rep("I want a bath for big fluffy cats and more bubbles. ", 6), 1, 300)
 
 local function card()
 	return h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.FeedbackCard")
@@ -110,9 +111,13 @@ return {
 					box.Text = LONG
 					box.CursorPosition = #LONG + 1
 					h.UIShim.advance(0.3)
-					local last = box.AbsolutePosition.Y + 8 * holder.AbsoluteSize.Y / holder.Size.Y.Offset + box.TextBounds.Y
+					local last = box.AbsolutePosition.Y
+						+ 8 * holder.AbsoluteSize.Y / holder.Size.Y.Offset
+						+ box.TextBounds.Y
 					if last > keyTop - 28 then
-						error(`FeedbackTextKeyboard: the last line ends {last - keyTop} px behind the keyboard, its bar not counted`)
+						error(
+							`FeedbackTextKeyboard: the last line ends {last - keyTop} px behind the keyboard, its bar not counted`
+						)
 					end
 					if last < holder.AbsolutePosition.Y + 8 then
 						error("FeedbackTextKeyboard: the last line scrolled out at the top")
@@ -140,7 +145,9 @@ return {
 				h.UIShim.advance(0.1)
 				holder.CanvasPosition = Vector2.new(0, 10000)
 				h.UIShim.advance(0.1)
-				local last = box.AbsolutePosition.Y + 8 * holder.AbsoluteSize.Y / holder.Size.Y.Offset + box.TextBounds.Y
+				local last = box.AbsolutePosition.Y
+					+ 8 * holder.AbsoluteSize.Y / holder.Size.Y.Offset
+					+ box.TextBounds.Y
 				local bottom = holder.AbsolutePosition.Y + holder.AbsoluteSize.Y
 				if last > bottom + 1 then
 					error(`FeedbackTextLines: {last - bottom} px of the text cannot be scrolled to`)

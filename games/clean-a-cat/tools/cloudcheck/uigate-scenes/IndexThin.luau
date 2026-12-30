@@ -75,7 +75,9 @@ local function words(where, label, k)
 	local wide = game:GetService("TextService")
 		:GetTextSize(label.Text, label.TextSize, label.Font, Vector2.new(10000, 1000)).X * k
 	if wide > label.AbsoluteSize.X + 1 then
-		error(`{where}: "{label.Text}" is {math.floor(wide)} px in a {math.floor(label.AbsoluteSize.X)} px box`)
+		error(
+			`{where}: "{label.Text}" is {math.floor(wide)} px in a {math.floor(label.AbsoluteSize.X)} px box`
+		)
 	end
 end
 
@@ -134,7 +136,10 @@ local function check(where, one, tabName, rarity)
 			error(`{where}: {button.Name} runs into {after.Name}`)
 		end
 		-- the bar itself; the clear room round it may reach the X, which lies over it and takes its own taps
-		if right(button) > close.AbsolutePosition.X and button.Face.AbsolutePosition.Y < bottom(close) - 3 then
+		if
+			right(button) > close.AbsolutePosition.X
+			and button.Face.AbsolutePosition.Y < bottom(close) - 3
+		then
 			error(`{where}: {button.Name} is under the X`)
 		end
 		if index <= 3 then
@@ -160,7 +165,8 @@ local function check(where, one, tabName, rarity)
 	end
 	assert(head and head:FindFirstChild("Track") == nil, `{where}: a rarity header kept its bar`)
 	if rarity then
-		local at = gui():FindFirstChild(`Head{rarity}`, true).AbsolutePosition.Y - list().AbsolutePosition.Y
+		local at = gui():FindFirstChild(`Head{rarity}`, true).AbsolutePosition.Y
+			- list().AbsolutePosition.Y
 		if at < 0 or at > 12 then
 			error(`{where}: the jump to {rarity} stopped {math.floor(at)} px from its header`)
 		end

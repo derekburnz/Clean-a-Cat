@@ -16,7 +16,12 @@ local function letters(label)
 	if label.TextXAlignment == Enum.TextXAlignment.Right then
 		x += size.X - wide.X
 	end
-	return { x0 = x, x1 = x + wide.X, y0 = at.Y + (size.Y - wide.Y) / 2, y1 = at.Y + (size.Y + wide.Y) / 2 }
+	return {
+		x0 = x,
+		x1 = x + wide.X,
+		y0 = at.Y + (size.Y - wide.Y) / 2,
+		y1 = at.Y + (size.Y + wide.Y) / 2,
+	}
 end
 
 return {
@@ -52,7 +57,8 @@ return {
 				h.UI.open("CatIndex")
 				h.UI.showIndexTab("Cats", nil, nil)
 				h.UIShim.advance(3)
-				local legend = game:GetService("Players").LocalPlayer.PlayerGui:FindFirstChild("Legend", true)
+				local legend = game:GetService("Players").LocalPlayer.PlayerGui
+					:FindFirstChild("Legend", true)
 				local marks = 0
 				for _, pill in legend:GetChildren() do
 					local dot = pill:FindFirstChild("Alert")

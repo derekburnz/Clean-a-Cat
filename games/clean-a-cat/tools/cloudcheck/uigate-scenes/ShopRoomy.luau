@@ -151,7 +151,8 @@ local function checkPage()
 		local from, to =
 			button.AbsolutePosition.Y, button.AbsolutePosition.Y + button.AbsoluteSize.Y
 		for _, chip in card:GetDescendants() do
-			local label = (chip.Name == "Tag" or chip.Name == "Sale") and chip:FindFirstChild("Text")
+			local label = (chip.Name == "Tag" or chip.Name == "Sale")
+				and chip:FindFirstChild("Text")
 			if label then
 				local high, low =
 					chip.AbsolutePosition.Y, chip.AbsolutePosition.Y + chip.AbsoluteSize.Y
@@ -163,7 +164,9 @@ local function checkPage()
 					- button.AbsolutePosition.X
 				local beside = chip.AbsolutePosition.X < button.AbsolutePosition.X
 				if beside and high < to and low > from and over > 0 then
-					error(`ShopRoomy: "{label.Text}" runs {over} px under the {card.Name} card's button`)
+					error(
+						`ShopRoomy: "{label.Text}" runs {over} px under the {card.Name} card's button`
+					)
 				end
 			end
 		end

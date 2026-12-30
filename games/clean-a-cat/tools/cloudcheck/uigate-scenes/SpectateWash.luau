@@ -380,8 +380,17 @@ local function washed(kind, whole)
 	switch("scrubPrototype", true)
 	advance(4)
 	catId += 1
-	UIShim.fire(Remotes.event("CatReady").OnClientEvent, 4754 + catId, KIND,
-		if whole then { "smell", "claws" } else {}, {}, nil, 5, if whole then whole.dirt else 1, false)
+	UIShim.fire(
+		Remotes.event("CatReady").OnClientEvent,
+		4754 + catId,
+		KIND,
+		if whole then { "smell", "claws" } else {},
+		{},
+		nil,
+		5,
+		if whole then whole.dirt else 1,
+		false
+	)
 	local cat = nil
 	for _ = 1, 12 do -- the way in glides for a few seconds with the switches dev has on
 		advance(15)
@@ -428,7 +437,9 @@ local function washed(kind, whole)
 			-- rubs to and fro on each patch in turn, the nearest first
 			local eye, left = workspace.CurrentCamera.CFrame.Position, {}
 			for _, piece in cat:GetDescendants() do
-				local part = if string.find(piece.Name, "_Mud%d+$") then piece:FindFirstChildWhichIsA("BasePart", true) else nil
+				local part = if string.find(piece.Name, "_Mud%d+$")
+					then piece:FindFirstChildWhichIsA("BasePart", true)
+					else nil
 				if part and part.CanQuery then
 					table.insert(left, part)
 				end
@@ -449,9 +460,12 @@ local function washed(kind, whole)
 		elseif whole and stage == "claws" then
 			-- one tap on each claw still long
 			for _, piece in cat:GetDescendants() do
-				local part = if string.find(piece.Name, "_Claw%d+$") then piece:FindFirstChildWhichIsA("BasePart", true) else nil
+				local part = if string.find(piece.Name, "_Claw%d+$")
+					then piece:FindFirstChildWhichIsA("BasePart", true)
+					else nil
 				if part and part.Transparency < 0.5 then
-					local at = workspace.CurrentCamera:WorldToScreenPoint(piece:GetBoundingBox().Position)
+					local at =
+						workspace.CurrentCamera:WorldToScreenPoint(piece:GetBoundingBox().Position)
 					hand.up()
 					hand.down(at.X, at.Y)
 					break
@@ -533,7 +547,9 @@ local function clean(when, home)
 	local camera = workspace.CurrentCamera
 	if WashWatch.showing() or WashView.active() then
 		fail(`{when}: the watched wash is still up`)
-	elseif workspace:FindFirstChild(WashWatch.FOLDER) or me.PlayerGui:FindFirstChild(WatchHand.NAME) then
+	elseif
+		workspace:FindFirstChild(WashWatch.FOLDER) or me.PlayerGui:FindFirstChild(WatchHand.NAME)
+	then
 		fail(`{when}: a piece of the watched wash is left behind`)
 	elseif camera.CameraType == Enum.CameraType.Scriptable then
 		fail(`{when}: the camera was not given back`)
@@ -582,9 +598,15 @@ local function dryerSides(wash, home)
 			fail("the dryer is not up")
 		end
 		local camera = workspace.CurrentCamera
-		local off = (tool:GetPivot().Position - cat:GetPivot().Position):Dot(camera.CFrame.RightVector)
+		local off = (tool:GetPivot().Position - cat:GetPivot().Position):Dot(
+			camera.CFrame.RightVector
+		)
 		if (off < 0) ~= left then
-			fail(`the dryer is {off} studs to the right of the cat, and the washer has it on the {if left then "left" else "right"}`)
+			fail(
+				`the dryer is {off} studs to the right of the cat, and the washer has it on the {if left
+					then "left"
+					else "right"}`
+			)
 		end
 	end
 	advance(math.ceil((Rules.LOST + 0.2) / FRAME))
@@ -620,8 +642,14 @@ local function live()
 			elseif was.stage == "perfume" and now.stage == "perfume" then
 				break
 			end
-			if was.stage ~= now.stage or was.fill ~= now.fill or (was.eye.Position - now.eye.Position).Magnitude > 0.01 then
-				fail(`look {index} of the wash is different for being watched ({was.stage}, {now.stage})`)
+			if
+				was.stage ~= now.stage
+				or was.fill ~= now.fill
+				or (was.eye.Position - now.eye.Position).Magnitude > 0.01
+			then
+				fail(
+					`look {index} of the wash is different for being watched ({was.stage}, {now.stage})`
+				)
 			end
 		end
 		local lasted = seen[#seen].at - seen[1].at
@@ -711,7 +739,9 @@ local function live()
 					elseif not stageOk or not barOk then
 						fail(`the step list says {shown.stage}, {shown.bar}, not the washer's`)
 					elseif off > moved + 10 then
-						fail(`the hand is {off} px from where the washer points, whose own moved {moved} ({shown.stage}, {down})`)
+						fail(
+							`the hand is {off} px from where the washer points, whose own moved {moved} ({shown.stage}, {down})`
+						)
 					end
 				end
 				if shown.stage ~= lastStage then
@@ -842,7 +872,11 @@ local function shot(cat, foam, tub)
 		elseif piece.Name == "WornBow" then
 			out.bow = piece:GetAttribute("BowId")
 			out.bowAt = pivot:PointToObjectSpace(piece:GetPivot().Position)
-		elseif piece:IsA("BasePart") and piece.Parent == cat and string.find(piece.Name, "_Body$") then
+		elseif
+			piece:IsA("BasePart")
+			and piece.Parent == cat
+			and string.find(piece.Name, "_Body$")
+		then
 			out.fur += Vector3.new(piece.Color.R, piece.Color.G, piece.Color.B)
 			furs += 1
 		end
@@ -854,14 +888,19 @@ local function shot(cat, foam, tub)
 		end
 	end
 	for _, part in if tub then tub:GetDescendants() else {} do
-		if part:IsA("BasePart") and part.Parent and string.sub(part.Parent.Name, -6) == "_Water" then
+		if
+			part:IsA("BasePart")
+			and part.Parent
+			and string.sub(part.Parent.Name, -6) == "_Water"
+		then
 			out.water = part.LocalTransparencyModifier
 		end
 	end
 	out.eye = pivot:PointToObjectSpace(workspace.CurrentCamera.CFrame.Position)
 	-- the clipper, by where its jaws are on him and which way its grip points
 	for _, tool in workspace:GetChildren() do
-		local tip = string.find(tool.Name, "^CleanACat_Tool_Clipper") and tool:FindFirstChild("Tip", true)
+		local tip = string.find(tool.Name, "^CleanACat_Tool_Clipper")
+			and tool:FindFirstChild("Tip", true)
 		if tip then
 			out.clip = pivot:PointToObjectSpace(tip.WorldPosition)
 			out.grip = pivot:VectorToObjectSpace(tool:GetPivot().LookVector)
@@ -932,7 +971,8 @@ local function weigh(wash)
 	local bytes = 5 -- the event and the list
 	for _, value in wash do
 		local kind = typeof(value)
-		bytes += if kind == "Vector3" then 13
+		bytes += if kind == "Vector3"
+			then 13
 			elseif kind == "Vector2" or kind == "number" then 9
 			elseif kind == "string" then 2 + #value
 			elseif kind == "buffer" then 3 + buffer.len(value)
@@ -1036,7 +1076,10 @@ local function dirt()
 				local to = camera:WorldToScreenPoint(cat:GetBoundingBox().Position)
 				hand.down(from.X, from.Y)
 				for step = 1, 16 do
-					hand.move(from.X + (to.X - from.X) * step / 16, from.Y + (to.Y - from.Y) * step / 16)
+					hand.move(
+						from.X + (to.X - from.X) * step / 16,
+						from.Y + (to.Y - from.Y) * step / 16
+					)
 					look()
 				end
 				hand.up()
@@ -1061,7 +1104,11 @@ local function dirt()
 					table.insert(left, name)
 				end
 			end
-			fail(`{#shots} looks, mud left {table.concat(left, " ")}: the washer's own wash had {most} clumps of foam and {if wore then "a" else "no"} bow ({told})`)
+			fail(
+				`{#shots} looks, mud left {table.concat(left, " ")}: the washer's own wash had {most} clumps of foam and {if wore
+					then "a"
+					else "no"} bow ({told})`
+			)
 		end
 		if not clipped then
 			fail("the washer's own clipper never showed")
@@ -1105,7 +1152,8 @@ local function dirt()
 		me:SetAttribute(SpaLayout.SLOT_ATTRIBUTE, 5)
 		person("Ann", 21, 2)
 		local home = CFrame.new(4, 30, 4)
-		workspace.CurrentCamera.CameraType, workspace.CurrentCamera.CFrame = Enum.CameraType.Custom, home
+		workspace.CurrentCamera.CameraType, workspace.CurrentCamera.CFrame =
+			Enum.CameraType.Custom, home
 		pickRow("spectate", "21")
 		advance(2)
 		-- the whole wash, at the pace it was sent
@@ -1139,7 +1187,8 @@ local function dirt()
 				if shots[look].at > at + FRAME then
 					break
 				end
-				fewest, mostNow = math.min(fewest, #shots[look].foam), math.max(mostNow, #shots[look].foam)
+				fewest, mostNow =
+					math.min(fewest, #shots[look].foam), math.max(mostNow, #shots[look].foam)
 				local why = differs(shots[look], mine)
 				for what in off or {} do
 					off[what] = why[what]
@@ -1155,7 +1204,9 @@ local function dirt()
 			end
 			local _, why = next(off or {})
 			if why then
-				fail(`{shots[steady].stage}, {math.floor((at - shots[1].at) * 10) / 10} s in: {why}`)
+				fail(
+					`{shots[steady].stage}, {math.floor((at - shots[1].at) * 10) / 10} s in: {why}`
+				)
 			end
 			compared[shots[steady].stage] = true
 		end

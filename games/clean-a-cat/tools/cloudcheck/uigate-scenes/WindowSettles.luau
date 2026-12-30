@@ -20,7 +20,8 @@ return {
 					h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.Window")
 				h.UI.open("Settings")
 				h.UIShim.advance(1)
-				local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
+				local gui = game:GetService("Players").LocalPlayer
+					:FindFirstChildOfClass("PlayerGui")
 				local card
 				for _, piece in gui:GetDescendants() do
 					local holder = piece.Name == "Settings" and piece:FindFirstChild("Holder")

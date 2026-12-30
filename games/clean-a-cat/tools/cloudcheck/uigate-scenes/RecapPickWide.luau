@@ -51,9 +51,7 @@ local function pinned()
 end
 
 local function switches(wide)
-	for _, name in
-		{ "recapCard", "recapCalm", "dirtLevels", "rarityMark", "recapPick" }
-	do
+	for _, name in { "recapCard", "recapCalm", "dirtLevels", "rarityMark", "recapPick" } do
 		h.flag(name, true)
 	end
 	for _, name in NEEDS do

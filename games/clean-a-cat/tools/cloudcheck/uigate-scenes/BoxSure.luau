@@ -39,7 +39,8 @@ local function start(on)
 		return loaded
 	end)
 	return function()
-		scene = h.UIShim.require(CLIENT .. "Effects.OpeningScene")
+		scene = h.UIShim
+			.require(CLIENT .. "Effects.OpeningScene")
 			.play(CFrame.new(0, 0, -12), { shot = true })
 	end
 end
@@ -114,7 +115,10 @@ return {
 					start(true)()
 					local now = doneAfter(1 / rate, 15)
 					if was == nil or now ~= was then
-						error(`BoxSure: at {rate} fps {was} s without the switch, {now} s with it`, 0)
+						error(
+							`BoxSure: at {rate} fps {was} s without the switch, {now} s with it`,
+							0
+						)
 					end
 				end
 				finish()

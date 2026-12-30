@@ -191,7 +191,11 @@ return {
 				if rows[1].id ~= "CatHotel" then
 					error(`spaEarly: {rows[1].id} stands over the Cat Hotel`)
 				end
-				price(need("build_CatHotel", nil, "the Cat Hotel's row"), "400", { "1500", "1,500" })
+				price(
+					need("build_CatHotel", nil, "the Cat Hotel's row"),
+					"400",
+					{ "1500", "1,500" }
+				)
 				local text = wordsOf(need("build_SpaTier3", nil, "the Spa Level 3 card"))
 				if string.find(text, "Painted", 1, true) then
 					error(`spaEarly: Spa Level 3 asks for the Painted Counter first: {text}`)

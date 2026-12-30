@@ -17,8 +17,8 @@
 -- Nothing is drawn; the scenes show no window. One size: a dry is the same work at each.
 local h = ...
 
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UIS = game:GetService("UserInputService")
 local UIShim = h.UIShim
 local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
@@ -72,8 +72,11 @@ end
 local function pointer(kind)
 	local at = Vector3.zero
 	local mine = { UserInputType = kind, KeyCode = Enum.KeyCode.Unknown, Position = at }
-	local mouse =
-		{ UserInputType = Enum.UserInputType.MouseMovement, KeyCode = Enum.KeyCode.Unknown, Position = at }
+	local mouse = {
+		UserInputType = Enum.UserInputType.MouseMovement,
+		KeyCode = Enum.KeyCode.Unknown,
+		Position = at,
+	}
 	if kind == PAD then
 		mine.KeyCode = Enum.KeyCode.ButtonR2
 	end
@@ -192,7 +195,18 @@ end
 local catId = 5186000
 local function toDry(kind, long)
 	catId += 1
-	UIShim.fire(Remotes.event("CatReady").OnClientEvent, catId, kind, {}, {}, nil, 5, 4, false, long)
+	UIShim.fire(
+		Remotes.event("CatReady").OnClientEvent,
+		catId,
+		kind,
+		{},
+		{},
+		nil,
+		5,
+		4,
+		false,
+		long
+	)
 	advance(4)
 	local cat = catModel()
 	if cat == nil then
@@ -204,7 +218,10 @@ local function toDry(kind, long)
 			return cat, front
 		end
 		if turn % 10 == 1 and ScrubController.stage() ~= "fluffed" then
-			workspace:SetAttribute("CleanACat_TestStep", (workspace:GetAttribute("CleanACat_TestStep") or 0) + 1)
+			workspace:SetAttribute(
+				"CleanACat_TestStep",
+				(workspace:GetAttribute("CleanACat_TestStep") or 0) + 1
+			)
 		end
 		advance()
 	end
@@ -261,7 +278,8 @@ local function dry(use, kind, input, name, most, knock)
 		if square then
 			shown[if math.abs(own.X) > math.abs(own.Z)
 				then (if own.X > 0 then "right" else "left")
-				else (if own.Z > 0 then "back" else "front")] = true
+				else (if own.Z > 0 then "back" else "front")] =
+				true
 		end
 		if knock and frame % 50 == 25 then
 			cat:PivotTo(cat:GetPivot() * CFrame.Angles(0, 0.8, 0))
@@ -302,7 +320,11 @@ local function old(use, label, long)
 	local x1, y1, x2, y2 = rect(catModel())
 	hand.down((x1 + x2) / 2, (y1 + y2) / 2)
 	local took = 0
-	while select(2, ScrubController.meter()) == "dry" and ScrubController.meter() < 1 and took < 10 do
+	while
+		select(2, ScrubController.meter()) == "dry"
+		and ScrubController.meter() < 1
+		and took < 10
+	do
 		advance()
 		took += FRAME
 	end
@@ -344,8 +366,15 @@ local function letGo(use, input)
 		end
 		local spot, box = ScrubController.hintSpot()
 		local dot = workspace:FindFirstChild("PH_SideDot", true)
-		if dot == nil or spot == nil or box ~= nil or (spot - dot.Adornee.Position).Magnitude > 0.3 then
-			fail(`{label}: the finger points at {spot}, the dot is at {dot and dot.Adornee.Position}`)
+		if
+			dot == nil
+			or spot == nil
+			or box ~= nil
+			or (spot - dot.Adornee.Position).Magnitude > 0.3
+		then
+			fail(
+				`{label}: the finger points at {spot}, the dot is at {dot and dot.Adornee.Position}`
+			)
 		end
 	end
 	heard:Disconnect()
@@ -374,10 +403,40 @@ end
 
 -- The wash's other switches, for one wash from the mud to the dry coat with the longer wash (washThorough, issue 5160).
 local WASH = {
-	"washPace", "starterSlow", "scrubFeel", "scrubGrit", "scrubFair", "scrubSpot", "scrubReach", "scrubWear",
-	"scrubTurn", "mudTurnNow", "mudSight", "turnWait", "turnClean", "turnSure", "meterFresh", "washTrim", "washFinal",
-	"barsNeverStick", "brushParts", "washSides", "brushTurn", "foamSplit", "foamStep", "latherFoam", "foamTurn",
-	"rinseSlow", "rinseLocal", "foamTidy", "rinseNow", "rinseSnap", "shakeQuick", "brushHold", "firstLoud", "dirtLevels",
+	"washPace",
+	"starterSlow",
+	"scrubFeel",
+	"scrubGrit",
+	"scrubFair",
+	"scrubSpot",
+	"scrubReach",
+	"scrubWear",
+	"scrubTurn",
+	"mudTurnNow",
+	"mudSight",
+	"turnWait",
+	"turnClean",
+	"turnSure",
+	"meterFresh",
+	"washTrim",
+	"washFinal",
+	"barsNeverStick",
+	"brushParts",
+	"washSides",
+	"brushTurn",
+	"foamSplit",
+	"foamStep",
+	"latherFoam",
+	"foamTurn",
+	"rinseSlow",
+	"rinseLocal",
+	"foamTidy",
+	"rinseNow",
+	"rinseSnap",
+	"shakeQuick",
+	"brushHold",
+	"firstLoud",
+	"dirtLevels",
 	"washThorough",
 }
 
@@ -412,7 +471,9 @@ local function whole(use, kind, name, most)
 		took[step or "between"] = (took[step or "between"] or 0) + FRAME
 		spent += FRAME
 		if spent > most then
-			fail(`whole wash of {kind}, {name}: still at {step} {ScrubController.meter()} after {most} s`)
+			fail(
+				`whole wash of {kind}, {name}: still at {step} {ScrubController.meter()} after {most} s`
+			)
 		end
 		go()
 		advance()

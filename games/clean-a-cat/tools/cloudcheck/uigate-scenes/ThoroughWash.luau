@@ -14,8 +14,8 @@
 -- Nothing is drawn; the scenes show no window. One size: a wash is the same work at each.
 local h = ...
 
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UIS = game:GetService("UserInputService")
 local UIShim = h.UIShim
 local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
@@ -28,12 +28,44 @@ local FRAME = 1 / 20
 local SPEED = 6 -- studs a second the pointer moves over the cat: a steady player's
 -- the wash's switches as dev and live have them (washView is off: the gate has no stand-in for its camera)
 local FLAGS = {
-	"washPace", "starterSlow", "scrubFeel", "scrubGrit", "scrubFair", "scrubSpot", "scrubReach", "scrubWear",
-	"scrubTurn", "mudTurnNow", "mudSight", "turnWait", "turnClean", "turnSure", "faceFront",
-	"washMeter", "meterFresh", "washTrim", "washFinal", "barsNeverStick", "brushParts", "washSides", "brushTurn",
-	"foamSplit", "foamStep", "latherFoam", "foamTurn",
-	"rinseSlow", "rinseLocal", "foamTidy", "rinseNow", "rinseSnap", "shakeQuick",
-	"toolsBoard", "toolLevels", "brushHold", "firstLoud", "dirtLevels",
+	"washPace",
+	"starterSlow",
+	"scrubFeel",
+	"scrubGrit",
+	"scrubFair",
+	"scrubSpot",
+	"scrubReach",
+	"scrubWear",
+	"scrubTurn",
+	"mudTurnNow",
+	"mudSight",
+	"turnWait",
+	"turnClean",
+	"turnSure",
+	"faceFront",
+	"washMeter",
+	"meterFresh",
+	"washTrim",
+	"washFinal",
+	"barsNeverStick",
+	"brushParts",
+	"washSides",
+	"brushTurn",
+	"foamSplit",
+	"foamStep",
+	"latherFoam",
+	"foamTurn",
+	"rinseSlow",
+	"rinseLocal",
+	"foamTidy",
+	"rinseNow",
+	"rinseSnap",
+	"shakeQuick",
+	"toolsBoard",
+	"toolLevels",
+	"brushHold",
+	"firstLoud",
+	"dirtLevels",
 }
 
 local function fail(what)
@@ -158,7 +190,18 @@ local catId = 5160
 local function wash(kind, dirt, makeHand, most, each)
 	catId += 1
 	hand.up()
-	UIShim.fire(Remotes.event("CatReady").OnClientEvent, catId, kind, { "smell" }, {}, nil, 5, dirt, true, true)
+	UIShim.fire(
+		Remotes.event("CatReady").OnClientEvent,
+		catId,
+		kind,
+		{ "smell" },
+		{},
+		nil,
+		5,
+		dirt,
+		true,
+		true
+	)
 	advance(4)
 	local cat = catModel()
 	if cat == nil then
@@ -181,7 +224,9 @@ local function wash(kind, dirt, makeHand, most, each)
 		end
 		spent += FRAME
 		if spent > most then
-			fail(`{kind} dirt {dirt}: still at {step} {ScrubController.meter()} after {most} s ({stage})`)
+			fail(
+				`{kind} dirt {dirt}: still at {step} {ScrubController.meter()} after {most} s ({stage})`
+			)
 		end
 		if each then
 			each(cat, step, spent)
@@ -300,7 +345,10 @@ local function tapping()
 		local x1, y1, x2, y2 = rect(catModel())
 		local n = t // 7
 		hand.up()
-		hand.down(x1 + (x2 - x1) * (0.3 + 0.1 * (n % 5)), y1 + (y2 - y1) * (0.25 + 0.1 * (n // 5 % 6)))
+		hand.down(
+			x1 + (x2 - x1) * (0.3 + 0.1 * (n % 5)),
+			y1 + (y2 - y1) * (0.25 + 0.1 * (n // 5 % 6))
+		)
 	end
 end
 
@@ -325,7 +373,9 @@ local function watcher(kind, knock)
 		local toward = math.atan2(look.X, look.Z) - math.atan2(way.X, way.Z)
 		local off = math.abs((toward + math.pi / 4) % (math.pi / 2) - math.pi / 4)
 		if still * FRAME > 0.5 and off > math.rad(5) then
-			fail(`{kind}: he rests {math.floor(math.deg(off))} degrees off the side in hand in the {step}`)
+			fail(
+				`{kind}: he rests {math.floor(math.deg(off))} degrees off the side in hand in the {step}`
+			)
 		end
 		if step == "rinse" and not seen.sides then
 			seen.sides = {}
@@ -414,7 +464,8 @@ return {
 				local starter = mean(true, {})
 				local best = mean(true, { "BubbleSoap", "SpongeL3", "ShowerL2", "ShowerL3" })
 				local times = total(starter) / total(before)
-				local all = `before: {say(before)}; starter: {say(starter)}; best tools: {say(best)}`
+				local all =
+					`before: {say(before)}; starter: {say(starter)}; best tools: {say(best)}`
 				if times < 1.3 or times > 2 then
 					fail(`{times} times as long as before, not 1.3 to 2 ({all})`)
 				end

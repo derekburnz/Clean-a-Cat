@@ -71,7 +71,8 @@ return {
 				local layer = windowDim.Parent
 				local a, aEnd = dim.AbsolutePosition, dim.AbsolutePosition + dim.AbsoluteSize
 				local middle = layer.AbsolutePosition + layer.AbsoluteSize / 2
-				local b, bEnd = middle - layer.AbsoluteSize * 0.75, middle + layer.AbsoluteSize * 0.75
+				local b, bEnd =
+					middle - layer.AbsoluteSize * 0.75, middle + layer.AbsoluteSize * 0.75
 				if a.X > b.X or a.Y > b.Y or aEnd.X < bEnd.X or aEnd.Y < bEnd.Y then
 					error(
 						"ShopTrue: the info card's dim leaves a lighter band at the screen's edge"

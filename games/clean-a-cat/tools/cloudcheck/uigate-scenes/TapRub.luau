@@ -280,7 +280,9 @@ local function washed(act, label)
 		if took[on] ~= nil then
 			took[on] += FRAME
 			if took[on] > MOST then
-				fail(`{label}: the {on} was not over after {MOST} s, its bar at {ScrubController.meter()}`)
+				fail(
+					`{label}: the {on} was not over after {MOST} s, its bar at {ScrubController.meter()}`
+				)
 			end
 		end
 		act()
@@ -372,7 +374,9 @@ return {
 					local took = washed(tapper(hand), `{name}, taps on {cat[1]}`)
 					for _, step in { "scrub", "lather", "brush" } do
 						if took[step] < 1.5 then
-							fail(`{name}: taps did the {step} in {took[step]} s, before it was worked`)
+							fail(
+								`{name}: taps did the {step} in {took[step]} s, before it was worked`
+							)
 						end
 					end
 				end
@@ -411,7 +415,9 @@ return {
 					table.insert(total, sum)
 				end
 				if total[2] < total[1] * 0.85 then
-					fail(`{name}: a rub took {total[1]} s without the switch and {total[2]} s with it`)
+					fail(
+						`{name}: a rub took {total[1]} s without the switch and {total[2]} s with it`
+					)
 				end
 			end),
 		},
@@ -423,7 +429,12 @@ return {
 				local gui = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
 				local press = gui:WaitForChild("PressHint"):WaitForChild("Press")
 				for _, each in
-					{ { "rinse", "bath" }, { "lather", "bath" }, { "brush", "clean" }, { "scrub", "dirty" } }
+					{
+						{ "rinse", "bath" },
+						{ "lather", "bath" },
+						{ "brush", "clean" },
+						{ "scrub", "dirty" },
+					}
 				do
 					local step, stage = each[1], each[2]
 					h.UI.setWashStage(stage)

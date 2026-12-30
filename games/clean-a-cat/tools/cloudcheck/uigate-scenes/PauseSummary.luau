@@ -17,7 +17,13 @@ return {
 					ready = nil,
 					days = 2,
 					quests = {
-						{ id = "wash5", text = "Wash 5 cats", goal = 5, progress = 2, done = false },
+						{
+							id = "wash5",
+							text = "Wash 5 cats",
+							goal = 5,
+							progress = 2,
+							done = false,
+						},
 					},
 				})
 				h.UI.setPauseSummary("+1,284", rows)
@@ -40,7 +46,13 @@ return {
 					plus = true,
 					week = 12,
 					quests = {
-						{ id = "wash5", text = "Wash 2 cats at dirt level 3 or 4", goal = 25, progress = 12, done = false },
+						{
+							id = "wash5",
+							text = "Wash 2 cats at dirt level 3 or 4",
+							goal = 25,
+							progress = 12,
+							done = false,
+						},
 					},
 				}, function()
 					return true

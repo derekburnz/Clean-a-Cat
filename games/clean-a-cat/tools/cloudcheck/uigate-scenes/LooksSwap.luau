@@ -85,7 +85,10 @@ local function swap(scene)
 			if bar == nil or find("Collection", layer) ~= bar then
 				error(scene .. ": " .. step[1] .. " drew the whole window again")
 			end
-			if (card.AbsolutePosition - at).Magnitude > 1 or (card.AbsoluteSize - size).Magnitude > 1 then
+			if
+				(card.AbsolutePosition - at).Magnitude > 1
+				or (card.AbsoluteSize - size).Magnitude > 1
+			then
 				error(
 					string.format(
 						"%s: %s moved the card (%.0f,%.0f %.0fx%.0f, was %.0f,%.0f %.0fx%.0f)",
@@ -114,7 +117,16 @@ local function swap(scene)
 				end
 			end
 			if count ~= #want then
-				error(string.format("%s: %s shows %d tiles, %s has %d", scene, step[1], count, step[2], #want))
+				error(
+					string.format(
+						"%s: %s shows %d tiles, %s has %d",
+						scene,
+						step[1],
+						count,
+						step[2],
+						#want
+					)
+				)
 			end
 			local open = find("Tab_" .. step[2], layer)
 			if not open or open:GetAttribute("Open") ~= true then
@@ -154,7 +166,8 @@ local function keep(scene)
 	h.UI.setCosmetics({ top = Rules.top(true, 5, wear), tiles = tiles })
 	h.UI.open("Cosmetics")
 	h.UIShim.advance(1)
-	local layer = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui").HUD.Root.Cosmetics
+	local layer = game:GetService("Players").LocalPlayer
+		:FindFirstChildOfClass("PlayerGui").HUD.Root.Cosmetics
 	-- Looks opens on the tab it was left on; an earlier scene in a full run can leave it on another (issue 3830)
 	local outfitTab = find("Tab_outfit", layer)
 	if outfitTab then
@@ -180,13 +193,23 @@ local function keep(scene)
 		local Window = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.Window")
 		local settled = Window.wide(100, { layer = layer })
 		-- pop sizes at which it read 1215 on iPad mini before the fix, and round ones
-		for _, size in { 0.8, 0.85, 0.9, 0.9047, 0.9091, 0.9107, 0.9151, 0.921, 0.927, 0.9345, 0.942, 0.99 } do
+		for _, size in
+			{ 0.8, 0.85, 0.9, 0.9047, 0.9091, 0.9107, 0.9151, 0.921, 0.927, 0.9345, 0.942, 0.99 }
+		do
 			pop.Scale = size
 			h.UIShim.advance(1 / 60)
 			local now = Window.wide(100, { layer = layer })
 			if now ~= settled then
 				pop.Scale = 1
-				error(string.format("%s: %d px wide at pop %.4f, %d settled", scene, now, size, settled))
+				error(
+					string.format(
+						"%s: %d px wide at pop %.4f, %d settled",
+						scene,
+						now,
+						size,
+						settled
+					)
+				)
 			end
 		end
 		pop.Scale = 1
@@ -210,7 +233,9 @@ return {
 		},
 	},
 	close = function()
-		h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.CosmeticsWindow").showFilter("all")
+		h.UIShim
+			.require("StarterPlayer.StarterPlayerScripts.Client.UI.CosmeticsWindow")
+			.showFilter("all")
 		h.flag("looksSwap", false)
 	end,
 }

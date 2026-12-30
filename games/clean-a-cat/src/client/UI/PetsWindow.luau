@@ -72,6 +72,9 @@ local FUSE_EDGE = 8 -- design px from Fuse to the tile's bottom edge
 local FUSE_GAP = 6 -- (tinyPhone) more design px between a pet's last line and Fuse, out of the tile's empty room
 local FUSE_SHOW_FLAG = "fuseShow"
 local FUSE_SOFT_FLAG = "fuseSoft"
+-- (switch fuseCalm, issue 5339; Derek 2026-12-30: "don't extend boxes for fuse") a ready fuse is a small gold button in
+-- the tile's top right corner, a star and "x3", so the tile keeps the size it has with no fuse
+local FUSE_CORNER = 4 -- design px from the button to the tile's edges
 local FUSE_SOFT_TOP, FUSE_SOFT_BOTTOM = Color3.fromHex("FFFDF6"), Color3.fromHex("FFF0C9")
 local FUSE_GOLD_TOP, FUSE_GOLD_BOTTOM = Color3.fromHex("FFE98F"), Color3.fromHex("FFC94D")
 local PICKED = Color3.fromHex("4FCF93")
@@ -404,7 +407,7 @@ local fuseRow = true -- (petsTidy) false while no pet can fuse: the tiles keep n
 
 -- The tile's room for Fuse: the button and the stack's gap above it, or nothing (petsTidy) while none can fuse.
 local function fuseRoom(s: Sizes): number
-	if fuseRow then
+	if fuseRow and not LiveFlags.isOn(FuseCheerRules.CALM_FLAG) then
 		return fuseHeight(s)
 	end
 	return 2 -- a little room under the last line, as the Fuse row's gap gave
@@ -429,7 +432,7 @@ local function tileHeight(s: Sizes, twoLines: boolean?, also: number?, fuse: boo
 	end
 	local fuseH = fuseRoom(s)
 	if fuse ~= nil then
-		fuseH = if fuse then fuseHeight(s) else 2
+		fuseH = if fuse and not LiveFlags.isOn(FuseCheerRules.CALM_FLAG) then fuseHeight(s) else 2
 	end
 	if breakdown() then
 		-- (petBreakdown, issue 1249) two lines: with you, then with a helper
@@ -470,6 +473,56 @@ local function shortLines(groups: { CrateViewRules.Group }, s: Sizes, cellW: num
 		end
 	end
 	return false
+end
+
+-- (fuseCalm) `fuse` as a gold button `side` px wide in `tile`'s top right corner. On a tile too narrow for both, the pet
+-- in `pic` moves left, out from under it, as far as the tile goes.
+local function drawFuseCorner(
+	fuse: TextButton,
+	tile: Frame,
+	pic: Frame,
+	side: number,
+	cellW: number
+)
+	local beside = (cellW - pic.Size.X.Offset) / 2
+	local left = math.min(side + FUSE_CORNER - beside, beside - FUSE_CORNER)
+	if left > 0 then
+		for _, piece in pic:GetChildren() do
+			if piece:IsA("GuiObject") then
+				local part = piece :: GuiObject
+				part.Position = part.Position - UDim2.fromOffset(math.ceil(left), 0)
+			end
+		end
+	end
+	fuse.Parent = tile
+	fuse.AnchorPoint = Vector2.new(1, 0)
+	fuse.Position = UDim2.new(1, -FUSE_CORNER, 0, FUSE_CORNER)
+	fuse.Size = UDim2.fromOffset(side, side)
+	fuse.Text = ""
+	local paint = fuse:FindFirstChildOfClass("UIGradient") :: UIGradient?
+	if paint then
+		paint.Color = ColorSequence.new(FUSE_GOLD_TOP, FUSE_GOLD_BOTTOM)
+	end
+	local round = fuse:FindFirstChildOfClass("UICorner") :: UICorner?
+	if round then
+		round.CornerRadius = UDim.new(0, 14)
+	end
+	local rim = fuse:FindFirstChildOfClass("UIStroke") :: UIStroke?
+	if rim then
+		rim.Thickness = 3
+	end
+	local star = frame("Star", fuse)
+	star.AnchorPoint = Vector2.new(0.5, 0)
+	star.Position = UDim2.new(0.5, 0, 0, 3)
+	star.Size = UDim2.fromScale(0.62, 0.62)
+	star.ZIndex = 6
+	Icons.draw("Star", star)
+	local three = Kit.outlined("Three", fuse)
+	three.AnchorPoint = Vector2.new(0.5, 1)
+	three.Position = UDim2.new(0.5, 0, 1, -2)
+	three.TextSize = Kit.MIN_TEXT
+	three.Text = "x3"
+	three.ZIndex = 7
 end
 
 local function drawTile(
@@ -595,7 +648,8 @@ local function drawTile(
 
 	-- the tap that puts this pet in the picked slot (or takes it off), under Fuse
 	local tap = tapArea(tile, `Put {group.kind} with the picked slot`)
-	local fuseLow = group.canFuse and LiveFlags.isOn(TIDY_FLAG)
+	local calm = LiveFlags.isOn(FuseCheerRules.CALM_FLAG)
+	local fuseLow = group.canFuse and LiveFlags.isOn(TIDY_FLAG) and not calm
 	if fuseLow then
 		-- (petsTidy, issue 1816) Fuse sits at the tile's bottom edge and the tap stops above it, so the two never
 		-- share a spot
@@ -636,7 +690,9 @@ local function drawTile(
 			"Says",
 			`Fuse three {group.kind} into a star {group.star + 1} {group.kind}`
 		)
-		if LiveFlags.isOn(FUSE_SHOW_FLAG) then
+		if calm then
+			drawFuseCorner(fuse, tile, pic, fuseHeight(s), cellW)
+		elseif LiveFlags.isOn(FUSE_SHOW_FLAG) then
 			-- (fuseShow) gold, with the trade in pictures: "x3", an arrow and the star the pet gets
 			local paint = fuse:FindFirstChildOfClass("UIGradient") :: UIGradient?
 			if paint then
@@ -701,7 +757,9 @@ local function drawTile(
 	if group.count > 1 then
 		local count = words("Count", pic, 20)
 		count.AnchorPoint = Vector2.new(0, 0)
-		count.Position = UDim2.new(1, 0, 0, -4)
+		count.Position = if calm and group.canFuse
+			then UDim2.new(1, 0, 1, -22) -- under the button
+			else UDim2.new(1, 0, 0, -4)
 		count.AutomaticSize = Enum.AutomaticSize.X
 		count.Size = UDim2.fromOffset(0, 26)
 		count.BackgroundTransparency = 0
@@ -1970,6 +2028,7 @@ function PetsWindow.redraw()
 			tostring(LiveFlags.isOn(TIDY_FLAG)),
 			tostring(LiveFlags.isOn(FUSE_SHOW_FLAG)),
 			tostring(LiveFlags.isOn(FUSE_SOFT_FLAG)),
+			tostring(LiveFlags.isOn(FuseCheerRules.CALM_FLAG)),
 			tostring(LiveFlags.isOn(FuseAllRules.FLAG)),
 			tostring(LiveFlags.isOn(Kit.CHIP_FIT_FLAG)),
 			tostring(PetBright.on()),
@@ -2431,6 +2490,10 @@ function PetsWindow.build(root: Instance): Frame
 	end)
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
 		if not window.layer.Visible then
+			local p = parts
+			if p and LiveFlags.isOn(FuseCheerRules.CALM_FLAG) then
+				p.scroll.CanvasPosition = Vector2.zero -- (fuseCalm) it opens at the top of the pets
+			end
 			FuseAllPanel.hide() -- (fuseAll) the confirm never waits behind a closed window
 			if FuseCheer.marked() ~= nil then
 				-- (fuseCheer) nor does the fuse moment, and its ring is off when the window opens again
