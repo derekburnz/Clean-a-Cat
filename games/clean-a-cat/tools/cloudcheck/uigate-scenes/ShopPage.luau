@@ -533,7 +533,7 @@ return {
 					end
 					whole(picked, list, `the controller's first button, {picked.Name},`)
 				end
-				h.UIShim.canvasInScreenPx = false
+				h.UIShim.canvasInScreenPx = nil
 				input.PreferredInput = before
 				h.UIShim.setLastInput(nil)
 			end,
@@ -680,7 +680,14 @@ return {
 				-- scrolled past for a moment: not seen; half a section on screen for a second: seen, once
 				table.clear(heard)
 				local function to(id: string)
-					list.CanvasPosition = Vector2.new(0, list[id].Position.Y.Offset - 8)
+					-- screen px, as Studio counts
+					list.CanvasPosition = Vector2.new(
+						0,
+						list[id].AbsolutePosition.Y
+							- list.AbsolutePosition.Y
+							+ list.CanvasPosition.Y
+							- 8
+					)
 				end
 				to("CatPass")
 				h.UIShim.advance(0.4)

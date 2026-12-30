@@ -38,6 +38,7 @@ local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
+local ScrollPlace = require(script.Parent:WaitForChild("ScrollPlace"))
 
 local FuseCheer = {}
 
@@ -74,20 +75,6 @@ local function frame(name: string, parent: Instance): Frame
 	f.BorderSizePixel = 0
 	f.Parent = parent
 	return f
-end
-
--- screen px per design px at `gui`: every UIScale over it (the window's own and its open's pop)
-local function scaleOver(gui: Instance): number
-	local scale = 1
-	local at: Instance? = gui
-	while at do
-		local own = at:FindFirstChildOfClass("UIScale") :: UIScale?
-		if own and own.Scale > 0 then
-			scale *= own.Scale
-		end
-		at = at.Parent
-	end
-	return scale
 end
 
 -- The colour of the paper `body` stands on: the nearest filled piece over it (the window's card, as the theme has
@@ -309,14 +296,13 @@ local function stand(list: ScrollingFrame)
 		stood = false -- the tile went meanwhile: the window's next mark() stands the list
 		return
 	end
-	local per = scaleOver(list)
+	-- all in screen px, as CanvasPosition is (issue 5343)
 	local at = list.CanvasPosition
-	local top = (tile.AbsolutePosition.Y - list.AbsolutePosition.Y) / per + at.Y
 	local target = FuseCheerRules.scrollFor(
-		top,
-		tile.AbsoluteSize.Y / per,
-		list.AbsoluteWindowSize.Y / per,
-		list.AbsoluteCanvasSize.Y / per,
+		tile.AbsolutePosition.Y - list.AbsolutePosition.Y + at.Y,
+		tile.AbsoluteSize.Y,
+		list.AbsoluteWindowSize.Y,
+		list.AbsoluteCanvasSize.Y,
 		at.Y
 	)
 	if math.abs(target - at.Y) < 0.5 then
@@ -394,7 +380,7 @@ function FuseCheer.show(body: GuiObject, pets: { FuseCheerRules.Pet })
 	markPet, stood = pets[1], false
 	local count = #pets
 	-- the stage's room in design px, as the window stands now
-	local per = scaleOver(body)
+	local per = ScrollPlace.scaleOf(body)
 	local roomW = body.AbsoluteSize.X / per - 2 * PAD
 	local roomH = body.AbsoluteSize.Y / per - 2 * PAD
 	local _, short = Kit.screenScale()
