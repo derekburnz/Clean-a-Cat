@@ -85,6 +85,8 @@ FUNNELS = [
 FIRST_MINUTE = (0.15, 0.30)
 FIRST_THREE = (0.15, 0.25)
 # Our own lines, set before any data was read: the share of players at a funnel step who never reach the next one.
+DEEP = True
+NEW_FROM = "2026-12-30T04"
 ONE_STEP = (0.10, 0.20)
 LOADING = (0.05, 0.15)  # of all sessions: left before the save loaded
 TEN_SECONDS = (0.05, 0.15)  # of first sessions: gone in the first 10 seconds
@@ -1294,6 +1296,44 @@ def read_players(api, now, since, days, say, place="", tally=None):
     # (questTapClaim), or by itself when its card is in plain view (mainQuestPays), so there is no Claim to miss then.
     # wash_v4 holds more players than onboarding and the quests do (read on live 2026-12-28; why is not known). So a drop
     # from paid to first_coins is who is counted, and only one from first_coins to the quest is a quest not counted.
+    if DEEP:  # THROWAWAY: step pairs in chosen windows, against the days before
+        at = lambda text: datetime.strptime(text, "%Y-%m-%dT%H").replace(tzinfo=timezone.utc)
+        whole = now.replace(minute=0, second=0, microsecond=0)
+        spans["xepic"], spans["xbefore"] = (at("2026-12-28T14"), whole), (at("2026-12-25T14"), at("2026-12-28T14"))
+        spans["xnew"], spans["xold"] = (at(NEW_FROM), whole), (at("2026-12-28T14"), at(NEW_FROM))
+
+        def pairs(when, name, only):
+            rows = [one for one in funnel(when, name, **only) if one[0].isdigit()]
+            return {label: (max(here - there, 0), here, step) for (_, _, here), (step, label, there) in zip(rows, rows[1:])}
+
+        def size(mine, theirs):
+            far = mine[0] / max(mine[1], 1) - theirs[0] / max(theirs[1], 1)
+            return ("same" if abs(far) < .01 else "hair" if abs(far) < .02 else "little" if abs(far) < .05 else "clear" if abs(far) < .1 else "far") + ("" if abs(far) < .01 else "+" if far > 0 else "-")
+
+        def told(words, name, only, label, blocks, base):
+            out = []
+            theirs = pairs(base, name, only).get(label, (0, 0, "0"))[:2]
+            for key in blocks:
+                mine = pairs(key, name, only).get(label, (0, 0, "0"))[:2]
+                word = against(*mine, *theirs).split(" ")[0]
+                out.append("few" if word == "too" else size(mine, theirs) + ("!" if word != "no" else ""))
+            say(f"- DEEP {words} {safe(name)} {safe(label)}: {' '.join(out)}")
+
+        spans["day"] = (at("2026-12-29T14"), at("2026-12-30T03"))
+        nights, late, hours = [], [], []
+        for d in (26, 27, 28, 29, 30):
+            spans[f"n{d}"] = (at(f"2026-12-{d}T03"), at(f"2026-12-{d}T08"))
+            nights.append(f"n{d}")
+        for h in range(0, 9):
+            a = at("2026-12-30T00") + h * hour
+            if a + hour <= whole:
+                spans[f"h{h}"] = (a, a + hour)
+                hours.append(f"h{h}")
+        for name, label in (("onboarding_v4", "helpers_opened"), ("onboarding_v4", "helper_hired"), ("onboarding_v4", "cat2_taken"), ("onboarding_v4", "cat2_in_tub"), ("onboarding_v4", "cat2_paid"), ("onboarding_v4", "play_gift_taken"), ("onboarding_v4", "shampoo_bought"), ("onboarding_v4", "shampoo_used"), ("onboarding_v4", "cat3_taken"), ("goals_v4", "hire_jo"), ("goals_v4", "use_bubble_shampoo"), ("quest_steps_v1", "q3_supplies_opened"), ("quest_steps_v1", "q3_done_use_shampoo")):
+            told("nights 26 to 30", name, {}, label, nights, "day")
+            told("hours 7PM on", name, {}, label, hours, "day")
+        for one in ("iOS", "Android", "Windows"):
+            told(f"nights {one}", "onboarding_v4", {"Platform": [one]}, "cat2_taken", nights, "day")
     check("One wash paid but not in the onboarding funnel", between("paid", "coins", ONE_STEP))
     check("One wash paid but first quest not counted", between("coins", "two", ONE_STEP))
     check("Played three minutes, first quest not counted", between("three_minutes", "two", ONE_STEP))
@@ -1921,6 +1961,8 @@ def main():
     if "--selftest" in sys.argv[1:]:
         selftest()
         return
+    global DEEP
+    DEEP = True
     universe, key = os.environ.get("UNIVERSE_ID", ""), os.environ.get("ROBLOX_ANALYTICS_KEY", "")
     if not universe.isdigit() or not key:
         sys.exit("UNIVERSE_ID and ROBLOX_ANALYTICS_KEY must be set.")
