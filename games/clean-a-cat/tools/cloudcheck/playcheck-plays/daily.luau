@@ -130,6 +130,7 @@ function Play.run()
 	-- (dayTwoSure, issue 5297) a new player is promised the Epic pet, leaves, and is back the next day: one claim gives
 	-- it, day 1 claimed before or not. The night is the save set one day back, with the calendar's own time zone.
 	local ReturnGiftRules = shared("ReturnGiftRules")
+	local BurstRules = shared("RewardBurstRules")
 	for index, case in { { tz = 0 }, { tz = -8 }, { tz = 13 }, { tz = -5, claims = true } } do
 		local id = 520 + index
 		local who = `next day {index}`
@@ -170,10 +171,20 @@ function Play.run()
 		local pet = back:save().pets[after.pets]
 		expect(pet ~= nil and pet.kind == "Dragon", `{who}: the Epic pet`, pet and pet.kind)
 		expect(back:save().checkin.days == 2, `{who}: day 2 is taken`)
+		-- one notice, the pet's big pop-up: a crate named in it would make it a small note (crateNotes, issue 5137)
+		local pops = {}
+		for _, text in back.notices do
+			if string.find(text, "Dragon", 1, true) then
+				table.insert(pops, text)
+			end
+		end
+		local said = pops[1] or ""
+		expect(#pops == 1 and BurstRules.isClaim(said, "info", math.huge), `{who}: one claim pop-up`, #pops, said)
+		expect(string.find(string.lower(said), "crate", 1, true) == nil, `{who}: the pet's pop-up names no crate`, said)
 		back:leave()
 		task.wait(2)
 	end
-	atLeast("checks", 7 * 19 + 4 * 7)
+	atLeast("checks", 7 * 19 + 4 * 9)
 end
 
 return Play

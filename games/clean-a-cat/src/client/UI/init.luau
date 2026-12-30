@@ -745,6 +745,13 @@ function UI.init()
 		for _, name in { GiftRules.LIT_ATTRIBUTE, GiftRules.CLAIMED_ATTRIBUTE } do
 			Players.LocalPlayer:GetAttributeChangedSignal(name):Connect(giftAlert)
 		end
+		-- (packAfterGift, issue 5143) the gift's tab also comes into a Rewards window that is open already
+		Players.LocalPlayer:GetAttributeChangedSignal(GiftRules.LIT_ATTRIBUTE):Connect(function()
+			if LiveFlags.isOn("packAfterGift") then
+				giftAlert() -- first: the new tab takes its "!" from it, and no order of two handlers is promised
+				WindowTabs.grow()
+			end
+		end)
 		for _, flag in { GiftRules.FLAG, GroupStandRules.OPEN_FLAG } do
 			ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 				:Connect(giftAlert)
