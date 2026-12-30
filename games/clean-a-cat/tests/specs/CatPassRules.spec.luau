@@ -1054,16 +1054,13 @@ return function()
 			expect(#CatPassRules.giveBack(pass)).to.equal(0)
 		end)
 
-		it(
-			"gives nothing for the free track, whose winter looks came in place of its own",
-			function()
-				local pass = claimedAll()
-				CatPassRules.giveBack(pass)
-				for _, look in SEASON.free do
-					expect(pass.items[`{look.kind}:{look.item}`]).to.equal(nil)
-				end
+		it("gives nothing for the free track, whose winter looks came in place of its own", function()
+			local pass = claimedAll()
+			CatPassRules.giveBack(pass)
+			for _, look in SEASON.free do
+				expect(pass.items[`{look.kind}:{look.item}`]).to.equal(nil)
 			end
-		)
+		end)
 
 		it("gives only what is missing, for claimed levels, and changes nothing else", function()
 			local rewards = CatPassRules.rewards(SEASON, CatPassRules.PAID, nil, false, nil, false)
