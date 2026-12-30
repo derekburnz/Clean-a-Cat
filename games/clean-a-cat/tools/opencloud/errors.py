@@ -114,7 +114,7 @@ def text_fits(one):
     shape = re.compile(r"- (?:TEXTS newest [0-9]+|TOTAL|TEXT v[0-9?None]+ (?:client|server|other) (?:error|warning|other): (?P<w>[a-z0-9' ]*))(?: \| (?:since [0-9]+|newest|last hour|older): (?:none|under 1 in 100? h|under 1 in 1 h|1 to 5 an h|over 5 an h))*")
     fits = shape.fullmatch(one)
     clump = re.compile(r"- CLUMP (?:animation|sound|asset|all kinds together)(?: by (?:OperatingSystem|Platform))?: (?:in (?:one|two|a few|many) half hours, the top two hold (?:nearly all|most|some)|share a half hour|share none|mostly(?: (?:iOS|Android|Windows|OSX|PlayStation|Xbox|Phone|Tablet|Computer|Console|Desktop|unread))* ?)")
-    if clump.fullmatch(one):
+    if re.fullmatch(r"- LIMIT [0-9]{2}:[03]0 (?:few|some|many|very many)", one) or clump.fullmatch(one):
         return True
     return one == "- (a line of another shape, not shown)" or bool(fits) and set((fits["w"] or "").split()) <= set(TW.split())
 
@@ -256,6 +256,15 @@ def read(api, place, now, days, version, files, say):
             ok = set(TW.split())
             ws = [x for x in ws if x in ok][:40]
             tellt(f"- TEXT v{one.get('firstSeenPlaceVersion')} {low(one.get('logSource'), 'client', 'server')} {low(one.get('logSeverity'), 'error', 'warning')}: {' '.join(ws)} | since {version}: {rate(still.get(i, 0), np)} | newest: {rate(newest.get(i, 0), zp)} | last hour: {rate(last.get(i, 0), lp)} | older: {rate(was.get(i, 0), op)}")
+        limit_ids = [str(o.get("id")) for o in details(api, place, hashes[:MOST], start, now) if "sent too many events" in str(o.get("message"))]
+        if limit_ids:
+            slots = {}
+            for g in api.ask({"metric": "ErrorCount", "granularity": "HalfHour", "breakdown": ["PlaceVersion"], "filter": [here, {"dimension": "MessageHash", "values": limit_ids, "operation": "In"}], "startTime": stamp(start), "endTime": stamp(now)}):
+                for pt in g.get("dataPoints") or []:
+                    if (pt.get("value") or 0) > 0:
+                        slots[pt["time"][11:16]] = slots.get(pt["time"][11:16], 0) + pt["value"]
+            for slot, n in sorted(slots.items()):
+                tellt(f"- LIMIT {slot} {'few' if n < 5 else 'some' if n < 50 else 'many' if n < 500 else 'very many'}")
         group = {}
         for o in details(api, place, hashes[:MOST], start, now):
             m = str(o.get("message") or "").lower()
