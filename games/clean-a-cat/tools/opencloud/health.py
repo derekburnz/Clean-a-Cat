@@ -65,6 +65,10 @@ GOALS = ("goals_v2", "goals_v3", "goals_v4")
 SHOPS = ("shop_v1", "shop_v2")
 # The onboarding funnel under both names. The first 25 steps are the same (OnboardingV4Rules).
 RECAP_STEP, PAID_STEP, HIRED_STEP = "25", "26", "29"  # onboarding_v4's own numbers (OnboardingV4Rules)
+# onboarding_v4 wants the second cat right after the hire. With shampooOn (live since 2026-12-29T23:23) no Main Quest needs
+# one: all ten can be done on the first two washes. So whoever does quests first waits before this step and is not lost
+# (issue 5352). Where players stop after the hire: goals_v4 and quest_steps_v1.
+SECOND_CAT = "cat2_taken"
 ONBOARDINGS = ("onboarding_v3", "onboarding_v4")
 # The funnels the game sends (library/areas/growth/playbooks/funnels.md). Two names: one or the other runs.
 FUNNELS = [
@@ -85,7 +89,6 @@ FUNNELS = [
 FIRST_MINUTE = (0.15, 0.30)
 FIRST_THREE = (0.15, 0.25)
 # Our own lines, set before any data was read: the share of players at a funnel step who never reach the next one.
-DEEP = False  # THROWAWAY
 ONE_STEP = (0.10, 0.20)
 LOADING = (0.05, 0.15)  # of all sessions: left before the save loaded
 TEN_SECONDS = (0.05, 0.15)  # of first sessions: gone in the first 10 seconds
@@ -513,13 +516,7 @@ def read_players(api, now, since, days, say, place="", tally=None):
             wanted += [{"dimension": cut, "values": values, "operation": "In"} for cut, values in only.items()]
             start, end = spans[when]
             body = {"metric": metric, "granularity": "OneHour", "breakdown": [by], "filter": wanted}
-            for go in range(4):
-                try:
-                    found = by_key(api.ask({**body, "startTime": stamp(start), "endTime": stamp(end)}))
-                    break
-                except ApiError as error:
-                    if go == 3 or "HTTP 5" not in str(error):
-                        raise
+            found = by_key(api.ask({**body, "startTime": stamp(start), "endTime": stamp(end)}))
             kept[key] = {value: total for value, (_, total) in found.items()}
         return kept[key]
 
@@ -534,58 +531,6 @@ def read_players(api, now, since, days, say, place="", tally=None):
             found = by_key(api.ask({**body, "startTime": stamp(start), "endTime": stamp(end)}))
             kept[key] = [(step, *found[step]) for step in sorted(found, key=step_order)]
         return [one for one in kept[key] if last is None or (one[0].isdigit() and int(one[0]) <= last)]
-
-    if DEEP:  # THROWAWAY: from the first recap to the second cat as one stretch, in words
-        at = lambda text: datetime.strptime("2026-12-" + text, "%Y-%m-%dT%H").replace(tzinfo=timezone.utc)
-        whole = now.replace(minute=0, second=0, microsecond=0)
-        spans.update(
-            before3=(at("26T17"), at("29T15")), night=(at("30T02"), at("30T08")), nightbefore=(at("29T02"), at("29T08")),
-            morning=(at("30T08"), whole), morningbefore=(at("29T08"), at("29T15")),
-            fresh=(at("30T00"), whole),
-        )
-        PAIRS = (
-            ("first_recap_closed", "helper_hired"), ("first_recap_closed", "cat2_taken"), ("first_recap_closed", "cat2_paid"),
-            ("customer_at_door", "cat2_taken"), ("joined", "cat2_paid"), ("helper_hired", "cat2_taken"), ("helper_hired", "cat2_paid"),
-        )
-
-        def size(mine, theirs):
-            far = mine[0] / max(mine[1], 1) - theirs[0] / max(theirs[1], 1)
-            return ("same" if abs(far) < .01 else "hair" if abs(far) < .02 else "little" if abs(far) < .05 else "clear" if abs(far) < .1 else "far") + ("" if abs(far) < .01 else "+" if far > 0 else "-")
-
-        def told(mine, theirs):
-            word = against(*mine, *theirs).split(" ")[0]
-            return "few" if word == "too" else size(mine, theirs) + ("!" if word != "no" else "")
-
-        def lost(when, one, two, name="onboarding_v4", **only):
-            counts = {label: players for _, label, players in funnel(when, name, **only)}
-            return max(counts.get(one, 0) - counts.get(two, 0), 0), counts.get(one, 0)
-
-        def ratio(when, **only):  # of those who hired, how many did each: a quest against the second cat, in words
-            quests = {label: players for _, label, players in funnel(when, "goals_v4", **only)}
-            steps = {label: players for _, label, players in funnel(when, "onboarding_v4", **only)}
-            taken = steps.get("cat2_taken", 0)
-            if taken < FEW:
-                return "few"
-            words = []
-            for quest in ("use_bubble_shampoo", "build_second_tub", "claim_daily_gift", "open_a_crate"):
-                share = quests.get(quest, 0) / taken
-                words.append(f"{quest} {'far fewer' if share < .5 else 'fewer' if share < .9 else 'as many' if share < 1.1 else 'more' if share < 1.5 else 'far more'}")
-            return ", ".join(words)
-
-        for system in ({}, {"OperatingSystem": ["Android"]}, {"OperatingSystem": ["iOS"]}):
-            who = system.get("OperatingSystem", ["all"])[0]
-            for when in ("before3", "night", "morning"):
-                try:
-                    say(f"- DEEP {who} {when}: against those who took the second cat, did the quest: {ratio(when, **system)}")
-                except ApiError as error:
-                    say(f"- DEEP {who} {when}: refused {error}")
-            for two in ("use_bubble_shampoo", "build_second_tub", "claim_daily_gift"):
-                try:
-                    said = [f"{a} against {b} {told(lost(a, 'hire_jo', two, 'goals_v4', **system), lost(b, 'hire_jo', two, 'goals_v4', **system))}" for a, b in (("fresh", "before3"), ("night", "nightbefore"), ("night", "before3"), ("morning", "before3"))]
-                    say(f"- DEEP {who} lost hire_jo to {two}: " + " | ".join(said))
-                except ApiError as error:
-                    say(f"- DEEP {who} {two}: refused {error}")
-        return failed
 
     def gift_joins():
         """Whether the server has seen players in the group after the gift's Join, tile or not (GiftService)."""
@@ -726,14 +671,15 @@ def read_players(api, now, since, days, say, place="", tally=None):
 
         return work
 
-    def lost_most(name, first=1, names=8):
-        """The steps of a funnel that lose the most players, most first: the biggest gap by players, not by share."""
+    def lost_most(name, first=1, names=8, but=()):
+        """The steps of a funnel that lose the most players, most first: the biggest gap by players, not by share.
+        `but`: steps left out, as a gap before them is not players lost."""
 
         def work():
             steps = [one for one in funnel("since", name) if one[0].isdigit() and int(one[0]) >= first]
             if not steps or steps[0][2] < FEW:
                 return NO_DATA
-            lost = {label: here - there for (_, _, here), (_, label, there) in zip(steps, steps[1:]) if here > there}
+            lost = {label: here - there for (_, _, here), (_, label, there) in zip(steps, steps[1:]) if here > there and label not in but}
             chance = "" if steps[0][2] >= SOME else " (few players so partly chance)"
             top = sorted(lost, key=lambda label: (-lost[label], label))[:names]
             whole = sum(lost.values())
@@ -1334,7 +1280,7 @@ def read_players(api, now, since, days, say, place="", tally=None):
     check("First minute by ad word", ad_words(JOINED, ONE_MINUTE))
     check("Minutes one to three by ad word", ad_words(ONE_MINUTE, THREE_MINUTES))
     check("Play time, mark by mark", path("playtime_v3", last=10))
-    check("Steps that lose the most players (onboarding_v4)", lost_most("onboarding_v4"))
+    check("Steps that lose the most players (onboarding_v4)", lost_most("onboarding_v4", but=(SECOND_CAT,)))
     check("Marks of play time that lose the most players", lost_most("playtime_v3"))
     check("Main quests that lose the most players (goals_v4)", lost_most("goals_v4"))
     # visit_v1 to its tenth minute (step 11): the marks after it are long stretches that lose many on a good day too.
@@ -1342,8 +1288,10 @@ def read_players(api, now, since, days, say, place="", tally=None):
         check(f"{label}, minute by minute (visit_v1)", path("visit_v1", last=11, CustomField2=[session]))
     for name in ONBOARDINGS:
         check(f"Opening and first customer in {name}, step by step", path(name, last=25))
-    # From first_recap_closed (25) to the second cat's recap (39), where half of the new players were lost.
-    check("First recap to the second cat (onboarding_v4)", path("onboarding_v4", first=25, last=39))
+    # From first_recap_closed (25) to the hire (29), then the second cat's wash from the cat taken (30) to its recap (39).
+    # Not across the two: SECOND_CAT.
+    check("First recap to the hire (onboarding_v4)", path("onboarding_v4", first=25, last=int(HIRED_STEP)))
+    check("The second cat's wash, once taken (onboarding_v4)", path("onboarding_v4", first=30, last=39))
     check("After the first recap, against before (onboarding_v4)", after_recap)
     check("Hire Jo after the first wash, against its pass mark (goals_v4)", hired_jo)
     check("Spa open but no goal card", between("spa", "card", ONE_STEP))
@@ -1977,8 +1925,6 @@ def selftest():
 
 
 def main():
-    global DEEP
-    DEEP = "--selftest" not in sys.argv
     if "--selftest" in sys.argv[1:]:
         selftest()
         return
