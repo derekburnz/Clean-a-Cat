@@ -10,6 +10,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local CheckinRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CheckinRules"))
 local GoAffordRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GoAffordRules"))
 local GuideRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GuideRules"))
@@ -84,8 +85,9 @@ local function neverShort(_kind: string, _id: string): boolean
 	return false -- a hire step's target is a helper, never a Build row
 end
 
--- (switch recapHire, issue 5168) Whether the card shows "Hire Jo!" now.
-local function canHire(): boolean
+-- (switch recapHire, issue 5168) The quest's own button on the card now: "Hire Jo!", (recapDaily, issue 5354) "Daily
+-- gift!" while one can be claimed, or none.
+local function questWay(): RecapHireRules.Way?
 	local player = Players.LocalPlayer
 	local step = GuideRules.stepNow(player:GetAttribute(GuideRules.AT_ATTRIBUTE), LiveFlags.isOn)
 	local id = if step then step.id else nil
@@ -95,7 +97,11 @@ local function canHire(): boolean
 	return RecapHireRules.wanted(
 		id,
 		attribute(GuideRules.READY_ATTRIBUTE),
-		GoAffordRules.waits(id, attribute, neverShort, LiveFlags.isOn),
+		GoAffordRules.waits(id, attribute, neverShort, LiveFlags.isOn)
+			or (
+				id == RecapHireRules.DAILY.step
+				and attribute(CheckinRules.READY_ATTRIBUTE) == nil
+			),
 		LiveFlags.isOn
 	)
 end
@@ -125,10 +131,11 @@ local function show(recap: any, nextCat: () -> ())
 		-- (switch nextCatCarry, issue 3127) Next cat on a customer's recap also fetches the next cat to the tub
 		-- (CarryController); CarryController checks the switch. Not on Suds's naming card. (washUiFixes, issue 3166)
 		-- the X only closes: the tub stays empty and the player takes any counter cat themselves.
+		local opens = RecapHireRules.opens(how)
 		local fetches = WashUiFixesRules.fetches(how, LiveFlags.isOn(WashUiFixesRules.FLAG))
 		-- (switch recapPick, issue 3195) a tap on a waiting cat's face: the same fetch, to that cat's place
 		-- (switch recapClaim, issue 3333) Claim! only closes the card: no walk. A face tap still fetches that cat.
-		fetches = RecapClaimRules.fetches(how, fetches) and how ~= RecapHireRules.HOW
+		fetches = RecapClaimRules.fetches(how, fetches) and opens == nil
 		if carry and not recap.mascot and fetches then
 			carry.fetchNext(pick)
 		end
@@ -169,9 +176,9 @@ local function show(recap: any, nextCat: () -> ())
 		else
 			onward()
 		end
-		-- (recapHire) the player's own tap on "Hire Jo!": Helpers, with the guide's arrow on Hire
-		if how == RecapHireRules.HOW then
-			UI.open(RecapHireRules.WINDOW)
+		-- (recapHire, recapDaily) the player's own tap on the quest's button: its window, with the guide's arrow inside
+		if opens then
+			UI.open(opens)
 		end
 	end)
 end
@@ -180,7 +187,7 @@ function RecapController.Start()
 	if carry then
 		UI.setRecapPickReady(carry.pickReady) -- (recapPick) only a cat out of its crate gets a face
 	end
-	UI.setRecapHire(canHire)
+	UI.setRecapHire(questWay)
 	ClaimCoins.start(UI, function(): boolean
 		return ClaimCoinsRules.on(LiveFlags.isOn)
 	end)
