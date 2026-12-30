@@ -73,6 +73,21 @@ Creator Hub: Analytics > Funnels, pick the tab by name, about a day late; View E
 
 `return_v2`'s day steps, `build_collected` and `checkin_day_2` count the UTC day a session began on, never the clock inside it (issue 4358). In builds up to live 118 a first session played past midnight UTC (7 PM Eastern) logged day_2 without the player ever leaving, so day_2 reads too high there: use Creator Hub > Retention for day 1 on those builds.
 
+## Who comes back the next day: return_who (switch returnWho, issue 5300)
+`return_v2` counts every new save since the start of a reading, also those who joined today and have had no night yet, so it reads too low and cannot tell a better day from a worse one. `return_who` can. It is a custom event kept in our own counts (`EventTally_v1`, needs `eventTally`), rules in `ReturnWhoRules`, sent by `ReturnWhoService`.
+
+| Field | Words |
+|---|---|
+| 1 | `first_day`: a new save's first day, as the player leaves. `taken_back`: they came again the same day and left with other words, so the count before goes away. `next_day`: they came back the next day, once |
+| 2 | the first day: `under_3m`, `3_10m` or `over_10m` of play, `gift` or `no_gift` (a daily gift claimed), `helper` or `no_helper` (one hired), such as `3_10m-gift-no_helper`. The return carries the same words |
+| 3 | `same_day`, or `after_midnight` when it was sent a day after the one it belongs to |
+
+- The new players of a day are `first_day` less `taken_back`. Days are UTC and a visit counts on the day it began, so playing past midnight (7 PM Eastern) is no return.
+- **Read it with `health.yml`, `since` the minute of the change, `days` 8 or more.** Lines "New players who came back the next day" and one for each word. A first day counts only once its next day is over, so the first answer comes two to three days after the change.
+- The day of the change is on neither side, unless it came in its first or last three hours. A first day before the change whose next day was after it is left out too. So `days` 3 leaves only a day or two before.
+- "Than of the others" says who comes back more, not why: a player who likes the game plays longer and claims the gift too. What a fix did is the "than before" half.
+- The days of a push read a little low: a player who comes back to a server without this code is not counted as back. The same for a server that stops before it could save.
+
 ## The live funnel set (switch cleanFunnels, issues 2356 and 2304)
 Derek, 2026-12-08: "the funnels you uploaded were too dev". Ten funnels ran side by side (v1 and v2 copies of onboarding, playtime, wash and return), which is Roblox's whole daily limit of ten. With `cleanFunnels` on the game sends six, one of each kind, modelled on Catch a Cat Cafe's newest (its `onboarding_v9` and `playtime_v1`): `onboarding_v3`, `playtime_v3`, `wash_v2`, `shop_v1`, `starter_v1`, `return_v2`. The copies (`onboarding_v1`, the built in Onboarding funnel that onboarding_v2 used, `playtime_v1`, `playtime_v2`, `wash_v1`, `return_v1`) stop; their old data stays. Switch order and the live check: `docs/growth/go-live/cleanFunnels.md`.
 
@@ -134,7 +149,7 @@ Side events with it: `step_time` (value the seconds played to reach each onboard
 ## Reading a funnel
 - From the cloud, in words and with no number: `health.yml` with `since` set to the UTC minute of an ad start, a publish or a switch (issue 4472). It lays the funnels side by side, so it also shows what one funnel hides. Seen 2026-12-25: funnels answer the same day, while sessions, joins and custom events (`session_end`, `quit_point`, `stuck`) come about a day late.
 - **Custom events can stop with no error.** Seen 2026-12-27: live had none after December 24 UTC, all names at once, while the funnels went on and the code that sends them had not changed (issue 4826). `health.yml` with `since` says the newest day of each ("Newest day of the custom events"). Look at that line before you read "not enough data yet" as "nobody did it".
-- **Our own counts** (switch `eventTally`, issue 4826) stand in while Roblox shows none. The server also counts `session_end`, `leave_where`, `quit_point`, `quit_when`, `shop_visit`, `shop_tab`, `shop_tap`, `purchase_step` (issue 5154) and `step_time` (only `joined`) in our DataStore `EventTally_v1`, an entry for each UTC hour, with no name or id.
+- **Our own counts** (switch `eventTally`, issue 4826) stand in while Roblox shows none. The server also counts `session_end`, `leave_where`, `quit_point`, `quit_when`, `shop_visit`, `shop_tab`, `shop_tap`, `purchase_step` (issue 5154), `notify_join`, `come_back` (issue 5299: `sent`, `refused` or `retry` with the kind of message, and `joined` with `as_said` or `differs`; only in our store) and `step_time` (only `joined`) in our DataStore `EventTally_v1`, an entry for each UTC hour, with no name or id.
   - `health.yml` with `since` reads both and takes, for each event and side, the one that holds more. The line "Our own counts of the custom events" says which events came from ours. They are minutes old, not a day.
   - They start when the switch goes on in live, on servers with that build. Nothing before that comes back, so "before" can still say too few players: the days from 2026-12-25 to that push are lost unless Roblox repairs them.
   - Only counts are kept, not values: average minutes, `stuck`, `build_wait` and `gift_step` still need Roblox.
@@ -236,6 +251,8 @@ Its steps, checked against the goals players get on 2026-12-25 (issue 4533; `Sha
 - A menu counts only while its quest is on the card. A build counts as done once it stands: with `buildInstant` off that takes its timer too.
 - `event_v1` stops while it is on. Leave out the day it goes on: Roblox counts the ten funnels by the UTC day.
 - In words: `health.yml` with `since`, lines "Steps inside the ten quests".
+
+On in live since 2026-12-29 23:27 UTC (version 135); the first whole day is 2026-12-30. On live Spa Level 2 is free, so `q9_enough_coins` always comes together with `q9_shown`: the space between them says nothing.
 
 **claim_wait** (switch `claimWait`, issue 4486) says why a quest is not counted. One custom event a finished main quest: value the seconds it waited in that visit, field 1 the quest's id, field 2 `claimed` or `left`. Many `left` on `wash1` are players who quit with the first Claim in front of them; a high average on `claimed` is a Claim that is not seen.
 

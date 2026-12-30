@@ -138,12 +138,14 @@ end
 -- The color of damp fur: darker and a little cool. Fur too dark to darken gets a wet sheen instead, so it shows on a
 -- black cat too.
 DryPatchRules.COOL = Color3.fromRGB(92, 122, 158)
+DryPatchRules.BLUE = Color3.fromRGB(120, 178, 225) -- on pale fur: only darkened, it looked like grey markings (Studio look)
 function DryPatchRules.damp(fur: Color3): Color3
 	local light = 0.299 * fur.R + 0.587 * fur.G + 0.114 * fur.B
 	if light < 0.3 then
 		return fur:Lerp(DryPatchRules.COOL, 0.3)
 	end
-	return Color3.new(fur.R * 0.74, fur.G * 0.74, fur.B * 0.74):Lerp(DryPatchRules.COOL, 0.14)
+	local wet = Color3.new(fur.R * 0.74, fur.G * 0.74, fur.B * 0.74):Lerp(DryPatchRules.COOL, 0.14)
+	return wet:Lerp(DryPatchRules.BLUE, 0.35 * math.clamp((light - 0.6) / 0.3, 0, 1))
 end
 
 return DryPatchRules

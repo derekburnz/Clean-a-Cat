@@ -22,16 +22,23 @@ local EventTallyService = {}
 local hours: { [string]: EventTallyRules.Counts } = {} -- not in the store yet, by UTC hour
 local flushing = false
 
-local function count(player: Player, name: string, _value: number?, fields: { string }?)
-	if EventTallyRules.EVENTS[name] == nil or not LiveFlags.isOn(EventTallyRules.FLAG) then
+-- One more of event `name`. Also for what happens with no player here to send it for (NotifyService's come_back).
+function EventTallyService.add(name: string, fields: { string }?, device: string)
+	if not LiveFlags.isOn(EventTallyRules.FLAG) then
 		return
 	end
-	local row = EventTallyRules.row(name, fields, FunnelService.deviceOf(player))
+	local row = EventTallyRules.row(name, fields, device)
 	if row == nil then
 		return
 	end
 	local hour = EventTallyRules.hourKey(os.time())
 	hours[hour] = EventTallyRules.merge({ counts = hours[hour] }, { [row] = 1 }).counts
+end
+
+local function count(player: Player, name: string, _value: number?, fields: { string }?)
+	if EventTallyRules.EVENTS[name] ~= nil and LiveFlags.isOn(EventTallyRules.FLAG) then
+		EventTallyService.add(name, fields, FunnelService.deviceOf(player))
+	end
 end
 
 local function write(hour: string, counts: EventTallyRules.Counts): boolean

@@ -13,7 +13,7 @@ SINCE (a UTC minute such as 2026-12-25T02:57) reads the new players instead (iss
 and how far they get, against the DAYS before it. The funnels arrive the same day (seen 2026-12-25); sessions, joins and
 custom events come about a day late. For the events we count ourselves (issue 4826, Tally) it reads our own store when that
 holds more than Roblox does; that needs TALLY_KEY (scope universe-datastores.objects:read). It also says who leaves first (issue 4693) and which Shop tabs are viewed and tapped
-(issue 4610).
+(issue 4610), and which new players come back the next day (issue 5300, only in our own store).
 """
 
 import http.client
@@ -134,8 +134,16 @@ SHORT_VISITS = 0.6  # a country's visits are short under this share of everyone'
 # The custom events whose newest day is named: they stopped arriving once with nothing in the log to show it (issue 4686).
 ARRIVING = ("session_end", "step_time", "quit_point", "shop_visit")
 # The events our own store counts too (EventTallyRules.EVENTS; the self test holds the two together).
-TALLIED = ("session_end", "leave_where", "quit_point", "quit_when", "shop_visit", "shop_tab", "shop_tap", "purchase_step", "step_time")
-
+TALLIED = ("session_end", "leave_where", "quit_point", "quit_when", "shop_visit", "shop_tab", "shop_tap", "purchase_step", "come_back", "notify_join", "step_time", "return_who")
+NEXT_DAY = (  # the words of a first day in return_who (ReturnWhoRules.words), and how a line says them
+    ("under_3m", "played under three minutes"),
+    ("3_10m", "played three to ten minutes"),
+    ("over_10m", "played over ten minutes"),
+    ("gift", "daily gift claimed"),
+    ("no_gift", "daily gift not claimed"),
+    ("helper", "helper hired"),
+    ("no_helper", "no helper hired"),
+)
 
 # What a refusal is about: these words are looked for in Roblox's answer and only they are printed, never its text.
 REASONS = (
@@ -762,6 +770,27 @@ def read_players(api, now, since, days, say, place="", tally=None):
         used = [name for name in TALLIED if ours("since", name)]
         return f"arriving, {last}; read from it: {', '.join(used) or 'none, Roblox has as many'}"
 
+    def come_back():
+        """The daily come back message (switch comeBackReal, issue 5299): only our own store has it."""
+        def said(by, **only):
+            return tally.counts(*spans["since"], "come_back", by, only)
+
+        became, joined = said("CustomField1"), said("CustomField2", CustomField1=["joined"])
+        sent = said("CustomField2", CustomField1=["sent"])
+        if joined.get("differs"):
+            return f"{BAD}: a join paid something else than the message said, turn comeBackReal off"
+        if not sent:
+            if became.get("retry") or became.get("refused"):
+                return f"{BAD}: none went out, Roblox took none"
+            return f"{NO_DATA}, the first is due a day after a player leaves"
+        kinds = " and ".join(word for key, word in (("comeBack", "coins"), ("gift_ready", "gift")) if sent.get(key))
+        taps = events("since", "notify_join", "CustomField1")
+        parts = [f"{LOOK if became.get('retry', 0) > sum(sent.values()) else OK}: going out ({kinds})"]
+        parts.append("refused for some players" if became.get("refused") else "none refused")
+        parts.append("joins pay what it said" if joined.get("as_said") else "nobody it was sent to is back yet")
+        parts.append("tapped" if taps.get("comeBack") or taps.get("gift_ready") else "no tap seen yet")
+        return "; ".join(parts)
+
     def joins():
         rates = {}
         for when, (start, end) in spans.items():
@@ -926,6 +955,47 @@ def read_players(api, now, since, days, say, place="", tally=None):
                 found.setdefault(name, []).extend(numbers([one]))
             kept[key] = found
         return kept[key]
+
+    def nights():
+        """(issue 5300) {side: {the words of a first day: [new players, those of them who came back the next day]}}, from
+        return_who (src/shared/ReturnWhoRules.luau). A first day counts once its next day is over, so a player who joined
+        today is not one who stayed away; before the change it counts when that next day was over by then too."""
+        read_from = spans["before"][0]
+        begin = {"since": after, "before": read_from.replace(hour=0) + day * bool(read_from.hour)}
+        end = {"since": now - hour, "before": until}  # an hour for the servers to write their last counts
+        sides = {"since": {}, "before": {}}
+        for at, rows in tally.hours.items() if tally else ():
+            for (name, what, words, late, _), count in rows:
+                if name != "return_who":
+                    continue
+                joined = at.replace(hour=0) - day * ((what == "next_day") + (late == "after_midnight"))
+                for when, side in sides.items():
+                    if begin[when] <= joined and joined + 2 * day <= end[when]:
+                        side.setdefault(words, [0, 0])[what == "next_day"] += -count if what == "taken_back" else count
+        return sides
+
+    def came_back(word=None):
+        """Whether more new players came back the next day than before; with `word`, those whose first day has it, and
+        against the others."""
+
+        def work():
+            def total(side, with_word=True):
+                found = [pair for words, pair in side.items() if word is None or (word in words.split("-")) == with_word]
+                return sum(back for _, back in found), sum(new for new, _ in found)
+
+            sides = nights()
+            part, whole = total(sides["since"])
+            if whole < FEW:
+                return f"{NO_DATA}, a first day counts once its next day is over"
+            old, old_whole = total(sides["before"])
+            told = against(part, whole, old, old_whole) if old_whole else "not counted before"
+            if word is None:
+                return told
+            others = {"more than before": "more", "fewer than before": "fewer", "no clear change from before": "about as many"}
+            said = others.get(against(part, whole, *total(sides["since"], False)))
+            return f"{said + (' as of the others' if said.startswith('about') else ' than of the others') if said else 'too few others to compare'}; {told}"
+
+        return work
 
     def lost_by(when, second, by=None):
         """({the breakdown's value: new players gone before `second` of their first session}, {it: all of them})."""
@@ -1167,6 +1237,7 @@ def read_players(api, now, since, days, say, place="", tally=None):
     check("Newest day of the custom events", arrived)
     if tally:
         check("Our own counts of the custom events", own_counts)
+        check("The daily come back message (comeBackReal)", come_back)
     check("Ads (not how well they do)", ads)
     say("### Errors since then")
     check("Server crashes", server_crashes)
@@ -1246,6 +1317,9 @@ def read_players(api, now, since, days, say, place="", tally=None):
     check("Group joins (group_v1)", lambda: group_word({step: (name, n) for step, name, n in funnel("since", "group_v1")}))
     check("Winter Bells (event_v1)", path("event_v1"))
     check("Coming back (return_v2, day_2 needs a night first)", path("return_v2"))
+    check("New players who came back the next day (return_who)", came_back())
+    for word, label in NEXT_DAY:
+        check(f"Came back the next day, {label}", came_back(word))
     check("The path after the first wash (onboarding_v3)", path("onboarding_v3", first=26))
     check("The quests after the second cat, inside each (onboarding_v4)", path("onboarding_v4", first=39))
     check("Group gift, join seen by the server (gift_step, about a day behind)", gift_joins)
@@ -1745,6 +1819,22 @@ def selftest():
     assert "Left while far from their spa (leave_where): many; too few players to compare" in text, text
     assert "Tabs seen in a visit, most often: Only Codes\n" in text, text
     assert "left in minutes one to three: cat_mud_off (washing), then cat_taken (idle)\n" in text, text
+    assert f"(comeBackReal): {NO_DATA}, the first is due a day after a player leaves\n" in text, text
+    # the daily come back message (issue 5299)
+    went, tried = {"come_back|sent|comeBack||": 877, "come_back|sent|gift_ready||": 3}, {"come_back|retry|comeBack||": 4177}
+    refused, right = {"come_back|refused|gift_ready||": 613}, {"come_back|joined|as_said||": 613}
+    for rows, word in (
+        (went, f"{OK}: going out (coins and gift); none refused; nobody it was sent to is back yet; no tap seen yet"),
+        ({**went, **refused, **right, "notify_join|gift_ready|||": 41777},
+         f"{OK}: going out (coins and gift); refused for some players; joins pay what it said; tapped"),
+        ({**went, **tried}, f"{LOOK}: going out (coins and gift); none refused"),
+        ({**tried, **refused}, f"{BAD}: none went out, Roblox took none"),
+        ({**went, **right, "come_back|joined|differs||": 1}, f"{BAD}: a join paid something else"),
+    ):
+        out = []
+        failed = read_players(players_world(first_minute=0, few=True), now, since, 3, out.append, "7", store(rows))
+        text = "\n".join(out)
+        assert failed == 0 and not digits(text) and f"(comeBackReal): {word}" in text, (word, text)
     # the same store where Roblox has more: Roblox is read
     out = []
     read_players(players_world(first_minute=641), now, since, 3, out.append, "7", store({"leave_where|town|far_over_1m|first_3_5m|": 5}))
@@ -1755,6 +1845,55 @@ def selftest():
         raise AssertionError("a refused store must say so")
     except ApiError as error:
         assert str(error) == "HTTP 403"
+
+    # who comes back the next day (issue 5300). The change is at 5 AM on the 24th: the days from the 25th are after it, a day
+    # before it needs its next day over by the 24th, and a day whose next day is not over yet is in neither.
+    def next_day(before, after, not_over=None, days=5):
+        found = {}
+
+        def add(joined, new, back, words):
+            first, again = found.setdefault(joined, {}), found.setdefault(joined + timedelta(days=1), {})
+            late = f"return_who|first_day|{words}|after_midnight|"
+            first[f"return_who|first_day|{words}|same_day|"] = new + 4177 - 97
+            first[f"return_who|taken_back|{words}|same_day|"] = 4177
+            again[late] = 97
+            again[f"return_who|next_day|{words}|same_day|"] = back
+
+        change = datetime(2026, 12, 24, 5, tzinfo=timezone.utc)
+        for day_, side in ((21, before), (23, {"over_10m-gift-helper": (0, 9643)}), (25, after), (26, not_over or {})):
+            for words, (back, new) in side.items():
+                add(datetime(2026, 12, day_, 9, tzinfo=timezone.utc), new, back, words)
+
+        def call(method, url, key, body=None):
+            hour_ = datetime.strptime(url.rsplit("/", 1)[1], "%Y-%m-%dT%H").replace(tzinfo=timezone.utc)
+            if hour_ not in found:
+                raise ApiError("HTTP 404")
+            return {"value": {"counts": found[hour_]}}
+
+        # return_who is all that is in this store; the other lines read Roblox's made up answers
+        read_at, out = datetime(2026, 12, 27, 12, tzinfo=timezone.utc), []
+        mine = Tally("1", secret, change - timedelta(days=days, hours=1), read_at, call, lambda _: None)
+        failed = read_players(players_world(first_minute=0, few=True), read_at, change, days, out.append, "7", mine)
+        text = "\n".join(line for line in out if "ame back the next day" in line)
+        assert failed == 0 and text.count("\n") == len(NEXT_DAY) and not digits(text), text
+        return text
+
+    short, busy = "under_3m-no_gift-no_helper", "over_10m-gift-helper"
+    text = next_day({short: (41, 613), busy: (83, 419)}, {short: (43, 613), busy: (211, 419)}, {busy: (0, 9643)})
+    assert "New players who came back the next day (return_who): more than before\n" in text, text
+    assert "played under three minutes: fewer than of the others; no clear change from before\n" in text, text
+    assert "played over ten minutes: more than of the others; more than before\n" in text, text
+    assert "daily gift claimed: more" in text and "daily gift not claimed: fewer" in text and "no helper hired: fewer" in text, text
+    assert f"three to ten minutes: {NO_DATA}, a first day counts once its next day is over" in text, text
+    text = next_day({short: (211, 613)}, {short: (97, 613)})
+    assert "(return_who): fewer than before\n" in text and "minutes: too few others to compare; fewer than before\n" in text, text
+    assert "(return_who): no clear change from before\n" in next_day({short: (97, 613)}, {short: (101, 613)})
+    assert "(return_who): too few players to compare with before\n" in next_day({short: (1, 7)}, {short: (97, 613)})
+    assert "(return_who): not counted before\n" in next_day({}, {short: (97, 613)})
+    assert "(return_who): not counted before\n" in next_day({short: (97, 613)}, {short: (97, 613)}, days=2)  # a day half read
+    for after in ({short: (3, 7)}, {}):  # too few, and none whose next day is over
+        text = next_day({short: (97, 613)}, after, {short: (0, 9643)})
+        assert text.count(NO_DATA) == len(NEXT_DAY) + 1, text
 
     text, failed = players(first_minute=100)
     assert failed == 0 and "Left in the first minute: ok; fewer than before" in text and not digits(text), text
