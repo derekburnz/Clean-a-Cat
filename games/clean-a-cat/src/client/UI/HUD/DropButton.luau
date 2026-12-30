@@ -14,6 +14,7 @@
 --   DropButton.build(playerGui, press, windowOpen)   makes it once, hidden; press() runs when it is pressed;
 --                                        windowOpen(): a menu window shows now
 --   DropButton.set(shown)                shows or hides it (CarryController, via UI.setDrop)
+--   DropButton.setCovered(on)            a card stands on its place: the pill steps away, its keys still work (issue 5194)
 --
 -- 44 design px tall, never under 44 real px (a thumb's tap), above the screen's bottom edge inside the safe area.
 -- The Q key and gamepad ButtonY press it too. UI never fires remotes: press() is CarryController's ask.
@@ -47,6 +48,7 @@ local button: TextButton? = nil
 local label: TextLabel? = nil
 local padKey: Frame? = nil
 local shown = false
+local covered = false
 local onPress: (() -> ())? = nil
 
 local function redraw()
@@ -54,8 +56,8 @@ local function redraw()
 	if b == nil or l == nil then
 		return
 	end
-	b.Visible = shown
-	if not shown then
+	b.Visible = shown and not covered
+	if not b.Visible then
 		return
 	end
 	local scale = Kit.screenScale()
@@ -83,6 +85,13 @@ end
 function DropButton.set(on: boolean)
 	if shown ~= on then
 		shown = on
+		redraw()
+	end
+end
+
+function DropButton.setCovered(on: boolean)
+	if covered ~= on then
+		covered = on
 		redraw()
 	end
 end

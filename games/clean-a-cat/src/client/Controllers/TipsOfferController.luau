@@ -2,8 +2,9 @@
 -- TipsOfferController: the one "Turn off tips?" card (TipsOfferRules, issue 5194, switch tipsOffer). When the server
 -- says it is due (TipsOfferDue) it waits its turn in the ask queue (id "tips": never in a wash, a recap or a window)
 -- and shows as Suds's small card. A player who goes straight from cat to cat never stands free for that line, so it also
--- comes as a result card closes, while they walk on; a wash hides it and it is back after (UI/SudsBubble). Its button turns the tips off right there, through the Settings card's own setting,
--- so it is saved and Settings can turn them back on; the X just closes. Either way it never comes back.
+-- comes as a result card closes, while they walk on. Its button turns the tips off right there, through the Settings card's
+-- own setting, so it is saved and Settings can turn them back on; the X just closes. Either way it never comes back; a card
+-- the next cat took away before it could be read (TipsOfferRules.over) comes again after a later wash.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -28,7 +29,8 @@ local ask: any = nil -- AskController
 local recap: any = nil -- RecapController: a result card closed
 local looking = false
 local wanted = false
-local shown = false -- this session: the card went up
+local shown = false -- this session: the card is up, or over for good
+local seconds = 0 -- how long it has been up, all its times added
 
 local function due(): boolean
 	return not shown
@@ -37,6 +39,8 @@ local function due(): boolean
 		and Hints.shown() -- turned off in Settings meanwhile: nothing to offer
 end
 
+local sync: () -> ()
+
 local function show()
 	if not due() then
 		ask.skip(ID)
@@ -44,7 +48,7 @@ local function show()
 		return
 	end
 	shown = true
-	Remotes.event("RequestTipsOfferSeen"):FireServer()
+	local upAt = os.clock()
 	local pressed = false
 	UI.showBubble(TipsOfferRules.BUBBLE, function()
 		pressed = true
@@ -53,11 +57,18 @@ local function show()
 		wanted = false
 		local answer: AskRules.Answer = if pressed then "yes" elseif closed then "no" else "closed"
 		ask.done(ID, answer)
+		seconds += os.clock() - upAt
+		if TipsOfferRules.over(pressed or closed, seconds) then
+			Remotes.event("RequestTipsOfferSeen"):FireServer()
+		else
+			shown = false
+			sync()
+		end
 	end)
 	AskGoes.start(UI.bubbleBlocked) -- (askGoes) left alone, it goes by itself
 end
 
-local function sync()
+function sync()
 	if due() then
 		if not wanted then
 			wanted = ask.want(ID, show, UI.hideBubble)

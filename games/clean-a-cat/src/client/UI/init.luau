@@ -72,6 +72,7 @@ local SettingsRules = require(Shared:WaitForChild("SettingsRules"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 local StarterViewRules = require(Shared:WaitForChild("StarterViewRules"))
 local SupplyViewRules = require(Shared:WaitForChild("SupplyViewRules"))
+local TipsOfferRules = require(Shared:WaitForChild("TipsOfferRules"))
 
 local BuildTracker = require(script:WaitForChild("HUD"):WaitForChild("BuildTracker"))
 local BuildWindow = require(script:WaitForChild("BuildWindow"))
@@ -483,6 +484,14 @@ function UI.init()
 	-- (spaClearCard, issue 4110) the town's Teleport Spa button steps away while a card stands on its place
 	SudsBubble.onPlaced(function(min: Vector2?, max: Vector2?)
 		require(script:WaitForChild("TownMapCard")).setCard(min, max)
+		-- (tipsOffer, issue 5194) that card also comes with a cat in the arms, and at the bottom it stands where Drop is
+		local bubble = SudsBubble.current()
+		DropButton.setCovered(
+			min ~= nil
+				and bubble ~= nil
+				and bubble.id == TipsOfferRules.ASK_ID
+				and not SudsBubble.atTopRight()
+		)
 	end)
 	do
 		-- on a short screen the starter ad steps aside while the bubble is up, so the bubble's X never sits by the

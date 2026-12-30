@@ -8,6 +8,8 @@
 --   TipsOfferOnward   the real ask line and a player who goes straight from cat to cat (walking on, the next cat in their
 --                     arms): the line alone never shows it; as a result card closes it comes, but not with a cat in the
 --                     tub or a window open; a wash hides it and it is back after
+--   TipsOfferDrop     with a cat in the arms the Drop button never lies on the card, and is back once the card goes; a card
+--                     the next cat took away at once is not reported as seen and comes again
 --   TipsOfferSettings the Settings window with the row named Tips
 local h = ...
 
@@ -20,12 +22,16 @@ local Remotes = UIShim.require(SHARED .. "Remotes")
 local SettingsRules = UIShim.require(SHARED .. "SettingsRules")
 local CarryRules = UIShim.require(SHARED .. "CarryRules")
 local PopupHoldRules = UIShim.require(SHARED .. "PopupHoldRules")
+local GuideRules = UIShim.require(SHARED .. "GuideRules")
+local GuideViewRules = UIShim.require(SHARED .. "GuideViewRules")
 local TipsOfferRules = UIShim.require(SHARED .. "TipsOfferRules")
 local storage = game:GetService("ReplicatedStorage")
 local player = game:GetService("Players").LocalPlayer
 
 local made = {}
 local answers = {}
+local turn = 0 -- the offer() running now: a controller of an earlier scene gets no turn
+local again = nil -- the show() of a card that asked for a second turn
 
 local function remotes()
 	local folder = storage:FindFirstChild(Remotes.FolderName)
@@ -78,14 +84,27 @@ local function offer()
 	settings.Init({})
 	settings.Start()
 	local controller = fresh("TipsOfferController")
+	turn += 1
+	again = nil
+	local mine, first = turn, true
 	controller.Init({
 		AskController = {
 			want = function(_, show)
-				show()
+				if mine ~= turn then
+					return false
+				end
+				if first then
+					first = false
+					show()
+				else
+					again = show
+				end
 				return true
 			end,
 			done = function(_, answer)
-				table.insert(answers, answer)
+				if mine == turn then
+					table.insert(answers, answer)
+				end
 			end,
 			drop = function() end,
 			skip = function() end,
@@ -103,6 +122,17 @@ local function offer()
 	if not h.UI.bubbleShown() then
 		error("tipsOffer: no card when it is due", 0)
 	end
+end
+
+-- A cat in the arms and the main quest card up, as in Studio: on a phone that sends the card to the bottom, on Drop.
+local function carrying()
+	setup()
+	for _, name in { "questTracker", "guideQuest", "goalCardPanel", "likeOneX" } do
+		h.flag(name, true)
+	end
+	h.UI.setGuide(GuideViewRules.line(GuideRules.PATH_BASE + 5, 0, false, 3))
+	h.UI.setDrop(true)
+	UIShim.advance(0.5)
 end
 
 local function tap(name)
@@ -229,6 +259,60 @@ return {
 			end,
 		},
 		{
+			"TipsOfferDrop",
+			function()
+				carrying()
+				local drop = player.PlayerGui:FindFirstChild("DropBar").Drop
+				want("Drop before the card", drop.Visible, true)
+				local real, seen = Remotes.event, 0
+				Remotes.event = function(name)
+					if name == "RequestTipsOfferSeen" then
+						return {
+							FireServer = function()
+								seen += 1
+							end,
+						}
+					end
+					return real(name)
+				end
+				local ok, err = pcall(function()
+					offer()
+					UIShim.advance(2)
+					h.UI.hideBubble() -- the next cat lands in the tub
+					UIShim.advance(0.5)
+					want("seen after a card of 2 s", seen, 0)
+					want("Drop once the card is gone", drop.Visible, true)
+					want("a second turn asked for", again ~= nil, true)
+					again()
+					again = nil
+					want("the card again", h.UI.bubbleShown(), true)
+					UIShim.advance(TipsOfferRules.READ_SECONDS)
+					h.UI.hideBubble()
+					UIShim.advance(0.5)
+					want("seen after a card that could be read", seen, 1)
+					want("a third turn asked for", again, nil)
+				end)
+				Remotes.event = real
+				if not ok then
+					error(err, 0)
+				end
+				carrying()
+				offer()
+				local card = player.PlayerGui:FindFirstChild("SudsBubble", true)
+				local a, b = drop.AbsolutePosition, card.AbsolutePosition
+				local size, room = drop.AbsoluteSize, card.AbsoluteSize
+				local over = a.X < b.X + room.X
+					and b.X < a.X + size.X
+					and a.Y < b.Y + room.Y
+					and b.Y < a.Y + size.Y
+				if workspace.CurrentCamera.ViewportSize.Y < 400 then
+					want("the card on Drop's place, so this scene checks something", over, true)
+				end
+				want("Drop with the card over its place", drop.Visible, not over)
+				-- the card is left up for the picture
+			end,
+		},
+		{
 			"TipsOfferSettings",
 			function()
 				setup()
@@ -241,6 +325,8 @@ return {
 			return
 		end
 		h.UI.hideBubble()
+		h.UI.setDrop(false)
+		h.UI.setGuide(nil)
 		player:SetAttribute(TipsOfferRules.ATTRIBUTE, nil)
 		player:SetAttribute(CarryRules.ATTRIBUTE, nil)
 		h.UI.setWashFocus(false)
