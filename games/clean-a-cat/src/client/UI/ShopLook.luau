@@ -25,6 +25,7 @@ local PackPreviewRules = require(Shared:WaitForChild("PackPreviewRules"))
 local SaleRules = require(Shared:WaitForChild("SaleRules"))
 local ShopPageRules = require(Shared:WaitForChild("ShopPageRules"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
+local StarterStackRules = require(Shared:WaitForChild("StarterStackRules"))
 local StarterViewRules = require(Shared:WaitForChild("StarterViewRules"))
 local StoreTabRules = require(Shared:WaitForChild("StoreTabRules"))
 
@@ -37,6 +38,7 @@ local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local ShopMotion = require(script.Parent:WaitForChild("ShopMotion"))
 local SmallFit = require(script.Parent:WaitForChild("SmallFit"))
 local StarterHero = require(script.Parent:WaitForChild("StarterHero"))
+local StarterTitle = require(script.Parent:WaitForChild("StarterTitle"))
 local TextRoom = require(script.Parent:WaitForChild("TextRoom"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
@@ -649,7 +651,13 @@ local function hero(entry: StoreTabRules.Entry, page: Instance, ctx: Ctx, s: Siz
 	local name = words("Name", middle, s.heroName)
 	name.LayoutOrder = 1
 	name.Size = UDim2.new(1, 0, 0, s.heroName + 6)
-	name.Text = entry.name
+	-- (starterTitle, issue 5364) the pack's name in big outlined words
+	local titled = entry.kind == "starter" and ctx.isOn(StarterStackRules.TITLE_FLAG)
+	local called = if titled then StarterTitle.TEXT else entry.name
+	name.Text = if titled then "" else called
+	if titled then
+		StarterTitle.new(name, s.heroName, false)
+	end
 	if starterInfo and not showPic then
 		-- (starterBuyNow, issue 4139) with no big picture (a narrow phone) the "i" stands right after the name
 		local nameRoom = width - left - buyW - 2 * inset - HERO_INFO_ROOM
@@ -659,7 +667,7 @@ local function hero(entry: StoreTabRules.Entry, page: Instance, ctx: Ctx, s: Siz
 		if info then
 			info.AnchorPoint = Vector2.new(0, 0.5)
 			info.Position =
-				UDim2.new(0, math.min(measure(entry.name, s.heroName), nameRoom) + 6, 0.5, 0)
+				UDim2.new(0, math.min(measure(called, s.heroName), nameRoom) + 6, 0.5, 0)
 			local dot = info:FindFirstChild("Dot") :: GuiObject?
 			if dot then
 				dot.AnchorPoint = Vector2.new(0, 0.5)

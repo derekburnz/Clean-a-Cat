@@ -348,6 +348,9 @@ function FuseCheer.mark(list: ScrollingFrame, tile: GuiObject)
 	end
 	if not stood then
 		stood = true
+		if LiveFlags.isOn(FuseCheerRules.CALM_FLAG) then
+			return -- (fuseCalm) the list stays where the player has it
+		end
 		-- once the grid has laid the new drawing's tiles (it reads the marked tile then, should this one be replaced)
 		task.defer(stand, list)
 	end

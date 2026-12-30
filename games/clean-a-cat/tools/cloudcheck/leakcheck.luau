@@ -118,7 +118,7 @@ end, function()
 	rest()
 	ui().closeAll()
 	rest()
-end, 135)
+end, 177)
 
 -- Index: opened and closed; a new stamp while it is open; its tabs tapped
 case("IndexOpen", function()

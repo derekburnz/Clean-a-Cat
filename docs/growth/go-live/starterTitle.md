@@ -1,0 +1,1 @@
+- `starterTitle` (issue 5364): needs `starterStack` and `offerSmall` on for the pile, and `shopLook` for the Shop card. Big STARTER PACK words over the Starter Pack's pile on the screen and as the name on its big card in the Shop. Client only. May go live with the next live push once seen on dev.

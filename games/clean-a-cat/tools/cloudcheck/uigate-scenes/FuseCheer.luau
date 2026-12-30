@@ -227,6 +227,14 @@ local function marked(list, kind)
 			0
 		)
 	end
+	inside(ring, tile, "the gold ring")
+	if h.UIShim.require("ReplicatedStorage.Shared.LiveFlags").isOn(Rules.CALM_FLAG) then
+		-- (fuseCalm, issue 5339) the list stays where it was: at its top in every scene here
+		if math.abs(list.CanvasPosition.Y) > 0.5 then
+			error("fuseCheer: the fuse moved the pets list (fuseCalm)", 0)
+		end
+		return
+	end
 	local top, foot = tile.AbsolutePosition.Y, tile.AbsolutePosition.Y + tile.AbsoluteSize.Y
 	local from, to = list.AbsolutePosition.Y, list.AbsolutePosition.Y + list.AbsoluteSize.Y
 	-- a tile taller than the list (the short phones) cannot be whole in it: its top is in view then
@@ -246,7 +254,6 @@ local function marked(list, kind)
 			0
 		)
 	end
-	inside(ring, tile, "the gold ring")
 end
 
 -- The gate looks at a scene 2.5 s after its code ends (1.5 s to settle, then a second watched for jitter), and the

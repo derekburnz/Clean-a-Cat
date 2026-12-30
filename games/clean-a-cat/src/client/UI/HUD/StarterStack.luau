@@ -25,6 +25,7 @@ local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local OfferStack = require(script.Parent:WaitForChild("OfferStack"))
 local Rainbow = require(script.Parent.Parent:WaitForChild("Rainbow"))
+local StarterTitle = require(script.Parent.Parent:WaitForChild("StarterTitle"))
 local TextRoom = require(script.Parent.Parent:WaitForChild("TextRoom"))
 
 local StarterStack = {}
@@ -50,11 +51,13 @@ type Parts = {
 	scale: UIScale,
 	tap: TextButton,
 	face: Frame, -- the pile and its words, what a press dips
+	glow: Frame,
 	pile: Frame,
 	time: TextLabel,
 	price: TextLabel,
 	info: TextButton,
 	dot: TextLabel,
+	title: Frame?, -- (starterTitle) the pack's name over the pile
 }
 local parts: Parts? = nil -- built the first time it shows: nothing is made with the switch off
 local make: (() -> Parts)? = nil
@@ -117,7 +120,23 @@ end
 
 -- Sizes everything for the screen; returns the piece's height in design px.
 local function lay(p: Parts, s: StarterStackRules.Sizes, scale: number): number
-	local height = s.pile + s.foot
+	local head = s.head or 0
+	local height = head + s.pile + s.foot
+	local title = p.title
+	if s.title and title == nil then
+		title = StarterTitle.new(p.face, s.title, true)
+		p.title = title
+	end
+	if title then
+		title.Visible = s.title ~= nil
+		if s.title then
+			StarterTitle.fit(title, s.title)
+			title.Position = UDim2.fromOffset(s.side // 2, 0) -- over the pile and its "i" together
+		end
+	end
+	p.glow.Position = UDim2.fromOffset(0, head)
+	p.pile.Position = UDim2.fromOffset(0, head)
+	p.time.Position = UDim2.new(0.5, 0, 0, head)
 	p.card.Size = UDim2.fromOffset(s.pile + s.side, height)
 	p.face.Size = UDim2.fromOffset(s.pile, height)
 	p.pile.Size = UDim2.fromOffset(s.pile, s.pile)
@@ -127,7 +146,7 @@ local function lay(p: Parts, s: StarterStackRules.Sizes, scale: number): number
 	Kit.keepSmall(p.price, s.price)
 	local tap = math.max(40, math.ceil(TAP / scale))
 	p.info.Size = UDim2.fromOffset(tap, tap)
-	p.info.Position = UDim2.new(1, OUT, 0, -s.up)
+	p.info.Position = UDim2.new(1, OUT, 0, head - s.up)
 	p.dot.Size = UDim2.fromOffset(s.dot, s.dot)
 	p.dot.Position = UDim2.new(1, -OUT, 0, s.up)
 	p.dot.TextSize = math.floor(s.dot * 0.72)
@@ -284,6 +303,7 @@ local function build(root: GuiObject, buy: (input: InputObject?) -> (), info: ()
 		scale = scale,
 		tap = tap,
 		face = face,
+		glow = glow,
 		pile = pile,
 		time = time,
 		price = price,
