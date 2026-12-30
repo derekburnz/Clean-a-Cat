@@ -61,8 +61,8 @@ Icons.IMAGES = {
 	Smell = "rbxassetid://90154094606142", -- the Bubble Bath's need (#267)
 	Claws = "rbxassetid://103500513726470", -- the Pawdicure's need (#267)
 	Pointer = "rbxassetid://86511050552339",
-	-- the same arrow in white with a dark rim, the wash tips' finger (calmFinger, issue 5362)
-	PointerWhite = "",
+	-- the same arrow in white with a dark rim, the wash tips' finger (calmFinger, issue 5362; upload run 52808477566)
+	PointerWhite = "rbxassetid://136802711655252",
 	-- the show-how hand, a paw pointing up (handPicture, issue 1704; Model-Agent's picture, upload run 47425770134)
 	Hand = "rbxassetid://118978981681317",
 	-- CleanACat_Icon_Hud_Helper. No cheek blush on people (issue 1140, PR 1157); was 73988627805858 with blush (#784)
