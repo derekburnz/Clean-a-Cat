@@ -7,7 +7,8 @@
 -- Loud, never false (a young audience): a gift is one the server pays, a time is the one its clock runs to, and there
 -- is no guilt and no made up hurry.
 --   Left, tomorrow: the next daily gift (CheckinRules.rewards, the list the server pays). With today's still waiting it
---   is named by its day and says that today's comes first, since a day is only taken by a claim.
+--   is named by its day and says that today's comes first, since a day is only taken by a claim. A new save's day 2 is
+--   the exception with dayTwoSure on: it is paid the next day, day 1 claimed or not (CheckinRules.ready).
 --   Right, a reason to stay, the first that is true: today's daily gift waits; a play gift waits; the next play gift
 --   comes within SOON_SECONDS; a quest is almost done. With none of them, the coins earned offline
 --   (LeaveSellRules.earn), which otherwise stand as a line under the reason.
@@ -17,6 +18,7 @@
 local CheckinRules = require(script.Parent:WaitForChild("CheckinRules"))
 local CheckinViewRules = require(script.Parent:WaitForChild("CheckinViewRules"))
 local LeaveSellRules = require(script.Parent:WaitForChild("LeaveSellRules"))
+local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 local PlayGiftRules = require(script.Parent:WaitForChild("PlayGiftRules"))
 local QuestViewRules = require(script.Parent:WaitForChild("QuestViewRules"))
 local Wallet = require(script.Parent:WaitForChild("Wallet"))
@@ -111,7 +113,9 @@ function LeaveLoudRules.tomorrow(input: Input, isOn: IsOn?): Hook?
 	local plus = input.plus == true or input.best == true
 	local name, coins = LeaveLoudRules.gift(reward, if plus then week else 1, isOn)
 	local extra = if coins > 0 then `+{Wallet.format(coins)} coins` else nil
-	if ready ~= nil then
+	-- a waiting day 1 with none taken is only ever a new save's first day while dayTwoSure is on
+	local sure = ready == 1 and days == 0 and (isOn or LiveFlags.isOn)(CheckinRules.SURE_FLAG)
+	if ready ~= nil and not sure then
 		return {
 			key = "tomorrow",
 			icon = CheckinViewRules.icon(reward),

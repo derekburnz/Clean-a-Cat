@@ -1,0 +1,1 @@
+- `dayTwoSure` (issue 5297; every new player gets the Epic pet on their next day, day 1 claimed or not, and the leaving screen promises it with no condition): needs `checkinCard`, `createdStamp`, and `dailyRich` for the pet. No save field: an older server pays such a save day 1 alone, as before, and never pays a day twice. May go live with the next live push.
