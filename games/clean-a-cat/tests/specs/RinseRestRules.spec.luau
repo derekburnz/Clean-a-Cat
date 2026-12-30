@@ -25,9 +25,7 @@ return function()
 			expect(Rules.beside(eye + Vector3.new(4, 0, 0), ahead, middle, size)).to.equal(nil)
 		end)
 		it("sprays nothing from far off, behind the eye or with no foam left", function()
-			expect(Rules.aim(eye + Vector3.new(4, 0, 0), ahead, middle, size, { left })).to.equal(
-				nil
-			)
+			expect(Rules.aim(eye + Vector3.new(4, 0, 0), ahead, middle, size, { left })).to.equal(nil)
 			expect(Rules.aim(eye, -ahead, middle, size, { left })).to.equal(nil)
 			expect(Rules.aim(eye, ahead, middle, size, {})).to.equal(nil)
 			expect(Rules.aim(eye, Vector3.zero, middle, size, { left })).to.equal(nil)

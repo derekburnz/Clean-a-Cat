@@ -75,7 +75,7 @@ NotifyRules.STRAYS_FLAG = "strays" -- WindowService's switch: the window cats ea
 -- The away_coins string's id per experience (notify-key workflow, action string, string_name away_coins). "" until
 -- it is made: nothing is sent.
 NotifyRules.COMEBACK_MESSAGE_IDS = table.freeze({
-	[10778775478] = "", -- Clean-a-Cat-Dev
+	[10778775478] = "2dedb67c-5a01-f542-9837-49c266d3ea04", -- Clean-a-Cat-Dev: away_coins, made 2026-12-29
 	[10778773655] = "", -- Clean a Cat
 }) :: { [number]: string }
 
@@ -84,7 +84,7 @@ NotifyRules.COMEBACK_MESSAGE_IDS = table.freeze({
 -- experience (notify-key workflow, string_name gift_ready); "" until it is made: nothing is queued.
 NotifyRules.GIFT_KIND = "gift_ready"
 NotifyRules.GIFT_MESSAGE_IDS = table.freeze({
-	[10778775478] = "", -- Clean-a-Cat-Dev
+	[10778775478] = "9c47bf42-4f15-df46-923d-240b23193933", -- Clean-a-Cat-Dev: gift_ready, made 2026-12-29
 	[10778773655] = "", -- Clean a Cat
 }) :: { [number]: string }
 
