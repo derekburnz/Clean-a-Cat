@@ -129,7 +129,7 @@ local function step()
 			item.ring.Enabled = false -- a bow is in the player's hand: nothing moves under it
 			continue
 		end
-		item.ring.Enabled = true
+		item.ring.Enabled = not LiveFlags.isOn("calmTips")
 		local toCat = item.cat:GetPivot().Position - eye.Position
 		local depth = BowFrontRules.depth(toCat:Dot(eye.LookVector))
 		local spot = BowFrontRules.screen(item.index, item.count, camera.ViewportSize)

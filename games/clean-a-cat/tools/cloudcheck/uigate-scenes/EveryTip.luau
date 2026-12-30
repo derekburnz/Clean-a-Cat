@@ -76,6 +76,9 @@ local function tip()
 end
 
 local function run(name, stage, meterStep, kid)
+	if game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_calmTips") then
+		return -- dev's switch state: calmTips (issue 5341) replaced this, scene CalmTips; the other sizes check it
+	end
 	local misses = {}
 	local current = nil
 	h.UI.setHintSpot(function()

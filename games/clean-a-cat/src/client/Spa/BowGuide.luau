@@ -119,6 +119,7 @@ function BowGuide.show(cat: Model, bowId: string, scale: number)
 		return
 	end
 	ghost.Name = GHOST
+	local sees: { [any]: number } = {} -- (calmTips) how see-through each part and decal is while it shows
 	local seen: { BasePart } = {} -- (bowShow) the ghost's parts that show, to fade with the step
 	for _, piece in ghost:GetDescendants() do
 		if piece:IsA("BasePart") then
@@ -127,9 +128,11 @@ function BowGuide.show(cat: Model, bowId: string, scale: number)
 				part.Transparency = math.max(part.Transparency, GHOST_SEEN)
 				table.insert(seen, part)
 			end
+			sees[part] = part.Transparency
 		elseif piece:IsA("Decal") then
 			local decal = piece :: Decal
 			decal.Transparency = math.max(decal.Transparency, GHOST_SEEN)
+			sees[decal] = decal.Transparency
 		end
 	end
 	local light = Instance.new("Highlight")
@@ -140,6 +143,9 @@ function BowGuide.show(cat: Model, bowId: string, scale: number)
 	light.OutlineTransparency = 0
 	light.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
 	light.Adornee = ghost
+	-- (calmTips, issue 5341) no yellow: only the see-through bow, and only while the real one is in the hand
+	local calm = LiveFlags.isOn("calmTips")
+	light.Enabled = not calm
 	light.Parent = ghost
 	glow = light
 	-- (hintsToggle) the ghost and its outline go with Hints off
@@ -149,7 +155,7 @@ function BowGuide.show(cat: Model, bowId: string, scale: number)
 	-- (switch bowShow, issue 3326) a ring round the spot, shown only while the bow is in the player's hand
 	local ring: BillboardGui? = nil
 	local line: Frame? = nil
-	if LiveFlags.isOn(BowShowRules.FLAG) then
+	if not calm and LiveFlags.isOn(BowShowRules.FLAG) then
 		local _, size = ghost:GetBoundingBox()
 		local across = math.max(size.X, size.Y, size.Z) * 1.7
 		local gui = Instance.new("BillboardGui")
@@ -179,12 +185,22 @@ function BowGuide.show(cat: Model, bowId: string, scale: number)
 		ring, line = gui, circle
 	end
 	local ghostSee = GHOST_SEEN
+	local ghostUp = true -- (calmTips)
 	local still =
 		require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort")).reducedMotion()
 	local started = os.clock()
 	pulse = RunService.RenderStepped:Connect(function()
 		local g = glow
 		if g == nil or g.Parent == nil then
+			return
+		end
+		if calm then
+			if ghostUp ~= BowDrag.active() then
+				ghostUp = BowDrag.active()
+				for piece, see in sees do
+					piece.Transparency = if ghostUp then see else 1
+				end
+			end
 			return
 		end
 		if LiveFlags.isOn(BowShowRules.FLAG) then

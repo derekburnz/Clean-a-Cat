@@ -135,7 +135,11 @@ local function sayOf(step: Step): string
 	end
 	-- (deviceWords, issue 3265) Drag reads Move on a controller; required here, the file is near its 200 locals
 	local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
-	if step.stage == "fluffed" and LiveFlags.isOn("bowGuide") then
+	if
+		step.stage == "fluffed"
+		and LiveFlags.isOn("bowGuide")
+		and not LiveFlags.isOn("calmTips") -- there is no outline then
+	then
 		return DeviceWords.say("Drag the bow to the yellow outline") -- Spa/BowGuide.SAY (issue 1243)
 	elseif step.stage == "fluffed" and LiveFlags.isOn("bowDrag") then
 		return DeviceWords.say("Drag a bow onto the cat")

@@ -4,6 +4,7 @@ return function()
 	local BuildSideRules = require(Shared:WaitForChild("BuildSideRules"))
 	local CatRules = require(Shared:WaitForChild("CatRules"))
 	local DirtRules = require(Shared:WaitForChild("DirtRules"))
+	local HeartRules = require(Shared:WaitForChild("HeartRules"))
 	local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 	local Rules = require(Shared:WaitForChild("SpaRarerRules"))
 
@@ -71,6 +72,14 @@ return function()
 				end
 			end
 		)
+
+		it("lets the promised Legendary wait as long as a special visitor", function()
+			for _, fast in { false, true } do
+				local mine = Rules.lasts(fast)
+				expect(mine).to.equal(if fast then 185 else 240)
+				expect(mine > HeartRules.lasts(Rules.KIND, 40000, true, fast)).to.equal(true)
+			end
+		end)
 
 		it("rolls what it shows", function()
 			for _, built in LEVELS do

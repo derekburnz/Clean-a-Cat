@@ -4,11 +4,12 @@
 -- pulsing dot on the spot the player keeps missing.
 --
 --   SideSpots.find(model, params, eye, floor) -> { Spot }   spots on the side facing `eye`; always at least one
---   SideSpots.mark(parent, at)                              the dot at `at` (nil: no dot)
+--   SideSpots.mark(parent, at)                              the dot at `at` (nil: no dot; with calmTips never one)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local Rules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WashThoroughRules"))
 
 local SideSpots = {}
@@ -99,7 +100,7 @@ local dot: Part? = nil
 
 function SideSpots.mark(parent: Instance?, at: Vector3?)
 	local part = dot
-	if parent == nil or at == nil then
+	if parent == nil or at == nil or LiveFlags.isOn("calmTips") then
 		if part then
 			dot = nil
 			part:Destroy()

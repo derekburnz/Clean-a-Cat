@@ -6,39 +6,114 @@
 -- cat is in the arms or the tub, never came for them.
 -- A tap closes the card and opens Helpers, where the guide's arrow is on Hire (hireLead). Claim! and the X stay as they
 -- are, and a cat on the counter can still be taken. The faces are back once Jo is hired.
+-- (switch recapDaily, issue 5354) "Claim a Daily gift" the same way: "Daily gift!" opens Daily, with the arrow on Claim
+-- (questLead). One more quest is one more entry of WAYS, with its own switch.
 -- Pure, so tests/specs/RecapHireRules.spec.luau covers it; UI/Recap draws it, RecapController asks and acts.
 local HireSpotRules = require(script.Parent:WaitForChild("HireSpotRules"))
 local RecapPickRules = require(script.Parent:WaitForChild("RecapPickRules"))
 
 local RecapHireRules = {}
 
-RecapHireRules.FLAG = "recapHire"
-RecapHireRules.HOW = "hire" -- how the card closed (beside RecapPickRules.PICK and RecapClaimRules.CLAIM)
-RecapHireRules.SAY = "Hire Jo!"
-RecapHireRules.PICTURE = "StaffJo" -- an Icons name
-RecapHireRules.WINDOW = HireSpotRules.WINDOW
+export type Way = {
+	step: string, -- the GuideRules step it is for
+	flag: string, -- its switch
+	how: string, -- how the card closed (beside RecapPickRules.PICK and RecapClaimRules.CLAIM)
+	window: string, -- what a tap opens
+	name: string, -- the button's name
+	say: string,
+	short: string, -- over the small round button beside the card, as narrow as one face
+	picture: string, -- an Icons name
+	face: RecapPickRules.Face, -- the one entry of the pill beside the card
+}
 
--- The one entry of the pill beside the card: no counter place is 0, so it is never mistaken for a cat.
-RecapHireRules.FACE = table.freeze({
-	place = 0,
-	cat = "Jo",
-	rarity = "Common",
-	isNew = false,
-}) :: RecapPickRules.Face
+local function way(
+	step: string,
+	flag: string,
+	how: string,
+	window: string,
+	name: string,
+	say: string,
+	short: string,
+	picture: string,
+	place: number -- under 1, where no counter place is, so it is never mistaken for a cat
+): Way
+	return (
+		table.freeze({
+			step = step,
+			flag = flag,
+			how = how,
+			window = window,
+			name = name,
+			say = say,
+			short = short,
+			picture = picture,
+			face = table.freeze({ place = place, cat = name, rarity = "Common", isNew = false }),
+		}) :: any
+	) :: Way
+end
 
--- Whether the card shows Jo now. `step`: the guide's step; `ready`: it is done and waits for its pay; `short`: too few
--- coins for him (GoAffordRules.waits).
+RecapHireRules.DAILY_FLAG = "recapDaily"
+RecapHireRules.JO = way(
+	HireSpotRules.STEP,
+	"recapHire",
+	"hire",
+	HireSpotRules.WINDOW,
+	"HireJo",
+	"Hire Jo!",
+	"Hire Jo!",
+	"StaffJo",
+	0
+)
+RecapHireRules.DAILY = way(
+	"checkin",
+	RecapHireRules.DAILY_FLAG,
+	"daily",
+	"Checkin",
+	"DailyGift",
+	"Daily gift!",
+	"Daily!",
+	"Calendar", -- the quest card's and the Daily tab's picture
+	-1
+)
+RecapHireRules.WAYS = (table.freeze({ RecapHireRules.JO, RecapHireRules.DAILY }) :: any) :: { Way }
+
+-- The way the card shows now, or nil. `step`: the guide's step; `ready`: it is done and waits for its pay; `waits`: it
+-- cannot be done yet (too few coins for Jo, no Daily gift to claim).
 function RecapHireRules.wanted(
 	step: string?,
 	ready: unknown,
-	short: boolean,
+	waits: boolean,
 	isOn: (flag: string) -> boolean
-): boolean
-	return step == HireSpotRules.STEP and ready ~= true and not short and isOn(RecapHireRules.FLAG)
+): Way?
+	if ready == true or waits then
+		return nil
+	end
+	for _, each in RecapHireRules.WAYS do
+		if each.step == step and isOn(each.flag) then
+			return each
+		end
+	end
+	return nil
 end
 
-function RecapHireRules.isJo(face: RecapPickRules.Face): boolean
-	return face.place == RecapHireRules.FACE.place
+-- The way `face` stands for; nil for a waiting cat.
+function RecapHireRules.of(face: RecapPickRules.Face): Way?
+	for _, each in RecapHireRules.WAYS do
+		if each.face.place == face.place then
+			return each
+		end
+	end
+	return nil
+end
+
+-- The window to open after the card closed `how`; nil when no way was tapped.
+function RecapHireRules.opens(how: string?): string?
+	for _, each in RecapHireRules.WAYS do
+		if each.how == how then
+			return each.window
+		end
+	end
+	return nil
 end
 
 -- The width of the button inside the card's foot, design px: `words` (picture and words) where the `room` holds it, else
