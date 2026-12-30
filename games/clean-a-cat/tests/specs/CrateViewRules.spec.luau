@@ -301,16 +301,20 @@ return function()
 
 	describe("CrateViewRules.sellsHere (crateNoBuy, issue 5338)", function()
 		local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
-		local attribute = LiveFlags.ATTRIBUTE_PREFIX .. CrateViewRules.NO_BUY_FLAG
 
 		it("sells crates everywhere with the switch off, only from the Shop with it on", function()
-			local was = ReplicatedStorage:GetAttribute(attribute)
-			ReplicatedStorage:SetAttribute(attribute, false)
-			expect(CrateViewRules.sellsHere(false)).to.equal(true)
-			ReplicatedStorage:SetAttribute(attribute, true)
-			expect(CrateViewRules.sellsHere(false)).to.equal(false)
-			expect(CrateViewRules.sellsHere(true)).to.equal(true)
-			ReplicatedStorage:SetAttribute(attribute, was)
+			local real = LiveFlags.isOn
+			local on = false
+			(LiveFlags :: any).isOn = function(flag: string): boolean
+				return on and flag == CrateViewRules.NO_BUY_FLAG
+			end
+			local before = CrateViewRules.sellsHere(false)
+			on = true
+			local menu, shop = CrateViewRules.sellsHere(false), CrateViewRules.sellsHere(true);
+			(LiveFlags :: any).isOn = real
+			expect(before).to.equal(true)
+			expect(menu).to.equal(false)
+			expect(shop).to.equal(true)
 		end)
 	end)
 
