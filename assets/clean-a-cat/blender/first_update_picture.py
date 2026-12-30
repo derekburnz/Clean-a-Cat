@@ -1,6 +1,6 @@
 """The Roblox event page picture for the First Update (#5345): one big Legendary cat (Starcoat) with Galaxy and
 Jade behind, on sun rays with confetti. Only real game models, no counts and no prices. 1920 by 1080; nothing that
-matters is in the bottom edge.
+matters is in the bottom edge, or in the top fifth: the game page puts the date or category tag there.
 
     python first_update_picture.py <out folder> [--draft]
 
@@ -48,8 +48,8 @@ def render_raw(path, draft):
 
     bpy.ops.render = Ops
     k = 0.5 if draft else 1.0
-    R.render([grounded(*c) for c in CATS], path, int(W * k), int(H * k), cam_from=(0, 3.4, -20), look_at=(0, 2.75, 0),
-             lens=62, samples=16 if draft else 96)
+    R.render([grounded(*c) for c in CATS], path, int(W * k), int(H * k), cam_from=(0, 3.4, -20), look_at=(0, 3.25, 0),
+             lens=54, samples=16 if draft else 96)
 
 
 def rays(size):
@@ -104,15 +104,15 @@ def compose(raw, out_dir):
     im.alpha_composite(ground)
     shade = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(shade)
-    for x0, x1 in ((0.0, 0.36), (0.36, 0.64), (0.64, 1.0)):   # a soft shadow under each cat, at its own feet
+    for x0, x1 in ((0.0, 0.39), (0.39, 0.62), (0.62, 1.0)):   # a soft shadow under each cat, at its own feet
         box = art.crop((int(W * x0), 0, int(W * x1), H)).getchannel("A").getbbox()
         left, right, foot = W * x0 + box[0], W * x0 + box[2], box[3]
         d.ellipse((left - 10, foot - 60, right + 10, foot + 22), fill=(24, 84, 54, 150))
     im.alpha_composite(shade.filter(ImageFilter.GaussianBlur(16)))
     im.alpha_composite(art)
     title = sc.fit(sc.title_block(1500, lines=(("FIRST UPDATE", (255, 255, 255), (255, 214, 74)),), tilt=0),
-                   W * 0.74, H * 0.24)
-    im.alpha_composite(title, ((W - title.width) // 2, int(H * 0.03)))
+                   W * 0.7, H * 0.21)
+    im.alpha_composite(title, ((W - title.width) // 2, int(H * 0.2)))
     os.makedirs(out_dir, exist_ok=True)
     out = os.path.join(out_dir, NAME + ".png")
     im = ImageEnhance.Color(ImageEnhance.Brightness(im.convert("RGB")).enhance(1.05)).enhance(1.15)
