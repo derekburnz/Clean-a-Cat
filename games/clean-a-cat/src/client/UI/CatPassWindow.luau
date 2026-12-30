@@ -75,6 +75,7 @@ local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local ScrollPlace = require(script.Parent:WaitForChild("ScrollPlace"))
 local SmallFit = require(script.Parent:WaitForChild("SmallFit"))
+local TextRoom = require(script.Parent:WaitForChild("TextRoom"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local CatPassWindow = {}
@@ -1301,6 +1302,8 @@ local function drawNow()
 			made.Parent = p.claimAll
 		end
 		dot.Position = UDim2.new(1, right - 8, 0.5, 0) -- the padding moves the count too: back to 8 px from the edge
+		-- (issue 5382) opened first with nothing to claim, the words were fitted to a button with no count in it
+		TextRoom.look(p.claimAll)
 	end
 
 	-- (catPassInfo) the row that says what the pass is; (issue 2838) on the outfits page too, so the window keeps
