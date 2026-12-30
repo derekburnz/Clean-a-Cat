@@ -47,6 +47,23 @@ return function()
 			expect(Rules.timesOf(Rules.SCRUB_TIMES, 9)).to.equal(Rules.SCRUB_TIMES[3])
 		end)
 
+		it("asks for less foam in a save's first visit only (foamFirst, issue 5331)", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[Rules.FIRST_FLAG]).to.equal(true)
+			local function on(flag: string): boolean
+				return flag == Rules.FIRST_FLAG
+			end
+			local function off(): boolean
+				return false
+			end
+			expect(Rules.foamStuds(on, 1, 1)).to.equal(1.6)
+			expect(Rules.foamStuds(on, 1, 2)).to.equal(1.05)
+			for level = 1, 3 do
+				expect(Rules.foamStuds(on, 2, level)).to.equal(Rules.FOAM_STUDS[level])
+				expect(Rules.foamStuds(off, 1, level)).to.equal(Rules.FOAM_STUDS[level])
+			end
+			expect(Rules.FOAM_STUDS[1]).to.equal(2.6) -- the longer foam Derek asked for stays from the second visit
+		end)
+
 		it("works the spots in reach, not those out of it", function()
 			local state = Rules.newState(0)
 			state.sides[1] =
