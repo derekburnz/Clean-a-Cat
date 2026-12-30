@@ -36,8 +36,12 @@ return function()
 
 		-- (issue 5355) on a phone it was some 10 px wide, gone under the circle and its word
 		it("is wide, stays past the circle's pop and stops by the circle, on both tiers", function()
-			local Client = game:GetService("StarterPlayer").StarterPlayerScripts.Client
-			local emitters = (require(Client.Effects.Presets) :: any).emitters
+			local Client = game:GetService("StarterPlayer")
+				:WaitForChild("StarterPlayerScripts")
+				:WaitForChild("Client")
+			local emitters = (
+				require(Client:WaitForChild("Effects"):WaitForChild("Presets")) :: any
+			).emitters
 			for _, presets in emitters do
 				local jet = presets.perfumeJet
 				expect(jet.drag).to.equal(Rules.DRAG)
