@@ -69,9 +69,10 @@ function ReturnGiftRules.cardDue(on: boolean, visits: unknown, played: number): 
 end
 
 ReturnGiftRules.SOON_FLAG = "tomorrowSoon"
+ReturnGiftRules.RECAP_FLAG = "tomorrowRecap" -- (issue 5316) the same picture, on the result card
 ReturnGiftRules.READ_SECONDS = 5 -- (tomorrowSoon) a card the next step took away sooner than this comes again later
 
--- (tomorrowSoon) As cardDue, from the end of the tutorial once a customer's wash was paid this session (`paid`).
+-- (tomorrowSoon, tomorrowRecap) As cardDue, from the end of the tutorial once a customer's wash was paid this session (`paid`).
 function ReturnGiftRules.soonDue(
 	on: boolean,
 	visits: unknown,
@@ -81,7 +82,7 @@ function ReturnGiftRules.soonDue(
 	return on and paid and visits == 1 and played >= SpaRules.TUTORIAL_ENDS_AT
 end
 
--- (tomorrowSoon) The one big picture: the daily gift the server pays tomorrow. A save that never claimed gets day 1
+-- (tomorrowSoon, tomorrowRecap) The one big picture: the daily gift the server pays tomorrow. A save that never claimed gets day 1
 -- then, or with dayTwoSure day 2 as well (CheckinRules.ready). Nil with the daily gifts off.
 function ReturnGiftRules.bigPic(
 	isOn: (flag: string) -> boolean,
