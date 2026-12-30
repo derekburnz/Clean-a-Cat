@@ -35,6 +35,7 @@ local events: { [string]: Kept } = {
 	shop_tap = {},
 	purchase_step = {}, -- which buy prompts open, close and go through (issue 5154)
 	step_time = { only = "joined" }, -- new players
+	return_who = {}, -- which new players come back the next day (issue 5300)
 }
 EventTallyRules.EVENTS = table.freeze(events)
 

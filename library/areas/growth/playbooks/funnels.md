@@ -73,6 +73,21 @@ Creator Hub: Analytics > Funnels, pick the tab by name, about a day late; View E
 
 `return_v2`'s day steps, `build_collected` and `checkin_day_2` count the UTC day a session began on, never the clock inside it (issue 4358). In builds up to live 118 a first session played past midnight UTC (7 PM Eastern) logged day_2 without the player ever leaving, so day_2 reads too high there: use Creator Hub > Retention for day 1 on those builds.
 
+## Who comes back the next day: return_who (switch returnWho, issue 5300)
+`return_v2` counts every new save since the start of a reading, also those who joined today and have had no night yet, so it reads too low and cannot tell a better day from a worse one. `return_who` can. It is a custom event kept in our own counts (`EventTally_v1`, needs `eventTally`), rules in `ReturnWhoRules`, sent by `ReturnWhoService`.
+
+| Field | Words |
+|---|---|
+| 1 | `first_day`: a new save's first day, as the player leaves. `taken_back`: they came again the same day and left with other words, so the count before goes away. `next_day`: they came back the next day, once |
+| 2 | the first day: `under_3m`, `3_10m` or `over_10m` of play, `gift` or `no_gift` (a daily gift claimed), `helper` or `no_helper` (one hired), such as `3_10m-gift-no_helper`. The return carries the same words |
+| 3 | `same_day`, or `after_midnight` when it was sent a day after the one it belongs to |
+
+- The new players of a day are `first_day` less `taken_back`. Days are UTC and a visit counts on the day it began, so playing past midnight (7 PM Eastern) is no return.
+- **Read it with `health.yml`, `since` the minute of the change, `days` 8 or more.** Lines "New players who came back the next day" and one for each word. A first day counts only once its next day is over, so the first answer comes two to three days after the change.
+- The day of the change is on neither side, unless it came in its first or last three hours. A first day before the change whose next day was after it is left out too. So `days` 3 leaves only a day or two before.
+- "Than of the others" says who comes back more, not why: a player who likes the game plays longer and claims the gift too. What a fix did is the "than before" half.
+- The days of a push read a little low: a player who comes back to a server without this code is not counted as back. The same for a server that stops before it could save.
+
 ## The live funnel set (switch cleanFunnels, issues 2356 and 2304)
 Derek, 2026-12-08: "the funnels you uploaded were too dev". Ten funnels ran side by side (v1 and v2 copies of onboarding, playtime, wash and return), which is Roblox's whole daily limit of ten. With `cleanFunnels` on the game sends six, one of each kind, modelled on Catch a Cat Cafe's newest (its `onboarding_v9` and `playtime_v1`): `onboarding_v3`, `playtime_v3`, `wash_v2`, `shop_v1`, `starter_v1`, `return_v2`. The copies (`onboarding_v1`, the built in Onboarding funnel that onboarding_v2 used, `playtime_v1`, `playtime_v2`, `wash_v1`, `return_v1`) stop; their old data stays. Switch order and the live check: `docs/growth/go-live/cleanFunnels.md`.
 
