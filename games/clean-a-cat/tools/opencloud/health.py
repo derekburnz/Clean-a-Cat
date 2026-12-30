@@ -1332,6 +1332,13 @@ def read_players(api, now, since, days, say, place="", tally=None):
                 told.append("joined " + ratio(mine[0][2] if mine else 0, theirs[0][2] if theirs else 0))
                 told.append("online " + ratio(online(*spans[f"new{back}"]), online(*spans[key])))
             say(f"- DEEP ages {back} back: {' and '.join(told)}")
+        spans["now2"] = (whole, now)
+        for back in range(6, 0, -1):
+            mine = funnel(f"new{back}", "playtime_v3")
+            own = tally.counts(*spans[f"new{back}"], "step_time", "CustomField1", {}).get("joined", 0) if tally else 0
+            ended = tally.counts(*spans[f"new{back}"], "session_end", "CustomField1", {}) if tally else {}
+            theirs = roblox(f"new{back}", "session_end", "CustomField1")
+            say(f"- DEEP lost {back} back: Roblox joins against our count {ratio(mine[0][2] if mine else 0, own)}, Roblox session ends against our count {ratio(sum(theirs.values()), sum(ended.values()))}")
         spans["now3"] = (whole - 4 * hour, whole - hour)
         for ago_days in (1, 2):
             spans[f"was{ago_days}"] = tuple(one - ago_days * day_long for one in spans["now3"])
