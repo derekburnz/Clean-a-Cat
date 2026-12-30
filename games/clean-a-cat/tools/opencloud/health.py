@@ -134,7 +134,7 @@ SHORT_VISITS = 0.6  # a country's visits are short under this share of everyone'
 # The custom events whose newest day is named: they stopped arriving once with nothing in the log to show it (issue 4686).
 ARRIVING = ("session_end", "step_time", "quit_point", "shop_visit")
 # The events our own store counts too (EventTallyRules.EVENTS; the self test holds the two together).
-TALLIED = ("session_end", "leave_where", "quit_point", "quit_when", "shop_visit", "shop_tab", "shop_tap", "purchase_step", "step_time", "return_who")
+TALLIED = ("session_end", "leave_where", "quit_point", "quit_when", "shop_visit", "shop_tab", "shop_tap", "purchase_step", "come_back", "notify_join", "step_time", "return_who")
 NEXT_DAY = (  # the words of a first day in return_who (ReturnWhoRules.words), and how a line says them
     ("under_3m", "played under three minutes"),
     ("3_10m", "played three to ten minutes"),
@@ -770,6 +770,27 @@ def read_players(api, now, since, days, say, place="", tally=None):
         used = [name for name in TALLIED if ours("since", name)]
         return f"arriving, {last}; read from it: {', '.join(used) or 'none, Roblox has as many'}"
 
+    def come_back():
+        """The daily come back message (switch comeBackReal, issue 5299): only our own store has it."""
+        def said(by, **only):
+            return tally.counts(*spans["since"], "come_back", by, only)
+
+        became, joined = said("CustomField1"), said("CustomField2", CustomField1=["joined"])
+        sent = said("CustomField2", CustomField1=["sent"])
+        if joined.get("differs"):
+            return f"{BAD}: a join paid something else than the message said, turn comeBackReal off"
+        if not sent:
+            if became.get("retry") or became.get("refused"):
+                return f"{BAD}: none went out, Roblox took none"
+            return f"{NO_DATA}, the first is due a day after a player leaves"
+        kinds = " and ".join(word for key, word in (("comeBack", "coins"), ("gift_ready", "gift")) if sent.get(key))
+        taps = events("since", "notify_join", "CustomField1")
+        parts = [f"{LOOK if became.get('retry', 0) > sum(sent.values()) else OK}: going out ({kinds})"]
+        parts.append("refused for some players" if became.get("refused") else "none refused")
+        parts.append("joins pay what it said" if joined.get("as_said") else "nobody it was sent to is back yet")
+        parts.append("tapped" if taps.get("comeBack") or taps.get("gift_ready") else "no tap seen yet")
+        return "; ".join(parts)
+
     def joins():
         rates = {}
         for when, (start, end) in spans.items():
@@ -1216,6 +1237,7 @@ def read_players(api, now, since, days, say, place="", tally=None):
     check("Newest day of the custom events", arrived)
     if tally:
         check("Our own counts of the custom events", own_counts)
+        check("The daily come back message (comeBackReal)", come_back)
     check("Ads (not how well they do)", ads)
     say("### Errors since then")
     check("Server crashes", server_crashes)
@@ -1797,6 +1819,22 @@ def selftest():
     assert "Left while far from their spa (leave_where): many; too few players to compare" in text, text
     assert "Tabs seen in a visit, most often: Only Codes\n" in text, text
     assert "left in minutes one to three: cat_mud_off (washing), then cat_taken (idle)\n" in text, text
+    assert f"(comeBackReal): {NO_DATA}, the first is due a day after a player leaves\n" in text, text
+    # the daily come back message (issue 5299)
+    went, tried = {"come_back|sent|comeBack||": 877, "come_back|sent|gift_ready||": 3}, {"come_back|retry|comeBack||": 4177}
+    refused, right = {"come_back|refused|gift_ready||": 613}, {"come_back|joined|as_said||": 613}
+    for rows, word in (
+        (went, f"{OK}: going out (coins and gift); none refused; nobody it was sent to is back yet; no tap seen yet"),
+        ({**went, **refused, **right, "notify_join|gift_ready|||": 41777},
+         f"{OK}: going out (coins and gift); refused for some players; joins pay what it said; tapped"),
+        ({**went, **tried}, f"{LOOK}: going out (coins and gift); none refused"),
+        ({**tried, **refused}, f"{BAD}: none went out, Roblox took none"),
+        ({**went, **right, "come_back|joined|differs||": 1}, f"{BAD}: a join paid something else"),
+    ):
+        out = []
+        failed = read_players(players_world(first_minute=0, few=True), now, since, 3, out.append, "7", store(rows))
+        text = "\n".join(out)
+        assert failed == 0 and not digits(text) and f"(comeBackReal): {word}" in text, (word, text)
     # the same store where Roblox has more: Roblox is read
     out = []
     read_players(players_world(first_minute=641), now, since, 3, out.append, "7", store({"leave_where|town|far_over_1m|first_3_5m|": 5}))

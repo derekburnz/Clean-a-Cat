@@ -39,6 +39,7 @@ export type Entry = {
 	gift: number?,
 	weeks: number,
 	at: number?,
+	said: string?, -- the coins or gift the last message named
 }
 -- `kind`: NotifyRules.COMEBACK_KIND (the text's {coins}) or GIFT_KIND (its {gift}); `value` fills it.
 export type Message = { kind: string, parameter: string, value: string }
@@ -173,6 +174,7 @@ function ComeBackRules.clean(raw: unknown): Entry?
 		gift = whole(entry.gift, 1, CheckinRules.DAYS),
 		weeks = whole(entry.weeks, 0, 1e6) or 0,
 		at = NotifyRules.cleanTime(entry.at),
+		said = if type(entry.said) == "string" then string.sub(entry.said, 1, 100) else nil,
 	}
 end
 

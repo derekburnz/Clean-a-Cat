@@ -6,6 +6,7 @@ local Play = {
 	about = "a day after leaving one message comes, and it says what the next join pays",
 	seconds = 5,
 	selftest = {
+		{ off = { "eventTally" }, want = { "our own count is not what happened" } },
 		{ off = { "comeBackReal" }, want = { "nothing was queued at the leave" } },
 	},
 }
@@ -78,7 +79,8 @@ function Play.run()
 	end
 
 	local card = { days = 2, lastDay = today, weeks = 0, lucky = 0 }
-	local all = leaves("Helped", 811, { checkin = table.clone(card), workers = { Jo = { level = 3 } } })
+	local all =
+		leaves("Helped", 811, { checkin = table.clone(card), workers = { Jo = { level = 3 } } })
 	all = leaves("Alone", 812, { checkin = table.clone(card), workers = {} }) and all
 	all = leaves("New", 813, {
 		createdAt = os.time(),
@@ -146,13 +148,44 @@ function Play.run()
 		local list = CheckinRules.rewards(true, isOn(CheckinRules.BEST_FLAG))
 		local gift = CheckinRules.textFor(list[one[3]], 1)
 		if ready ~= one[3] or posts[tostring(one[2])][1] ~= gift then
-			fail("the message named another gift than the one that waits", one[1], ready, gift, posts[tostring(one[2])][1])
+			fail(
+				"the message named another gift than the one that waits",
+				one[1],
+				ready,
+				gift,
+				posts[tostring(one[2])][1]
+			)
 		end
 	end
 	for _, id in { "811", "812", "813" } do
 		if queue[id] then
 			fail("a player who came back is still queued")
 		end
+	end
+	-- our own count, which is how live is watched: every send, and that each of the three joins paid what was said
+	task.wait(shared("EventTallyRules").FLUSH_SECONDS + 5)
+	local held = {}
+	for _, entry in Server.store(shared("EventTallyRules").STORE) do
+		for row, n in entry.counts do
+			if string.match(row, "^come_back|") then
+				held[row] = (held[row] or 0) + n
+			end
+		end
+	end
+	for row, n in
+		{
+			["come_back|sent|comeBack||"] = 1,
+			["come_back|sent|gift_ready||"] = 3,
+			["come_back|joined|as_said||"] = 3,
+		}
+	do
+		if held[row] ~= n then
+			fail("our own count is not what happened", row, `happened {n}, held {held[row] or 0}`)
+		end
+		held[row] = nil
+	end
+	if next(held) then
+		fail("our own count is not what happened", next(held))
 	end
 	atLeast("messages", 4)
 end
