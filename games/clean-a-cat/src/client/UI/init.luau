@@ -26,8 +26,7 @@
 --                             #230); with the switch on, the Menu opens that card
 --   UI.setIndex(entries, newCats, tier, rarer?)  the Cat Index window (UI/CatIndex, switch catIndexWindow, #238)
 --   UI.setIndexMilestones(rows, bonus) / UI.onIndexClaim(fn)  Index milestones (switch indexMilestones, issue 1505)
---   UI.setQueue(cards, headline, pickable)  the "Who's next?" window and the HUD's waiting faces (UI/QueueWindow,
---                             HUD/Waiting, switch queueWindow, #246); UI.onQueuePick(fn) gets fn(place) on Wash next
+--   UI.setQueue(cards, pickable)  the waiting customers' cats for the recap card (switch recapPick, issue 3195)
 --   UI.setTip(tip)            the tutorial's tip line, { step, total, say } or nil (UI/HUD/TipLine, switch
 --                             tutorialTip)
 --   UI.pointAt(window, say, done)  the tutorial's dim step on the HUD button that opens `window` (UI/Spotlight, switch
@@ -98,7 +97,6 @@ local PetsWindow = require(script:WaitForChild("PetsWindow"))
 local PlayGiftLadder = require(script:WaitForChild("PlayGiftLadder"))
 local Preload = require(script:WaitForChild("Preload"))
 local QuestBook = require(script:WaitForChild("QuestBook"))
-local QueueWindow = require(script:WaitForChild("QueueWindow"))
 local Recap = require(script:WaitForChild("Recap"))
 local RenameCard = require(script:WaitForChild("RenameCard"))
 local RewardPop = require(script:WaitForChild("RewardPop"))
@@ -113,7 +111,6 @@ local StarterWindow = require(script:WaitForChild("StarterWindow"))
 local SudsBubble = require(script:WaitForChild("SudsBubble"))
 local SupplyWindow = require(script:WaitForChild("SupplyWindow"))
 local ToastCard = require(script:WaitForChild("ToastCard"))
-local Waiting = require(script:WaitForChild("HUD"):WaitForChild("Waiting"))
 local WalkButton = require(script:WaitForChild("HUD"):WaitForChild("WalkButton"))
 
 local UI = {}
@@ -422,12 +419,6 @@ function UI.init()
 	CrateWindow.onPerks(function(text: string)
 		UI.toast(text)
 	end)
-	Waiting.build(
-		root,
-		function() -- the waiting faces open "Who's next?" (switch queueWindow, #246)
-			UI.open("Queue")
-		end
-	)
 
 	local toast = Instance.new("TextLabel")
 	toast.Name = "Toast"
@@ -546,7 +537,6 @@ function UI.init()
 	end
 	Recap.build(root) -- the recap card and strip (switch recapCard, off by default), above the HUD and toast
 	windows.CatIndex = CatIndex.build(root) -- the Cat Index window (switch catIndexWindow, #238)
-	windows.Queue = QueueWindow.build(root) -- "Who's next?" (switch queueWindow, #246)
 	windows.Pets = PetsWindow.build(root) -- your pets, who has one, Fuse (switch petsWindow, issue 526)
 	require(script:WaitForChild("Window")).onTextSize(windows.Pets, PetsWindow.redraw)
 	windows.Crate = CrateWindow.build(root) -- the crate's chance list and Open crate (switch crateWindow, issue 526)
@@ -1556,15 +1546,9 @@ function UI.showIndexTab(name: string, chip: string?, id: string?)
 	require(script:WaitForChild("IndexTabs")).show(name, chip, id)
 end
 
--- The customers at the door for "Who's next?" and the waiting faces (QueueWindowController).
-function UI.setQueue(
-	cards: { QueueViewRules.Card },
-	headline: string,
-	pickable: { [number]: boolean }
-)
+-- The waiting customers' cats for the recap card (WaitingCatsController).
+function UI.setQueue(cards: { QueueViewRules.Card }, pickable: { [number]: boolean })
 	Preload.cats(cards :: { any }) -- (switch windowPreload, issue 3649) each waiting cat's face at its dirt level, ahead
-	QueueWindow.set(cards, headline, pickable)
-	Waiting.set(cards)
 	Recap.setPick(cards :: { any }, pickable) -- (switch recapPick, issue 3195) the waiting cats beside Next cat
 end
 
@@ -1584,11 +1568,6 @@ end
 -- screen (TomorrowController).
 function UI.setRecapGift(fn: typeof(Recap.gift), seen: typeof(Recap.giftSeen))
 	Recap.gift, Recap.giftSeen = fn, seen
-end
-
--- fn(place) when the player presses Wash next on "Who's next?".
-function UI.onQueuePick(fn: (place: number) -> ())
-	QueueWindow.onPick(fn)
 end
 
 -- The tutorial's dim step on the HUD button that opens `window`; false when that button is not on screen.
@@ -3054,7 +3033,6 @@ function UI.setWashFocus(on: boolean)
 		pops.washOff = os.clock() -- (popsWait) the photo and the recap follow: still the wash for a moment
 	end
 	HUD.setFocus(on)
-	Waiting.setFocus(on)
 	-- (popupHold, issue 2064) after a wash, Suds's bubble and the notices wait a calm moment before they come back
 	local calm = not on and LiveFlags.isOn(PopupHoldRules.FLAG)
 	if not calm then

@@ -154,14 +154,7 @@ local function start(visits, jo)
 		return if jo then RecapHireRules.JO else nil
 	end)
 	h.UI.setQueue(
-		QueueViewRules.cards(
-			{ "Muffin", "Toffee", "Patches", "LilacCloud" },
-			{},
-			{},
-			nil,
-			{ 2, 4, 3, 2 }
-		),
-		"",
+		QueueViewRules.cards({ "Muffin", "Toffee", "Patches", "LilacCloud" }, {}, { 2, 4, 3, 2 }),
 		{ [2] = true, [3] = true, [4] = true }
 	)
 	player:SetAttribute(StarterRules.VISITS_ATTRIBUTE, visits)
@@ -293,7 +286,7 @@ return {
 		h.UI.setRecapGift(nil, nil)
 		h.UI.setRecapHire(nil)
 		h.UI.setRecapPickReady(nil)
-		h.UI.setQueue({}, "", {})
+		h.UI.setQueue({}, {})
 		for _, name in
 			{
 				StarterRules.VISITS_ATTRIBUTE,

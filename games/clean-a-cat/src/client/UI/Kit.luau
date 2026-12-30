@@ -518,7 +518,7 @@ function Kit.rarityChip(
 	label.Text = rarity
 	if chipSqueezed(rarity, room) then
 		-- (textSizeFit, issue 2982) a pill held to its room: the words shrink inside its ends instead of the pill
-		-- running past the room (a bigger Roblox text size grew "Uncommon" past a Queue card's edge)
+		-- running past the room (a bigger Roblox text size grew "Uncommon" past a card's edge)
 		local inside = 2 * (CHIP_PAD_TIGHT + CHIP_OUTLINE) + chipGrow()
 		label.Size = UDim2.new(1, -inside, 1, -2 * CHIP_OUTLINE)
 		-- at the text floor a long name may still be a px or two wider than its box: it keeps its whole word inside

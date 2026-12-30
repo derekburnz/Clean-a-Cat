@@ -83,7 +83,7 @@ local function recap(full)
 	})
 end
 
--- Every HUD button on, with hudTidy, coins, two friends, three in the line and the starter pack's prices.
+-- Every HUD button on, with hudTidy, coins, two friends and the starter pack's prices.
 local function allButtons(priced: boolean)
 	hud(true)
 	flag("hudTidy", true)
@@ -99,7 +99,6 @@ local function allButtons(priced: boolean)
 			"passes",
 			"settingsCard",
 			"starterPack",
-			"queueWindow",
 			"friendBonus",
 			"buildWindow",
 			"builds", -- the Build button needs something to list (issue 1235)
@@ -124,9 +123,6 @@ local function allButtons(priced: boolean)
 		os.time() + 44 * 3600
 	)
 	UI.setSideNote("Starter", "1d 20h")
-	local QueueViewRules = UIShim.require("ReplicatedStorage.Shared.QueueViewRules")
-	local cards = QueueViewRules.cards({ "Muffin", "Cotton", "Patches" }, indexEntries(), {})
-	UI.setQueue(cards, QueueViewRules.headline(cards, 1), {})
 end
 
 function Scenes.setup()
@@ -839,89 +835,6 @@ local SCENES = {
 			UI.setIndex(indexEntries(), { LilacCloud = true }, 2)
 			UI.open("CatIndex")
 			UI.showIndexDetail("LilacCloud")
-		end,
-	},
-	-- "Who's next?" (#246, switch queueWindow): three everyday customers with picks open, then a line with a new Rare
-	-- VIP and an Epic one, a Dryer not built yet (locked needs) and picks not open yet. HudWaiting: the HUD's
-	-- waiting faces.
-	{
-		"Queue",
-		function()
-			flag("queueWindow", true)
-			local QueueViewRules = UIShim.require("ReplicatedStorage.Shared.QueueViewRules")
-			local cards = QueueViewRules.cards(
-				{ "Muffin", "Cotton", "Patches" },
-				indexEntries(),
-				{ Dryer = true }
-			)
-			UI.setQueue(cards, QueueViewRules.headline(cards, 1), { [2] = true, [3] = true })
-			UI.open("Queue")
-		end,
-	},
-	-- A line of six (benchGrow with tubs built): one row on a wide screen, scrolling sideways on a phone.
-	{
-		"QueueSix",
-		function()
-			flag("queueWindow", true)
-			local QueueViewRules = UIShim.require("ReplicatedStorage.Shared.QueueViewRules")
-			local cards = QueueViewRules.cards(
-				{ "Muffin", "Cotton", "Patches", "Inky", "Marble", "Toffee" },
-				indexEntries(),
-				{}
-			)
-			UI.setQueue(
-				cards,
-				QueueViewRules.headline(cards, 1),
-				{ [2] = true, [3] = true, [4] = true }
-			)
-			UI.open("Queue")
-		end,
-	},
-	-- The bench cards with dirt levels and heart bars (dirtLevels, heartBar): a fresh cat in its quick bonus, one half
-	-- way, a grumpy one, and a level 4 special visitor's cat.
-	{
-		"QueueHearts",
-		function()
-			flag("queueWindow", true)
-			local QueueViewRules = UIShim.require("ReplicatedStorage.Shared.QueueViewRules")
-			local now = game:GetService("Workspace"):GetServerTimeNow()
-			local function heart(left: number)
-				return { since = now - 240 * (1 - left), lasts = 240, stops = false, paused = false }
-			end
-			local DirtRules = UIShim.require("ReplicatedStorage.Shared.DirtRules")
-			local cats = { "Muffin", "Patches", "Toffee", "Bathtile" }
-			local rolled = {}
-			for place, cat in cats do
-				rolled[place] = DirtRules.needs(cat, place)
-			end
-			local cards = QueueViewRules.cards(
-				cats,
-				indexEntries(),
-				{},
-				rolled,
-				{ [1] = 1, [2] = 2, [3] = 3, [4] = 4 },
-				{ [1] = heart(0.97), [2] = heart(0.6), [3] = heart(0.2), [4] = heart(0.8) }
-			)
-			UI.setQueue(
-				cards,
-				QueueViewRules.headline(cards, 1),
-				{ [2] = true, [3] = true, [4] = true }
-			)
-			UI.open("Queue")
-		end,
-	},
-	{
-		"QueueVip",
-		function()
-			flag("queueWindow", true)
-			local QueueViewRules = UIShim.require("ReplicatedStorage.Shared.QueueViewRules")
-			local cards = QueueViewRules.cards(
-				{ "Smudge", "Toffee", "LilacCloud" },
-				indexEntries(),
-				{}
-			)
-			UI.setQueue(cards, QueueViewRules.headline(cards, 2), {})
-			UI.open("Queue")
 		end,
 	},
 	-- The crate window (issue 526, switch crateWindow): the normal crate with three held and two pets owned, then
@@ -4346,41 +4259,6 @@ local SCENES = {
 			UI.open("Pets")
 		end,
 	},
-	-- A line where cats bring the later needs (#267, switches bubbleBath and pawdicure): five needs on the Legendary
-	-- one, so the needs stack over the pay even on a short card and shrink to share the card's width.
-	{
-		"QueueLater",
-		function()
-			flag("queueWindow", true)
-			local QueueViewRules = UIShim.require("ReplicatedStorage.Shared.QueueViewRules")
-			local rolled = {
-				[1] = { "mud", "tangles", "wet", "smell" },
-				[2] = { "mud", "tangles" },
-				[3] = { "mud", "tangles", "wet", "smell", "claws" },
-			}
-			local cards = QueueViewRules.cards(
-				{ "Toffee", "Muffin", "Starcoat" },
-				indexEntries(),
-				{ Dryer = true },
-				rolled
-			)
-			UI.setQueue(cards, QueueViewRules.headline(cards, 2), { [2] = true, [3] = true })
-			UI.open("Queue")
-		end,
-	},
-	{
-		"HudWaiting",
-		function()
-			hud(true)
-			flag("queueWindow", true)
-			flag("settingsCard", true)
-			flag("catIndexWindow", true)
-			UI.setCoins(999999)
-			UI.setWashStage("dirty")
-			local QueueViewRules = UIShim.require("ReplicatedStorage.Shared.QueueViewRules")
-			UI.setQueue(QueueViewRules.cards({ "Muffin", "Toffee", "LilacCloud" }, {}, {}), "", {})
-		end,
-	},
 	-- The tutorial's dim step (switch tutorialDim): the screen dims round the Index button and the arrow says tap it.
 	{
 		"TutorialDim",
@@ -4765,17 +4643,14 @@ local SCENES = {
 			UI.showBubble(BubbleRules.get("quests"))
 		end,
 	},
-	-- After Suds's naming card, the tub still empty: customers wait at the door (the HUD's waiting faces).
+	-- After Suds's naming card, the tub still empty: customers wait at the door.
 	{
 		"SudsBubbleQueue",
 		function()
 			hud(true)
 			flag("sudsBubble", true)
-			flag("queueWindow", true)
 			UI.setCoins(0)
 			UI.setWashStage(nil)
-			local QueueViewRules = UIShim.require("ReplicatedStorage.Shared.QueueViewRules")
-			UI.setQueue(QueueViewRules.cards({ "Muffin", "Toffee", "LilacCloud" }, {}, {}), "", {})
 			local BubbleRules = UIShim.require("ReplicatedStorage.Shared.BubbleRules")
 			UI.showBubble(BubbleRules.get("firstCustomer"))
 		end,
@@ -4976,8 +4851,7 @@ function Scenes.add(file, entry)
 end
 
 -- The menus with their stronger card edges (issue 928, switch menuContrast): the same scenes, the switch on.
--- Queue (#1460): its "Up next" chip took the card edge's ink round its letters.
-for _, name in { "Shop", "Build", "Quests", "Helpers", "Pets", "Crate", "Queue" } do
+for _, name in { "Shop", "Build", "Quests", "Helpers", "Pets", "Crate" } do
 	for _, scene in table.clone(SCENES) do
 		if scene[1] == name then
 			local open = scene[2]
@@ -7001,7 +6875,10 @@ end
 function Scenes.close()
 	do -- (shopPage) held off by storeTabsState
 		local storage = game:GetService("ReplicatedStorage")
-		storage:SetAttribute("LiveFlag_shopPage", storage:GetAttribute("UIGatePin_shopPage") == true)
+		storage:SetAttribute(
+			"LiveFlag_shopPage",
+			storage:GetAttribute("UIGatePin_shopPage") == true
+		)
 	end
 	UI.closeAll()
 	-- (issue 4730) a scene that films a wash takes the camera; left so, the hints of later scenes waited for its end
@@ -7040,7 +6917,9 @@ function Scenes.close()
 	flag("buildTabs", false)
 	local RS = game:GetService("ReplicatedStorage")
 	-- (bellsGone, issue 4744) that switch takes the event out, so with it on in dev no scene keeps the bells
-	if RS:GetAttribute("UIGatePin_christmasEvent") and not RS:GetAttribute("UIGatePin_bellsGone") then
+	if
+		RS:GetAttribute("UIGatePin_christmasEvent") and not RS:GetAttribute("UIGatePin_bellsGone")
+	then
 		-- (issue 3058) in dev's switch state the event runs, as on dev and live this month: every scene keeps the
 		-- bell pill (a long count, the day bar part full and the gift's red dot) and the event's look
 		local BellViewRules = UIShim.require("ReplicatedStorage.Shared.BellViewRules")
@@ -7070,7 +6949,6 @@ function Scenes.close()
 	flag("checkinPlus", false) -- (CheckinPlus, issue 1365) back to the first card for the scenes after it
 	game:GetService("Players").LocalPlayer:SetAttribute("CheckinWeek", nil)
 	flag("catIndexWindow", false)
-	flag("queueWindow", false)
 	flag("crateWindow", false)
 	flag("petsWindow", false)
 	flag("helpersWindow", false)
@@ -7220,7 +7098,7 @@ function Scenes.close()
 	flag("windowsHideControls", false)
 	UI.setTip(nil)
 	UI.clearPointer()
-	UI.setQueue({}, "", {})
+	UI.setQueue({}, {})
 	UI.showIndexDetail(nil)
 	UI.showSettings({
 		music = 1,

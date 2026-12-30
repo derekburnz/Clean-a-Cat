@@ -79,7 +79,6 @@ LiveFlags.KEYS = {
 	"gameHud", -- the game HUD: coin counter, wash step bar and tool tray (UI/HUD, HudController); off by default
 	"recapCard", -- the recap card after each customer's cat, and the next cat waits for Next cat (UI/Recap, RecapController); off by default
 	"catIndexWindow", -- the Cat Index window and its HUD button (UI/CatIndex, IndexWindowController); off by default
-	"queueWindow", -- the "Who's next?" window and the HUD's waiting faces (UI/QueueWindow, QueueWindowController); off by default
 	"tutorialTrail", -- the tutorial's floor trail: green arrows on the floor to a spot, a ring and a gold arrow over it (Spa/FloorTrail); off by default
 	"tutorialTip", -- the tutorial's step pill ("2 / 3" and "Wash him") in the step bar's place, over the dim (UI/HUD/TipLine); off by default
 	"tutorialDim", -- the tutorial's dim step: the screen dims round one HUD button and an arrow says tap it (UI/Spotlight); off by default
@@ -280,7 +279,7 @@ LiveFlags.KEYS = {
 	"clawSnip", -- the claw step as taps: the camera moves in on each front paw, a yellow dot on each claw, a tap snips one at once and the bar fills a claw at a time (ScrubController, Spa/WashView, ClawSnipRules, issue 1262); client only; off by default
 	"bowGuide", -- the bow step shows one bow, the player's best tier, and a see-through copy on the cat's head with a pulsing yellow outline where it goes; the first bow step after an upgrade pops the new bow in with "New bow!"; the step says "Drag the bow to the yellow outline" (Spa/BowGuide, issue 1243); client only; off by default
 	"benchSix", -- once the tutorial is over the bench holds 6 customers whatever is built, and the heart bars after the first 10 minutes run shorter (90, 85, 75, 65, 60 s by rarity) so the line turns over more often (SpaRules.benchOn, HeartRules.SHORT_SECONDS, issue 1247); off by default
-	"washPause", -- while the player's own tub holds a cat they are washing, every waiting heart bar stands still and the cards show it held (SpaService.tickHearts, HeartRules.fill, issue 1247); off by default
+	"washPause", -- while the player's own tub holds a cat they are washing, every waiting heart bar stands still and the cards show it held (SpaService.tickHearts, issue 1247); off by default
 	"fetchWalkHome", -- a helper back from a fetch walks the last gap onto their stand spot at a calm walk, facing the way they go, instead of gliding it in 0.3 s (HelperFetchController, issue 1309); client only; off by default
 	"foamStick", -- the scrub's soap goes on the cat: small foam blobs at the scrubbed spot on the fur, welded to the body so they move with the cat, gone a few seconds later or when the cat shakes, instead of foam particles hanging in the air (Effects/FoamStick, issue 1245); client only; off by default
 	"meterFresh", -- a new cat's wash meter opens on its empty first step instead of flashing the last cat's "Squeaky clean!" for about 2 s (ScrubController startCat, issue 1317); client only; off by default
@@ -604,7 +603,6 @@ LiveFlags.OFF_BY_DEFAULT = {
 	recapCard = true,
 	settingsCard = true,
 	catIndexWindow = true,
-	queueWindow = true,
 	tutorialDim = true,
 	tutorialTip = true,
 	tutorialTrail = true,

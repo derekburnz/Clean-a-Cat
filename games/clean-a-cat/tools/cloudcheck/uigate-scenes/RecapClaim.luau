@@ -67,7 +67,7 @@ end
 
 local function waiting(line)
 	local QueueViewRules = h.UIShim.require("ReplicatedStorage.Shared.QueueViewRules")
-	local cards = QueueViewRules.cards(line, {}, {}, nil, { 2, 4, 3, 2, 1 })
+	local cards = QueueViewRules.cards(line, {}, { 2, 4, 3, 2, 1 })
 	local pickable = {}
 	for place = 2, #line do
 		pickable[place] = true
@@ -75,7 +75,7 @@ local function waiting(line)
 	h.UI.setRecapPickReady(function()
 		return true
 	end)
-	h.UI.setQueue(cards, "", pickable)
+	h.UI.setQueue(cards, pickable)
 end
 
 local function recap(full, mascot)
@@ -243,6 +243,6 @@ return {
 	},
 	close = function()
 		h.UI.setRecapPickReady(nil)
-		h.UI.setQueue({}, "", {})
+		h.UI.setQueue({}, {})
 	end,
 }

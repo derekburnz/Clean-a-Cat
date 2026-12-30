@@ -27,7 +27,6 @@ local WINDOWS: { [string]: Rule } = {
 	Rename = { least = 0.6, wide = 640, grow = true },
 	Feedback = { least = 0.7, wide = 820, grow = true }, -- its four choices in one row
 	HelperLook = { least = 0.8, grow = true },
-	Queue = { least = 0.65, grow = true }, -- three cats waiting; a longer line is wider
 	PlayGifts = { least = 0.9, room = true, grow = false }, -- a tab group with Gift
 	Gift = { least = 0.9, room = true, grow = false },
 	SnowGlobe = { least = 0.9, room = true, grow = false }, -- its list already grows into the room (windowBig)

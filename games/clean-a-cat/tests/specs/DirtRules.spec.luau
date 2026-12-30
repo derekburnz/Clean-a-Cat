@@ -154,39 +154,16 @@ return function()
 			expect(#CatRules.liveNeeds(needs, dirtOnly)).to.equal(4)
 		end)
 
-		it("shows each card's level and pay in the queue window", function()
+		it("gives each waiting cat its level", function()
 			local dirt = QueueViewRules.cleanDirt({ 2, "x", 4 })
 			expect(dirt[1]).to.equal(2)
 			expect(dirt[2]).to.equal(nil)
 			expect(dirt[3]).to.equal(4)
-			local needs = {
-				DirtRules.needs("Cotton", 2),
-				DirtRules.needs("Cotton", 1),
-				DirtRules.needs("Cotton", 4),
-			}
-			local cards = QueueViewRules.cards(
-				{ "Cotton", "Cotton", "Cotton" },
-				{},
-				{},
-				needs,
-				dirt
-			)
+			local cards = QueueViewRules.cards({ "Cotton", "Cotton", "Cotton" }, {}, dirt)
 			expect(cards[1].dirt).to.equal(2)
-			expect(cards[1].pays).to.equal(13) -- 10 x 1.25 = 12.5 rounds up
-			expect(cards[1].locked.smell).to.equal(nil)
-			expect(cards[3].pays).to.equal(20)
-			expect(cards[1].steps).to.equal(4)
-			expect(cards[2].steps).to.equal(3)
-			expect(cards[3].steps).to.equal(5)
-			local plain = QueueViewRules.cards(
-				{ "Cotton" },
-				{},
-				{},
-				{ DirtRules.needs("Cotton", 2) }
-			)
-			expect(plain[1].dirt).to.equal(nil)
-			expect(plain[1].pays).to.equal(10)
-			expect(plain[1].locked.smell).to.equal(true)
+			expect(cards[2].dirt).to.equal(nil)
+			expect(cards[3].dirt).to.equal(4)
+			expect(QueueViewRules.cards({ "Cotton" }, {})[1].dirt).to.equal(nil)
 		end)
 
 		it(
