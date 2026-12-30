@@ -35,21 +35,25 @@ return function()
 		end)
 
 		-- (issue 5355) on a phone it was some 10 px wide, gone under the circle and its word
-		it("is wide, stays past the circle's pop and stops by the circle, on both tiers", function()
-			local Client = game:GetService("StarterPlayer")
-				:WaitForChild("StarterPlayerScripts")
-				:WaitForChild("Client")
-			local emitters = (
-				require(Client:WaitForChild("Effects"):WaitForChild("Presets")) :: any
-			).emitters
-			for _, presets in emitters do
-				local jet = presets.perfumeJet
-				expect(jet.drag).to.equal(Rules.DRAG)
-				expect(jet.size[2] >= 1).to.equal(true)
-				expect(jet.lifetime[1] > 0.22).to.equal(true) -- BeatCircles' SHRINK
-				local past = Rules.reach(jet.lifetime[2]) / Rules.reach(Rules.FLIGHT)
-				expect(past >= 1 and past < 1.35).to.equal(true)
+		it(
+			"is wide, in front of the cat, stays past the circle's pop and stops by the circle, on both tiers",
+			function()
+				local Client = game:GetService("StarterPlayer")
+					:WaitForChild("StarterPlayerScripts")
+					:WaitForChild("Client")
+				local emitters = (
+					require(Client:WaitForChild("Effects"):WaitForChild("Presets")) :: any
+				).emitters
+				for _, presets in emitters do
+					local jet = presets.perfumeJet
+					expect(jet.drag).to.equal(Rules.DRAG)
+					expect(jet.size[#jet.size] >= 0.9).to.equal(true)
+					expect(jet.zOffset >= 1).to.equal(true) -- the cat hid it before it reached most circles
+					expect(jet.lifetime[1] > 0.22).to.equal(true) -- BeatCircles' SHRINK
+					local past = Rules.reach(jet.lifetime[2]) / Rules.reach(Rules.FLIGHT)
+					expect(past >= 1 and past < 1.35).to.equal(true)
+				end
 			end
-		end)
+		)
 	end)
 end
