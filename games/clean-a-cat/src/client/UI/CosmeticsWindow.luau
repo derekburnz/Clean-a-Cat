@@ -41,6 +41,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PatternLookRules = require(Shared:WaitForChild("PatternLookRules"))
 local RoomFillRules = require(Shared:WaitForChild("RoomFillRules"))
 
+local BrightRow = require(script.Parent:WaitForChild("BrightRow"))
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -248,6 +249,13 @@ local function strip(name: string, parent: Instance, height: number, order: numb
 	return f
 end
 
+-- (looksBright, issue 5206; Derek 2026-12-29: "make most of the menus have the proper colring contrast") the looks in
+-- strong colours: worn yellow, owned teal, one to buy orange, locked grey
+local BRIGHT_FLAG = "looksBright"
+local function brightOn(): boolean
+	return LiveFlags.isOn(BRIGHT_FLAG)
+end
+
 local function easyOn(): boolean
 	return LiveFlags.isOn(EASY_FLAG) and LiveFlags.isOn(CLEAR_FLAG)
 end
@@ -311,8 +319,8 @@ local function filterChips(
 			`Filter_{key}`,
 			"",
 			chips,
-			if open then GOLD_TOP else Kit.WHITE,
-			if open then GOLD_BOTTOM else Kit.WHITE
+			if open then GOLD_TOP elseif brightOn() then BrightRow.BLUE.top else Kit.WHITE,
+			if open then GOLD_BOTTOM elseif brightOn() then BrightRow.BLUE.bottom else Kit.WHITE
 		)
 		b.LayoutOrder = index
 		b.AutomaticSize = Enum.AutomaticSize.X
@@ -463,6 +471,10 @@ local function collectionBar(s: Sizes, parent: Instance)
 	local fill = box("Fill", bar)
 	fill.BackgroundTransparency = 0
 	fill.BackgroundColor3 = BAR_FILL
+	if brightOn() then
+		BrightRow.paint(card, BrightRow.TEAL)
+		bar.BackgroundColor3 = BrightRow.TRACK
+	end
 	fill.Size = UDim2.fromScale(if share > 0 then math.max(share, 0.08) else 0, 1)
 	Kit.corner(fill, UDim.new(0.5, 0))
 	local barWords =
@@ -511,8 +523,8 @@ local function clearTabs(view: View, s: Sizes, parent: Instance, pills: boolean)
 			`Tab_{each.kind}`,
 			"",
 			line,
-			if open then GOLD_TOP else Kit.WHITE,
-			if open then GOLD_BOTTOM else Kit.WHITE
+			if open then GOLD_TOP elseif brightOn() then BrightRow.BLUE.top else Kit.WHITE,
+			if open then GOLD_BOTTOM elseif brightOn() then BrightRow.BLUE.bottom else Kit.WHITE
 		)
 		b.LayoutOrder = index
 		b.AutomaticSize = Enum.AutomaticSize.X
@@ -611,7 +623,12 @@ local function tile(
 	-- (gapTidy, issue 3895) a look that can be bought is on sale, not locked: its picture in full on a light card
 	local buy = CosmeticsViewRules.buy(t)
 	local locked = t.state == "locked" and not (buy ~= nil and LiveFlags.isOn(GapTidyRules.FLAG))
-	local fill = if t.state == "on" then ON_FILL elseif locked then LOCKED_FILL else OWNED_FILL
+	local bright = brightOn()
+	local fill = if bright
+		then Kit.WHITE
+		elseif t.state == "on" then ON_FILL
+		elseif locked then LOCKED_FILL
+		else OWNED_FILL
 	local b = Instance.new("TextButton")
 	b.Name = `Item_{t.id}`
 	b.Text = ""
@@ -635,6 +652,17 @@ local function tile(
 	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	if t.state == "on" then
 		edge.Color = Kit.GOLD
+	end
+	if bright then
+		local face = BrightRow.TEAL
+		if t.state == "on" then
+			face = BrightRow.YELLOW
+		elseif locked then
+			face = BrightRow.GREY
+		elseif buy then
+			face = BrightRow.ORANGE
+		end
+		BrightRow.paint(b, face)
 	end
 	b:SetAttribute("Says", DeviceWords.say(CosmeticsViewRules.says(t))) -- (deviceWords)
 	b.Parent = parent
@@ -777,7 +805,7 @@ local function emptyDecor(
 )
 	local pictures = CosmeticsViewRules.emptyPictures()
 	if fillRoom then
-		RoomFill.note(scroll, pictures[1], CosmeticsViewRules.EMPTY_SAY, width, height, s.small)
+		RoomFill.note(scroll, pictures[1], CosmeticsViewRules.emptySay(), width, height, s.small)
 		return
 	end
 	local card = strip("EmptyDecor", scroll, s.tab, 0)
@@ -786,7 +814,7 @@ local function emptyDecor(
 	for index, name in pictures do
 		icon(name, s.icon, card, index)
 	end
-	words(CosmeticsViewRules.EMPTY_SAY, s.small, card, #pictures + 1)
+	words(CosmeticsViewRules.emptySay(), s.small, card, #pictures + 1)
 end
 
 local function gridHeight(s: Sizes, short: boolean, width: number, count: number): number
@@ -876,7 +904,9 @@ type Drawn = {
 	gridH: number,
 	cols: number,
 	tidy: boolean, -- (gapTidy) the Spa decor looks sit at the top, grown
-	few: boolean, -- (gapTidy) and are so few that their size is this tab's own
+	few: boolean, -- (gapTidy) and are drawn at a size that is this tab's own
+	-- (gapTidy, issue 5199) how much larger that many looks are drawn in this window's room
+	many: (count: number) -> number,
 }
 
 -- (looksSwap) the room fill as the drawing reads it (0 with its switches off)
@@ -1063,13 +1093,22 @@ draw = function(view: View, keep: boolean?)
 		else all
 	-- (gapTidy) four looks as two rows of two wide cards in the grid's room, fewer as one row of larger ones (one row
 	-- at the usual size left half of the grid blank)
+	-- (issue 5199) more than four: rows of larger looks where the usual ones leave a band empty under them
 	local ownS: Sizes? = nil
 	local wide = false
+	local many = function(_count: number): number
+		return 1
+	end
 	if tidy and easy and LiveFlags.isOn(CLEAR_FLAG) then
 		local cardW = math.max(width, w.card.Size.X.Offset) - 2 * s.pad - 10
 		local gridRoom = gridH + math.max(0, RoomFill.spare(w) - took) - 12
 		local wideH = GapTidyRules.wideHeight(#shown, gridRoom, s.gap)
-		local grow = GapTidyRules.fewGrow(#shown, cardW, gridRoom, s.tile.X, s.tile.Y, s.gap)
+		many = function(count: number): number
+			return GapTidyRules.manyGrow(count, cardW, gridRoom, s.tile.X, s.tile.Y, s.gap)
+		end
+		local grow = if #shown > GapTidyRules.WIDE_COUNT
+			then many(#shown)
+			else GapTidyRules.fewGrow(#shown, cardW, gridRoom, s.tile.X, s.tile.Y, s.gap)
 		if wideH then
 			local big: Sizes = table.clone(s)
 			big.tile = Vector2.new(math.floor((cardW - s.gap) / 2), wideH)
@@ -1134,7 +1173,8 @@ draw = function(view: View, keep: boolean?)
 			need = need,
 			gridH = gridH,
 			cols = cols,
-			few = tidy and #shown <= GapTidyRules.WIDE_COUNT,
+			few = tidy and (#shown <= GapTidyRules.WIDE_COUNT or ownS ~= nil),
+			many = many,
 			tidy = tidy,
 		}
 	end
@@ -1179,8 +1219,13 @@ swap = function(view: View, kind: string)
 	local shown: { CosmeticsViewRules.Tile } = if d.easy and not onlyOwned(view)
 		then CosmeticsViewRules.filter(all, view.filter)
 		else all
-	-- (gapTidy) a tab of few looks is a drawing of its own
-	if d.note or #shown == 0 or d.few or (d.tidy and #shown <= GapTidyRules.WIDE_COUNT) then
+	-- (gapTidy) a tab of few looks, or of larger ones, is a drawing of its own
+	if
+		d.note
+		or #shown == 0
+		or d.few
+		or (d.tidy and (#shown <= GapTidyRules.WIDE_COUNT or d.many(#shown) > 1))
+	then
 		draw(view)
 		return
 	end

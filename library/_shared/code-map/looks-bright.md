@@ -1,0 +1,1 @@
+- Strong Looks colours (looksBright, issue 5206): `client/UI/CosmeticsWindow.luau` (`brightOn`), `client/UI/BrightRow.luau`, switch `shared/LiveFlagSwitches/looksBright.luau`, gate scene `uigate-scenes/LooksBright.luau`.

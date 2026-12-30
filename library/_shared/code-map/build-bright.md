@@ -1,0 +1,1 @@
+- Strong Build colours (buildBright, issue 5181): `client/UI/BuildWindow.luau` (`Bright`, `drawTabs`), `client/UI/BuildSide.luau` (`bright`), `client/UI/HelperTubTab.luau` (`BRIGHT_FLAG`), `client/UI/BrightRow.luau` (`words`), switch `shared/LiveFlagSwitches/buildBright.luau`, gate scene `uigate-scenes/BuildBright.luau`.

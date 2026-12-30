@@ -11,6 +11,8 @@
 -- every shown percent clear of the "more below" mark.
 local h = ...
 
+local PREFIX = require(game:GetService("ReplicatedStorage").Shared.LiveFlags).ATTRIBUTE_PREFIX
+
 local PETS = {
 	{ pet = "Clover", rarity = "Common", name = "Clover", chance = "42%" },
 	{ pet = "Ooze", rarity = "Uncommon", name = "Ooze", chance = "28%" },
@@ -34,6 +36,9 @@ local function stall(decorOdds)
 	h.flag("townStall", true)
 	h.flag("stallStock", true)
 	h.flag("stallTrim", true)
+	-- the Odds button on the card is the look without marketInfo (its own scene file): set straight, as at the dev
+	-- sizes h.flag keeps a pinned switch on
+	game:GetService("ReplicatedStorage"):SetAttribute(PREFIX .. "marketInfo", false)
 	h.flag("coinBand", true) -- as StallStock: the coin pill steps aside on a short phone, as on dev and live
 	h.allButtons(true)
 	h.UI.setCoins(4000)

@@ -553,6 +553,16 @@ local function look()
 	end
 end
 
+-- (questLeadLate, issue 5167) The middle of the ring that opens `model`, one of the stands, or nil while it has none.
+function WalkUpController.ringOf(model: Model): Vector3?
+	for _, spot in spots do
+		if spot.model == model then
+			return Vector3.new(spot.x, model:GetPivot().Position.Y, spot.z)
+		end
+	end
+	return nil
+end
+
 function WalkUpController.Init(all: { [string]: any })
 	controllers = all
 end

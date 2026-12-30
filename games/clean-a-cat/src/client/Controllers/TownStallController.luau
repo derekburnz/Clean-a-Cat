@@ -10,12 +10,16 @@
 -- (stallStock, issue 3576) The stock stall: each tile also carries its name, what it is for, how many are left, a
 -- crate's kind (its chances strip) and the Decor Crate's pieces; the card's top line counts down to the next stock
 -- from the server's clock, once a second while the card is open.
+-- (marketMore, issue 5217) A wallpaper's tile shows its Looks picture.
+-- (oneLookCrate, issue 5171) The Decor Crate's row is the Cosmetic Crate: its picture, name and this player's own
+-- chances and luck count, from the attributes the Crates window reads.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
+local CosmeticCrateRules = require(Shared:WaitForChild("CosmeticCrateRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
 local DecorCrateRules = require(Shared:WaitForChild("DecorCrateRules"))
@@ -63,10 +67,14 @@ local function pictureOf(item: TownStallRules.Item): string?
 	elseif kind == TownStallRules.CRATE then
 		return CrateRules.icon(item.id)
 	elseif kind == TownStallRules.DECOR_CRATE then
-		return TownStallRules.DECOR_CRATE_ICON
+		return if CosmeticCrateRules.one()
+			then CosmeticCrateRules.ICON
+			else TownStallRules.DECOR_CRATE_ICON
 	elseif kind == TownStallRules.SUPPLY then
 		local bundle = TownStallRules.bundle(item.id)
 		return if bundle then bundle.icon else nil
+	elseif kind == TownStallRules.WALLPAPER then
+		return `Theme{item.id}`
 	end
 	return `ShopBuild{item.id}`
 end
@@ -96,6 +104,13 @@ local function oddsOf(item: TownStallRules.Item, held: boolean): { OddRow }?
 			)
 		end
 		return out
+	elseif kind == TownStallRules.DECOR_CRATE and CosmeticCrateRules.one() then
+		local player = Players.LocalPlayer
+		local left = player:GetAttribute(CosmeticCrateRules.LUCK_ATTRIBUTE)
+		return CosmeticCrateRules.marketOdds(
+			CosmeticCrateRules.readOwned(player:GetAttribute(CosmeticCrateRules.OWNED_ATTRIBUTE)),
+			if type(left) == "number" then left else nil
+		) :: { any }
 	elseif kind == TownStallRules.DECOR_CRATE then
 		local out: { OddRow } = {}
 		local pool: { string } = item.pool or {}
@@ -143,32 +158,43 @@ local function show()
 		local offer = offerOf(item)
 		local kind = TownStallRules.kindOf(item)
 		local pool = item.pool
+		local one = kind == TownStallRules.DECOR_CRATE and CosmeticCrateRules.one()
 		table.insert(tiles, {
 			slot = item.slot,
 			pet = if kind == TownStallRules.PET then item.id else nil,
 			rarity = item.rarity,
 			icon = pic,
 			priceText = if item.free then TownStallRules.FREE_WORD else Wallet.format(item.price),
-			say = TownStallRules.say(offer),
+			say = if one then CosmeticCrateRules.NAME else TownStallRules.say(offer),
 			done = item.bought or not item.open,
 			afford = have >= item.price,
 			free = item.free, -- (marketFree) the free first item: a green FREE button, one tap
-			name = if stock.stock then TownStallRules.nameOf(offer) else nil,
-			does = if stock.stock then TownStallRules.does(offer, big, held) else nil,
+			name = if one
+				then CosmeticCrateRules.NAME
+				elseif stock.stock then TownStallRules.nameOf(offer)
+				else nil,
+			does = if one
+				then "Open it for a new look"
+				elseif stock.stock then TownStallRules.does(offer, big, held)
+				else nil,
 			extra = if stock.stock then TownStallRules.contents(offer) else nil,
 			left = item.left,
 			crate = if kind == TownStallRules.CRATE then item.id else nil,
 			-- (issue 3708) the Decor Crate's odds, also when every piece is built and an open pays coins
-			pool = if kind == TownStallRules.DECOR_CRATE
+			pool = if kind == TownStallRules.DECOR_CRATE and not one
 				then DecorCrateRules.stallOdds(pool or {}, held)
 				else nil,
 			corner = if kind == TownStallRules.DECOR_CRATE
+					and not one
 					and pool
 					and #pool > 0
 				then `ShopBuild{pool[#pool]}`
 				else nil,
 			-- (stallTrim) the trimmed card's short line, its "% off!" and the odds behind its Odds button
-			short = if trim then TownStallRules.short(offer, big) else nil,
+			short = if not trim
+				then nil
+				elseif one then "Random look or decor"
+				else TownStallRules.short(offer, big),
 			off = if trim and not item.free then TownStallRules.offText(offer, bigShop) else nil,
 			odds = if trim then oddsOf(item, held) else nil,
 		})

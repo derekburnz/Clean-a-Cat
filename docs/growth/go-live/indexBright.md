@@ -1,0 +1,1 @@
+- `indexBright` (issue 5180): the Index in strong colours with the count, then a clear bar, over each rarity's cats. Same layout, client only. Check on dev: open Index on Cats, Pets and Cosmetics, on a phone and PC. May go live with the push that carries it. Off again: the white look comes back.

@@ -7,6 +7,7 @@
 --   AskController.drop(id)                takes a waiting ask out of the line (its reason went away)
 --   AskController.takeNow(id)             true and `id` is up now if nothing is up and the gap is over (the caller
 --                                         has checked its own screen); else false and it must wait its turn
+--   AskController.between()               true between two washes, also while the player walks on (for takeNow)
 --   AskController.skip(id)                `id` came up with nothing to show after all: no gap starts
 --   AskController.on()                    true while askQueue is on; with it off, call your old path instead
 --
@@ -134,6 +135,18 @@ function AskController.free(): boolean
 			AutoWalk.walking(),
 			LiveFlags.isOn(PopsWaitRules.FLAG)
 		)
+	)
+end
+
+-- (tipsOffer, issue 5194) The looser test for a small card that covers nothing: between two washes, also while the player
+-- walks or carries the next cat. free() never came true for a player who washes cat after cat.
+function AskController.between(): boolean
+	return not (
+		UI.busy()
+		or UI.bubbleShown()
+		or catInTub()
+		or player:GetAttribute(SudsRules.BOX_ATTRIBUTE) == true
+		or AskController.held()
 	)
 end
 

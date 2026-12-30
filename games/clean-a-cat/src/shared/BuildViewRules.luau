@@ -385,6 +385,7 @@ export type Row = {
 	maxed: boolean?, -- (toolRows, toolsMaxed) a hand tool or the bow at its top level: the row stays, its button reads Maxed and cannot be tapped
 	pieces: { Piece }?, -- (buildPieces) a waiting tier up: every piece it needs, numbered, each with its picture
 	needs: { string }?, -- (spaTiers) a tier up: every build it asks for, built or not, as the switches make its list
+	brings: { { rarity: string, cat: string, percent: string } }?, -- (spaRarer) a tier up: the rarer cats and their chances then
 }
 
 -- (switch buildPieces, issue 2213; Derek's barber references, b04: "add the numbered row and one picture per

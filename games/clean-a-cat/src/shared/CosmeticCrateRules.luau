@@ -8,18 +8,28 @@
 -- The crate is earned only (the sources below), never sold, and nothing bought with Robux gives one.
 -- A look won goes into the save's bellsItems, where the event kept them, with source SOURCE. The big star is no event
 -- item (ChristmasRules.ITEMS), so it is read here: from bellsItems, or from the advent door that gave it.
+-- (oneLookCrate, issue 5171; Derek 2026-12-29: "merge the cosmetic and decor crate into one") With that switch the
+-- crate holds the Decor Crate's pieces too (DECOR), each in a rarity beside the looks, so the one list, the roll and the
+-- coins stay as they are. A piece already built counts as owned. The Market sells this crate in the Decor Crate's place
+-- (`sells`): for coins only, its chances and luck count shown first. Nothing gives a new Decor Crate; a held one opens
+-- with its own list.
+-- (firstWalls, issue 5200) FirstWallRules.MARK among the looks owned: the next crate holds the first wallpapers alone.
 -- Pure, so tests/specs/CosmeticCrateRules.spec.luau covers it; CosmeticCrateService holds the save and the remote.
 local AdventRules = require(script.Parent:WaitForChild("AdventRules"))
 local CatRules = require(script.Parent:WaitForChild("CatRules"))
 local ChristmasRules = require(script.Parent:WaitForChild("ChristmasRules"))
+local DecorCrateRules = require(script.Parent:WaitForChild("DecorCrateRules"))
 local EventGachaRules = require(script.Parent:WaitForChild("EventGachaRules"))
+local FirstWallRules = require(script.Parent:WaitForChild("FirstWallRules"))
 local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 local PassWearRules = require(script.Parent:WaitForChild("PassWearRules"))
 local RollRules = require(script.Parent:WaitForChild("RollRules"))
+local TownStallRules = require(script.Parent:WaitForChild("TownStallRules"))
 
 local CosmeticCrateRules = {}
 
 CosmeticCrateRules.FLAG = "cosmeticCrates"
+CosmeticCrateRules.ONE_FLAG = "oneLookCrate"
 CosmeticCrateRules.KIND = "cosmetic" -- its card's kind in the Crates window (not a pet crate kind)
 CosmeticCrateRules.NAME = "Cosmetic Crate"
 CosmeticCrateRules.ICON = "CrateCosmetic"
@@ -35,6 +45,7 @@ CosmeticCrateRules.LUCK_COUNT = 20
 CosmeticCrateRules.COLOURS =
 	table.freeze({ top = Color3.fromHex("FFB1A3"), bottom = Color3.fromHex("F0675A") }) -- coral
 
+type IsOn = (flag: string) -> boolean
 export type Rarity = string -- "Rare", "Epic" or "Legendary"
 export type Look = { id: string, kind: string, rarity: Rarity }
 
@@ -65,6 +76,15 @@ CosmeticCrateRules.LOOKS = table.freeze({
 	look(AdventRules.STAR, "theme", "Legendary"),
 }) :: { Look }
 
+-- (oneLookCrate) The Decor Crate's pieces, by what they cost to build: three Rares, an Epic and a Legendary.
+CosmeticCrateRules.DECOR = table.freeze({
+	look("PottedPlants", "decor", "Rare"),
+	look("RugSet", "decor", "Rare"),
+	look("BubbleWallpaper", "decor", "Rare"),
+	look("FishTank", "decor", "Epic"),
+	look("Chandelier", "decor", "Legendary"),
+}) :: { Look }
+
 -- Where crates come from, on top of what each place gives. The play gift, the daily card, the weekly quests, the town
 -- gifts and the trophies are rewards in their own lists, which read these numbers.
 CosmeticCrateRules.DAILY = 1 -- the third daily quest finished that day (the last one with fewer in play)
@@ -77,8 +97,33 @@ CosmeticCrateRules.TOWN_CHANCE = 10 -- percent of a town gift, taken from its co
 CosmeticCrateRules.TROPHY_TIERS = table.freeze({ 3, 8, 13, 18 }) :: { number } -- of each track
 CosmeticCrateRules.MAIN_QUESTS = table.freeze({ spaTier2 = 1, hotel = 1 }) :: { [string]: number } -- by GuideRules quest id
 
-function CosmeticCrateRules.on(isOn: ((flag: string) -> boolean)?): boolean
+function CosmeticCrateRules.on(isOn: IsOn?): boolean
 	return (isOn or LiveFlags.isOn)(CosmeticCrateRules.FLAG)
+end
+
+-- (oneLookCrate) Whether the Cosmetic Crate and the Decor Crate are one.
+function CosmeticCrateRules.one(isOn: IsOn?): boolean
+	return (isOn or LiveFlags.isOn)(CosmeticCrateRules.ONE_FLAG) and CosmeticCrateRules.on(isOn)
+end
+
+-- What the crate holds now, rarest last: its looks and, with oneLookCrate, the decor pieces that are in the game.
+function CosmeticCrateRules.inside(isOn: IsOn?): { Look }
+	if not CosmeticCrateRules.one(isOn) then
+		return CosmeticCrateRules.LOOKS
+	end
+	local shown = TownStallRules.decorCrateShown(isOn or LiveFlags.isOn)
+	local out: { Look } = {}
+	for _, rarity in CosmeticCrateRules.RARITIES do
+		for _, list in { CosmeticCrateRules.LOOKS, CosmeticCrateRules.DECOR } do
+			for _, entry in list do
+				local gone = entry.kind == "decor" and not table.find(shown, entry.id)
+				if entry.rarity == rarity and not gone then
+					table.insert(out, entry)
+				end
+			end
+		end
+	end
+	return out
 end
 
 -- The save's held count read safely: a whole number from 0 to MAX.
@@ -120,6 +165,34 @@ function CosmeticCrateRules.lookOf(id: unknown): Look?
 	return nil
 end
 
+-- (oneLookCrate) The decor piece with id `id`, or nil. It is built, not worn, so it is no look (lookOf).
+function CosmeticCrateRules.decorOf(id: unknown): Look?
+	for _, entry in CosmeticCrateRules.DECOR do
+		if entry.id == id then
+			return entry
+		end
+	end
+	return nil
+end
+
+-- (firstWalls) The patterned wallpapers a player's first crate holds. Kept with the wallpapers bought, not with LOOKS.
+local WALLS: { Look } = {}
+for _, id in FirstWallRules.WALLS do
+	table.insert(WALLS, look(id, "theme", FirstWallRules.RARITY))
+end
+local function wallOf(id: unknown): Look?
+	for _, entry in WALLS do
+		if entry.id == id then
+			return entry
+		end
+	end
+	return nil
+end
+
+local function entryOf(id: unknown): Look?
+	return CosmeticCrateRules.lookOf(id) or CosmeticCrateRules.decorOf(id) or wallOf(id)
+end
+
 -- The big star is owned: won from a crate, or from the advent calendar's door.
 function CosmeticCrateRules.ownsStar(bellsItems: unknown, adventOpened: unknown): boolean
 	if
@@ -138,6 +211,17 @@ function CosmeticCrateRules.owned(bellsItems: unknown, adventOpened: unknown): {
 	local out: { string } = {}
 	for _, entry in CosmeticCrateRules.LOOKS do
 		if table.find(has, entry.id) or (star and entry.id == AdventRules.STAR) then
+			table.insert(out, entry.id)
+		end
+	end
+	return out
+end
+
+-- (oneLookCrate) `owned` and the decor pieces in the crate this player can not get any more: all but `pool`.
+function CosmeticCrateRules.withBuilt(owned: { string }, pool: { string }, isOn: IsOn?): { string }
+	local out = table.clone(owned)
+	for _, entry in CosmeticCrateRules.inside(isOn) do
+		if entry.kind == "decor" and not table.find(pool, entry.id) then
 			table.insert(out, entry.id)
 		end
 	end
@@ -163,11 +247,11 @@ function CosmeticCrateRules.coinsOf(prize: unknown): number?
 end
 
 function CosmeticCrateRules.isPrize(raw: unknown): boolean
-	return CosmeticCrateRules.lookOf(raw) ~= nil or CosmeticCrateRules.coinsOf(raw) ~= nil
+	return entryOf(raw) ~= nil or CosmeticCrateRules.coinsOf(raw) ~= nil
 end
 
 function CosmeticCrateRules.rarityOf(prize: string): Rarity
-	local entry = CosmeticCrateRules.lookOf(prize)
+	local entry = entryOf(prize)
 	if entry then
 		return entry.rarity
 	end
@@ -180,11 +264,17 @@ function CosmeticCrateRules.rarityOf(prize: string): Rarity
 end
 
 -- The chance list for a player who owns `owned`: it always adds to 100. The card shows it and `roll` picks from it.
-function CosmeticCrateRules.odds(owned: { string }): { Row }
+function CosmeticCrateRules.odds(owned: { string }, isOn: IsOn?): { Row }
 	local out: { Row } = {}
+	if FirstWallRules.marked(owned) then
+		for _, entry in WALLS do
+			table.insert(out, { prize = entry.id, rarity = entry.rarity, percent = 100 / #WALLS })
+		end
+		return out
+	end
 	for _, rarity in CosmeticCrateRules.RARITIES do
 		local left: { string } = {}
-		for _, entry in CosmeticCrateRules.LOOKS do
+		for _, entry in CosmeticCrateRules.inside(isOn) do
 			if entry.rarity == rarity and not table.find(owned, entry.id) then
 				table.insert(left, entry.id)
 			end
@@ -204,13 +294,24 @@ function CosmeticCrateRules.odds(owned: { string }): { Row }
 end
 
 -- Whether the luck counter runs for a player who owns `owned`: a Legendary is still to get.
-function CosmeticCrateRules.hasLuck(owned: { string }): boolean
-	for _, entry in CosmeticCrateRules.LOOKS do
+function CosmeticCrateRules.hasLuck(owned: { string }, isOn: IsOn?): boolean
+	if FirstWallRules.marked(owned) then
+		return false
+	end
+	for _, entry in CosmeticCrateRules.inside(isOn) do
 		if entry.rarity == "Legendary" and not table.find(owned, entry.id) then
 			return true
 		end
 	end
 	return false
+end
+
+-- (oneLookCrate) Whether the Market sells the crate to a player who holds `held` and owns `owned`. Not with no room for
+-- one, and not once every Legendary is owned: from then on a crate could pay twice its price in coins.
+function CosmeticCrateRules.sells(held: number, owned: { string }, isOn: IsOn?): boolean
+	return CosmeticCrateRules.one(isOn)
+		and held < CosmeticCrateRules.MAX
+		and CosmeticCrateRules.hasLuck(owned, isOn)
 end
 
 -- The save's luck count (crates in a row with no Legendary, 0 to LUCK_COUNT - 1). A save with none yet starts from its
@@ -247,9 +348,17 @@ end
 
 -- One open for a player who owns `owned` with `luck` counted; `at` is a random number from 0 to 1. Returns the prize
 -- (a look not owned, or coinPrize) and the luck count after it.
-function CosmeticCrateRules.roll(owned: { string }, luck: number, at: number): (string, number)
-	local rows = CosmeticCrateRules.odds(owned)
-	local counts = CosmeticCrateRules.hasLuck(owned)
+function CosmeticCrateRules.roll(
+	owned: { string },
+	luck: number,
+	at: number,
+	isOn: IsOn?
+): (string, number)
+	local rows = CosmeticCrateRules.odds(owned, isOn)
+	if FirstWallRules.marked(owned) then
+		return pick(rows, at), luck
+	end
+	local counts = CosmeticCrateRules.hasLuck(owned, isOn)
 	if counts and luck + 1 >= CosmeticCrateRules.LUCK_COUNT then
 		local sure: { Row } = {}
 		for _, row in rows do
@@ -278,6 +387,12 @@ function CosmeticCrateRules.face(prize: string): { name: string, icon: string }
 	if coins then
 		return { name = `{commas(coins)} coins`, icon = "Coins" }
 	end
+	if CosmeticCrateRules.decorOf(prize) then
+		return DecorCrateRules.face(prize)
+	end
+	if wallOf(prize) then
+		return { name = PassWearRules.NAMES[prize] or prize, icon = `Theme{prize}` }
+	end
 	return {
 		name = PassWearRules.NAMES[prize] or prize,
 		icon = if prize == AdventRules.STAR then "Star" else `Bells{prize}`,
@@ -285,8 +400,10 @@ function CosmeticCrateRules.face(prize: string): { name: string, icon: string }
 end
 
 local lookIcons: { [string]: boolean } = {}
-for _, look in CosmeticCrateRules.LOOKS do
-	lookIcons[CosmeticCrateRules.face(look.id).icon] = true
+for _, list in { CosmeticCrateRules.LOOKS, WALLS } do
+	for _, each in list do
+		lookIcons[CosmeticCrateRules.face(each.id).icon] = true
+	end
 end
 
 -- Whether `icon` is the picture of a look in the crate.
@@ -302,12 +419,12 @@ end
 
 -- The card's chance line for each rarity: the chance of each look still to get, or the coins once all are owned.
 export type Line = { rarity: Rarity, text: string }
-function CosmeticCrateRules.lines(owned: { string }): { Line }
+function CosmeticCrateRules.lines(owned: { string }, isOn: IsOn?): { Line }
 	local out: { Line } = {}
 	for _, rarity in CosmeticCrateRules.RARITIES do
 		local first: Row? = nil
 		local n = 0
-		for _, row in CosmeticCrateRules.odds(owned) do
+		for _, row in CosmeticCrateRules.odds(owned, isOn) do
 			if row.rarity == rarity then
 				first = first or row
 				n += 1
@@ -329,6 +446,29 @@ function CosmeticCrateRules.lines(owned: { string }): { Line }
 	return out
 end
 
+-- (oneLookCrate) The Market's odds list for a player who owns `owned`: every prize with its own chance, then the luck
+-- count, which changes the next crates' chances.
+export type Odd = { icon: string, name: string, chance: string }
+function CosmeticCrateRules.marketOdds(owned: { string }, luckLeft: number?, isOn: IsOn?): { Odd }
+	local out: { Odd } = {}
+	for _, row in CosmeticCrateRules.odds(owned, isOn) do
+		local face = CosmeticCrateRules.face(row.prize)
+		table.insert(out, {
+			icon = face.icon,
+			name = face.name,
+			chance = CosmeticCrateRules.percentText(row.percent),
+		})
+	end
+	if luckLeft then
+		table.insert(out, {
+			icon = "Star",
+			name = "Sure Legendary",
+			chance = if luckLeft <= 1 then "Next" else `In {luckLeft}`,
+		})
+	end
+	return out
+end
+
 -- The luck line: "Legendary in 14".
 function CosmeticCrateRules.luckText(left: number?): string?
 	if left == nil then
@@ -341,7 +481,10 @@ end
 export type Tile = { id: string, icon: string, rarity: Rarity, owned: boolean }
 function CosmeticCrateRules.tiles(owned: { string }): { Tile }
 	local out: { Tile } = {}
-	for _, entry in CosmeticCrateRules.LOOKS do
+	local inside: { Look } = if FirstWallRules.marked(owned)
+		then WALLS
+		else CosmeticCrateRules.inside()
+	for _, entry in inside do
 		table.insert(out, {
 			id = entry.id,
 			icon = CosmeticCrateRules.face(entry.id).icon,
@@ -359,7 +502,7 @@ function CosmeticCrateRules.readOwned(raw: unknown): { string }
 		return out
 	end
 	for id in string.gmatch(raw, "[^,]+") do
-		if CosmeticCrateRules.lookOf(id) and not table.find(out, id) then
+		if (entryOf(id) or id == FirstWallRules.MARK) and not table.find(out, id) then
 			table.insert(out, id)
 		end
 	end
@@ -402,9 +545,12 @@ end
 
 -- The one pop up after the roll ("is yours" makes it the big prize pop up, ToastRules.popOf).
 function CosmeticCrateRules.prizeText(prize: string): string
+	if CosmeticCrateRules.decorOf(prize) then
+		return DecorCrateRules.prizeText(prize)
+	end
 	local name = CosmeticCrateRules.face(prize).name
 	local verb = if string.sub(name, -1) == "s" then "are" else "is"
-	local entry = CosmeticCrateRules.lookOf(prize)
+	local entry = entryOf(prize)
 	local where = if entry == nil
 		then "You have all these looks"
 		elseif entry.kind == "theme" then "A new look for your spa"

@@ -46,6 +46,13 @@ RoofLookRules.ROOFS = table.freeze({
 	roof("PicnicPlaid", "Picnic roof", false),
 	roof("Diamonds", "Diamond roof", false),
 	roof("PawPrints", "Paw print roof", false),
+	-- (moreWalls, issue 5199)
+	roof("Hearts", "Heart roof", false),
+	roof("Clouds", "Cloud roof", false),
+	roof("Daisies", "Daisy roof", false),
+	roof("Checkers", "Checkered roof", false),
+	roof("Fish", "Fish roof", false),
+	roof("RainbowStripes", "Rainbow stripe roof", false),
 }) :: { Roof }
 
 local byId: { [string]: Roof } = {}

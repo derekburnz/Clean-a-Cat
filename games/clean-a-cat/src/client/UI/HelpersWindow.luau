@@ -34,6 +34,11 @@
 -- (switch levelSnappy, issue 4012) What comes in while the window is open draws only what it changed (freshen): a new
 -- level changes words on the row that is there, and a row whose buttons change keeps its picture, which can be a 3D
 -- copy of the whole helper. Before, one level up drew every row again three or four times.
+--
+-- (switch helperBright, issue 5179) The rows stand on strong colours, as the Daily page's cards: teal for a hired
+-- helper, orange for one who can be hired now, grey for one who cannot yet. Names are white with a dark outline and
+-- the numbers dark on a white plate. Places and sizes stay as they are. A shut window keeps its rows, so
+-- opening it again draws only what changed.
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
@@ -46,8 +51,10 @@ local HelperTabRules = require(Shared:WaitForChild("HelperTabRules"))
 local HelperViewRules = require(Shared:WaitForChild("HelperViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PawLess = require(Shared:WaitForChild("PawLess"))
+local ShortTextRules = require(Shared:WaitForChild("ShortTextRules"))
 local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
 
+local BrightRow = require(script.Parent:WaitForChild("BrightRow"))
 local ButtonPic = require(script.Parent:WaitForChild("ButtonPic"))
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
@@ -71,6 +78,7 @@ local WHO_FILL = Color3.fromHex("E8F7FF")
 local SCREEN_MARGIN = 64 -- design px kept clear beside the window
 local SHORT_SHIFT = 8 -- design px below the middle on a short screen (Window keeps the X clear of the coin pill)
 local MIN_TAP = 44 -- real px
+local BRIGHT_FLAG = "helperBright"
 local BUTTON_PAD = 28 -- design px of face beside a button's words
 local BUTTON_GAP = 14 -- design px between a row's buttons, so Takes and Level up never read as one (issue 929)
 local NAME_ROOM = 150 -- design px a name keeps at most before the buttons take two lines each
@@ -292,6 +300,20 @@ local function petsOn(row: HelperViewRules.Row): (boolean, CrateRules.Pet?)
 	return shown, two
 end
 
+-- (helperBright) The room the white plate under a row's numbers takes from them, both ends.
+local function plateSides(): number
+	return if LiveFlags.isOn(BRIGHT_FLAG) then 2 * BrightRow.PLATE_SIDE else 0
+end
+
+-- (helperBright) A row's colours: who works here, who can be hired now, and who cannot yet.
+local function faceOf(row: HelperViewRules.Row): BrightRow.Face
+	if row.hired then
+		return BrightRow.TEAL
+	end
+	local hireNow = HelperViewRules.hireText(row) ~= nil and row.short == nil
+	return if hireNow then BrightRow.ORANGE else BrightRow.GREY
+end
+
 -- On a narrow window (a phone with bigger text) the pet boxes, Takes and Level up leave the name too little room, so
 -- Takes and Level up go on two lines each: the name is never cut with "..." (issue 838). A row with two pet boxes
 -- does so as soon as its stats would lose the word "speed" (helperPetTwo).
@@ -309,6 +331,11 @@ local function needsTwoLines(
 		math.max(measure(row.name, s.name), measure(HelperViewRules.say(row), s.say)),
 		NAME_ROOM
 	)
+	if LiveFlags.isOn(BRIGHT_FLAG) then
+		-- the shortest words of the plate stay on it
+		local gain = HelperViewRules.nextText(row, 3) or ""
+		nameW = math.max(nameW, measure(gain, s.say) + plateSides() + 20)
+	end
 	if room < nameW then
 		return true
 	end
@@ -317,7 +344,7 @@ local function needsTwoLines(
 	end
 	local stat = HelperViewRules.statText(row, 2) or ""
 	local gain = HelperViewRules.nextText(row, 2) or ""
-	return room - 20 < math.max(measure(stat, s.say), measure(gain, s.say))
+	return room - 20 - plateSides() < math.max(measure(stat, s.say), measure(gain, s.say))
 end
 
 -- A drawn row, kept so a change draws only its own part again (levelSnappy).
@@ -594,30 +621,48 @@ local function drawText(
 	textList.SortOrder = Enum.SortOrder.LayoutOrder
 	textList.VerticalAlignment = Enum.VerticalAlignment.Center
 	textList.Parent = text
-	local name = words("Name", text, s.name)
+	local bright = LiveFlags.isOn(BRIGHT_FLAG)
+	local name: TextLabel
+	if bright then
+		name = Kit.outlined("Name", text)
+		name.TextXAlignment = Enum.TextXAlignment.Left
+	else
+		name = words("Name", text, s.name)
+	end
 	name.LayoutOrder = 1
 	name.Size = UDim2.new(1, 0, 0, s.name + 6)
 	Kit.shrinkToFit(name, s.name)
 	name.Text = row.name
-	local say = words("Says", text, s.say)
+	local lines: Instance = text
+	local hasNext = LiveFlags.isOn(HelperViewRules.STATS_FLAG)
+		and HelperViewRules.nextText(row, 1) ~= nil
+	if bright then
+		local plate = BrightRow.plate("Plate", text)
+		plate.LayoutOrder = 2
+		plate.Size = UDim2.new(1, 0, 0, (s.say + 6) * (if hasNext then 2 else 1))
+		lines = plate
+	end
+	local say = words("Says", lines, s.say)
 	say.LayoutOrder = 2
 	say.FontFace = Kit.BODY_FACE
-	say.TextColor3 = Kit.INK_SOFT
+	say.TextColor3 = if bright then Kit.INK else Kit.INK_SOFT
 	say.Size = UDim2.new(1, 0, 0, s.say + 6)
 	Kit.shrinkToFit(say, s.say)
-	if
-		not LiveFlags.isOn(HelperViewRules.STATS_FLAG)
-		or HelperViewRules.nextText(row, 1) == nil
-	then
+	if not hasNext then
 		return say, nil
 	end
-	local gain = words("Next", text, s.say)
+	local gain = words("Next", lines, s.say)
 	gain.LayoutOrder = 3
 	gain.FontFace = Kit.BODY_FACE
 	gain.TextColor3 = Kit.gain() -- (helperStats) the next level's gain, a green that reads on white
 	gain.Size = UDim2.new(1, 0, 0, s.say + 6)
 	Kit.shrinkToFit(gain, s.say)
 	return say, gain
+end
+
+-- (helperBright) A line as UI/ShortText shows it.
+local function shownAs(text: string): string
+	return if LiveFlags.isOn(ShortTextRules.FLAG) then ShortTextRules.apply(text) or text else text
 end
 
 -- The words a level changes: the price on Level up, what the level gives and what the next one adds.
@@ -631,11 +676,12 @@ local function fillWords(row: HelperViewRules.Row, s: Sizes, rowW: number, drawn
 	if say == nil then
 		return
 	end
+	local textW = rowW - 20 - (s.who + 12 + drawn.used + 4) - plateSides()
 	local said = HelperViewRules.say(row)
+	local widest = 0
 	if LiveFlags.isOn(HelperViewRules.STATS_FLAG) then
 		-- (helperStats, issue 1248) what their level gives, and in green what the next one adds
 		-- the fullest words that fit beside the buttons (a phone with bigger text takes the shorter ones)
-		local textW = rowW - 20 - (s.who + 12 + drawn.used + 4)
 		local fit = 1
 		while fit < 3 do
 			local stat = HelperViewRules.statText(row, fit) or ""
@@ -649,9 +695,17 @@ local function fillWords(row: HelperViewRules.Row, s: Sizes, rowW: number, drawn
 		local gain = drawn.gain
 		if gain then
 			gain.Text = HelperViewRules.nextText(row, fit) or ""
+			widest = measure(gain.Text, s.say)
 		end
 	end
 	say.Text = said
+	local holder = say.Parent
+	if LiveFlags.isOn(BRIGHT_FLAG) and holder and holder:IsA("Frame") then
+		local plate = holder :: Frame
+		-- (helperBright) the plate is as wide as its words, never an empty white bar
+		local wide = math.min(textW, math.ceil(math.max(widest, measure(shownAs(said), s.say))) + 4)
+		plate.Size = UDim2.fromOffset(wide + plateSides(), plate.Size.Y.Offset)
+	end
 end
 
 -- (levelSnappy) What a row's picture is drawn from.
@@ -719,6 +773,9 @@ local function drawRow(
 		end
 		card = drawCard(row, order, s, parent, buttonH)
 	end
+	if LiveFlags.isOn(BRIGHT_FLAG) then
+		BrightRow.paint(card, faceOf(row)) -- again on a kept card: a helper who can be hired now turns orange
+	end
 	if card:FindFirstChild("Who") == nil then
 		drawWho(row, s, card, tap)
 	end
@@ -759,6 +816,7 @@ local ROW_FLAGS = {
 	"slotPics",
 	"helperModelFaces",
 	"shortRed",
+	BRIGHT_FLAG,
 }
 
 -- (helperTabs) The two tabs into `row`, each `height` design px tall, as the Build window's tabs: a round picture and
@@ -870,6 +928,7 @@ local function frameKey(p: Parts): string
 		tostring(short),
 		tostring(widthOf(p, s, scale)),
 		tostring(levelWidth(s)), -- bigSteps and helperTen change the prices
+		tostring(Comfort.textAdded()), -- Roblox's text size, changed while the window was shut
 		tostring(canRename),
 		tostring(canShop),
 		if view and tabbed then `{chosenTab}/{view.tabIcon}/{view.dot}` else "",
@@ -1033,7 +1092,11 @@ function HelpersWindow.build(root: Instance): Frame
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
 		if window.layer.Visible then
 			chosenTab = HelperTabRules.opening() -- (helperTabs) every open starts on Helpers
-			redraw()
+			if LiveFlags.isOn(BRIGHT_FLAG) then
+				freshen() -- (helperBright) opened again, the rows are still there: only what changed is drawn
+			else
+				redraw()
+			end
 		end
 	end)
 

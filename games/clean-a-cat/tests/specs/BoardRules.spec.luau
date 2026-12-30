@@ -50,21 +50,21 @@ return function()
 		end)
 
 		it(
-			"shows the newest three on the board and twelve in the window, skipping unknown pictures",
+			"shows the newest three on the board and WINDOW_MAX in the window, skipping unknown pictures",
 			function()
 				local news = {}
-				for index = 1, 15 do
+				for index = 1, BoardRules.WINDOW_MAX + 3 do
 					table.insert(news, {
 						icon = if index == 2 then "Mystery" else "Star",
 						name = `U{index}`,
-						date = string.format("2026-11-%02d", index),
+						date = string.format("2026-%02d-%02d", 1 + index // 28, 1 + index % 28),
 					})
 				end
 				local board = BoardRules.clean({ news = news })
 				expect(#board.news).to.equal(BoardRules.WINDOW_MAX)
 				local shown = BoardRules.shown(board.news, BoardRules.SHOWN_NEWS, known)
 				expect(#shown).to.equal(3)
-				expect(shown[1].name).to.equal("U15")
+				expect(shown[1].name).to.equal(`U{BoardRules.WINDOW_MAX + 3}`)
 			end
 		)
 
@@ -202,6 +202,31 @@ return function()
 				end
 			end
 		)
+
+		-- 2026-12-28 had fifteen updates; with twelve kept, "Winter event is over" was never shown
+		it("a day of fifteen updates pushes none of its own off the window (issue 5191)", function()
+			local news = {}
+			for index = 1, 15 do
+				table.insert(news, { icon = "Star", name = `U{index}`, date = "2026-12-28" })
+			end
+			local board = BoardRules.clean({ news = news })
+			expect(#board.news).to.equal(15)
+			expect(board.news[15].name).to.equal("U15")
+		end)
+
+		it("small fixes past SMALL_MAX go, the oldest first, and push no headline off (issue 5191)", function()
+			local news: { any } = { { icon = "Star", name = "Headline", date = "2026-12-27" } }
+			for index = 1, BoardRules.WINDOW_MAX + 4 do
+				table.insert(
+					news,
+					{ icon = "Paw", name = `Fix {index}`, date = "2026-12-28", small = true }
+				)
+			end
+			local board = BoardRules.clean({ news = news })
+			expect(#board.news).to.equal(BoardRules.SMALL_MAX + 1)
+			expect(board.news[1].name).to.equal("Fix 1")
+			expect(board.news[#board.news].name).to.equal("Headline")
+		end)
 
 		it(
 			"walkedAway closes a Look window only past LEAVE_REACH (boardLeave, issue 3569)",

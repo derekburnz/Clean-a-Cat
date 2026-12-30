@@ -2,6 +2,7 @@
 -- HireSpotController (switch hireSpot, issues 4708 and 4709): reads the facts HireSpotRules asks for five times a second
 -- and shows or hides the lit Helpers button (UI/HireSpot). A window that opens and a cat picked up take it away in the
 -- same frame. (switch questLead, issue 5112) Main Quests 3 to 5 light the HUD button their arrow is on the same way.
+-- (switch hireAgain, issue 5187) After Helpers was closed without hiring Jo, one more wash brings the light back.
 -- It opens nothing and presses nothing for the player. With the switch off: no work and no light.
 --   HireSpotController.ahead()       (groupGiftClear, issue 4981) the light is still to come this visit, or shows now
 --   HireSpotController.onAhead(fn)   fn() when that changed
@@ -61,6 +62,32 @@ function HireSpotController.onAhead(fn: () -> ())
 	table.insert(aheadListeners, fn)
 end
 
+-- The facts HireSpotRules asks for that are not about the quest
+local function calm(on: boolean, id: string?): HireSpotRules.Facts
+	return {
+		on = on,
+		step = id,
+		ready = ready(),
+		opened = opened,
+		pointed = false,
+		hints = Hints.shown(),
+		carrying = player:GetAttribute(CarryRules.ATTRIBUTE) == CarryRules.ARMS,
+		washing = UI.washing()
+			or (scrub ~= nil and HireSpotRules.washing(scrub.stage(), scrub.leaving())),
+		busy = UI.busy() or UI.bubbleShown() or LoadingScreen.up(),
+	}
+end
+
+-- (arrowRing) No light now: the ring alone on a button the arrow has no place beside, else nothing.
+local function ringOrHide(facts: HireSpotRules.Facts)
+	local button = Arrow.ringed()
+	if button and HireSpotRules.rings(facts, since ~= nil) then
+		HireSpot.show(button, true)
+	else
+		HireSpot.hide()
+	end
+end
+
 local function look()
 	local on = LiveFlags.isOn(HireSpotRules.FLAG)
 	if not on and not HireSpot.isShown() then
@@ -73,9 +100,10 @@ local function look()
 	if id ~= at then
 		at, opened, since, last = id, false, nil, nil
 	end
+	local facts = calm(on, id)
 	if id ~= HireSpotRules.STEP and not leads then
 		since = nil
-		HireSpot.hide()
+		ringOrHide(facts)
 		return
 	end
 	local button: GuiObject? = UI.sideButton(HireSpotRules.WINDOW)
@@ -83,28 +111,18 @@ local function look()
 		button = if UI.anyWindowOpen() then nil else Arrow.pointed()
 		last = button or last
 	end
+	if opened and HireSpotRules.forgets(id, facts.washing, LiveFlags.isOn) then
+		opened = false -- (hireAgain) the light is back once this wash is over
+	end
+	facts.leads = leads
+	facts.opened = opened
+	facts.pointed = button ~= nil and Arrow.pointed() == button
 	local now = os.clock()
-	since = HireSpotRules.track(
-		since,
-		HireSpotRules.due({
-			on = on,
-			step = id,
-			leads = leads,
-			ready = ready(),
-			opened = opened,
-			pointed = button ~= nil and Arrow.pointed() == button,
-			hints = Hints.shown(),
-			carrying = player:GetAttribute(CarryRules.ATTRIBUTE) == CarryRules.ARMS,
-			washing = UI.washing()
-				or (scrub ~= nil and HireSpotRules.washing(scrub.stage(), scrub.leaving())),
-			busy = UI.busy() or UI.bubbleShown() or LoadingScreen.up(),
-		}),
-		now
-	)
+	since = HireSpotRules.track(since, HireSpotRules.due(facts), now)
 	if button and HireSpotRules.shows(since, now) then
 		HireSpot.show(button, leads and opened)
 	else
-		HireSpot.hide()
+		ringOrHide(facts)
 	end
 end
 

@@ -208,9 +208,10 @@ type Visit = {
 	rinseWet: number, -- (rinseNow) the soaking of the puffs still on, in puffs (RinseRules.fill)
 	popped: { [Model]: boolean }, -- (washMeter) those puffs
 	sides: { [string]: number }, -- (washSides) how many of each step's turns have run
+	long: boolean, -- (washThorough) the server says this cat gets the longer wash
 	slow: boolean, -- (starterSlow) the server says this cat's hand steps are the slower starter ones
 	spritz: number?, -- (rareSteps) seconds of perfume held on this cat; nil for a cat that does not get the step
-	spray: { began: number, puffs: number, box: CFrame, size: Vector3 }?, -- (sprayFirst) the bottle waiting by itself
+	spray: { began: number, puffs: number, box: CFrame, size: Vector3, shots: number? }?, -- (sprayFirst) the bottle waiting by itself
 	beat: boolean?, -- (perfumeBeat, issue 4730) this cat's perfume is played as circles to tap (Spa/PerfumeBeat)
 	dry: number?, -- (dryHold, issue 3327) seconds blown dry in the player's own dry step; nil outside it
 	dryAt: number?, -- (dryHold) os.clock() the dry step began
@@ -235,6 +236,11 @@ type Visit = {
 	ring: Highlight?, -- the outline on the paw to press next
 	clawIdleAt: number?, -- (clawSnip) os.clock() at the claw step's start or its last snip
 	foamRubAt: number?, -- (washTrim, issue 3192) os.clock() of the last rubbing that lathered
+	-- (washThorough, issue 5160) the sides and spots of this cat's Foam up or rinse, nil when the step runs as before;
+	-- and the foam puff on each spot
+	work: any?,
+	workPuffs: { [any]: Model }?,
+	latherAt: number, -- os.clock() of the last rubbing in that Foam up
 	foamWatch: boolean?, -- (washTrim) the foam bar is near full and is watched for the rubbing to stop
 	clawShot: Vector3?, -- (stepsFinish, issue 3163) the claw close-up's camera now, and os.clock() it was last looked at
 	clawLookAt: number?,
@@ -571,12 +577,29 @@ function ScrubController.foamTravel(v: Visit): number
 		else WashPace.hand(LiveFlags.isOn, v.slow, ScrubController.ownsSoap()).swirlTravel
 end
 
+-- (switch washThorough, issue 5160) Shared.WashThoroughRules when this visit's cat is washed side by side, else nil. A
+-- field with its require inside: this file is near Luau's 200 locals.
+function ScrubController.thorough(v: Visit): any
+	local Rules = require(Shared:WaitForChild("WashThoroughRules"))
+	return if Rules.on(LiveFlags.isOn, v.long) then Rules else nil
+end
+
+-- (washThorough) The share of the mud at which the scrub's bar is full; nil: WashMeter's own.
+function ScrubController.scrubShare(v: Visit): number?
+	local Rules = ScrubController.thorough(v)
+	return if Rules then Rules.SCRUB_FULL else nil
+end
+
 -- (washMeter) The area step under way and how much of it is done, 0 to 1, or nil.
 local function workOf(v: Visit): (string?, number)
 	local cat = v.cat :: Cat
 	if v.step == "smell" then
 		if not v.lather then
 			return nil, 0
+		elseif v.work then
+			-- (washThorough) every side is a quarter of the bar
+			return if v.rinsing then "rinse" else "lather",
+				require(Shared:WaitForChild("WashThoroughRules")).fill(v.work)
 		elseif v.rinsing then
 			-- (switch rinseNow, issue 3305) the soaking counts too, so the bar moves with the first water
 			local RinseRules = require(Shared:WaitForChild("RinseRules"))
@@ -617,7 +640,8 @@ local function workOf(v: Visit): (string?, number)
 		end
 		return "claws", WashMeter.fill(clipped, #cat.paws, 1)
 	elseif v.step == nil and v.stage == "dirty" then
-		return "scrub", WashMeter.fill(v.scrub.clearedCount, v.scrub.total)
+		return "scrub",
+			WashMeter.fill(v.scrub.clearedCount, v.scrub.total, ScrubController.scrubShare(v))
 	elseif v.step == LaterStepRules.PERFUME then
 		return LaterStepRules.PERFUME, LaterStepRules.spritzFill(v.spritz or 0)
 	elseif v.step == "dry" then
@@ -798,6 +822,9 @@ local function turnSide()
 		return
 	end
 	local step, fill = workOf(v)
+	if v.work and (step == "lather" or step == "rinse") then
+		return -- (washThorough) thoroughTick turns him, a side at a time
+	end
 	-- (starterSlow) two turns a step, at a third and two thirds, until Bubble Soap is owned
 	local turns = WashPace.turns(v.slow, ScrubController.ownsSoap())
 	if step == "lather" then
@@ -1694,6 +1721,17 @@ function ScrubController.dayHand(): number
 		* SupplyRules.hand(Players.LocalPlayer:GetAttribute(SupplyRules.SPEED_ATTRIBUTE))
 end
 
+-- (washThorough, issue 5160) The Sponge's level, 1 to 3; the Golden Sponge pass is the best there is.
+function ScrubController.spongeLevel(): number
+	local Passes = require(Shared:WaitForChild("Passes"))
+	if Players.LocalPlayer:GetAttribute(Passes.ATTRIBUTE_PREFIX .. "GoldenSponge") == true then
+		return ToolRules.MAX_LEVEL
+	end
+	return if LiveFlags.isOn(TOOLS_FLAG)
+		then ToolRules.level("Sponge", ownsTool, LiveFlags.isOn)
+		else 1
+end
+
 local function spongeRadius(): number
 	local Passes = require(Shared:WaitForChild("Passes")) -- here, not at the top: this file is near Luau's 200 locals
 	local radius = if Players.LocalPlayer:GetAttribute(Passes.ATTRIBUTE_PREFIX .. "GoldenSponge")
@@ -1909,7 +1947,34 @@ function ScrubController.stalled(
 	end
 	local offsets, _, blocked = ScrubController.mudLeft(v, cat)
 	local what = ScrubRules.stall(v.sight.stall, travel, reached, cleared)
-	if what == "pop" then
+	if what == "pop" and ScrubController.thorough(v) then
+		-- (washThorough, issue 5160) rubbing clean fur took all the mud off at once: now the patch nearest the camera
+		-- goes, so it still can never stick but a jiggle on one spot is the slow way round
+		local eye = Workspace.CurrentCamera
+		local from = if eye then eye.CFrame.Position else cat.model:GetPivot().Position
+		local best: number? = nil
+		local gap = math.huge
+		for index, piece in cat.mud do
+			local d = (piece.position - from).Magnitude
+			if v.scrub.cleared[index] == false and d < gap then
+				best, gap = index, d
+			end
+		end
+		if best and ScrubRules.clear(v.scrub, best) then
+			hidePiece(cat.mud[best])
+			Moments.MudPatchCleared:Fire(
+				cat.model,
+				cat.mud[best].position,
+				ScrubRules.patchesLeft(v.scrub)
+			)
+		end
+		if WashMeter.full(v.scrub.clearedCount, v.scrub.total, ScrubController.scrubShare(v)) then
+			reveal(v, cat)
+		else
+			syncMeter(v)
+			ScrubController.lowWater()
+		end
+	elseif what == "pop" then
 		reveal(v, cat)
 	elseif what == "turn" and turningCat == nil then
 		local camera = Workspace.CurrentCamera
@@ -1990,6 +2055,11 @@ local function rubAt(v: Visit, cat: Cat, point: Vector3, travel: number, hit: In
 	local Loud = require(Shared:WaitForChild("FirstLoudRules"))
 	local loud = LiveFlags.isOn(Loud.FLAG)
 	toClear = Loud.scrubNeed(toClear, loud, v.mascot)
+	-- (washThorough, issue 5160) a patch takes longer, less so with each level of the Sponge
+	local Thorough = ScrubController.thorough(v)
+	local longer = if Thorough
+		then Thorough.timesOf(Thorough.SCRUB_TIMES, ScrubController.spongeLevel())
+		else 1
 	local sure = ScrubController.sureOn() -- (turnSure, issue 4019) the clean side look hears of every rub on mud
 	for index, piece in cat.mud do
 		local touched = hit ~= nil and hit:IsDescendantOf(piece.model)
@@ -2013,8 +2083,11 @@ local function rubAt(v: Visit, cat: Cat, point: Vector3, travel: number, hit: In
 			near = (piece.position - point).Magnitude <= radius
 		end
 		if near then
-			toClear =
-				Loud.scrubNeed(Spot.toClear(allNeed, radius, piece.wide or 0, spot), loud, v.mascot)
+			toClear = Loud.scrubNeed(
+				Spot.toClear(allNeed, radius, piece.wide or 0, spot),
+				loud,
+				v.mascot
+			) * longer
 			if not reportedScrub then
 				-- The funnel's first_scrub: only the client sees the first rub. Once a session; the server keeps it
 				-- once per save.
@@ -2060,7 +2133,11 @@ local function rubAt(v: Visit, cat: Cat, point: Vector3, travel: number, hit: In
 	end
 	if
 		if LiveFlags.isOn(WashMeter.FLAG)
-			then not v.scrub.revealed and WashMeter.full(v.scrub.clearedCount, v.scrub.total)
+			then not v.scrub.revealed and WashMeter.full(
+				v.scrub.clearedCount,
+				v.scrub.total,
+				ScrubController.scrubShare(v)
+			)
 			else ScrubRules.shouldReveal(v.scrub)
 	then
 		reveal(v, cat)
@@ -2867,7 +2944,27 @@ function ScrubController.sprayWait(v: Visit?, pressed: boolean)
 		true
 	) + Vector3.new(0, rules.bob(t, still), 0)
 	-- (perfumeBeat) the bottle points at the next circle, and puffs only on a hit
-	local circle = if v.beat then ScrubController.beats().target() else nil
+	local circle: Vector3? = if v.beat then ScrubController.beats().target() else nil
+	-- (switch perfumeJet, issue 5213; Derek: "make perfume actually shoot out with each perfume circle click") each tap
+	-- turns it to that circle, knocks it back and shoots a jet of mist there
+	local Jet = require(Shared:WaitForChild("PerfumeJetRules"))
+	if v.beat and LiveFlags.isOn(Jet.FLAG) then
+		local spot, ago, shots = ScrubController.beats().shot()
+		if spot and Jet.holds(ago) then
+			circle = spot
+			local way = spot - at
+			if shots > (spray.shots or 0) then
+				spray.shots = shots
+				require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("PerfumeJet")).fire(
+					at,
+					spot
+				)
+			end
+			if way.Magnitude > 1e-3 then
+				at -= way.Unit * Jet.kick(ago, still)
+			end
+		end
+	end
 	local pose = rules.pose(at, circle or middle)
 	local resting = ToolOnCat.rest(
 		ToolOnCat.modelFor(v.stage, v.step, ownsUpgrade),
@@ -2973,6 +3070,12 @@ local function nextLater(v: Visit, cat: Cat)
 		v.rinsed = 0
 		v.rinseWet = 0
 		v.popped = {}
+		-- (washThorough, issue 5160) read once here, so a switch changed mid step waits for the next cat
+		local Thorough = ScrubController.thorough(v)
+		v.work = if Thorough and v.lather then Thorough.newState(os.clock()) else nil
+		v.workPuffs = {}
+		-- how many puffs make a full coat (Effects/FoamCoat)
+		cat.model:SetAttribute("WashPuffs", if Thorough and v.lather then Thorough.PUFFS else nil)
 		if not v.lather then
 			makeSuds(v, cat) -- the ring of puffs to pop; with latherFoam the rubbing makes them
 		end
@@ -3023,6 +3126,10 @@ local function rinseOff(v: Visit, cat: Cat)
 		-- (washMeter) the player sprays it off with the shower (rinseAt), as in the owner's salon video
 		endStroke()
 		ToolOnCat.hide()
+		if v.work then
+			-- (washThorough) round again from the front, for the foam each side now wears
+			v.work = require(Shared:WaitForChild("WashThoroughRules")).again(v.work, os.clock())
+		end
 		ScrubController.faceFront(v, cat) -- (faceFront) the foam left him on his side: the last quarter round
 		syncMeter(v)
 		return
@@ -3059,6 +3166,153 @@ local soaked: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 local soakScale: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 local sprayedAt: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any
 
+-- (washThorough, issue 5160) Foam up and the rinse, a side at a time (WashThoroughRules). Each frame: he faces the side
+-- in hand, whatever turned him; that side's spots are read once he stands still; and the dot marks the spot the player
+-- keeps missing. Fields, not locals: this file is near Luau's 200 locals.
+function ScrubController.thoroughTick(v: Visit?)
+	local SideSpots = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("SideSpots"))
+	local cat = if v then v.cat else nil
+	local work = if v then v.work else nil
+	local front = if v then v.front else nil
+	if v and v.step == "dry" and v.dry ~= nil then
+		return -- (dryPatches) dryTick has the dot and the turns
+	end
+	if
+		v == nil
+		or cat == nil
+		or work == nil
+		or front == nil
+		or v.step ~= "smell"
+		or v.shaking ~= nil
+		or v.steppedOut
+		or turningCat ~= nil
+	then
+		SideSpots.mark(nil, nil)
+		return
+	end
+	local Rules = require(Shared:WaitForChild("WashThoroughRules"))
+	local pivot = cat.model:GetPivot()
+	local yaw = Rules.yawNeeded(pivot.LookVector, front.LookVector, work.side)
+	if yaw ~= 0 then
+		SideSpots.mark(nil, nil)
+		turnBy(v, cat, yaw)
+		return
+	end
+	if work.sides[work.side] == nil then
+		local camera = Workspace.CurrentCamera
+		local eye = if camera then ScrubController.eye(camera) else nil
+		if eye == nil then
+			return -- the close-up is not up yet
+		end
+		work.sides[work.side] =
+			SideSpots.find(cat.model, v.catParams, eye, pivot.Position.Y + ScrubRules.LOW_BAND)
+	end
+	local limit = if v.rinsing then Rules.RINSE_MISS else Rules.FOAM_MISS
+	local at: Vector3? = nil
+	-- missed for a while, or no spot worked for SHOW_AFTER with the finger down, on him or slipped off beside him
+	if
+		work.miss >= limit.show
+		or (
+			activeInput ~= nil
+			and os.clock() - math.max(work.at, v.sight.turnAt) >= Rules.SHOW_AFTER
+		)
+	then
+		local index = Rules.nearest(work, pivot:PointToObjectSpace(lastHit or pivot.Position))
+		at = if index then pivot:PointToWorldSpace(work.sides[work.side][index].at) else nil
+	end
+	SideSpots.mark(v.folder, at)
+end
+
+-- (washThorough) May work on the cat count now: he stands still, facing the side in hand, and its spots are known.
+function ScrubController.thoroughReady(v: Visit): boolean
+	ScrubController.thoroughTick(v)
+	local work = v.work
+	return turningCat == nil and work ~= nil and work.sides[work.side] ~= nil
+end
+
+-- (washThorough) A side is done: the next one comes round. False when it was the last.
+function ScrubController.thoroughSide(v: Visit): boolean
+	local Rules = require(Shared:WaitForChild("WashThoroughRules"))
+	local work = v.work :: any
+	if not Rules.sideDone(work) then
+		return true
+	end
+	if not Rules.next(work) then
+		return false
+	end
+	ScrubController.thoroughTick(v) -- he turns now, not a frame later
+	return true
+end
+
+-- (washThorough) The shower's water at `point`: the foam on the spots of this side near it soaks, shrinks and falls off.
+function ScrubController.thoroughRinse(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
+	local Rules = require(Shared:WaitForChild("WashThoroughRules"))
+	local RinseRules = require(Shared:WaitForChild("RinseRules"))
+	local now = os.clock()
+	local last = sprayedAt[v]
+	local water = RinseRules.firstSpray(
+		true,
+		last == nil,
+		if last then math.clamp(now - last, 0, RINSE_GAP) else 0
+	)
+	sprayedAt[v] = now
+	rinseHold = { v = v, cat = cat, point = point, normal = normal }
+	if not ScrubController.thoroughReady(v) then
+		return
+	end
+	local fast = Players.LocalPlayer:GetAttribute("RinseSpeed") -- (rinser) as in rinseAt
+	local need = Rules.RINSE_SOAK
+		/ (
+			(1 + (if type(fast) == "number" then math.clamp(fast, 0, 0.3) else 0))
+			* PerkRules.hand(Players.LocalPlayer:GetAttribute(PerkRules.SPEED_ATTRIBUTE))
+			* ScrubController.dayHand()
+			* ScrubController.toolTimes("rinseTimes")
+		)
+	local work = v.work :: any
+	local side = work.side
+	local worked = Rules.work(
+		work,
+		cat.model:GetPivot():PointToObjectSpace(point),
+		water,
+		need,
+		Rules.rinseReach(ScrubController.toolTimes("rinseTimes")),
+		Rules.RINSE_MISS,
+		water
+	)
+	if #worked == 0 then
+		return
+	end
+	work.at = os.clock()
+	for _, index in worked do
+		local spot = work.sides[side][index]
+		local puff: Model? = (v.workPuffs or {})[`{side}_{index}`]
+		if puff and puff.Parent and not v.popped[puff] then
+			local own = soakScale[puff] or puff:GetScale()
+			soakScale[puff] = own
+			if spot.done >= 1 then
+				v.popped[puff] = true
+				v.rinsed += 1
+				local at = puff:GetBoundingBox().Position
+				popPuff(puff)
+				Moments.SudsPopped:Fire(cat.model, at, #v.suds - v.rinsed)
+			else
+				puff:ScaleTo(own * (1 - RINSE_SHRINK * spot.done))
+			end
+		end
+	end
+	if ScrubController.thoroughSide(v) then
+		syncMeter(v)
+		return
+	end
+	v.work = nil
+	v.rinsed = #v.suds
+	endStroke()
+	Moments.BathDone:Fire(cat.model)
+	shakeOff(v, cat, "rinse", function()
+		nextLater(v, cat)
+	end)
+end
+
 -- (washMeter) Spraying the foam off: each puff within the shower's reach of `point` pops. At a full bar the rest
 -- drops off as he shakes, and the bath is done.
 local function rinseAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
@@ -3066,6 +3320,10 @@ local function rinseAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
 		return
 	end
 	Moments.RinseSpray:Fire(cat.model, point, normal)
+	if v.work then
+		ScrubController.thoroughRinse(v, cat, point, normal)
+		return
+	end
 	-- (switch rinser) the built Rinser rinses this much faster (CatalogueService sets RinseSpeed, capped at 0.3): a
 	-- wider spray, or with rinseSlow more water a second
 	local fast = Players.LocalPlayer:GetAttribute("RinseSpeed")
@@ -3227,6 +3485,41 @@ local function rinseAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
 	end)
 end
 
+-- (switch rinseRest, issue 5210) A held finger that is off him but still beside him, as after he turned, sprays the
+-- foam nearest to where it points (RinseRestRules). True when it does. A field, not a local: this file is near Luau's
+-- 200 locals.
+function ScrubController.rinseBeside(v: Visit, cat: Cat, ray: Ray?): boolean
+	local Rest = require(Shared:WaitForChild("RinseRestRules"))
+	if
+		ray == nil
+		or v.step ~= "smell"
+		or not v.rinsing
+		or not LiveFlags.isOn(Rest.FLAG)
+		or not LiveFlags.isOn(WashMeter.FLAG)
+		or not LiveFlags.isOn(RINSE_FLAG)
+	then
+		return false
+	end
+	local foam: { Vector3 } = {}
+	for _, puff in v.suds do
+		if not v.popped[puff] and puff.Parent then
+			table.insert(foam, puff:GetPivot().Position)
+		end
+	end
+	local box, size = cat.model:GetBoundingBox()
+	-- (washThorough) a longer wash counts a hand that stays on one spot slowly, so the water is not led to the foam there
+	local at = if v.work
+		then Rest.beside(ray.Origin, ray.Direction, box.Position, size)
+		else Rest.aim(ray.Origin, ray.Direction, box.Position, size, foam)
+	if at == nil then
+		return false
+	end
+	stroking = true
+	lastHit = at
+	rinseAt(v, cat, at, -ray.Direction.Unit)
+	return true
+end
+
 -- (switch washTrim, issue 3192) Called after rubbing that lathered and left the foam short of full (`full` studs).
 -- Sync's round 5 run: a slow wobbly drag sat at 96% for over 10 s. Once the bar is WashTrimRules.FOAM_NEAR full it
 -- is watched, and `finish` runs FOAM_IDLE seconds after the last rubbing, with the finger held or lifted.
@@ -3257,10 +3550,92 @@ function ScrubController.foamNear(v: Visit, cat: Cat, full: number, finish: () -
 	end)
 end
 
+-- (latherFoam) One more foam puff on the fur at `point`, facing out along `normal`: it pops in from small.
+function ScrubController.addPuff(
+	v: Visit,
+	cat: Cat,
+	point: Vector3,
+	normal: Vector3,
+	reach: number
+): Model
+	local index = #v.suds + 1
+	local puff = foamPuff(index, reach * (1 + LATHER.vary * (2 * math.random() - 1)))
+	local full = puff:GetScale()
+	puff:PivotTo(CFrame.lookAlong(point, normal) * CFrame.Angles(0, 0, math.random() * 2 * math.pi))
+	puff:ScaleTo(full * 0.2)
+	puff.Parent = cat.model
+	table.insert(v.suds, puff)
+	local grow = Instance.new("NumberValue")
+	grow.Value = 0.2
+	grow.Changed:Connect(function(value: number)
+		if puff.Parent then
+			puff:ScaleTo(full * math.max(value, 0.05))
+		end
+	end)
+	local tween = TweenService:Create(grow, LATHER.grow, { Value = 1 })
+	tween.Completed:Connect(function()
+		grow:Destroy()
+	end)
+	tween:Play()
+	return puff
+end
+
+-- (washThorough, issue 5160) Rubbing in Foam up: it counts for the spots of this side near the finger, and each
+-- gets its puff once done.
+function ScrubController.thoroughLather(v: Visit, cat: Cat, point: Vector3, travel: number)
+	if not ScrubController.thoroughReady(v) then
+		return
+	end
+	local Rules = require(Shared:WaitForChild("WashThoroughRules"))
+	local work = v.work :: any
+	local side = work.side
+	local pivot = cat.model:GetPivot()
+	local now = os.clock()
+	local seconds = now - v.latherAt
+	v.latherAt = now
+	local worked = Rules.work(
+		work,
+		pivot:PointToObjectSpace(point),
+		math.min(travel, ScrubRules.MAX_RUB_PER_STEP),
+		Rules.timesOf(Rules.FOAM_STUDS, ScrubController.spongeLevel()),
+		Rules.timesOf(Rules.FOAM_REACH, ScrubController.spongeLevel()),
+		Rules.FOAM_MISS,
+		seconds
+	)
+	if #worked > 0 then
+		work.at = os.clock()
+	end
+	for _, index in worked do
+		local spot = work.sides[side][index]
+		if spot.done >= 1 then
+			local size = cat.model:GetExtentsSize()
+			local puff = ScrubController.addPuff(
+				v,
+				cat,
+				pivot:PointToWorldSpace(spot.at),
+				pivot:VectorToWorldSpace(spot.out),
+				math.max(size.X, size.Z) * LATHER.size
+			)
+			if v.workPuffs then
+				v.workPuffs[`{side}_{index}`] = puff
+			end
+		end
+	end
+	if ScrubController.thoroughSide(v) then
+		syncMeter(v)
+	else
+		rinseOff(v, cat)
+	end
+end
+
 -- (latherFoam) Rubbing in the Bubble Bath: foam pops in on the fur at `point` (facing out along `normal`) as the
 -- travel adds up, until he wears LATHER.count puffs.
 local function latherAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3, travel: number)
 	if v.rinsing then
+		return
+	end
+	if v.work then
+		ScrubController.thoroughLather(v, cat, point, travel)
 		return
 	end
 	v.swirl += travel
@@ -3274,27 +3649,7 @@ local function latherAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3, tra
 		local size = cat.model:GetExtentsSize()
 		local reach = math.max(size.X, size.Z) * LATHER.size
 		while #v.suds < want do
-			local index = #v.suds + 1
-			local puff = foamPuff(index, reach * (1 + LATHER.vary * (2 * math.random() - 1)))
-			local full = puff:GetScale()
-			puff:PivotTo(
-				CFrame.lookAlong(point, normal) * CFrame.Angles(0, 0, math.random() * 2 * math.pi)
-			)
-			puff:ScaleTo(full * 0.2)
-			puff.Parent = cat.model
-			table.insert(v.suds, puff)
-			local grow = Instance.new("NumberValue")
-			grow.Value = 0.2
-			grow.Changed:Connect(function(value: number)
-				if puff.Parent then
-					puff:ScaleTo(full * math.max(value, 0.05))
-				end
-			end)
-			local tween = TweenService:Create(grow, LATHER.grow, { Value = 1 })
-			tween.Completed:Connect(function()
-				grow:Destroy()
-			end)
-			tween:Play()
+			ScrubController.addPuff(v, cat, point, normal, reach)
 		end
 	end
 	if #v.suds >= LATHER.count then
@@ -3866,7 +4221,15 @@ function ScrubController.hintSpot(): (Vector3?, CFrame?, Vector3?)
 		-- (switch kidWords, issue 3146) the perfume's press and hold: on the middle of his box, which it fits inside.
 		-- (switch everyTip, issue 3502) the hand dry's press and hold too, and the perfume's without kidWords
 		local box, size = cat.model:GetBoundingBox()
-		return box.Position, box, size
+		local camera = Workspace.CurrentCamera
+		-- (dryPatches) the hand dry's finger is on a place that is still damp
+		local front = v.front
+		local damp = if v.step == "dry"
+				and camera
+				and front
+			then ScrubController.dryPatches().spot(camera.CFrame.Position, front.LookVector)
+			else nil
+		return damp or box.Position, box, size
 	end
 	local rules = require(Shared:WaitForChild("WashScreenRules"))
 	local step = ScrubController.handStep(v)
@@ -3887,6 +4250,19 @@ function ScrubController.hintSpot(): (Vector3?, CFrame?, Vector3?)
 			if not v.popped[puff] and puff.Parent then
 				table.insert(spots, puff:GetPivot().Position)
 			end
+		end
+	end
+	local work = v.work
+	if work and work.sides[work.side] and (step == "lather" or step == "rinse") then
+		-- (washThorough) the next spot of this side still to do, itself: moved off his face it hung in the air beside him
+		local pivot = cat.model:GetPivot()
+		local index = require(Shared:WaitForChild("WashThoroughRules")).nearest(
+			work,
+			pivot:PointToObjectSpace(lastHit or pivot.Position)
+		)
+		if index then
+			return pivot:PointToWorldSpace(work.sides[work.side][index].at),
+				cat.model:GetBoundingBox()
 		end
 	end
 	local box, size = cat.model:GetBoundingBox()
@@ -3950,6 +4326,9 @@ function ScrubController.dryDone(v: Visit, cat: Cat)
 		return
 	end
 	require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("HandDryer")).stop()
+	local patches = ScrubController.dryPatches()
+	local turned = patches.on()
+	patches.stop()
 	v.dry = nil
 	v.dryAt = nil
 	v.dried = true
@@ -3973,9 +4352,59 @@ function ScrubController.dryDone(v: Visit, cat: Cat)
 			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CatMotion")) :: any
 		pcall(CatMotion.wiggle, cat.model)
 	end
+	if turned then
+		ScrubController.faceFront(v, cat) -- (dryPatches) he was dried from every side: the bow goes on his front
+	end
 	endStroke()
 	setStep(v, nil)
 	nextLater(v, cat)
+end
+
+-- (switch dryPatches, issue 5186) The damp patches of the player's own dry (Spa/DryPatches). A field with its require
+-- inside: this file is near Luau's 200 locals.
+function ScrubController.dryPatches()
+	return require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("DryPatches"))
+end
+
+-- (dryPatches) From the Heartbeat's dry: the air at `spot` for `dt` seconds (nil while no press blows). He turns to the
+-- side that is still damp, and the dot shows a damp place the air is not on. The dry's seconds blown (`blown` of `hold`)
+-- follow the patches, so the bar, the drying coat and the puffs keep step with them.
+function ScrubController.dryTick(
+	v: Visit,
+	cat: Cat,
+	spot: Vector3?,
+	dt: number,
+	blown: number,
+	hold: number
+): number
+	local patches = ScrubController.dryPatches()
+	local SideSpots = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("SideSpots"))
+	local camera = Workspace.CurrentCamera
+	local seat = v.front
+	if camera == nil or seat == nil or v.steppedOut then
+		SideSpots.mark(nil, nil)
+		return blown
+	end
+	local eye, front = camera.CFrame.Position, seat.LookVector
+	if spot then
+		local fill, sideDry = patches.blow(spot, eye, front, dt)
+		blown = math.max(blown, hold * fill)
+		if sideDry then
+			BrushShine.sweep(cat.model) -- that side is done: one shine over him
+		end
+	end
+	local still = turningCat ~= cat.model
+	if still then
+		local yaw = patches.turnTo(front)
+		if yaw then
+			turnBy(v, cat, yaw)
+			still = false
+		end
+	end
+	local at = if still then patches.spot(eye, front) else nil
+	local reach = require(Shared:WaitForChild("DryPatchRules")).REACH
+	SideSpots.mark(v.folder, if at and spot and (at - spot).Magnitude < reach then nil else at)
+	return blown
 end
 
 -- After the fluff: with the Blow Dryer built (StationService places it in this player's plot), the cat sits on
@@ -4031,6 +4460,14 @@ local function dryThenBows(v: Visit, cat: Cat)
 				dropPress() -- a press held over from the brush does not dry: the dry wants its own
 				if damp then
 					setWet(cat, rules.dryWet(0)) -- (drySlow) still damp: the dryer dries it as the bar fills
+				end
+				if
+					damp
+					and v.long -- not one of a new save's first cats
+					and v.front ~= nil
+					and LiveFlags.isOn(require(Shared:WaitForChild("DryPatchRules")).FLAG)
+				then
+					ScrubController.dryPatches().begin(cat.model, cat.coat)
 				end
 				v.dry = 0
 				v.dryAt = os.clock()
@@ -4341,6 +4778,9 @@ local function onPointer(input: InputObject)
 		-- (washFinal, issue 3214) this press works on another step: it never brushes, however long it is held
 		ScrubController.final.workPress = ScrubController.final.press
 	end
+	if not result and ScrubController.rinseBeside(v, cat, ray) then
+		return
+	end
 	if not result then
 		-- The pointer slid off the cat: the stroke ends, and a new one starts if it slides back on. The camera
 		-- stays held until the finger lifts, so it does not jump mid-drag.
@@ -4398,6 +4838,7 @@ local function onPointer(input: InputObject)
 	local previous = lastHit or point
 	local travel = (point - previous).Magnitude
 	lastHit = point
+	ScrubController.tap.moved += travel -- (tapRub)
 	if travel <= 0 then
 		return
 	end
@@ -4887,7 +5328,9 @@ local function startCat(v: Visit, asset: Model, seat: CFrame, catId: number, dir
 	v.needs, v.locked = {}, {}
 	v.mascot = false
 	v.slow = false
+	v.long = false
 	v.spritz = nil
+	v.work = nil
 	v.sides = {} -- each cat's steps turn anew: before, only the first cat of a stay at the tub turned
 	armLater(v, cat)
 	for _, button in v.bowButtons do
@@ -5031,7 +5474,8 @@ local function onCatReady(
 	rawStray: unknown,
 	rawStrokes: unknown,
 	rawDirt: unknown,
-	rawSlow: unknown
+	rawSlow: unknown,
+	rawLong: unknown
 )
 	local v = visit
 	if not v or type(rawId) ~= "number" then
@@ -5059,6 +5503,7 @@ local function onCatReady(
 	release()
 	-- the dirt level (switch dirtLevels) trims only a customer's cat or a stray, never the kitten
 	startCat(v, asset, seat, rawId, if kind and not mascot then DirtRules.clean(rawDirt) else nil)
+	v.long = rawLong == true -- (washThorough) not one of a new save's first cats
 	v.slow = rawSlow == true -- (starterSlow) the server's call for this cat
 	v.dried = nil -- (recapDryWord) set again only if this cat sits on the dryer
 	v.worn = nil -- (bowInPictures) set again at this cat's bow step
@@ -5066,6 +5511,7 @@ local function onCatReady(
 		-- (dryHold, issue 3327) a new cat while the last one's dry still waited: the dryer goes with him
 		v.dry = nil
 		v.dryAt = nil
+		ScrubController.dryPatches().stop()
 		require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("HandDryer")).stop()
 	end
 	-- (recapBeforeAfter) the level he came in at: a cat with no level (dirtLevels off, the kitten) is as dirty as any
@@ -5131,6 +5577,7 @@ local function rollBack(v: Visit, cat: Cat, stage: SpaRules.Stage, strokes: numb
 		v.step = nil
 		v.dry = nil
 		v.dryAt = nil
+		ScrubController.dryPatches().stop()
 		require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("HandDryer")).stop()
 	end
 	setStage(v, stage)
@@ -5546,6 +5993,7 @@ local function buildVisit(folder: Folder): Visit
 		popped = {},
 		sides = {},
 		slow = false,
+		long = false,
 		spritz = nil,
 		sideYaw = 0,
 		front = nil,
@@ -5568,7 +6016,55 @@ local function buildVisit(folder: Folder): Visit
 		marker = nil,
 		picked = nil,
 		fairBank = 0,
+		latherAt = 0,
 	}
+end
+
+-- (switch tapRub, issue 5169) The press `input` is about to be let go: one that hardly moved on the cat was a tap, and in
+-- the scrub, the foam and the brush it counts as a short rub where it landed (TapRubRules). Before, only a drag did
+-- anything there, so a player who taps sat in front of a bar that never moved. Called before the press is dropped.
+-- Fields, with the require inside: this file is near Luau's 200 locals.
+ScrubController.tap = { moved = 0, at = -math.huge }
+function ScrubController.tapped(v: Visit?, input: InputObject)
+	local Tap = require(Shared:WaitForChild("TapRubRules"))
+	local cat = if v then v.cat else nil
+	local keep = ScrubController.tap
+	local now = os.clock()
+	if
+		v == nil
+		or cat == nil
+		or v.shaking ~= nil
+		or v.steppedOut
+		or not Tap.counts(LiveFlags.isOn(Tap.FLAG), keep.moved, now - keep.at)
+		or ScrubController.picking(v) ~= nil
+	then
+		return
+	end
+	local scrub = v.stage == "dirty" and v.step == nil
+	local lather = v.step == "smell" and v.lather and not v.rinsing
+	local brush = LaterStepRules.canBrush(v.stage, v.step, #v.later, v.brushLast)
+	if not (scrub or lather or brush) then
+		return
+	end
+	local ray = pointerRay(input)
+	local hit = if ray then cast(ray, v.catParams) else nil
+	if hit == nil then
+		return
+	end
+	keep.at = now
+	if v.held ~= nil and not scrub then
+		v.held = nil -- the last step's full bar goes at this step's first work, as it does for a rub
+	end
+	if scrub then
+		Moments.ScrubMove:Fire(cat.model, hit.Position, hit.Normal, Tap.TRAVEL / Tap.GAP)
+		rubAt(v, cat, hit.Position, Tap.TRAVEL, hit.Instance)
+	elseif lather then
+		latherAt(v, cat, hit.Position, hit.Normal, Tap.TRAVEL)
+	else
+		lastHit = hit.Position
+		brushAt(v, cat, Tap.TRAVEL, hit.Instance)
+	end
+	turnSide() -- (washSides) taps bring his other sides round too
 end
 
 local function enable()
@@ -5780,6 +6276,7 @@ local function enable()
 		end
 		ScrubController.note(if onCat then "on" else "beside")
 		ScrubController.final.press += 1 -- (washFinal) a new press: it may brush
+		ScrubController.tap.moved = 0 -- (tapRub) and it has rubbed nothing yet
 		activeInput = input
 		holdCamera(input.UserInputType == Enum.UserInputType.Touch)
 		holdControls(input.UserInputType == Enum.UserInputType.Touch)
@@ -5823,6 +6320,7 @@ local function enable()
 			ScrubController.final.clawPress = nil -- (brushHold)
 		end
 		if input == activeInput then
+			ScrubController.tapped(visit, input) -- (tapRub, issue 5169) a tap counts as a short rub
 			ScrubController.strokeEnded(visit) -- (washTrim, issue 3192) a brush swipe that ends counts
 			local dropped = visit
 			local droppedCat = if dropped then dropped.cat else nil
@@ -5915,6 +6413,7 @@ local function enable()
 		ScrubController.clipKeep(visit) -- (clipStay, issue 3325) the clipper stays under the next claw
 		ScrubController.brushOpens(lastMouse) -- (brushHold, issue 4728) a held press goes on as brushing
 		ScrubController.cleanTurnTick(visit) -- (turnClean, issue 3788) he turns once the side in view is clean
+		ScrubController.thoroughTick(visit) -- (washThorough, issue 5160) he faces the side that needs foam or water
 		-- (rinseSlow, issue 1313) a finger held still on him keeps the shower spraying there
 		local hold = rinseHold
 		if hold then
@@ -5971,12 +6470,20 @@ local function enable()
 			local slow = LiveFlags.isOn(rules.SLOW_FLAG)
 			-- (dryOwn, issue 4284) no help at all: only the player's press dries him
 			local waited = if since then os.clock() - since else nil
+			local patchy = ScrubController.dryPatches().on() -- (dryPatches) the damp places say how full the bar is
+			local full = rules.holdSeconds(slow)
 			if rules.blowing(pressed, waited, slow, LiveFlags.isOn(rules.OWN_FLAG)) then
 				v.dryAt = if pressed then os.clock() else nil
 				local spot = if pressed and lastHit then lastHit else cat.model:GetPivot().Position
 				hand.blow(spot)
 				local had = blown
-				blown = rules.blowFor(blown, dt, slow, ScrubController.toolTimes("dryTimes"))
+				local times = ScrubController.toolTimes("dryTimes")
+				if patchy then
+					blown =
+						ScrubController.dryTick(v, cat, spot, math.min(dt, 0.1) * times, had, full)
+				else
+					blown = rules.blowFor(blown, dt, slow, times)
+				end
 				v.dry = blown
 				if slow then
 					setWet(cat, rules.dryWet(blown))
@@ -5993,6 +6500,9 @@ local function enable()
 				end
 			else
 				hand.blow(nil)
+				if patchy then
+					ScrubController.dryTick(v, cat, nil, 0, blown, full)
+				end
 			end
 		end
 		ScrubController.beatTick(v, dt) -- (perfumeBeat, issue 4730) the perfume's circles

@@ -10,6 +10,7 @@
 -- The numbers are Design-Agent's in docs/design/clean-a-cat/tuning.md, section 9; change them there and here
 -- together. Pure, so tests/specs/SpecialRules.spec.luau covers it.
 local CatRules = require(script.Parent:WaitForChild("CatRules"))
+local IndexRules = require(script.Parent:WaitForChild("IndexRules"))
 
 local SpecialRules = {}
 
@@ -30,6 +31,18 @@ SpecialRules.BACK_MIN = 2 * 60
 SpecialRules.BACK_MAX = 4 * 60
 SpecialRules.OFTEN_MIN = 5 * 60
 SpecialRules.OFTEN_MAX = 8 * 60
+-- (switch specialSoon, issue 5214; Derek 2026-12-29: "make a scripted special customer early and them more common so
+-- people stay seeing cool cats") With it on a save's scripted first visitor is due at SOON_FIRST_AT, just before the
+-- counter's second place opens (SpaRules.TUTORIAL_TWO_AT), so its cat waits in view in the minutes most new players
+-- leave. Its wash is a short one: SOON_FIRST_DIRT and no blow dry. The sure crate waits for the next visitor's cat, so
+-- none lights up Pets in the middle of the first quests. The later ones come sooner than moreSpecials' too.
+SpecialRules.SOON_FLAG = "specialSoon"
+SpecialRules.SOON_FIRST_AT = 110
+SpecialRules.SOON_FIRST_DIRT = 1 -- DirtRules' level. The device dries every cat from level 2 (DirtStepRules.DRY_FROM)
+SpecialRules.SOON_BACK_MIN = 60
+SpecialRules.SOON_BACK_MAX = 2 * 60
+SpecialRules.SOON_OFTEN_MIN = 3 * 60
+SpecialRules.SOON_OFTEN_MAX = 5 * 60
 SpecialRules.CRATE_CHANCE = 0.05 -- special.crateChance
 SpecialRules.CRATE_KIND = "normal" -- the crate a visitor leaves (save.crates key)
 -- The Player attribute with the count of normal crates held, for the crates' HUD and open (issue 511).
@@ -42,9 +55,19 @@ SpecialRules.LOOKS = table.freeze({ "Vivi", "Rex", "Pearl" }) :: { string }
 SpecialRules.CARRIER = "CleanACat_Prop_CarrierRoyal"
 
 -- The least and most seconds of play until the next visitor of a save past its scripted first one. `vip` whether the
--- VIP Room is built, `more` the switch moreSpecials, `met` whether a visitor came already since this join.
-function SpecialRules.waits(vip: boolean?, more: boolean?, met: boolean?): (number, number)
-	if more and not met then
+-- VIP Room is built, `more` the switch moreSpecials, `met` whether a visitor came already since this join, `sooner`
+-- the switch specialSoon.
+function SpecialRules.waits(
+	vip: boolean?,
+	more: boolean?,
+	met: boolean?,
+	sooner: boolean?
+): (number, number)
+	if sooner and not met then
+		return SpecialRules.SOON_BACK_MIN, SpecialRules.SOON_BACK_MAX
+	elseif sooner then
+		return SpecialRules.SOON_OFTEN_MIN, SpecialRules.SOON_OFTEN_MAX
+	elseif more and not met then
 		return SpecialRules.BACK_MIN, SpecialRules.BACK_MAX
 	elseif more then
 		return SpecialRules.OFTEN_MIN, SpecialRules.OFTEN_MAX
@@ -56,7 +79,7 @@ end
 
 -- When the next visitor is due, in seconds of play. `played` is the save's play now, `joinedAt` its play at this
 -- session's join, `firstDone` whether the first visitor's crate was given. `random()` is in [0, 1). `often` (a live
--- event's visitors effect) divides the wait. `vip`, `more` and `met` are waits'.
+-- event's visitors effect) divides the wait. `vip`, `more`, `met` and `sooner` are waits'.
 function SpecialRules.dueAt(
 	played: number,
 	joinedAt: number,
@@ -65,12 +88,16 @@ function SpecialRules.dueAt(
 	vip: boolean?,
 	often: number?,
 	more: boolean?,
-	met: boolean?
+	met: boolean?,
+	sooner: boolean?
 ): number
 	if not firstDone then
-		return math.max(SpecialRules.FIRST_AT, joinedAt + SpecialRules.FIRST_AFTER_JOIN)
+		return math.max(
+			if sooner then SpecialRules.SOON_FIRST_AT else SpecialRules.FIRST_AT,
+			joinedAt + SpecialRules.FIRST_AFTER_JOIN
+		)
 	end
-	local least, most = SpecialRules.waits(vip, more, met)
+	local least, most = SpecialRules.waits(vip, more, met, sooner)
 	-- (switch liveEvents, issue 1399) a live event's visitors effect: this many times as often, 1 to 3
 	local times = if type(often) == "number" and often == often then math.clamp(often, 1, 3) else 1
 	return played + (least + random() * (most - least)) / times
@@ -114,6 +141,29 @@ end
 -- Whether the visitor's star carries the red first time mark. `attribute` is the Player's FIRST_ATTRIBUTE as read.
 function SpecialRules.firstMark(isOn: (string) -> boolean, attribute: unknown): boolean
 	return isOn(SpecialRules.STAR_FLAG) and attribute == true
+end
+
+-- (specialSoon) How many visitors' cats `index` (save.index) has washed. FIRST_DONE is the crate's mark, given only with
+-- the second one now, so the first is told by this.
+function SpecialRules.washed(index: { [string]: IndexRules.Entry }): number
+	return IndexRules.washedCount(index, CatRules.specialsFor(true))
+end
+
+-- (specialSoon) Whether the crate still owed waits for the next visitor: this wash was the save's first of one. `isNew`
+-- whether the wash stamped its cat, `washed` the count with it.
+function SpecialRules.crateWaits(
+	firstDone: boolean,
+	isNew: boolean,
+	washed: number,
+	sooner: boolean
+): boolean
+	return sooner and not firstDone and isNew and washed <= 1
+end
+
+-- (specialSoon) The dirt level a visitor's cat comes at, else `level` (DirtRules.SPECIAL_LEVEL). `first`: the save has
+-- not washed a visitor's cat yet.
+function SpecialRules.dirtFor(first: boolean, sooner: boolean, level: number): number
+	return if first and sooner then SpecialRules.SOON_FIRST_DIRT else level
 end
 
 -- Which special cat a visitor brings.

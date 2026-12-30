@@ -101,7 +101,7 @@ ICONS = {
     "QuadCoins": "CleanACat_UI_Shop_Coins4x.png",
     "SecondBuilder": "CleanACat_UI_Shop_Builder2.png",
     "GoldenSponge": "CleanACat_UI_Shop_GoldenSponge.png",
-    "Lou": "CleanACat_UI_Shop_ExtraWorker.png",
+    "Lou": "CleanACat_UI_ShopCard_ExtraWorker.png",  # issue 5175: the slim girl, as the Shop card
     "SecondPetSlot": "CleanACat_UI_Shop_PetSlot2.png",
     "AllPasses": "CleanACat_UI_Shop_EveryPass.png",
     "FinishTier1": "CleanACat_UI_Shop_Finish1.png",

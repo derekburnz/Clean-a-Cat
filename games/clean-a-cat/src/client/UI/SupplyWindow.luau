@@ -29,6 +29,7 @@ local RoomFillRules = require(Shared:WaitForChild("RoomFillRules"))
 local SupplyRules = require(Shared:WaitForChild("SupplyRules"))
 local SupplyViewRules = require(Shared:WaitForChild("SupplyViewRules"))
 
+local BrightRow = require(script.Parent:WaitForChild("BrightRow"))
 local ButtonPic = require(script.Parent:WaitForChild("ButtonPic"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -45,6 +46,7 @@ local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F
 local SOFT_TOP, SOFT_BOTTOM = Color3.fromHex("FFF6EC"), Color3.fromHex("ECDCCA")
 local GOLD_TOP, GOLD_BOTTOM = Color3.fromHex("FFE98F"), Color3.fromHex("FFC94D")
 local SCREEN_MARGIN = 64
+local BRIGHT_FLAG = "supplyBright" -- (issue 5203) the rows in strong colours: teal in use, blue else
 local MIN_TAP = 44 -- real px
 local SHORT_SHIFT = 4 -- design px below the middle on a short screen: four rows of full size taps fill it
 
@@ -171,6 +173,16 @@ local function fillOdds(row: Row, height: number, tight: boolean?)
 	if box == nil then
 		return
 	end
+	-- (supplyBright) the same odds as last drawn stay, with their outlines
+	local parts = { tostring(LiveFlags.isOn(BRIGHT_FLAG)), tostring(height), tostring(tight) }
+	for _, odd in shownOdds do
+		table.insert(parts, `{odd.rarity}={odd.percent}`)
+	end
+	local key = table.concat(parts, "|")
+	if LiveFlags.isOn(BRIGHT_FLAG) and box:GetAttribute("Drawn") == key then
+		return
+	end
+	box:SetAttribute("Drawn", key)
 	for _, child in box:GetChildren() do
 		if child:IsA("GuiObject") then
 			child:Destroy()
@@ -503,6 +515,16 @@ local function redraw()
 				end
 			end
 		end
+		if LiveFlags.isOn(BRIGHT_FLAG) then
+			BrightRow.paint(row.frame, if isReady then BrightRow.TEAL else BrightRow.BLUE)
+			if isReady then
+				row.edge.Color = Kit.TICK_STRONG -- the row in use keeps its green ring
+			end
+			BrightRow.words(row.frame)
+			BrightRow.plateUnder(made)
+		else
+			BrightRow.plain(row.frame)
+		end
 	end
 end
 
@@ -514,6 +536,11 @@ function SupplyWindow.show(
 	first: number?
 )
 	shownHeld, shownReady, shownOdds, shownCoins, shownFirst = held, ready, odds, coins, first
+	-- (payLight, issue 5192) every wash's pay comes here: a shut window draws as it opens, not under the photo
+	local p = parts
+	if p ~= nil and not p.window.layer.Visible and LiveFlags.isOn("payLight") then
+		return
+	end
 	redraw()
 end
 
@@ -675,6 +702,8 @@ function SupplyWindow.build(root: Instance): Frame
 		end
 	end)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. ROW_FLAG)
+		:Connect(redraw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. BRIGHT_FLAG)
 		:Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SupplyRules.SHOP_FLAG)
 		:Connect(redraw)

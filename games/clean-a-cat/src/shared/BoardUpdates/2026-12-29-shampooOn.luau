@@ -5,4 +5,5 @@ return {
 	name = "Shampoo makes mint foam",
 	date = "2026-12-29",
 	flag = "shampooOn",
+	line = "Buy Bubble Shampoo and it works right away.",
 }

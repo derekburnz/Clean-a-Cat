@@ -37,6 +37,7 @@ WashScreenRules.REFRESH = 0.5 -- seconds between looks for new parts in the room
 -- added to a plot inside the room is hidden as soon as it is set up.
 WashScreenRules.SEAL_FLAG = "washSeal"
 WashScreenRules.SEAL_REFRESH = 0.1
+WashScreenRules.LIGHT_FLAG = "washLight" -- (issue 5253) see WashScreenController's lightOn
 
 -- Switch washClear (issue 1605, the QA sweep of 2026-12-03: "a grey wall panel blocks the left side of the wash
 -- view"; both causes found by Model-Agent).

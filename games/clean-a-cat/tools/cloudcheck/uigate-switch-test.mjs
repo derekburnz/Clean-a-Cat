@@ -12,7 +12,9 @@
 //                 uigateProbeOff, which was on before any scene file ran
 //   C_Check.luau  must see uigateProbeTwo gone and uigateProbeOff on again
 // A probe that finds the wrong state raises an error, which the gate reports as an 'error' finding and fails on.
-// It then runs once more with a probe that must fail, so a gate that stopped reporting scene errors can't pass this.
+// It then runs once more with a probe that must fail, so a gate that stopped reporting scene errors can't pass this,
+// and with D_Wait.luau, a scene that waits for something that never comes: it must fail too, by the line it waits on
+// (issue 5128: such a scene passed, and nothing after its wait was checked).
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -23,7 +25,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'uigate-switch-test-'));
 const sceneDir = path.join(dir, 'scenes');
 fs.mkdirSync(sceneDir);
-const scenes = 'SettingsGrid,ProbeLeakOn,ProbeLeakSameFile,ProbeLeakCheckB,ProbeLeakCheckC';
+const leakScenes = 'SettingsGrid,ProbeLeakOn,ProbeLeakSameFile,ProbeLeakCheckB,ProbeLeakCheckC';
 
 const probe = (name, body) => `--!nocheck
 local h = ...
@@ -43,7 +45,7 @@ function write(files) {
   for (const [file, text] of Object.entries(files)) fs.writeFileSync(path.join(sceneDir, file), text);
 }
 
-function gate(label) {
+function gate(label, scenes = leakScenes) {
   const out = path.join(dir, 'out');
   const res = spawnSync(
     process.execPath,
@@ -92,13 +94,38 @@ try {
   }
 
   // the same probes with C expecting the leak: the gate must fail on it
-  write({ ...leakFiles, 'C_Check.luau': probe('C_Check', `{ "ProbeLeakCheckC", function() want("uigateProbeTwo", true) end }`) });
-  const fail = gate('a probe that finds the wrong state fails the gate');
+  write({
+    ...leakFiles,
+    'C_Check.luau': probe('C_Check', `{ "ProbeLeakCheckC", function() want("uigateProbeTwo", true) end }`),
+    'D_Wait.luau': probe(
+      'D_Wait',
+      `{ "ProbeWait", function()
+		game:GetService("ReplicatedStorage"):WaitForChild("NeverThere")
+		error("after the wait", 0)
+	end }`,
+    ),
+  });
+  const fail = gate('a probe that finds the wrong state fails the gate', `${leakScenes},ProbeWait`);
   const caught = fail.status !== 0 && /uigateProbeTwo should be true/.test(fail.text);
   console.log(`${caught ? 'ok  ' : 'FAIL'} ${fail.label}`);
   if (!caught) {
     failed++;
     console.log(fail.text);
+  }
+  const waited = /desktop ProbeWait error: never finished.*D_Wait\.luau:12\b/.test(fail.text);
+  console.log(`${waited ? 'ok  ' : 'FAIL'} a scene that waits for good fails the gate, by its line`);
+  if (!waited) {
+    failed++;
+    console.log(fail.text);
+  }
+
+  // (issue 5244) a size that does not exist builds nothing: that is no pass
+  const none = spawnSync(process.execPath, [path.join(here, 'uigate.mjs'), '--profile', 'nosuchsize'], { encoding: 'utf8' });
+  const refused = none.status !== 0 && /no size named nosuchsize/.test(none.stderr);
+  console.log(`${refused ? 'ok  ' : 'FAIL'} a size that does not exist fails the gate`);
+  if (!refused) {
+    failed++;
+    console.log(`${none.stdout}${none.stderr}`);
   }
 } finally {
   fs.rmSync(dir, { recursive: true, force: true });

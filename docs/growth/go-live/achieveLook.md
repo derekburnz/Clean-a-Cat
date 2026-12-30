@@ -1,0 +1,1 @@
+- `achieveLook` (issue 5174): needs `questPassAwards`, and the trophy picture uploaded (its id is in `Icons.luau`). The Awards tab is called Achievements with a trophy, and its cards are coloured like the quest cards. Client only, looks and words. Off is the rollback. May go live with the push that carries it.

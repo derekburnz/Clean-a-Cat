@@ -363,13 +363,22 @@ function CheckinRules.firstAt(isOn: (flag: string) -> boolean): number
 	return CheckinRules.FIRST_AT
 end
 
+-- (switch dayTwoSure, issue 5297) Day 2's Epic pet is what every new player is promised for the next day, and a day is
+-- only taken by a claim, so a player who left before claiming day 1 came back to day 1. With the switch on a save that
+-- never claimed, on a later day than its first join, has days 1 and 2 waiting together: CheckinReady is 2 while
+-- CheckinDays is 0, and one claim pays both.
+CheckinRules.SURE_FLAG = "dayTwoSure"
+CheckinRules.SURE_DAY = 2
+
 -- The day waiting to be claimed on `today`, or nil: one claim a day, and a save that never claimed waits until
--- `firstAt` seconds of play (FIRST_AT when nil; CheckinRules.firstAt).
+-- `firstAt` seconds of play (FIRST_AT when nil; CheckinRules.firstAt). `joined`: (dayTwoSure) the day of the save's
+-- first join, nil with the switch off or when it is not known.
 function CheckinRules.ready(
 	checkin: CheckIn,
 	today: number,
 	played: number,
-	firstAt: number?
+	firstAt: number?,
+	joined: number?
 ): number?
 	if checkin.lastDay >= today then
 		return nil
@@ -378,29 +387,40 @@ function CheckinRules.ready(
 	if never and not (played >= (firstAt or CheckinRules.FIRST_AT)) then
 		return nil
 	end
+	if never and joined ~= nil and today > joined then
+		return CheckinRules.SURE_DAY
+	end
 	return CheckinRules.nextDay(checkin)
 end
 
--- Takes today's day on the card. Returns it and its reward, or nil when there is none to take.
+-- Whether the card's `day` is claimable now: the day waiting (`ready`), and (dayTwoSure) day 1 while it waits with day 2.
+function CheckinRules.waits(day: number, ready: number?, days: number): boolean
+	return day == ready or (day == 1 and ready == CheckinRules.SURE_DAY and days <= 0)
+end
+
+-- Takes today's day on the card. Returns it and its reward, or nil when there is none to take. Third: (dayTwoSure) day
+-- 1's reward when this claim takes it too, which is paid as well.
 function CheckinRules.claim(
 	checkin: CheckIn,
 	today: number,
 	played: number,
 	plus: boolean?,
 	best: boolean?,
-	firstAt: number?
-): (number?, Reward?)
-	local day = CheckinRules.ready(checkin, today, played, firstAt)
+	firstAt: number?,
+	joined: number?
+): (number?, Reward?, Reward?)
+	local day = CheckinRules.ready(checkin, today, played, firstAt, joined)
 	if day == nil then
-		return nil, nil
+		return nil, nil, nil
 	end
+	local both = day == CheckinRules.SURE_DAY and CheckinRules.waits(1, day, checkin.days)
 	checkin.days = day
 	checkin.lastDay = today
 	local list = CheckinRules.rewards(plus == true, best)
 	if (plus or best) and day == CheckinRules.DAYS then
 		checkin.weeks = (checkin.weeks or 0) + 1 -- the card is done: the next one pays more
 	end
-	return day, list[day]
+	return day, list[day], if both then list[1] else nil
 end
 
 return table.freeze(CheckinRules)

@@ -5,6 +5,7 @@
 --   CrateNotesOne     a Daily gift's Royal Crate beside the goal card and the Starter Pack
 --   CrateNotesStack   three kinds, then one more of the first: each kind is told once, the first counts up
 --   CrateNotesMore    coins with the crate: the small card has the words, no pop up
+--   CrateNotesPet     a pet and a crate in one claim: the pet's pop up stays big, the crate gets its note
 --   CrateNotesWash    a crate during a wash waits, and comes once it is over
 --   CrateNotesWindow  a crate claimed in the open Shop is told at once
 --   CrateNotesGone    a note goes by itself
@@ -220,6 +221,27 @@ return {
 			end,
 		},
 		{
+			"CrateNotesPet",
+			function()
+				-- (dayTwoSure, issue 5297) day 1's crate and day 2's Epic pet in one claim: the pet big, the crate's note after
+				start()
+				h.flag("petCard", true)
+				count("good", 1)
+				h.UI.toast("Day 2: Epic Dragon pet!", "info", "Dragon")
+				h.UIShim.advance(1.2)
+				check(pop(), "no big pop up for the pet")
+				h.UI.closePop()
+				local told = false
+				for _ = 1, 40 do
+					h.UIShim.advance(0.2)
+					told = told or notes()["+1 Royal Crate"] ~= nil
+				end
+				check(told, "no note for the crate")
+				h.UI.toast("Day 2: Epic Dragon pet!", "info", "Dragon") -- up again for the picture
+				h.UIShim.advance(1.2)
+			end,
+		},
+		{
 			"CrateNotesWash",
 			function()
 				start()
@@ -233,6 +255,8 @@ return {
 				check(next((notes())), "no note after the wash")
 				check(pop() == nil, "a pop up came after the wash")
 				clear()
+				count("gift", 2) -- up again for the picture: the first note may be on its way out by now
+				h.UIShim.advance(0.5)
 			end,
 		},
 		{

@@ -10,6 +10,8 @@
 --   Recap.setPick(cards, pickable)   the waiting cats and the places the server would take (switch recapPick,
 --                                issue 3195): up to three faces in a pill beside Next cat on a customer's card
 --   Recap.pickReady              set by the caller: whether the cat at a counter place is out of its crate
+--   Recap.hire                   set by the caller (recapHire, issue 5168): whether Jo can be hired now; his button then
+--                                stands where the faces do, and a tap closes the card with RecapHireRules.HOW
 --   Recap.isOpen()
 --   Recap.setHidden(on)          hides the card or strip while a window is open over it, without closing it: opening
 --                                the Cat Index or Settings is not "Next cat" (Review-QA); UI shows it again once
@@ -48,6 +50,7 @@ local PawLess = require(Shared:WaitForChild("PawLess"))
 local RecapCalmRules = require(Shared:WaitForChild("RecapCalmRules"))
 local RecapClaimRules = require(Shared:WaitForChild("RecapClaimRules"))
 local RecapEvenRules = require(Shared:WaitForChild("RecapEvenRules"))
+local RecapHireRules = require(Shared:WaitForChild("RecapHireRules"))
 local RecapMiddleRules = require(Shared:WaitForChild("RecapMiddleRules"))
 local RecapPickRules = require(Shared:WaitForChild("RecapPickRules"))
 local RecapPickWideRules = require(Shared:WaitForChild("RecapPickWideRules"))
@@ -57,6 +60,7 @@ local RecapTidyRules = require(Shared:WaitForChild("RecapTidyRules"))
 local Settle = require(Shared:WaitForChild("Settle"))
 
 local ButtonInk = require(script.Parent:WaitForChild("ButtonInk"))
+local ButtonPic = require(script.Parent:WaitForChild("ButtonPic"))
 local CatWalkOut = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CatWalkOut"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -409,6 +413,7 @@ local pickInKey = "" -- (recapPickWide, issue 3212) the faces inside the wide ca
 -- Whether the cat at counter place `place` sits there, out of its crate (RecapController sets it from
 -- CarryController); while it is nil no face shows.
 Recap.pickReady = nil :: ((place: number) -> boolean)?
+Recap.hire = nil :: (() -> boolean)?
 
 local function frame(name: string, parent: Instance): Frame
 	local f = Instance.new("Frame")
@@ -1128,6 +1133,65 @@ local function lift(p: Parts)
 	placeClose(p.close) -- the X's room beside the coin pill, from where the card now sits
 end
 
+-- (switch recapHire, issue 5168) Jo's button: the gold of the goal card's Go, as Claim! is green.
+local HIRE = {
+	name = "HireJo",
+	top = Color3.fromHex("FFE9A8"),
+	bottom = Color3.fromHex("FFC94D"),
+	face = 60, -- design px: the button's least width, its picture alone
+}
+
+-- (recapHire) Jo's button inside the wide card's foot, in the faces' spot: his picture and "Hire Jo!", or the picture
+-- alone where `room` (design px) is short. False when neither fits.
+local function syncHireIn(p: Parts, room: number): boolean
+	local high = p.next.Size.Y.Offset
+	local side = math.min(high - 12, 44)
+	local text = p.next.TextSize
+	-- measured at the size the player's own text setting draws them, or the words shrink to fit
+	local words = ButtonPic.width(RecapHireRules.SAY, text * Comfort.textScale(text), side)
+	local width = RecapHireRules.inside(room, words, HIRE.face)
+	if width == nil then
+		return false
+	end
+	local key = `hire|{high}|{width}|{text}`
+	if key ~= pickInKey then
+		pickInKey = key
+		for _, child in p.pickIn:GetChildren() do
+			if child:IsA("GuiButton") then
+				child:Destroy()
+			end
+		end
+		p.pickIn.Size = UDim2.fromOffset(width, high)
+		local says = width > HIRE.face
+		local button = chunky(
+			HIRE.name,
+			if says then RecapHireRules.SAY else "",
+			p.pickIn,
+			HIRE.top,
+			HIRE.bottom
+		)
+		button.Size = UDim2.fromScale(1, 1)
+		button.TextSize = text
+		button:SetAttribute("Says", RecapHireRules.SAY)
+		if says then
+			ButtonPic.set(button, RecapHireRules.PICTURE, side)
+		else
+			local jo = frame("Jo", button)
+			jo.AnchorPoint = Vector2.new(0.5, 0.5)
+			jo.Position = UDim2.fromScale(0.5, 0.5)
+			jo.Size = UDim2.fromOffset(side, side)
+			Icons.draw(RecapHireRules.PICTURE, jo)
+		end
+		button.NextSelectionRight = p.next
+		button.Activated:Connect(function()
+			Recap.close(RecapHireRules.HOW)
+		end)
+	end
+	p.next.NextSelectionLeft = p.pickIn:FindFirstChild(HIRE.name) :: any
+	p.pickIn.Visible = true
+	return true
+end
+
 -- (switch recapPick, issue 3195) One waiting cat's face in the pill: RarityTag's own face and gem made pressable. The
 -- button is the whole face (66 design px: 49 real px or more; 60 and 45 in the tight look of the small phones, issue
 -- 3202), pictures only.
@@ -1153,6 +1217,23 @@ local function pickFace(
 	button.Selectable = true
 	button:SetAttribute("Says", `Wash {face.cat} next`)
 	Kit.corner(button, UDim.new(0.5, 0))
+	if RecapHireRules.isJo(face) then
+		button.Name = HIRE.name
+		button.BackgroundColor3 = HIRE.bottom
+		Kit.stroke(button, look.ink).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		button:SetAttribute("Says", RecapHireRules.SAY)
+		local jo = frame("Jo", button)
+		jo.AnchorPoint = Vector2.new(0.5, 0.5)
+		jo.Position = UDim2.fromScale(0.5, 0.5)
+		jo.Size = UDim2.fromScale(0.84, 0.84)
+		Icons.draw(RecapHireRules.PICTURE, jo)
+		button.Parent = pill
+		Motion.press(button)
+		button.Activated:Connect(function()
+			Recap.close(RecapHireRules.HOW)
+		end)
+		return button
+	end
 	local inside = look.face - 2 * (look.ink + look.ring)
 	local picture = RarityTag.drawFace(button, face.cat, face.rarity, face.dirt, inside, look.ring)
 	picture.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -1245,7 +1326,10 @@ local function placePick(p: Parts)
 		none()
 		return
 	end
-	local faces = RecapPickRules.faces(pickCards, pickable, Recap.pickReady)
+	local hire = Recap.hire ~= nil and Recap.hire()
+	local faces = if hire
+		then { RecapHireRules.FACE }
+		else RecapPickRules.faces(pickCards, pickable, Recap.pickReady)
 	if #faces == 0 then
 		none()
 		return
@@ -1324,15 +1408,32 @@ local function placePick(p: Parts)
 		and RecapPickWideRules.on(LiveFlags.isOn)
 	then
 		local real = scale * popScale
-		local inside = RecapPickWideRules.fit(
-			#faces,
-			p.foot.AbsoluteSize.X / real,
-			if p.total.Visible then p.total.AbsoluteSize.X / real else 0,
-			p.next.AbsoluteSize.X / real,
-			p.footList.Padding.Offset,
-			RecapPickWideRules.face(p.next.Size.Y.Offset),
-			scale
-		)
+		if hire then
+			local room = (
+				p.foot.AbsoluteSize.X
+				- (if p.total.Visible then p.total.AbsoluteSize.X else 0)
+				- p.next.AbsoluteSize.X
+			)
+					/ real
+				- 2 * p.footList.Padding.Offset
+				- RecapPickWideRules.ROOM
+			if syncHireIn(p, room) then
+				p.pick.Visible = false
+				p.next.NextSelectionRight = nil :: any
+				return
+			end
+		end
+		local inside = if hire
+			then 0
+			else RecapPickWideRules.fit(
+				#faces,
+				p.foot.AbsoluteSize.X / real,
+				if p.total.Visible then p.total.AbsoluteSize.X / real else 0,
+				p.next.AbsoluteSize.X / real,
+				p.footList.Padding.Offset,
+				RecapPickWideRules.face(p.next.Size.Y.Offset),
+				scale
+			)
 		if RecapPickWideRules.inside(true, layout.count, inside) then
 			if p.pick.Visible then
 				p.pick.Visible = false
@@ -1361,7 +1462,8 @@ local function placePick(p: Parts)
 		p.pickPill.Size = UDim2.fromOffset(size.X, size.Y)
 		p.pickSay.Size = UDim2.fromOffset(size.X, look.sayRoom - 8)
 		-- the words keep to the pill's width at the bigger text sizes too (Kit.fitWide, switch textSizeFit)
-		p.pickSay.TextSize = Kit.fitWide(RecapPickRules.SAY, look.saySize, size.X)
+		p.pickSay.Text = if hire then RecapHireRules.SAY else RecapPickRules.SAY
+		p.pickSay.TextSize = Kit.fitWide(p.pickSay.Text, look.saySize, size.X)
 		p.pick.Size = UDim2.fromOffset(size.X, size.Y + look.sayRoom)
 		-- a gamepad: Next cat keeps the first focus, the faces follow to its right (down a column)
 		local before: GuiButton = p.next
@@ -1379,7 +1481,7 @@ local function placePick(p: Parts)
 			before = button
 		end
 	end
-	p.next.NextSelectionRight = p.pickPill:FindFirstChild("PickFace1") :: any
+	p.next.NextSelectionRight = p.pickPill:FindFirstChildWhichIsA("GuiButton") :: any
 	p.pickScale.Scale = scale
 	local position = UDim2.fromOffset((left - layerAt.X) / scale, (bottom - layerAt.Y) / scale)
 	if p.pick.Position ~= position then

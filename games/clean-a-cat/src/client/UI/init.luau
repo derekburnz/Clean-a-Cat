@@ -72,6 +72,7 @@ local SettingsRules = require(Shared:WaitForChild("SettingsRules"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 local StarterViewRules = require(Shared:WaitForChild("StarterViewRules"))
 local SupplyViewRules = require(Shared:WaitForChild("SupplyViewRules"))
+local TipsOfferRules = require(Shared:WaitForChild("TipsOfferRules"))
 
 local BuildTracker = require(script:WaitForChild("HUD"):WaitForChild("BuildTracker"))
 local BuildWindow = require(script:WaitForChild("BuildWindow"))
@@ -483,6 +484,14 @@ function UI.init()
 	-- (spaClearCard, issue 4110) the town's Teleport Spa button steps away while a card stands on its place
 	SudsBubble.onPlaced(function(min: Vector2?, max: Vector2?)
 		require(script:WaitForChild("TownMapCard")).setCard(min, max)
+		-- (tipsOffer, issue 5194) that card also comes with a cat in the arms, and at the bottom it stands where Drop is
+		local bubble = SudsBubble.current()
+		DropButton.setCovered(
+			min ~= nil
+				and bubble ~= nil
+				and bubble.id == TipsOfferRules.ASK_ID
+				and not SudsBubble.atTopRight()
+		)
 	end)
 	do
 		-- on a short screen the starter ad steps aside while the bubble is up, so the bubble's X never sits by the
@@ -736,6 +745,13 @@ function UI.init()
 		for _, name in { GiftRules.LIT_ATTRIBUTE, GiftRules.CLAIMED_ATTRIBUTE } do
 			Players.LocalPlayer:GetAttributeChangedSignal(name):Connect(giftAlert)
 		end
+		-- (packAfterGift, issue 5143) the gift's tab also comes into a Rewards window that is open already
+		Players.LocalPlayer:GetAttributeChangedSignal(GiftRules.LIT_ATTRIBUTE):Connect(function()
+			if LiveFlags.isOn("packAfterGift") then
+				giftAlert() -- first: the new tab takes its "!" from it, and no order of two handlers is promised
+				WindowTabs.grow()
+			end
+		end)
 		for _, flag in { GiftRules.FLAG, GroupStandRules.OPEN_FLAG } do
 			ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 				:Connect(giftAlert)
@@ -1456,6 +1472,7 @@ end
 function UI.setWashMeter(fraction: number?, step: string?)
 	HUD.setMeter(fraction, step)
 	ShowHow.meter(step) -- (stepHint) the lather and the rinse are two minigames
+	require(script:WaitForChild("HUD"):WaitForChild("PressHint")).step(step) -- (tapRub) it rubs where the step does
 	if fraction ~= nil and fraction > 0 then
 		ShowHow.progress()
 		-- (washUiFixes, issue 3166) the "hold to clean" hand waits while the bar moves
@@ -1555,6 +1572,11 @@ end
 -- from CarryController); the recap shows a face only for such a cat.
 function UI.setRecapPickReady(fn: ((place: number) -> boolean)?)
 	Recap.pickReady = fn
+end
+
+-- (switch recapHire, issue 5168) fn(): whether Jo can be hired now, so the recap card shows his button (RecapController).
+function UI.setRecapHire(fn: (() -> boolean)?)
+	Recap.hire = fn
 end
 
 -- fn(place) when the player presses Wash next on "Who's next?".
@@ -2256,6 +2278,18 @@ function UI.groupTileShown(): boolean
 	return require(script:WaitForChild("HUD"):WaitForChild("GroupTile")).box() ~= nil
 end
 
+-- (boostSooner, issue 5144) Whether a finger or the mouse is down on an offer beside the 2x money's place.
+function UI.offerPressed(): boolean
+	local holder = require(script:WaitForChild("HUD"):WaitForChild("OfferStack")).holder()
+	local pieces: { Instance } = if holder then holder:GetDescendants() else {}
+	for _, piece in pieces do
+		if piece:IsA("GuiButton") and piece.GuiState == Enum.GuiState.Press then
+			return true
+		end
+	end
+	return false
+end
+
 -- (groupAsk) seen() when the tile comes on screen, join() and no() on its two buttons. The UI fires no remote.
 function UI.onGroupTile(handlers: any)
 	require(script:WaitForChild("HUD"):WaitForChild("GroupTile")).on(handlers)
@@ -2379,7 +2413,7 @@ function UI.onPetCrateOpen(fn: (kind: string) -> ())
 end
 
 -- (questTabs, issue 1519) Shows the Quests window's tab "today" or "week" (questPassAwards: also "awards" or "pass").
-function UI.questTab(key: "today" | "week" | "awards" | "pass")
+function UI.questTab(key: "today" | "week" | "awards" | "titles" | "pass")
 	QuestBook.pickTab(key)
 end
 

@@ -12,6 +12,8 @@
 --                     another quest; it stays past Go's own 120 seconds and gives way to FREE in the open Market
 --   QuestLeadSpa      none while Spa Level 2 costs more than the player has, then Build, then its row
 --   QuestLeadHotel    the same for the Cat Hotel
+--   QuestLeadRing     (arrowRing, issue 5303) tips off, or a guide that is no quest: the arrow stands well beside Build, or
+--                     there is none and Build has the ring, with no dim
 -- On the HUD the arrow is near its full size, off every other button and off the button itself (with no such place it stays
 -- away), and the button is lit as
 -- Helpers is on "Hire Jo" (UI/HireSpot): with the dim until its window was opened, then with the ring alone.
@@ -331,6 +333,24 @@ local function build(id, row, built)
 	money(900)
 end
 
+local Pets = h.UIShim.require(CLIENT .. "UI.PetsWindow")
+local given = nil -- the slot the last tapped pet went to
+local heard = false
+-- the arrow in Pets is on a pet, and a tap on it gives that pet to `slot`
+local function gives(slot, what)
+	if not heard then
+		heard = true
+		Pets.onPlace(function(_, to)
+			given = to
+		end)
+	end
+	inWindow("Pets", "Tap")
+	given = nil
+	h.UIShim.fire(h.UIShim.eventOf(GuideArrow.pointed(), "Activated"))
+	h.UIShim.advance(0.1)
+	check(given == slot, `{what}: the pet the arrow is on goes to {given}, not to {slot}`)
+end
+
 local made = {} -- the Market's stand in the Workspace
 local function stand()
 	local parent = workspace
@@ -450,6 +470,55 @@ return {
 			end,
 		},
 		{
+			"QuestLeadRing",
+			function()
+				start()
+				h.flag("arrowRing", true)
+				supplies(0)
+				rows({})
+				-- the arrow is seen beside Build, or its ring is
+				local function shown(what)
+					local button = h.UI.sideButton("Build")
+					check(lit() == button, `{what}: the arrow is not on Build`)
+					stands(button, what)
+					local arrow = player.PlayerGui.CleanACat_GuideArrow.Arrow
+					check(arrow.Visible ~= HireSpot.isShown(), `{what}: not one of the arrow and the ring`)
+					check(HireSpot.dark() == 1, `{what}: the screen is dimmed`)
+				end
+				local quests = h.UI.sideButton("Quests")
+				for _, there in { false, true } do
+					if quests then
+						quests.Visible = there
+					end
+					Hints.set(false)
+					arrive("shampooUse")
+					shown(`tips off, Quests {there}`)
+					player:SetAttribute(CarryRules.ATTRIBUTE, CarryRules.ARMS)
+					look()
+					check(not HireSpot.isShown(), "a ring with a cat in the arms")
+					player:SetAttribute(CarryRules.ATTRIBUTE, nil)
+					Hints.set(true)
+					arrive("visitStall")
+					GuideArrow.point(h.UI.sideButton("Build"), "bubble", {
+						can = function()
+							return true
+						end,
+						done = function()
+							return false
+						end,
+					})
+					shown(`a card's arrow, Quests {there}`)
+					GuideArrow.clear("bubble")
+					look()
+					check(not HireSpot.isShown(), "the ring stayed after the arrow went")
+				end
+				Hints.set(false)
+				arrive("shampooUse")
+				shown("drawn")
+				Hints.set(true)
+			end,
+		},
+		{
 			"QuestLeadCrate",
 			function()
 				startLate()
@@ -480,7 +549,20 @@ return {
 				h.UI.setPets({ { id = 4, kind = "Ooze", star = 1 } }, { Jo = true }, false)
 				onHud("Pets", "Give Jo a pet")
 				h.UI.open("Pets")
-				inWindow("Pets", "Tap")
+				gives("Jo1", "opened from the HUD")
+				-- the way a player gets here: out of the Crates window, and Pets comes back by itself
+				h.UI.open("CrateShelf")
+				look()
+				h.UI.close("CrateShelf")
+				h.UI.open("Pets")
+				gives("Jo1", "back from the crates")
+				-- the player picks their own slot: the arrow is on Jo's box, and after a tap there on the pet again
+				local own = Pets.slotSpot("player")
+				h.UIShim.fire(h.UIShim.eventOf(own, "Activated"))
+				local box = lit()
+				check(box and box == Pets.slotSpot("Jo1"), "with You picked the arrow is not on Jo's box")
+				h.UIShim.fire(h.UIShim.eventOf(box, "Activated"))
+				gives("Jo1", "Jo picked by hand")
 				h.UI.closeAll()
 				arrive("shampooUse")
 				look()

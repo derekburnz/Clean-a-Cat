@@ -1,7 +1,7 @@
 --!nocheck
--- visitors (issues 4703 and 4691, switches moreSpecials and bombQuiet): a far save and a new one wash cat after cat for
--- 16 minutes (22 with --full). A special visitor must come 2 to 4 minutes after the far save's join (the new save's scripted one at 4:00
--- of play), then 5 to 8 minutes after the last one was served. The far save also uses up three Catnip Bubble Bombs:
+-- visitors (issues 4703, 5214 and 4691, switches moreSpecials, specialSoon and bombQuiet): a far save and a new one wash cat after cat for
+-- 16 minutes (22 with --full). A special visitor must come 1 to 2 minutes after the far save's join (the new save's scripted one at 1:50
+-- of play, with a short wash and no crate; the next one leaves it), then 3 to 5 minutes after the last one was served. The far save also uses up three Catnip Bubble Bombs:
 -- each brings a Rare or better cat, and none shows a pop-up.
 local Play = {
 	issue = 4703,
@@ -10,15 +10,15 @@ local Play = {
 	minutes = { quick = 16, full = 22 },
 	selftest = {
 		{
-			off = { "moreSpecials", "bombQuiet" },
-			want = { "a special visitor comes too late", "a used bomb shows a pop-up" },
+			off = { "specialSoon", "bombQuiet" },
+			want = { "a special visitor comes too late", "the first visitor's wash is not short", "a used bomb shows a pop-up" },
 		},
 	},
 }
 
 function Play.run()
 	local CatRules, DirtRules = shared("CatRules"), shared("DirtRules")
-	local SpecialRules = shared("SpecialRules")
+	local SpecialRules, DirtStepRules = shared("SpecialRules"), shared("DirtStepRules")
 	local BOMB = SupplyRules.BOMB
 	local SLACK = 60 -- seconds a visitor who is due may wait for a free place in the line
 	saved(801, {
@@ -28,6 +28,12 @@ function Play.run()
 		supplies = { [BOMB] = 3 },
 	})
 	saved(802, { stars = 5, playSeconds = 60, coins = 50 })
+	local crates = {} -- by player: the crates visitors left
+	services.Telemetry.onEvent(function(player, event, _, fields)
+		if event == "crate_earned" and fields[1] == "visitor" then
+			crates[player] = (crates[player] or 0) + 1
+		end
+	end)
 	local ends = os.clock() + options.minutes * 60
 	local running = 0
 	local function serve(name, id, first)
@@ -36,9 +42,10 @@ function Play.run()
 		local line, bombs = {}, nil
 		local from, here, met = os.clock(), nil, 0 -- since the join or the last visitor, the visitor here now
 		local least, most = first[1], first[2]
+		local washed = 0 -- visitors' cats
 		local function gone()
 			here, from = nil, os.clock()
-			least, most = 5 * 60, 8 * 60
+			least, most = 3 * 60, 5 * 60
 		end
 		bot.onEvent = function(event, x)
 			if event == "CustomerQueue" then
@@ -76,7 +83,25 @@ function Play.run()
 					end
 				end
 				bombs = held
+			elseif event == "CatReady" and here and x[2] == here then
+				local short = not DirtStepRules.dries(x[7], true) and table.find(x[3], "wet") == nil
+				if short ~= (name == "New" and washed == 0) then
+					fail(
+						if short then "a later visitor's wash is short" else "the first visitor's wash is not short",
+						name,
+						x[7],
+						table.concat(x[3], " ")
+					)
+				end
 			elseif event == "PhotoPaid" and here and bot.cat and bot.cat.kind == here then
+				washed += 1
+				local at = washed
+				task.defer(function() -- (specialSoon) the sure crate comes with the second one, not the first
+					local left = crates[bot.player] or 0
+					if name == "New" and (at == 1 and left ~= 0 or at == 2 and left ~= 1) then
+						fail("the new save's crate came with the wrong visitor", at, left)
+					end
+				end)
 				gone()
 			elseif event == "CustomerLeft" and x[2] == here then
 				gone()
@@ -134,8 +159,8 @@ function Play.run()
 		end
 		running -= 1
 	end
-	task.spawn(serve, "Far", 801, { 2 * 60, 4 * 60 })
-	task.spawn(serve, "New", 802, { 3 * 60, 3 * 60 })
+	task.spawn(serve, "Far", 801, { 60, 2 * 60 })
+	task.spawn(serve, "New", 802, { 50, 50 })
 	repeat
 		task.wait(1)
 	until running == 0

@@ -1,0 +1,1 @@
+- `hotelBright` (issue 5205): the Cat Hotel's cards in strong colours, the same layout, client only. Check on dev: open the hotel with a guest asleep, one ready and an empty room, on a phone and PC. May go live with the push that carries it. Off again: the pale cards come back.

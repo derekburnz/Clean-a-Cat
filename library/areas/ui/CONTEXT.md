@@ -31,7 +31,7 @@ Do NOT load: server services beyond the controller the screen reads, other areas
 ## Standing rules
 - Pictures for little kids: every bonus, reward and action has a picture, not words alone.
 - No pure purple (Derek, 2026-12-09, issue 2543). Windows are white and soft pink with warm berry brown ink. New UI never uses lilac bodies, deep purple panels or purple outlines.
-  - Switch `warmTheme` (UI/WarmTheme, WarmThemeRules) maps the old purples everywhere under the PlayerGui. The Epic and Special rarity colours stay.
+  - Switch `warmTheme` (UI/WarmTheme, WarmThemeRules) maps the old purples everywhere under the PlayerGui. The Epic rarity colour stays; Special is ruby red (switch `specialRuby`, issue 5219), never a second purple.
 - Only windows where coins are spent (Build, Supplies, Helpers, Hotel, Stall) show the coin chip in their band (switch `noBandCoins`, issue 2566). A new one adds itself to `COIN_SPEND` in Window.luau.
 - Menus are brief and calm, with detail behind a tap.
 - A window closes with its X or, with switch `tapOutClose` (Derek, 2026-12-09), a tap on the dim around it. A tap on the window itself never closes it.

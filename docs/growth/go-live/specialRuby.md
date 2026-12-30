@@ -1,0 +1,1 @@
+- `specialRuby` (issue 5219): the Special rarity is ruby red instead of a purple next to Epic, in every ring, pill, tab and card (Derek 2026-12-29). Client only, needs nothing else. May go live with the next live push once it is checked on dev.

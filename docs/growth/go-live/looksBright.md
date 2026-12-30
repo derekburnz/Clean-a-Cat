@@ -1,0 +1,1 @@
+- `looksBright` (issue 5206): the Looks cards, tabs and collection bar in strong colours, the same layout, client only. Check on dev: open Looks with one worn and one owned, on a phone and PC. May go live with the push that carries it. Off again: the white cards come back.

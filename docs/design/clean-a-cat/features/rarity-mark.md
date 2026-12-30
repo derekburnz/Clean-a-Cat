@@ -27,7 +27,7 @@ Each cat on the counter already has a slim heart bar over it (`counterCards` wit
 | Rare | blue `5FA8FF` | diamond | drawn in code (a square turned 45 degrees) |
 | Epic | purple `C07CFF` | star | Icons `Star` |
 | Legendary | gold `FFC94D` | crown | Icons `Crown` |
-| Special visitor | lilac `8F62F0`, gold rim | sparkle | Icons `Sparkle` |
+| Special visitor | ruby `E62E5C`, gold rim (lilac `8F62F0` until 2026-12-29, too close to Epic: switch `specialRuby`, issue 5219) | sparkle | Icons `Sparkle` |
 
 Shape and colour both say the rarity, so a child who cannot tell the colours apart still can. The shapes are plain and our own; nothing is taken from another game.
 

@@ -3,7 +3,7 @@
 -- day is a save already in the middle of a card, so a card begun on the older list goes on at its day too.
 local Play = {
 	issue = 4739,
-	about = "each Daily gift pays what its card and the leaving screen say, once",
+	about = "each Daily gift pays what its card and the leaving screen say, once, and a new player's next day the Epic pet",
 	seconds = 2,
 }
 
@@ -39,7 +39,11 @@ function Play.run()
 		return out
 	end
 	for day, want in WANT do
-		saved(500 + day, { checkin = { days = day - 1, lastDay = 1, weeks = 0, lucky = 0 } })
+		-- day 1 waits on a new save's first day; every later day on a card already begun
+		saved(500 + day, {
+			createdAt = if day == 1 then os.time() else os.time() - 5 * 86400,
+			checkin = { days = day - 1, lastDay = if day == 1 then 0 else 1, weeks = 0, lucky = 0 },
+		})
 		local bot = join(`Daily{day}`, 500 + day)
 		task.wait(6) -- CheckinService looks every 5 s
 		local ready, days = bot:attr(CheckinRules.READY_ATTRIBUTE), bot:attr(CheckinRules.DAYS_ATTRIBUTE)
@@ -69,7 +73,13 @@ function Play.run()
 			return loud
 		end
 		local waits = promised("before the claim")
-		expect(waits ~= nil and waits.heading ~= "TOMORROW", `day {day}: it does not say tomorrow while today's waits`)
+		-- (dayTwoSure, issue 5297) only a new save's next day is sure without today's claim
+		local sure = day == 1 and isOn(CheckinRules.SURE_FLAG)
+		expect(
+			waits ~= nil and (waits.heading == "TOMORROW") == sure,
+			`day {day}: it says tomorrow while today's waits only when that is sure`,
+			waits and waits.heading
+		)
 		local before = held(bot:save())
 		-- (dailyCards, issue 4749) the card's time left ends the second the server's own day count turns
 		if isOn(CheckinRules.CARDS_FLAG) then
@@ -117,7 +127,64 @@ function Play.run()
 		bot:leave()
 		task.wait(2)
 	end
-	atLeast("checks", 7 * 19)
+	-- (dayTwoSure, issue 5297) a new player is promised the Epic pet, leaves, and is back the next day: one claim gives
+	-- it, day 1 claimed before or not. The night is the save set one day back, with the calendar's own time zone.
+	local ReturnGiftRules = shared("ReturnGiftRules")
+	local BurstRules = shared("RewardBurstRules")
+	for index, case in { { tz = 0 }, { tz = -8 }, { tz = 13 }, { tz = -5, claims = true } } do
+		local id = 520 + index
+		local who = `next day {index}`
+		saved(id, { createdAt = os.time(), playSeconds = 0, visits = 0, checkin = { days = 0, lastDay = 0, weeks = 0, lucky = 0 } })
+		local bot = join(`Next{index}`, id)
+		bot:save().quests.tz = case.tz
+		task.wait(6)
+		if case.claims then
+			bot:up("RequestCheckin")
+			task.wait(1)
+		end
+		local ready, days = bot:attr(CheckinRules.READY_ATTRIBUTE), bot:attr(CheckinRules.DAYS_ATTRIBUTE)
+		local loud = LeaveLoudRules.tomorrow({ checkin = true, ready = ready, days = days, best = best, windowCats = 0 }, isOn)
+		expect(loud ~= nil and loud.heading == "TOMORROW" and loud.icon == "PetWhole_Dragon", `{who}: the leaving screen promises the pet`)
+		local card = ReturnGiftRules.cardPics(isOn, ready, days, 1)[2]
+		expect(card ~= nil and card.icon == "PetWhole_Dragon", `{who}: the Tomorrow card promises the pet`)
+		local later = table.clone(bot:save())
+		later.createdAt -= 86400
+		later.checkin = table.clone(later.checkin)
+		if later.checkin.lastDay > 0 then
+			later.checkin.lastDay -= 1
+		end
+		bot:leave()
+		task.wait(2)
+		saved(id + 10, later)
+		local back = join(`Back{index}`, id + 10)
+		task.wait(6)
+		expect(back:attr(CheckinRules.READY_ATTRIBUTE) == 2, `{who}: day 2 waits`, back:attr(CheckinRules.READY_ATTRIBUTE))
+		local before = held(back:save())
+		for _ = 1, 3 do
+			back:up("RequestCheckin")
+			task.wait(1.5)
+		end
+		local after = held(back:save())
+		local crates = after.crates.good - before.crates.good
+		expect(crates == (if case.claims then 0 else 1), `{who}: day 1's crate, once`, crates)
+		expect(after.pets - before.pets == 1, `{who}: one pet`, after.pets - before.pets)
+		local pet = back:save().pets[after.pets]
+		expect(pet ~= nil and pet.kind == "Dragon", `{who}: the Epic pet`, pet and pet.kind)
+		expect(back:save().checkin.days == 2, `{who}: day 2 is taken`)
+		-- one notice, the pet's big pop-up: a crate named in it would make it a small note (crateNotes, issue 5137)
+		local pops = {}
+		for _, text in back.notices do
+			if string.find(text, "Dragon", 1, true) then
+				table.insert(pops, text)
+			end
+		end
+		local said = pops[1] or ""
+		expect(#pops == 1 and BurstRules.isClaim(said, "info", math.huge), `{who}: one claim pop-up`, #pops, said)
+		expect(string.find(string.lower(said), "crate", 1, true) == nil, `{who}: the pet's pop-up names no crate`, said)
+		back:leave()
+		task.wait(2)
+	end
+	atLeast("checks", 7 * 19 + 4 * 9)
 end
 
 return Play

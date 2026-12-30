@@ -112,6 +112,22 @@ local function keepOn(): boolean
 	return LiveFlags.isOn(GamepadNav.KEEP_FLAG)
 end
 
+-- (padStart) whether a scroll list in `window` has to move to show `button`
+local function far(button: GuiObject, window: GuiObject): boolean
+	local function box(o: GuiObject): GamepadNavViewRules.Box
+		local at, size = o.AbsolutePosition, o.AbsoluteSize
+		return { x = at.X, y = at.Y, w = size.X, h = size.Y }
+	end
+	local list = button:FindFirstAncestorWhichIsA("ScrollingFrame")
+	while list ~= nil and list:IsDescendantOf(window) do
+		if GamepadNavViewRules.far(box(button), box(list :: GuiObject)) then
+			return true
+		end
+		list = list:FindFirstAncestorWhichIsA("ScrollingFrame")
+	end
+	return false
+end
+
 -- `skip`: (padKeep) buttons Roblox refused to select a moment ago
 function GamepadNav.firstButton(window: GuiObject, skip: { [GuiObject]: boolean }?): GuiObject?
 	local found: { GuiObject } = {}
@@ -147,6 +163,7 @@ function GamepadNav.firstButton(window: GuiObject, skip: { [GuiObject]: boolean 
 						button.Name,
 						button:FindFirstAncestor("Tabs") ~= nil
 					),
+					far = start and far(button, window),
 				})
 			end
 		end
@@ -388,7 +405,25 @@ function GamepadNav.start(windows: { [string]: Frame }, close: (name: string) ->
 		end
 	end
 
+	-- (padStart) Down from a Shop card's "i" goes to that card's own price button, and on card by card from there: Roblox
+	-- goes straight down, to an "i" two cards below, past 2x Coins and CatPass. A card is drawn again as its price comes.
+	local function downToPrice(window: GuiObject)
+		if not LiveFlags.isOn(GamepadNavViewRules.START_FLAG) then
+			return
+		end
+		for _, item in window:GetDescendants() do
+			if item.Name == "Info" and item:IsA("GuiButton") then
+				local spot = item:FindFirstAncestor("Spot")
+				local buy = if spot then spot:FindFirstChild("Buy", true) else nil
+				if buy and buy:IsA("GuiButton") then
+					(item :: GuiButton).NextSelectionDown = buy :: GuiButton
+				end
+			end
+		end
+	end
+
 	local function confine(window: GuiObject)
+		downToPrice(window)
 		if keepOn() then
 			-- padKeep: a scroll list is not a stop of its own, so the stick goes on to the buttons in it (Roblox
 			-- still scrolls a selected button into view)

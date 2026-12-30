@@ -28,6 +28,7 @@ Icons.IMAGES = {
 	-- empty with a grey edge (library/areas/ui/tools/recap_star.py); upload run 52188154023
 	StarBig = "rbxassetid://119743016995956",
 	StarEmpty = "rbxassetid://114754636685306",
+	Trophy = "rbxassetid://113654542158578", -- (achieveLook, issue 5174) the Achievements tab (library/areas/ui/tools/trophy.py)
 	Paw = "rbxassetid://107223055953057",
 	Heart = "rbxassetid://76458853696811",
 	-- (feedbackPics, issue 3889) the Send feedback choices: a worried cat, a ladybug, a light bulb (hud_icons.py;
@@ -155,7 +156,7 @@ Icons.IMAGES = {
 	StaffSmockButter = "rbxassetid://101863168843687",
 	StaffSmockSage = "rbxassetid://114632986185194",
 	-- the shop's big card pictures (issues 1030 and 1031, Model-Agent): their x2, x3 or +1 is drawn in the picture
-	ShopExtraWorker = "rbxassetid://72323313233502", -- no blush (issue 1140); was 95165289753902
+	ShopExtraWorker = "rbxassetid://78948647848298", -- the slim girl (issue 5175), as ShopCardExtraWorker; was 72323313233502
 	-- 2x and 3x remade so the two look apart (issue 1122): two coin stacks, and a chest
 	ShopCoins2x = "rbxassetid://71955337810834",
 	ShopCoins3x = "rbxassetid://118344697143431",
@@ -277,12 +278,19 @@ Icons.IMAGES = {
 	OutfitCoolCap = "rbxassetid://131256181439633",
 	OutfitGoldChain = "rbxassetid://131660449949339",
 	OutfitTiara = "rbxassetid://99999987178310",
-	OutfitPearlCollar = "rbxassetid://135095688036331",
+	OutfitPearlCollar = "rbxassetid://107415562181411",
 	-- (patternLooks, issue 2997) the pattern wallpaper rolls, group uploads of 2026-12-13
 	ThemeCandyStripes = "rbxassetid://123833932128850",
 	ThemePicnicPlaid = "rbxassetid://104528492785580",
 	ThemeDiamonds = "rbxassetid://75586565597558",
 	ThemePawPrints = "rbxassetid://82207800602575",
+	-- (moreWalls, issue 5199) group upload run 52597224362
+	ThemeHearts = "rbxassetid://86155669049176",
+	ThemeClouds = "rbxassetid://124994889150272",
+	ThemeDaisies = "rbxassetid://103211760250848",
+	ThemeCheckers = "rbxassetid://78948430953454",
+	ThemeFish = "rbxassetid://120034835791656",
+	ThemeRainbowStripes = "rbxassetid://138311294513113",
 	-- (petAccessories, issue 2996) the accessory pictures, group uploads of 2026-12-13 (Review-QA run 49064649550);
 	-- Snow goggles' and the Cozy cape's Winter Bells tiles use their own pictures (the cape's third drawing, PR 3022).
 	OutfitBandana = "rbxassetid://120469347870920",
@@ -301,7 +309,7 @@ Icons.IMAGES = {
 	ShopCardCoins3x = "rbxassetid://89182507880535",
 	ShopCardCoins4x = "rbxassetid://130650752174566",
 	ShopCardPetSlot2 = "rbxassetid://140533191353279",
-	ShopCardExtraWorker = "rbxassetid://115818497565448",
+	ShopCardExtraWorker = "rbxassetid://78948647848298", -- a slim, cute girl (issue 5175); was 115818497565448
 	ShopCardGoldenSponge = "rbxassetid://113456423630516",
 	ShopCardEveryPass = "rbxassetid://135751097091060",
 	ShopCardCatPass1 = "rbxassetid://83521600234073",
@@ -314,13 +322,14 @@ Icons.IMAGES = {
 	OutfitCozyCape = "rbxassetid://97178023636134",
 	-- (packPreview, issue 3899) each looks pack in the game, from assets/clean-a-cat/ui/icons/packs (UI/PackPreview).
 	-- The two spa pictures were drawn again with the one-door back wall (issue 3971).
-	PreviewPet_StylishPack = "rbxassetid://123706920692126",
+	-- The PreviewPet_ pictures are close-ups for the Shop (issue 5178, assets/clean-a-cat/blender/pack_closeups.py).
+	PreviewPet_StylishPack = "rbxassetid://97481648097671",
 	PreviewSpa_StylishPack = "rbxassetid://125764840448463",
-	PreviewPet_RoyalPack = "rbxassetid://80432876053257",
+	PreviewPet_RoyalPack = "rbxassetid://114374857597822",
 	PreviewSpa_RoyalPack = "rbxassetid://105986616035012",
-	PreviewPet_AdventurePack = "rbxassetid://86040047632069",
+	PreviewPet_AdventurePack = "rbxassetid://82451129444367",
 	PreviewBack_AdventurePack = "rbxassetid://94591028863666",
-	PreviewPet_DreamyPack = "rbxassetid://121044577750383",
+	PreviewPet_DreamyPack = "rbxassetid://71004141930160",
 	PreviewBack_DreamyPack = "rbxassetid://115752690109417",
 	BellsCozyCape = "rbxassetid://97178023636134",
 	-- (christmasEvent, issue 2051) Winter Bells: the HUD bell and the Christmas shop's pictures (Model-Agent's PR for
@@ -363,6 +372,13 @@ Icons.IMAGES = {
 	RoofPicnicPlaid = "rbxassetid://108662134042380",
 	RoofDiamonds = "rbxassetid://116409503631978",
 	RoofPawPrints = "rbxassetid://140591494252011",
+	-- (moreWalls, issue 5199) group upload run 52597224362
+	RoofHearts = "rbxassetid://80325493189353",
+	RoofClouds = "rbxassetid://111522160301925",
+	RoofDaisies = "rbxassetid://128842429341681",
+	RoofCheckers = "rbxassetid://96508587384952",
+	RoofFish = "rbxassetid://107496068392511",
+	RoofRainbowStripes = "rbxassetid://110105735309998",
 	BellsSantaHat = "rbxassetid://133536134954789",
 	BellsKnitScarf = "rbxassetid://96839142388489",
 	BellsReindeerAntlers = "rbxassetid://113148718530460",
@@ -443,6 +459,7 @@ local STAND_INS: { [string]: StandIn } = {
 	SupplyRibbon = { glyph = "🎀", fill = Color3.fromHex("FFE98F"), round = false },
 	SupplyBomb = { glyph = "🟣", fill = Color3.fromHex("D9C7F5"), round = true },
 	-- (questPictures, issue 1718) a quest row whose picture fails as it is drawn; the next draw is the row's old icon
+	Trophy = { glyph = "🏆", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- (achieveLook) if the picture fails
 	QuestWash = { glyph = "🛁", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	QuestBow = { glyph = "🎀", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	QuestMuddy = { glyph = "🧽", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
@@ -572,6 +589,19 @@ local STAND_INS: { [string]: StandIn } = {
 	ThemePicnicPlaid = { glyph = "🏠", fill = Color3.fromHex("B2DEC8"), round = true },
 	ThemeDiamonds = { glyph = "🏠", fill = Color3.fromHex("D6C8F0"), round = true },
 	ThemePawPrints = { glyph = "🏠", fill = Color3.fromHex("F6D6B2"), round = true },
+	-- (moreWalls, issue 5199) until their rolls are uploaded (switch held off on dev till then)
+	ThemeHearts = { glyph = "🏠", fill = Color3.fromHex("FFAABE"), round = true },
+	ThemeClouds = { glyph = "🏠", fill = Color3.fromHex("86C8F6"), round = true },
+	ThemeDaisies = { glyph = "🏠", fill = Color3.fromHex("FFCE6E"), round = true },
+	ThemeCheckers = { glyph = "🏠", fill = Color3.fromHex("B092E2"), round = true },
+	ThemeFish = { glyph = "🏠", fill = Color3.fromHex("62CEC8"), round = true },
+	ThemeRainbowStripes = { glyph = "🏠", fill = Color3.fromHex("FFA68C"), round = true },
+	RoofHearts = { glyph = "🏠", fill = Color3.fromHex("FFAABE"), round = true },
+	RoofClouds = { glyph = "🏠", fill = Color3.fromHex("86C8F6"), round = true },
+	RoofDaisies = { glyph = "🏠", fill = Color3.fromHex("FFCE6E"), round = true },
+	RoofCheckers = { glyph = "🏠", fill = Color3.fromHex("B092E2"), round = true },
+	RoofFish = { glyph = "🏠", fill = Color3.fromHex("62CEC8"), round = true },
+	RoofRainbowStripes = { glyph = "🏠", fill = Color3.fromHex("FFA68C"), round = true },
 	Helpers = { glyph = "🧑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Pointer = { glyph = "👈", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the tutorial's arrow
 	Helper = { glyph = "🧑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },

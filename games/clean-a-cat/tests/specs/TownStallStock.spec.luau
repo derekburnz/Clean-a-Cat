@@ -4,8 +4,9 @@ return function()
 	local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
 	local CrateRules = require(game:GetService("ReplicatedStorage").Shared.CrateRules)
 
-	local function all(_key: string): boolean
-		return true
+	-- every switch but marketMore, whose rows are in MarketMore.spec
+	local function all(key: string): boolean
+		return key ~= TownStallRules.MORE_FLAG
 	end
 	local function noKinds(key: string): boolean
 		return key ~= CrateRules.KINDS_FLAG

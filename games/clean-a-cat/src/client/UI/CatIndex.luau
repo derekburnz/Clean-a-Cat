@@ -53,12 +53,13 @@ local CALM_ALERT = Color3.fromHex("E83A3A") -- the side buttons' "!" red
 local CALM_ROWS = 2
 local CAPTION_FLOOR = 16 -- design px: a card caption's smallest words (12 real px at the smallest scale)
 
--- A rarity's outline in the Index: its rim or colour, with Special's own pink while indexCalm is on.
+-- A rarity's outline in the Index: its rim or colour, with Special's own pink while indexCalm is on (until specialRuby
+-- gives Special one colour everywhere).
 local function rarityEdge(rarity: string): Color3?
-	if rarity == "Special" and LiveFlags.isOn(CALM_FLAG) then
+	if rarity == "Special" and LiveFlags.isOn(CALM_FLAG) and not LiveFlags.isOn(Kit.RUBY_FLAG) then
 		return CALM_SPECIAL
 	end
-	return Kit.RARITY_RIM[rarity] or Kit.RARITY[rarity]
+	return Kit.rarityEdge(rarity)
 end
 
 local TIDY_TOP = 28 -- catIndexTidy: height of the strip above a card's portrait
@@ -1082,7 +1083,7 @@ local function tabEdge(name: string): Color3
 	if name == "All" then
 		return Kit.INK
 	end
-	return Kit.RARITY_RIM[name] or Kit.RARITY[name] or Kit.INK
+	return Kit.rarityEdge(name) or Kit.INK
 end
 
 function CatIndex.build(root: Instance): Frame

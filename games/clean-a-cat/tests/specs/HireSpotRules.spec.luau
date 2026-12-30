@@ -5,6 +5,7 @@ return function()
 	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 	local Rules = require(Shared:WaitForChild("HireSpotRules"))
 	local GuideRules = require(Shared:WaitForChild("GuideRules"))
+	local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 	local GuideViewRules = require(Shared:WaitForChild("GuideViewRules"))
 
 	local function facts(change: { [string]: any }?): any
@@ -52,6 +53,24 @@ return function()
 				)
 			end
 		end)
+		it("rings a menu button the arrow has no place beside, also with Hints off (arrowRing)", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[Rules.RING_FLAG]).to.equal(true)
+			local off = { [Rules.RING_FLAG] = true }
+			local function isOn(flag: string): boolean
+				return not off[flag]
+			end
+			expect(Rules.givesWay(true, isOn)).to.equal(false)
+			off = {}
+			expect(Rules.givesWay(true, isOn)).to.equal(true)
+			expect(Rules.givesWay(false, isOn)).to.equal(false)
+			off = { [Rules.FLAG] = true }
+			expect(Rules.givesWay(true, isOn)).to.equal(false)
+			expect(Rules.rings(facts({ hints = false, step = "visitStall" }), false)).to.equal(true)
+			expect(Rules.rings(facts(), true)).to.equal(false)
+			for _, key in { "carrying", "washing", "busy" } do
+				expect(Rules.rings(facts({ [key] = true }), false)).to.equal(false)
+			end
+		end)
 		it("tells the arrow the light comes only for a leading quest with Hints on", function()
 			expect(Rules.comes(true, true, true)).to.equal(true)
 			expect(Rules.comes(false, true, true)).to.equal(false)
@@ -96,6 +115,19 @@ return function()
 				expect(Rules.washing(nil, false)).to.equal(false)
 			end
 		)
+		it("may light again after one more wash without a hire (hireAgain, issue 5187)", function()
+			local function on(_flag: string): boolean
+				return true
+			end
+			local function off(flag: string): boolean
+				return flag ~= Rules.AGAIN_FLAG
+			end
+			expect(Rules.forgets(Rules.STEP, true, on)).to.equal(true)
+			expect(Rules.forgets(Rules.STEP, false, on)).to.equal(false)
+			expect(Rules.forgets("shampooUse", true, on)).to.equal(false)
+			expect(Rules.forgets(nil, true, on)).to.equal(false)
+			expect(Rules.forgets(Rules.STEP, true, off)).to.equal(false)
+		end)
 		it("waits for a calm moment, and starts over after a break", function()
 			local since = Rules.track(nil, true, 10)
 			expect(since).to.equal(10)

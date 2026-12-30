@@ -59,8 +59,25 @@ local function start()
 		controller = h.UIShim.require(
 			"StarterPlayer.StarterPlayerScripts.Client.Controllers.FunnelController"
 		)
+		-- it hears the windows only while this scene runs, as in ShopTrack: the gate has no server, so in a later scene
+		-- its report waited for a remote that never comes, and the Shop's own work after it was lost
+		local reals = {}
+		for _, name in { "onShopUse", "onOpened", "onWindowsChanged" } do
+			local add = h.UI[name]
+			reals[name] = add
+			rawset(h.UI, name, function(fn)
+				add(function(...)
+					if was then
+						fn(...)
+					end
+				end)
+			end)
+		end
 		controller.Init({})
 		task.spawn(controller.Start)
+		for name, add in reals do
+			rawset(h.UI, name, add)
+		end
 	end
 	h.UIShim.advance(3)
 end

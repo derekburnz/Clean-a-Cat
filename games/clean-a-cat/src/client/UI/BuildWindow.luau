@@ -30,9 +30,11 @@ local MomentOfferRules = require(Shared:WaitForChild("MomentOfferRules"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
+local SpaRarerRules = require(Shared:WaitForChild("SpaRarerRules"))
 local TierBarRules = require(Shared:WaitForChild("TierBarRules"))
 local TierClearRules = require(Shared:WaitForChild("TierClearRules"))
 
+local BrightRow = require(script.Parent:WaitForChild("BrightRow"))
 local BuildKeep = require(script.Parent:WaitForChild("BuildKeep"))
 local BuildNow = require(script.Parent:WaitForChild("BuildNow"))
 local BuildSide = require(script.Parent:WaitForChild("BuildSide"))
@@ -45,6 +47,7 @@ local LockWordsRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LockWordsRules"))
 local MenuIcons = require(script.Parent:WaitForChild("MenuIcons"))
 local MomentOffer = require(script.Parent:WaitForChild("MomentOffer"))
+local RarerCats = require(script.Parent:WaitForChild("RarerCats"))
 local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
@@ -407,6 +410,36 @@ local function bigOf(
 	return BuildViewRules.bigButton(height, buttonH, s.buttonText, function(size: number): number
 		return measure(word, size)
 	end, room)
+end
+
+-- (buildBright, issue 5181) the strong colours: what a row's state looks like, in one table (the local limit)
+local Bright = {
+	FLAG = "buildBright",
+	FACES = {
+		buy = BrightRow.ORANGE,
+		running = BrightRow.YELLOW,
+		ready = BrightRow.YELLOW,
+		done = BrightRow.TEAL,
+	} :: { [string]: BrightRow.Face },
+	TAB_ON = BrightRow.YELLOW.bottom,
+	TAB = BrightRow.BLUE.bottom,
+}
+function Bright.on(): boolean
+	return LiveFlags.isOn(Bright.FLAG)
+end
+-- A drawn row's colours. A locked row keeps its own dark look; one still too dear is blue beside its red button.
+function Bright.row(row: BuildViewRules.Row, card: Frame)
+	local face = if row.short then BrightRow.BLUE else Bright.FACES[row.state]
+	if face == nil then
+		return
+	end
+	BrightRow.paint(card, face)
+	BrightRow.words(card)
+	local edge = card:FindFirstChildOfClass("UIStroke")
+	if edge and card.Name == lit then
+		(edge :: UIStroke).Color = LIT_GOLD
+	end
+	BrightRow.plateUnder(card:FindFirstChild("MomentOffer"))
 end
 
 local FINISH_BADGE = 0.62 -- the tick's white badge, of the button's height
@@ -874,6 +907,9 @@ local function drawRow(
 			end
 		end
 	end
+	if Bright.on() then
+		Bright.row(row, card)
+	end
 	if row.state == "locked" and LockLook.on() and card.Name ~= lit then
 		-- (lockDark, issue 2601) plainly locked: the card dark, a big lock on its picture, and what opens it bright
 		-- above the shade (the tier on a white disc, so it never reads as a gold coin price)
@@ -934,6 +970,12 @@ local function drawTierBar(row: BuildViewRules.Row, s: Sizes, holder: Frame, wid
 		and TierClearRules.nextLine(row.pieces)
 	then
 		height = math.max(height, s.name + s.say * 2 + 40) -- room for the "Next:" line under the bar
+	end
+	-- (spaRarer, issue 5218) that rarer cats come has a line of its own; on a short screen the name says it, as one more
+	-- line there put the window's X over the coin pill
+	local _, short = Kit.screenScale()
+	if row.brings and not short then
+		height = math.max(height, s.name + s.say * 3 + 48)
 	end
 	local card = frame(`{row.kind}_{row.id}`, holder)
 	card.Size = UDim2.new(1, 0, 0, height)
@@ -1056,12 +1098,21 @@ local function drawTierBar(row: BuildViewRules.Row, s: Sizes, holder: Frame, wid
 	name.LayoutOrder = 1
 	name.Size = UDim2.new(1, 0, 0, s.name + 4)
 	Kit.shrinkToFit(name, s.name)
+	if row.brings and not short then
+		local more = words("Rarer", middle, s.say)
+		more.LayoutOrder = 4
+		more.FontFace = Kit.BODY_FACE
+		more.TextColor3 = DOES_GREEN
+		more.Size = UDim2.new(1, 0, 0, s.say + 4)
+		more.Text = SpaRarerRules.LINE
+		Kit.shrinkToFit(more, s.say)
+	end
 	local clear = LiveFlags.isOn(TierClearRules.FLAG)
 	local title = if clear then TierClearRules.level(row.name) else row.name
 	if LiveFlags.isOn(TierClearRules.STEP_FLAG) then
 		title = TierClearRules.step(title) -- (rightWords) "Spa Level 1 → 2": rows below are locked until 2
 	end
-	name.Text = title
+	name.Text = if row.brings and short then `{title}: {string.lower(SpaRarerRules.SAY)}` else title
 	local say = words("Says", middle, s.say)
 	say.LayoutOrder = 3
 	say.FontFace = Kit.BODY_FACE
@@ -1142,6 +1193,14 @@ local function drawTierBar(row: BuildViewRules.Row, s: Sizes, holder: Frame, wid
 		count.ZIndex = fill.ZIndex + 1
 		count.Text = if clear then TierClearRules.count(done, total) else `{done}/{total}`
 		card:SetAttribute("Says", `{row.name}: {done} of {total} built`)
+		if Bright.on() then
+			track.BackgroundColor3 = BrightRow.TRACK
+			fill.BackgroundColor3 = BrightRow.FILL
+		end
+	end
+	if Bright.on() then
+		BrightRow.paint(card, BrightRow.TEAL)
+		BrightRow.words(card)
 	end
 	return height
 end
@@ -1184,8 +1243,11 @@ local function drawSide(
 		total = total,
 		count = if clear then TierClearRules.count(done, total) else `{done}/{total}`,
 		pieces = BuildSide.Rules.pieces(row),
+		brings = row.brings,
+		must = row.state == "locked",
 		under = sideFoot(row, s),
 		sizes = { name = s.name, say = s.say },
+		bright = Bright.on(),
 	})
 	local card, foot = drawn.card, drawn.foot
 	card:SetAttribute("Says", `{row.name}: {done} of {total} built`)
@@ -1247,6 +1309,9 @@ local function drawSide(
 			say.Text = BuildNow.READY_WORD -- (buildOne) the strip's bar finishes it
 			drawnSays[card.Name] = nil
 		end
+	end
+	if Bright.on() then
+		BrightRow.words(card)
 	end
 	return drawn.lay
 end
@@ -1550,6 +1615,11 @@ local function drawTabs(
 		local edge = Kit.stroke(button, 3)
 		edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 		edge.Color = Kit.INK
+		if Bright.on() then
+			button.BackgroundColor3 = if on then Bright.TAB_ON else Bright.TAB
+			button.TextColor3 = Kit.WHITE
+			Kit.stroke(button, 3).ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+		end
 		local least = Instance.new("UISizeConstraint")
 		least.MinSize = Vector2.new(height + 24, 0)
 		least.Parent = button
@@ -1707,6 +1777,12 @@ function redraw()
 		then
 			sideWide = wide
 			sideGood = BuildSide.Rules.good(fixed, count)
+				-- not on a short screen: a taller window there puts its X over the coin pill
+				+ (
+					if tierRow.brings and not short
+						then RarerCats.high(wide - EDGE_ROOM * 2 - 12, true)
+						else 0
+				)
 		end
 	end
 	local take = if sideWide > 0 then sideWide + BuildSide.Rules.GAP else 0

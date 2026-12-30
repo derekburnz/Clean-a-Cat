@@ -33,6 +33,7 @@ local QueueViewRules = require(Shared:WaitForChild("QueueViewRules"))
 local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
 local SpaRules = require(Shared:WaitForChild("SpaRules"))
 
+local BrightRow = require(script.Parent:WaitForChild("BrightRow"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -42,6 +43,9 @@ local Window = require(script.Parent:WaitForChild("Window"))
 local QueueWindow = {}
 
 QueueWindow.FLAG = "queueWindow"
+-- (issue 5207; Derek 2026-12-29: "make most of the menus have the proper colring contrast") the cards in strong
+-- colours: one to pick orange, the one up next teal, one that waits blue, a VIP or a special visitor its rarity
+local BRIGHT_FLAG = "queueBright"
 local BIG_ROWS_FLAG = "bigTextRows" -- (issue 4459) rows with Roblox's bigger text sizes on the smallest phone
 
 local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F")
@@ -58,6 +62,7 @@ local BAR_PINK, BAR_GOLD, BAR_PEACH =
 local QUICK_TOP, QUICK_BOTTOM = Color3.fromHex("FFF4B8"), Color3.fromHex("FFD84D")
 local SPECIAL_TOP = Color3.fromHex("F3E6FF")
 local SPECIAL_INK = Color3.fromHex("7A3FC0")
+local RUBY_TOP, RUBY_INK = Color3.fromHex("FFD9E2"), Color3.fromHex("B0163F") -- (specialRuby) the same, in ruby
 local ONLY_H = 22 -- design px: the special card's "only you" line
 local HEART_TICK = 0.5 -- seconds between heart bar redraws while the window is open
 local SIDE_BY_SIDE_NEEDS = 3 -- most needs that fit beside the pay on a short card
@@ -435,14 +440,17 @@ local function drawCard(
 	local glows = card.vip or card.special
 	local edge = Kit.stroke(box, if glows then 4 else 3)
 	edge.Color = if glows then Kit.RARITY[card.rarity] or Kit.line() else Kit.line()
-	-- a special visitor's cat: lilac with the Special gold rim (Kit.RARITY_RIM), so it never reads as an Epic VIP
+	-- a special visitor's cat: lilac with the Special gold rim, or ruby (specialRuby), so it never reads as an Epic VIP
+	local ruby = LiveFlags.isOn(Kit.RUBY_FLAG)
 	if card.special then
-		Kit.rim(box, CatRules.SPECIAL, edge.Color)
+		edge.Color = Kit.rarityEdge(CatRules.SPECIAL) or edge.Color
 	end
-	if glows then
+	local bright = LiveFlags.isOn(BRIGHT_FLAG)
+	if glows and not bright then
 		local glow = Instance.new("UIGradient")
 		glow.Rotation = 90
-		glow.Color = ColorSequence.new(if card.special then SPECIAL_TOP else VIP_TOP, Kit.WHITE)
+		local top = if not card.special then VIP_TOP elseif ruby then RUBY_TOP else SPECIAL_TOP
+		glow.Color = ColorSequence.new(top, Kit.WHITE)
 		glow.Parent = box
 	end
 	local pad = Instance.new("UIPadding")
@@ -517,7 +525,7 @@ local function drawCard(
 		local only = words("Only", box, 19)
 		only.LayoutOrder = 2
 		only.FontFace = Kit.BODY_FACE
-		only.TextColor3 = SPECIAL_INK
+		only.TextColor3 = if ruby then RUBY_INK else SPECIAL_INK
 		only.Size = UDim2.new(1, 0, 0, ONLY_H)
 		only.Text = "Only you can wash"
 		Kit.shrinkToFit(only, 19)
@@ -607,6 +615,21 @@ local function drawCard(
 		say.Text = if card.place == 1 then "Up next" else "Waiting"
 		act = say
 	end
+	if bright then
+		local rim = edge.Color
+		local rarity: Color3? = if glows then Kit.RARITY[card.rarity] else nil
+		local face = if card.place == 1 then BrightRow.TEAL else BrightRow.BLUE
+		if rarity then
+			face = BrightRow.of(rarity)
+		elseif pickable[card.place] then
+			face = BrightRow.ORANGE
+		end
+		BrightRow.paint(box, face)
+		BrightRow.words(box)
+		if card.special then
+			edge.Color = rim -- the special visitor keeps its own rim
+		end
+	end
 	act.LayoutOrder = 5
 	act.Size = UDim2.new(1, 0, 0, s.act)
 	return cardH
@@ -619,6 +642,38 @@ local function clearRow(row: GuiObject)
 		end
 	end
 end
+
+-- (queueBright) Everything the cards are drawn from but the screen, as one text.
+local function lineKey(): string
+	local out: { string } = {
+		tostring(Comfort.textAdded()),
+		tostring(Comfort.textScale()),
+		tostring(LiveFlags.isOn(BIG_ROWS_FLAG)),
+		tostring(LiveFlags.isOn("menuTidy")),
+	}
+	local function add(value: any)
+		if type(value) ~= "table" then
+			table.insert(out, tostring(value))
+			return
+		end
+		local names = {}
+		for name in value do
+			table.insert(names, tostring(name))
+		end
+		table.sort(names)
+		for _, name in names do
+			table.insert(out, name)
+			local inner = value[name]
+			add(if inner == nil then value[tonumber(name)] else inner)
+		end
+	end
+	add(cards)
+	add(pickable)
+	return table.concat(out, "|")
+end
+
+local drawnKey = "" -- what the cards on show were drawn from
+local tallest = 0 -- design px: the tallest of them
 
 local function redraw()
 	local p = parts
@@ -672,11 +727,22 @@ local function redraw()
 	p.headText.Text = if #cards == 0 then "No one is waiting yet" else headline
 
 	p.rowList.Padding = UDim.new(0, s.gap)
-	clearRow(p.row)
-	table.clear(bars)
-	local tallest = 0
-	for _, card in cards do
-		tallest = math.max(tallest, drawCard(card, p.row, s, short, stacked))
+	-- (queueBright) the same line as last drawn stays: opening the window again builds nothing
+	local key = if LiveFlags.isOn(BRIGHT_FLAG)
+		then `{scale}|{short}|{tiny}|{stacked}|{lineKey()}`
+		else ""
+	if key == "" or key ~= drawnKey then
+		clearRow(p.row)
+		table.clear(bars)
+		tallest = 0
+		for _, card in cards do
+			tallest = math.max(tallest, drawCard(card, p.row, s, short, stacked))
+		end
+		drawnKey = key
+	else
+		for _, entry in bars do
+			showBar(entry) -- the hearts drained while the window was shut
+		end
 	end
 	local bar = if scrolls then SCROLL_BAR + 4 else 0
 	p.row.Size = UDim2.new(1, 0, 0, tallest + s.room + (if tiny and scrolls then 0 else 4) + bar)

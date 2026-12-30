@@ -1,6 +1,6 @@
 --!strict
 -- FIXTURE, not game code: src/shared/SaveSchema.luau as the build on live has it.
--- Live build: 8545fc03378e1eb8861813e52668af0f3330eb75
+-- Live build: c38a234dcb887b2ca6477fe626478fa0ff056e38
 -- Written by tools/live-save-fixture.sh; never edit by hand. tests/specs/SaveCompat.spec.luau reads it.
 -- SaveSchema: what one player's save holds, and how an old save is brought up to date. Pure (no Roblox services),
 -- so tests/specs/SaveSchema.spec.luau checks it.
@@ -161,6 +161,9 @@ export type Save = {
 	indexMarks: { [string]: boolean }?,
 	tutorialStep: number, -- the highest first session step reached (0 before the first scrub)
 	suds: number, -- how far the opening's kitten got: SudsRules.NONE, BOX (box opened) or DONE (washed and named)
+	-- (switch bedCat, issue 5185; BedCatRules) the washed cat the player put on the spa's bed in Suds's place, by coat name.
+	-- Nil for Suds; an old server keeps it untouched (and shows Suds). Read with BedCatRules.clean.
+	bedCat: string?,
 	bubbles: { [string]: boolean }, -- Suds's help bubbles this save already showed, by BubbleRules id (switch sudsBubble)
 	-- The agreed design (issue 523). Each is written only by its own feature behind its own switch.
 	bows: { [string]: boolean }, -- bow tiers bought (issue 508); the plain ribbon is everyone's and not stored

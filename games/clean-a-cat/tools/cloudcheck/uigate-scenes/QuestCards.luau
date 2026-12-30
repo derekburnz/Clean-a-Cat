@@ -127,7 +127,7 @@ local function open(tab, all, noTime, washed)
 	h.UI.setAwards(AWARDS)
 	h.UI.open("Quests")
 	h.UI.questTab(tab)
-	task.wait()
+	h.UIShim.advance(0.05) -- a frame (a wait here left QuestCardsKeep unfinished when the gate looked, issue 5128)
 end
 
 local function wide()

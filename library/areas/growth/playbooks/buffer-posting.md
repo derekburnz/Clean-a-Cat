@@ -18,7 +18,7 @@ A public post cannot be taken back and goes out under Derek's name, so the check
 5. **After it posts,** put the links in the video's `where.md` and read the results a few days later.
 
 ## YouTube
-On 2026-12-29 Buffer's free plan refuses every YouTube post: "Automatic publishing to YouTube is not available on the Free plan right now." Until 2026-12-27 it took one a day. Try once per batch and leave YouTube out while it refuses. Do not pay for a plan. The other way is YouTube Studio in the owner's own browser, when that browser is connected and already signed in.
+On 2026-12-29 Buffer's free plan refuses every YouTube post: "Automatic publishing to YouTube is not available on the Free plan right now." Until 2026-12-27 it took one a day. A YouTube post queued before that fails with "would go over this channel's daily posting limit": it is the same refusal, and moving it to another day is refused too. Try once per batch and leave YouTube out while it refuses. Do not pay for a plan. The other way is YouTube Studio in the owner's own browser, when that browser is connected and already signed in.
 
 ## Captions per app
 Follow the caption rule in `short-video-format.md`: game name, link, three to five plain search words and tags. Each app has its own limits on tags and on links in captions; check them when queuing. Where a link is not allowed, say "search" plus the game's name. A video title can carry a short hook plus the game's name. Instagram: five tags at most, the hook whole inside the first 125 characters, one ask (`instagram-posts.md` section 5).

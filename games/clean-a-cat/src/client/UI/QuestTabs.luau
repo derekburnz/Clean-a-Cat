@@ -13,6 +13,7 @@
 --                                 tab row (two or more, switches on), else nil; the Awards tab then draws no row
 --   QuestTabs.setRowFits(fits)   (questClaimRow) false when the tab row has no room for it: the Awards row comes back
 --   QuestTabs.claimAll()          the Claim all press, sent to the onClaimAll listeners
+--   QuestTabs.hasTitles()         (titlesTab) the titles have their own tab, drawn by UI/TitleCards
 --   QuestTabs.height(tab, s)      the tab's content height in design px, for QuestBook's scroller
 --   QuestTabs.draw(tab, holder, s) draws the tab's cards into `holder` (a vertical list)
 --
@@ -30,14 +31,20 @@ local PawLess = require(Shared:WaitForChild("PawLess"))
 local QuestTabsViewRules = require(Shared:WaitForChild("QuestTabsViewRules"))
 local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
 
+local AchievementCards = require(script.Parent:WaitForChild("AchievementCards"))
 local ClaimAllButton = require(script.Parent:WaitForChild("ClaimAllButton"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local TitleCards = require(script.Parent:WaitForChild("TitleCards"))
 
 local QuestTabs = {}
 
 QuestTabs.AWARDS_ACCENT = Color3.fromHex("E39A1E") -- warm gold, like the stars
+-- (achieveLook, issue 5174) a deep blue: the gold trophy and white word read on it, as they did not on gold
+local LOOK_ACCENT = Color3.fromHex("2F74C8")
+QuestTabs.TITLES_ACCENT = Color3.fromHex("C93D74") -- (titlesTab) raspberry, the worn title's card
 QuestTabs.PASS_ACCENT = Color3.fromHex("4FAF4A") -- the CatPass button's green
+local BUTTON_W = 112 -- design px, Claim and Wear
 local GO_FILL = Color3.fromHex("4FCF93")
 local DOT_FILL = Color3.fromHex("E5484D")
 local MIN_TAP = 44 -- real px
@@ -210,7 +217,22 @@ local function button(
 	return b
 end
 
+local function newLook(): boolean
+	return LiveFlags.isOn(QuestTabsViewRules.LOOK_FLAG)
+end
+
+-- The tab's colour, picture and word.
+function QuestTabs.awardsPill(): (Color3, string, string)
+	if newLook() then
+		return LOOK_ACCENT, "Trophy", QuestTabsViewRules.ACHIEVEMENTS
+	end
+	return QuestTabs.AWARDS_ACCENT, "Star", QuestTabsViewRules.AWARDS
+end
+
 local function trackH(s: Sizes): number
+	if newLook() then
+		return AchievementCards.height()
+	end
 	return s.rowH + 8
 end
 
@@ -218,9 +240,37 @@ local function titleH(s: Sizes): number
 	return math.max(s.rowH - 16, Kit.tapSize(MIN_TAP) + 8)
 end
 
+local function claimButton(track: QuestTabsViewRules.Track, row: Frame, inset: number, s: Sizes)
+	local claim = button(
+		"Claim",
+		row,
+		BUTTON_W,
+		Kit.tapSize(MIN_TAP),
+		GO_FILL,
+		"Gift",
+		QuestTabsViewRules.CLAIM,
+		s.say,
+		function()
+			for _, fn in claimListeners do
+				task.spawn(fn, track.id)
+			end
+		end
+	)
+	claim.AnchorPoint = Vector2.new(1, 0.5)
+	claim.Position = UDim2.new(1, -inset, 0.5, 0)
+end
+
 -- One achievement track: picture, name and stars, the bar with its count, and what the next star gives; a green
 -- Claim while a star waits.
 local function drawTrack(track: QuestTabsViewRules.Track, parent: Instance, order: number, s: Sizes)
+	if newLook() then
+		local row =
+			AchievementCards.track(track, parent, order, if track.ready then BUTTON_W else 0)
+		if track.ready then
+			claimButton(track, row, 10, s)
+		end
+		return
+	end
 	local row = card(`Track{order}`, parent, order, trackH(s))
 	row:SetAttribute("Says", `{track.name}: {track.stars} of {track.tiers} stars`)
 	local inset = 10
@@ -230,25 +280,8 @@ local function drawTrack(track: QuestTabsViewRules.Track, parent: Instance, orde
 
 	local claimW = 0
 	if track.ready then
-		local size = Kit.tapSize(MIN_TAP)
-		claimW = 112 + inset
-		local claim = button(
-			"Claim",
-			row,
-			112,
-			size,
-			GO_FILL,
-			"Gift",
-			QuestTabsViewRules.CLAIM,
-			s.say,
-			function()
-				for _, fn in claimListeners do
-					task.spawn(fn, track.id)
-				end
-			end
-		)
-		claim.AnchorPoint = Vector2.new(1, 0.5)
-		claim.Position = UDim2.new(1, -inset, 0.5, 0)
+		claimW = BUTTON_W + inset
+		claimButton(track, row, inset, s)
 	end
 
 	local left = inset + s.icon + 6 + 12
@@ -306,9 +339,36 @@ local function drawTrack(track: QuestTabsViewRules.Track, parent: Instance, orde
 	line.Text = QuestTabsViewRules.nextLine(track)
 end
 
+local function wearButton(title: QuestTabsViewRules.Title, parent: Instance, s: Sizes): TextButton
+	return button(
+		"Wear",
+		parent,
+		BUTTON_W,
+		Kit.tapSize(MIN_TAP),
+		Kit.GOLD,
+		"Crown",
+		QuestTabsViewRules.WEAR,
+		s.say,
+		function()
+			for _, fn in wearListeners do
+				task.spawn(fn, title.id)
+			end
+		end
+	)
+end
+
 -- One title: its track's picture with a crown, its name and bonus, and Wear, On (worn) or a lock.
 local function drawTitle(title: QuestTabsViewRules.Title, parent: Instance, order: number, s: Sizes)
 	local high = titleH(s)
+	if newLook() then
+		local made = AchievementCards.title(title, parent, order, high, BUTTON_W)
+		if title.owned and not title.worn then
+			local wear = wearButton(title, made, s)
+			wear.AnchorPoint = Vector2.new(1, 0.5)
+			wear.Position = UDim2.new(1, -10, 0.5, 0)
+		end
+		return
+	end
 	local row = card(`Title{order}`, parent, order, high)
 	if title.worn then
 		row.BackgroundColor3 = Kit.GOLD:Lerp(Kit.WHITE, 0.75)
@@ -325,7 +385,7 @@ local function drawTitle(title: QuestTabsViewRules.Title, parent: Instance, orde
 	crown.ZIndex = 4
 	Icons.draw(if title.owned then "Crown" else "Lock", crown)
 
-	local rightW = 112
+	local rightW = BUTTON_W
 	local right = frame("Right", row)
 	right.AnchorPoint = Vector2.new(1, 0.5)
 	right.Position = UDim2.new(1, -inset, 0.5, 0)
@@ -337,22 +397,7 @@ local function drawTitle(title: QuestTabsViewRules.Title, parent: Instance, orde
 		tick.Size = UDim2.fromOffset(picSize - 8, picSize - 8)
 		Icons.draw("Check", tick)
 	elseif title.owned then
-		local size = Kit.tapSize(MIN_TAP)
-		button(
-			"Wear",
-			right,
-			rightW,
-			size,
-			Kit.GOLD,
-			"Crown",
-			QuestTabsViewRules.WEAR,
-			s.say,
-			function()
-				for _, fn in wearListeners do
-					task.spawn(fn, title.id)
-				end
-			end
-		)
+		wearButton(title, right, s)
 	end
 
 	local left = inset + picSize + 12
@@ -383,6 +428,10 @@ local function drawTitle(title: QuestTabsViewRules.Title, parent: Instance, orde
 end
 
 local function titlesHead(parent: Instance, order: number, s: Sizes)
+	if newLook() then
+		AchievementCards.head(parent, order, s.head + 8)
+		return
+	end
 	local h = frame("TitlesHead", parent)
 	h.LayoutOrder = order
 	h.Size = UDim2.new(1, 0, 0, s.head + 8)
@@ -572,6 +621,25 @@ local function rowAll(): number?
 	return if inTabRow() and rowFits then nil else awardsAll()
 end
 
+-- (titlesTab, issue 5220) The titles by achievement while they have their own tab, else nil: they stay under the tracks.
+local function titleGroups(): { QuestTabsViewRules.TitleGroup }?
+	if not LiveFlags.isOn(QuestTabsViewRules.TITLES_FLAG) then
+		return nil
+	end
+	local groups = QuestTabsViewRules.titleGroups(awards)
+	return if #groups > 0 then groups else nil
+end
+
+function QuestTabs.hasTitles(): boolean
+	return titleGroups() ~= nil
+end
+
+local function wear(id: string)
+	for _, fn in wearListeners do
+		task.spawn(fn, id)
+	end
+end
+
 local function drawAwards(holder: Instance, s: Sizes)
 	local order = 0
 	local waiting = rowAll()
@@ -596,7 +664,7 @@ local function drawAwards(holder: Instance, s: Sizes)
 		order += 1
 		drawTrack(track, holder, order, s)
 	end
-	if #awards.titles > 0 then
+	if #awards.titles > 0 and not QuestTabs.hasTitles() then
 		order += 1
 		titlesHead(holder, order, s)
 		for _, title in awards.titles do
@@ -651,6 +719,9 @@ function QuestTabs.onWear(fn: (id: string) -> ())
 end
 
 function QuestTabs.height(tab: QuestTabsViewRules.Tab, s: Sizes): number
+	if tab == "titles" then
+		return TitleCards.height(titleGroups() or {})
+	end
 	if tab == "pass" then
 		local state = passState
 		if state == nil then
@@ -673,7 +744,7 @@ function QuestTabs.height(tab: QuestTabsViewRules.Tab, s: Sizes): number
 		total += allH()
 		rows += 1
 	end
-	if #awards.titles > 0 then
+	if #awards.titles > 0 and not QuestTabs.hasTitles() then
 		total += s.head + 8 + #awards.titles * titleH(s)
 		rows += 1 + #awards.titles
 	end
@@ -685,6 +756,8 @@ function QuestTabs.draw(tab: QuestTabsViewRules.Tab, holder: Instance, s: Sizes)
 		drawPass(holder, s)
 	elseif tab == "awards" then
 		drawAwards(holder, s)
+	elseif tab == "titles" then
+		TitleCards.draw(titleGroups() or {}, holder, wear)
 	end
 end
 

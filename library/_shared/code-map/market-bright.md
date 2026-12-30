@@ -1,0 +1,1 @@
+- Strong Market colours (marketBright, issue 5204): `client/UI/StallCard.luau` (`brighten`), `client/UI/BrightRow.luau`, switch `shared/LiveFlagSwitches/marketBright.luau`, gate scene `uigate-scenes/MarketBright.luau`.

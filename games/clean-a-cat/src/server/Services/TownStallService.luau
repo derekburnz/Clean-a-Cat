@@ -13,6 +13,11 @@
 -- bought up to its count), pet crates and the Decor Crate. The Decor Crate's piece is rolled here from the pieces the
 -- player can still get, each the same chance, the list the card showed. The random rows are left out for a player
 -- whose PolicyService info restricts paid random items, or until that info is read.
+-- (switch oneLookCrate, issue 5171) The Decor Crate's row sells the Cosmetic Crate, at the same price and count, to hold
+-- and open in Crates; the row is left out while CosmeticCrateService.sells says no, and without stallTrim, whose Odds
+-- button is where its chances show.
+-- (switch marketMore, issue 5217) Four more rows. A wallpaper is bought as Looks > Spa decor sells it (one the save has
+-- is never sold twice) and goes on at once; the rest are kits, decor and pets as above.
 -- (switch marketFree, issue 4172) A player's first Market item is free: until the save has taken it
 -- (save.marketFree, top level) the stock starts with the free Wash Kit in slot TownStallRules.FREE_SLOT, and
 -- BuyStallItem(FREE_SLOT, window) gives it once for good. The same checks as a buy (switches, save, at the stall, the
@@ -22,15 +27,20 @@ local PolicyService = game:GetService("PolicyService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
+local CosmeticCrateRules = require(Shared:WaitForChild("CosmeticCrateRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PatternLookRules = require(Shared:WaitForChild("PatternLookRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local TownStallRules = require(Shared:WaitForChild("TownStallRules"))
 
 local BuildService = require(script.Parent:WaitForChild("BuildService"))
+local CosmeticCrateService = require(script.Parent:WaitForChild("CosmeticCrateService"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local DecorCrateService = require(script.Parent:WaitForChild("DecorCrateService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
+local PassWearService = require(script.Parent:WaitForChild("PassWearService"))
 local PetService = require(script.Parent:WaitForChild("PetService"))
 local SupplyService = require(script.Parent:WaitForChild("SupplyService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
@@ -103,9 +113,16 @@ local function isOpen(player: Player, offer: TownStallRules.Offer): boolean
 	if TownStallRules.isRandom(offer) and randomOk[player] ~= true then
 		return false
 	end
-	if kind == TownStallRules.DECOR then
+	if kind == TownStallRules.WALLPAPER then
+		local save = DataService.get(player) :: any
+		return save ~= nil
+			and not PatternLookRules.owns(CatPassRules.clean(save.catPass).wear, offer.id)
+	elseif kind == TownStallRules.DECOR then
 		return BuildService.canGiveBuilt(player, offer.id)
 	elseif kind == TownStallRules.DECOR_CRATE then
+		if CosmeticCrateRules.one() then
+			return LiveFlags.isOn(TownStallRules.TRIM_FLAG) and CosmeticCrateService.sells(player)
+		end
 		-- (decorCrates) a held crate opens later, and pays coins when every piece is built
 		return DecorCrateService.on() or #DecorCrateService.pool(player) > 0
 	end
@@ -152,6 +169,13 @@ local function send(player: Player)
 		if stocked and TownStallRules.isRandom(offer) and randomOk[player] ~= true then
 			continue -- (stallStock) no random rows for a player whose policy restricts them, or not read yet
 		end
+		if
+			TownStallRules.kindOf(offer) == TownStallRules.DECOR_CRATE
+			and CosmeticCrateRules.one()
+			and not isOpen(player, offer)
+		then
+			continue
+		end
 		local left = if stocked then TownStallRules.leftFor(offer, record) else nil
 		table.insert(items, {
 			slot = offer.slot,
@@ -189,6 +213,9 @@ local function give(player: Player, offer: TownStallRules.Offer): (boolean, stri
 	local kind = TownStallRules.kindOf(offer)
 	if kind == TownStallRules.CRATE then
 		return PetService.give(player, offer.id, 1), nil
+	elseif kind == TownStallRules.DECOR_CRATE and CosmeticCrateRules.one() then
+		return CosmeticCrateService.give(player, 1, "market"),
+			`{CosmeticCrateRules.NAME} is yours! Open it in Crates`
 	elseif kind == TownStallRules.DECOR_CRATE and DecorCrateService.on() then
 		-- (decorCrates, issue 3582) a crate to hold and open from the Crates window
 		return DecorCrateService.give(player, 1),
@@ -220,6 +247,15 @@ local function give(player: Player, offer: TownStallRules.Offer): (boolean, stri
 		return false, "You have plenty of supplies"
 	elseif kind == TownStallRules.DECOR then
 		return BuildService.giveBuilt(player, offer.id), nil
+	elseif kind == TownStallRules.WALLPAPER then
+		local save = DataService.get(player) :: any
+		local pass = CatPassRules.clean(save.catPass)
+		if not PatternLookRules.give(pass.wear, offer.id) then
+			return false, nil
+		end
+		save.catPass = pass
+		PassWearService.bought(player, offer.id)
+		return true, `{TownStallRules.nameOf(offer)} is on your walls!`
 	end
 	return false, nil
 end
@@ -271,8 +307,10 @@ local function onBuy(player: Player, rawSlot: unknown, rawWindow: unknown)
 		return
 	end
 	local stocked = stockOn()
-	local slot =
-		Guard.oneOf(rawSlot, if stocked then TownStallRules.STOCK_SLOTS else TownStallRules.SLOTS)
+	local slot = Guard.oneOf(
+		rawSlot,
+		if stocked then TownStallRules.stockSlots(LiveFlags.isOn) else TownStallRules.SLOTS
+	)
 	local asked = Guard.int(rawWindow, 0, MAX_WINDOW)
 	if slot == nil or asked == nil or not on() then
 		return
@@ -341,6 +379,12 @@ function TownStallService.Start()
 		:Connect(later)
 	ReplicatedStorage
 		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TownStallRules.FREE_FLAG)
+		:Connect(later)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CosmeticCrateRules.ONE_FLAG)
+		:Connect(later)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TownStallRules.MORE_FLAG)
 		:Connect(later)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		randomOk[player] = nil

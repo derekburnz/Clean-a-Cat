@@ -1,0 +1,436 @@
+--!nocheck
+-- ThoroughWash (issue 5160, switch washThorough; Derek 2026-12-29: "make sure that one is done properly so that it
+-- actually is finishable and we don't run into bugs like cat still needing some progress but not turned to the side
+-- that needs it"): the real ScrubController washes real cat models, with a finger sent to UserInputService. It fails (a
+-- script error, which the gate counts) when, with the switch on:
+--   * a wash is not over in time for a hand that sweeps, goes for the marked spot, stays on one spot, only taps, or fumbles
+--     (random places, lifts and rests) on a cat that is knocked to a wrong angle in the middle of it
+--   * foam is missing from a side of the cat as the rinse starts, or the cat rests turned away from the side in hand
+--   * with the starter tools, a wash by a hand that stays on one spot is not at least 1.4 times a sweeping one's
+--   * scrub, foam and rinse together do not take 1.3 to 2 times as long as with the switch off, or better tools are
+--     no quicker than the starter ones
+-- Nothing is drawn; the scenes show no window. One size: a wash is the same work at each.
+local h = ...
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local UIShim = h.UIShim
+local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
+local ScrubController = UIShim.require(CLIENT .. "Controllers.ScrubController")
+local WashView = UIShim.require(CLIENT .. "Spa.WashView")
+local LiveFlags = UIShim.require("ReplicatedStorage.Shared.LiveFlags")
+local Remotes = UIShim.require("ReplicatedStorage.Shared.Remotes")
+
+local FRAME = 1 / 20
+local SPEED = 6 -- studs a second the pointer moves over the cat: a steady player's
+-- the wash's switches as dev and live have them (washView is off: the gate has no stand-in for its camera)
+local FLAGS = {
+	"washPace", "starterSlow", "scrubFeel", "scrubGrit", "scrubFair", "scrubSpot", "scrubReach", "scrubWear",
+	"scrubTurn", "mudTurnNow", "mudSight", "turnWait", "turnClean", "turnSure", "faceFront",
+	"washMeter", "meterFresh", "washTrim", "washFinal", "barsNeverStick", "brushParts", "washSides", "brushTurn",
+	"foamSplit", "foamStep", "latherFoam", "foamTurn",
+	"rinseSlow", "rinseLocal", "foamTidy", "rinseNow", "rinseSnap", "shakeQuick",
+	"toolsBoard", "toolLevels", "brushHold", "firstLoud", "dirtLevels",
+}
+
+local function fail(what)
+	error("thoroughWash: " .. what, 0)
+end
+
+local function advance(frames)
+	UIShim.advance(FRAME * (frames or 1), FRAME)
+end
+
+local function catModel()
+	local folder = workspace:FindFirstChild("PH_SpaPrototype")
+	for _, child in if folder then folder:GetChildren() else {} do
+		if child:IsA("Model") and string.find(child.Name, "_Cat_") then
+			return child
+		end
+	end
+	return nil
+end
+
+local hand = { at = Vector3.zero }
+do
+	local press = {
+		UserInputType = Enum.UserInputType.Touch,
+		KeyCode = Enum.KeyCode.Unknown,
+		Position = Vector3.zero,
+	}
+	function hand.move(x, y)
+		hand.at = Vector3.new(x, y, 0)
+		press.Position = hand.at
+		UIShim.fire(UIS.InputChanged, press, false)
+	end
+	function hand.down(x, y)
+		hand.at = Vector3.new(x, y, 0)
+		press.Position = hand.at
+		-- in the close-up, which the gate has not, a press beside the cat counts too (scrubReach)
+		local active = WashView.active
+		WashView.active = function()
+			return true
+		end
+		UIShim.fire(UIS.InputBegan, press, false)
+		WashView.active = active
+	end
+	function hand.up()
+		UIShim.fire(UIS.InputEnded, press, false)
+	end
+end
+
+local function frame(cat)
+	local box, size = cat:GetBoundingBox()
+	local camera = workspace.CurrentCamera
+	camera.CameraType = Enum.CameraType.Scriptable
+	camera.FieldOfView = 50
+	local from = cat:GetPivot().LookVector * (size.Magnitude * 1.3 + 2) + Vector3.new(0, 1, 0)
+	camera.CFrame = CFrame.lookAt(box.Position + from, box.Position)
+end
+
+-- his box on the screen, and the pixels one stud takes there
+local function rect(cat)
+	local box, size = cat:GetBoundingBox()
+	local camera = workspace.CurrentCamera
+	local wide = math.max(size.X, size.Z) / 2
+	local right, up = camera.CFrame.RightVector * wide, camera.CFrame.UpVector * size.Y / 2
+	local a = camera:WorldToScreenPoint(box.Position - right + up)
+	local b = camera:WorldToScreenPoint(box.Position + right - up)
+	return a.X, a.Y, b.X, b.Y, (b.X - a.X) / (2 * wide)
+end
+
+-- Hands. Each call is one frame's move.
+-- sweep: rows over the whole cat, up and down again, as a careful player with no idea where the work is.
+local function sweep(start)
+	local along, way, row, down = 0.5, 1, start or 0.1, 1
+	return function()
+		local x1, y1, x2, y2, stud = rect(catModel())
+		along += way * SPEED * FRAME * stud / (x2 - x1)
+		if along > 0.9 or along < 0.1 then
+			along = math.clamp(along, 0.1, 0.9)
+			way = -way
+			row += 0.22 * down
+			if row > 0.9 or row < 0.1 then
+				down = -down
+				row = math.clamp(row, 0.1, 0.9)
+			end
+		end
+		hand.move(x1 + (x2 - x1) * along, y1 + (y2 - y1) * row)
+	end
+end
+
+-- jiggle: a quarter stud side to side on the middle of the cat, for ever.
+local function jiggle()
+	local t = 0
+	return function()
+		local x1, y1, x2, y2, stud = rect(catModel())
+		t += FRAME
+		local side = math.abs((t * SPEED / 0.5) % 2 - 1) - 0.5
+		hand.move((x1 + x2) / 2 + side * 0.5 * stud, y1 + (y2 - y1) * 0.55)
+	end
+end
+
+-- aim: goes for the spot the game's own hint points at, as a player who sees the bare fur does.
+local function aim()
+	local blind, t = sweep(), 0
+	return function()
+		local _, step = ScrubController.meter()
+		local spot = ScrubController.hintSpot()
+		if step == "scrub" or spot == nil then
+			return blind()
+		end
+		local _, _, _, _, stud = rect(catModel())
+		local to = workspace.CurrentCamera:WorldToScreenPoint(spot)
+		t += 1
+		local way = Vector3.new(to.X + (if t % 8 < 4 then 0.3 else -0.3) * stud, to.Y, 0) - hand.at
+		local go = SPEED * FRAME * stud
+		if way.Magnitude > go then
+			way = way.Unit * go
+		end
+		hand.move(hand.at.X + way.X, hand.at.Y + way.Y)
+	end
+end
+
+local catId = 5160
+local function wash(kind, dirt, makeHand, most, each)
+	catId += 1
+	hand.up()
+	UIShim.fire(Remotes.event("CatReady").OnClientEvent, catId, kind, { "smell" }, {}, nil, 5, dirt, true, true)
+	advance(4)
+	local cat = catModel()
+	if cat == nil then
+		fail(`no cat model for {kind} in the tub`)
+	end
+	frame(cat)
+	local x1, y1, x2, y2 = rect(cat)
+	hand.down((x1 + x2) / 2, (y1 + y2) / 2)
+	local go = makeHand()
+	local took = { scrub = 0, lather = 0, rinse = 0 }
+	local spent = 0
+	while true do
+		local _, step = ScrubController.meter()
+		local stage = ScrubController.stage()
+		if stage == "clean" then
+			break
+		end
+		if step and took[step] then
+			took[step] += FRAME
+		end
+		spent += FRAME
+		if spent > most then
+			fail(`{kind} dirt {dirt}: still at {step} {ScrubController.meter()} after {most} s ({stage})`)
+		end
+		if each then
+			each(cat, step, spent)
+		end
+		go()
+		advance()
+	end
+	hand.up()
+	return took
+end
+
+local function remotes()
+	local folder = ReplicatedStorage:FindFirstChild(Remotes.FolderName)
+	if folder == nil then
+		folder = Instance.new("Folder")
+		folder.Name = Remotes.FolderName
+		folder.Parent = ReplicatedStorage
+	end
+	for _, list in { Remotes.ClientToServer, Remotes.ServerToClient } do
+		for _, name in list do
+			if folder:FindFirstChild(name) == nil then
+				local remote = Instance.new("RemoteEvent")
+				remote.Name = name
+				remote.Parent = folder
+			end
+		end
+	end
+end
+
+local function own(tools)
+	for _, id in { "BubbleSoap", "SpongeL3", "ShowerL2", "ShowerL3" } do
+		Players.LocalPlayer:SetAttribute("Tool_" .. id, if table.find(tools, id) then true else nil)
+	end
+end
+
+local started = false
+local function staged(body)
+	return function()
+		if workspace.CurrentCamera.ViewportSize.X ~= 844 then
+			return
+		end
+		h.flag("washView", false)
+		if LiveFlags.isOn("washView") then
+			return -- dev's switch state, whose wash camera the gate has no stand-in for
+		end
+		for _, flag in FLAGS do
+			h.flag(flag, true)
+		end
+		UIShim.setProjecting(true)
+		local realFrame = workspace.CurrentCamera.CFrame
+		if not started then
+			started = true
+			remotes()
+			task.spawn(ScrubController.Start)
+		end
+		h.flag("scrubPrototype", true)
+		advance(4)
+		local ok, why = false, "the scene stopped part way, waiting for something"
+		task.spawn(function()
+			ok, why = pcall(body)
+		end)
+		own({})
+		hand.up()
+		h.flag("scrubPrototype", false)
+		advance(4)
+		workspace.CurrentCamera.CFrame = realFrame
+		UIShim.setProjecting(false)
+		if not ok then
+			error(why, 0)
+		end
+	end
+end
+
+-- A child's hand: a random place on or near him, a few wiggles there, now and then a lift or a rest.
+local function fumble(seed)
+	return function()
+		local rng = Random.new(seed)
+		local left, x, y, rest = 0, 0.5, 0.5, 0
+		local held = true
+		return function()
+			local x1, y1, x2, y2 = rect(catModel())
+			left -= 1
+			if left <= 0 then
+				left = rng:NextInteger(4, 16)
+				x, y = rng:NextNumber(0, 1), rng:NextNumber(0, 1)
+				local roll = rng:NextNumber()
+				rest = if roll < 0.15 then left else 0
+				if roll > 0.85 and held then
+					hand.up()
+					held = false
+				elseif not held then
+					hand.down(x1 + (x2 - x1) * 0.5, y1 + (y2 - y1) * 0.5)
+					held = true
+				end
+			end
+			if held and rest <= 0 then
+				local wide = (x2 - x1) * 0.12
+				hand.move(
+					x1 + (x2 - x1) * x + rng:NextNumber(-1, 1) * wide,
+					y1 + (y2 - y1) * y + rng:NextNumber(-1, 1) * wide
+				)
+			end
+		end
+	end
+end
+
+-- tap: never rubs, three taps a second here and there over his body (tapRub, issue 5169).
+local function tapping()
+	local t = 0
+	return function()
+		t += 1
+		if t % 7 ~= 0 then
+			return
+		end
+		local x1, y1, x2, y2 = rect(catModel())
+		local n = t // 7
+		hand.up()
+		hand.down(x1 + (x2 - x1) * (0.3 + 0.1 * (n % 5)), y1 + (y2 - y1) * (0.25 + 0.1 * (n // 5 % 6)))
+	end
+end
+
+-- Watches a wash with the switch on: the foam on every side as the rinse starts, and which way he rests. `knock`: he is
+-- turned by hand once in each step, as a bug elsewhere would.
+local function watcher(kind, knock)
+	local seen, still, last = {}, 0, nil
+	return function(cat, step)
+		local look = cat:GetPivot().LookVector
+		if step ~= "lather" and step ~= "rinse" then
+			return
+		end
+		local camera = workspace.CurrentCamera
+		local way = camera.CFrame.Position - cat:GetPivot().Position
+		if knock and not seen[step] and select(1, ScrubController.meter()) > 0.3 then
+			seen[step] = true
+			cat:PivotTo(cat:GetPivot() * CFrame.Angles(0, 1.1, 0))
+			return
+		end
+		still = if last and look:Dot(last) > 0.9999 then still + 1 else 0
+		last = look
+		local toward = math.atan2(look.X, look.Z) - math.atan2(way.X, way.Z)
+		local off = math.abs((toward + math.pi / 4) % (math.pi / 2) - math.pi / 4)
+		if still * FRAME > 0.5 and off > math.rad(5) then
+			fail(`{kind}: he rests {math.floor(math.deg(off))} degrees off the side in hand in the {step}`)
+		end
+		if step == "rinse" and not seen.sides then
+			seen.sides = {}
+			local pivot = cat:GetPivot()
+			for _, child in cat:GetChildren() do
+				if string.find(child.Name, "^PH_Suds") then
+					local at = pivot:PointToObjectSpace(child:GetPivot().Position)
+					local side = if math.abs(at.X) > math.abs(at.Z)
+						then (if at.X > 0 then "right" else "left")
+						else (if at.Z > 0 then "back" else "front")
+					seen.sides[side] = true
+				end
+			end
+			for _, side in { "front", "back", "left", "right" } do
+				if not seen.sides[side] then
+					fail(`{kind}: no foam on his {side} as the rinse starts`)
+				end
+			end
+		end
+	end
+end
+
+local function total(took)
+	return took.scrub + took.lather + took.rinse
+end
+
+local function say(took)
+	return string.format("scrub %.1f, foam %.1f, rinse %.1f", took.scrub, took.lather, took.rinse)
+end
+
+return {
+	scenes = {
+		{
+			"ThoroughFinish",
+			staged(function()
+				h.flag("washThorough", true)
+				own({})
+				for index, kind in { "Cosmo", "Butterscotch", "Clockwork", "Acorn" } do
+					h.flag("foamCoat", index == 1) -- the coat's layout is slow in the gate, so on one cat only
+					h.flag("foamWrap", index == 1)
+					wash(kind, 4, aim, 40, watcher(kind, false))
+					wash(kind, index, fumble(index), 90, watcher(kind, true))
+				end
+			end),
+		},
+		{
+			"ThoroughTaps",
+			staged(function()
+				h.flag("washThorough", true)
+				h.flag("tapRub", true)
+				own({})
+				for index, kind in { "Cosmo", "Butterscotch", "Clockwork" } do
+					wash(kind, index, tapping, 60, watcher(kind, false))
+				end
+			end),
+		},
+		{
+			"ThoroughLonger",
+			staged(function()
+				local function mean(on, tools)
+					h.flag("washThorough", on)
+					own(tools)
+					-- one wash's steps move by a second or so with where the hand happens to be as he turns: a mean of four
+					-- the same cats and the same foam each time, whatever scenes ran before: his box, which the hand
+					-- follows, grows with the foam puffs, and those lie at random
+					catId = 7000
+					math.randomseed(5160)
+					local sum = { scrub = 0, lather = 0, rinse = 0 }
+					for _, start in { 0.1, 0.3 } do
+						for _, cat in { { "Biscuit", 3 }, { "Butterscotch", 2 } } do
+							local took = wash(cat[1], cat[2], function()
+								return sweep(start)
+							end, 60)
+							for step in sum do
+								sum[step] += took[step] / 4
+							end
+						end
+					end
+					return sum
+				end
+				local before = mean(false, {})
+				local starter = mean(true, {})
+				local best = mean(true, { "BubbleSoap", "SpongeL3", "ShowerL2", "ShowerL3" })
+				local times = total(starter) / total(before)
+				local all = `before: {say(before)}; starter: {say(starter)}; best tools: {say(best)}`
+				if times < 1.3 or times > 2 then
+					fail(`{times} times as long as before, not 1.3 to 2 ({all})`)
+				end
+				for _, step in { "scrub", "lather", "rinse" } do
+					-- one step's mean of four still moves by a second; the 50% is measured on all three together
+					if starter[step] <= before[step] then
+						fail(`the {step} is not longer ({all})`)
+					end
+					if best[step] >= starter[step] then
+						fail(`the {step} is no quicker with the best tools ({all})`)
+					end
+				end
+				-- the best tools reach most of a side at once, which is what they are for
+				own({})
+				local one = wash("Biscuit", 3, jiggle, 120)
+				if
+					total(one) < total(starter) * 1.4
+					or one.lather < starter.lather * 1.2
+					or one.rinse < starter.rinse * 1.2
+				then
+					fail(`a hand on one spot took {say(one)}, sweeping {say(starter)}`)
+				end
+			end),
+		},
+	},
+}

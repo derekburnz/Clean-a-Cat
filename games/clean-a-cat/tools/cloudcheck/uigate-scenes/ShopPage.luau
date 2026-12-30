@@ -603,6 +603,61 @@ return {
 			end,
 		},
 		{
+			"ShopPagePad",
+			function()
+				-- (padStart, issue 5127) with a controller the Shop opens at its top: the ring starts in view, on no Robux buy
+				local GuiService = game:GetService("GuiService")
+				local UIS = game:GetService("UserInputService")
+				local GamepadNav =
+					h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.GamepadNav")
+				local was = UIS.PreferredInput
+				for _, key in { "gamepadNav", "padKeep", "gamepadSafeBuy", "padStart" } do
+					h.flag(key, true)
+				end
+				GuiService.SelectedObject = nil
+				UIS.PreferredInput = Enum.PreferredInput.Gamepad
+				setup(true)
+				h.UIShim.advance(0.5)
+				local list = page()
+				local at = GuiService.SelectedObject
+				GuiService.SelectedObject = nil
+				UIS.PreferredInput = was
+				if at == nil then
+					fail("the ring starts nowhere")
+				end
+				if at:IsA("GuiButton") and GamepadNav.paid(at) then
+					fail(`the ring starts on {at.Name}, a Robux buy`)
+				end
+				if at:IsDescendantOf(list) then
+					-- in view as the ring's own rule has it, by its middle: where a button is cut at the page's foot (a Fire
+					-- tablet), Roblox moves the page those few px, which the gate does not
+					local rules = h.UIShim.require("ReplicatedStorage.Shared.GamepadNavViewRules")
+					local l, t, r, b = box(at)
+					local pl, pt, pr, pb = box(list)
+					if
+						rules.far(
+							{ x = l, y = t, w = r - l, h = b - t },
+							{ x = pl, y = pt, w = pr - pl, h = pb - pt }
+						)
+					then
+						fail(`the ring's first button, {at.Name}, is out of view`)
+					end
+				end
+				for _, info in list:GetDescendants() do
+					local spot = info.Name == "Info" and info:FindFirstAncestor("Spot")
+					local buy = spot and spot:FindFirstChild("Buy", true)
+					if buy and info.NextSelectionDown ~= buy then
+						fail(
+							`Down from the "i" of {spot:FindFirstChildWhichIsA("Frame").Name} is not its price`
+						)
+					end
+				end
+				if list.CanvasPosition.Y > 1 then
+					fail("the Shop does not open at its top")
+				end
+			end,
+		},
+		{
 			"ShopPageTells",
 			function()
 				if not listening then

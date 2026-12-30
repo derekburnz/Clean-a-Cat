@@ -51,7 +51,7 @@ end
 -- How day card `day` looks: today (gold edge, tilted), next (lilac edge), got (dimmed with the paw stamp) or plain.
 -- A day 1 waiting after day 7 starts a fresh card, so nothing shows taken then (CheckinViewRules.tiles).
 function TreatsBoardRules.look(day: number, ready: number?, days: number): Look
-	if day == ready then
+	if CheckinRules.waits(day, ready, days) then
 		return "today"
 	elseif ready ~= 1 and day <= days then
 		return "got"

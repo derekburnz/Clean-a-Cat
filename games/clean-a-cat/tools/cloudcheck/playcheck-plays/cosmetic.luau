@@ -4,6 +4,8 @@
 -- the prize, a look can be worn at once, and all of it is there after a rejoin. Then each place in play that gives one:
 -- the two Main Quests, the daily and weekly quests, the Daily card, the 20 minute play gift, a town gift and the
 -- trophies, each its number of crates once, and none with the switch off.
+-- (oneLookCrate, issue 5171) The crate holds the decor pieces too: each one won stands in the spa, none comes twice, and
+-- the Market sells the crate at its price until every Legendary is owned, never a Decor Crate.
 local Play = {
 	issue = 4743,
 	about = "Cosmetic Crates opened until every look is won",
@@ -29,7 +31,13 @@ local function sources(on)
 		act()
 		local got = held(bot) - before
 		if got ~= (if on then want else 0) then
-			fail("a source gave the wrong number of crates", what, if on then "on" else "off", got, want)
+			fail(
+				"a source gave the wrong number of crates",
+				what,
+				if on then "on" else "off",
+				got,
+				want
+			)
 		elseif want > 0 then
 			count(if on then "source crates" else "sources off")
 		end
@@ -62,7 +70,8 @@ local function sources(on)
 	end
 	for _, list in { book.daily, week } do
 		for _, id in table.clone(list) do
-			local before, had, days, weekly = held(bot), book.claimed[id], doneToday(), book.weeklyCrate
+			local before, had, days, weekly =
+				held(bot), book.claimed[id], doneToday(), book.weeklyCrate
 			finish(id)
 			local want = 0
 			if days < Rules.DAILY_AT and doneToday() >= Rules.DAILY_AT then
@@ -96,11 +105,16 @@ local function sources(on)
 		if bot:attr(CheckinRules.READY_ATTRIBUTE) ~= day then
 			fail("the Daily gift does not wait", day, bot:attr(CheckinRules.READY_ATTRIBUTE))
 		end
-		brings(`Daily day {day}`, bot, if table.find(Rules.CHECKIN_DAYS, day) then 1 else 0, function()
-			bot:up("RequestCheckin")
-			task.wait(1)
-			bot:up("RequestCheckin") -- a second tap pays nothing
-		end)
+		brings(
+			`Daily day {day}`,
+			bot,
+			if table.find(Rules.CHECKIN_DAYS, day) then 1 else 0,
+			function()
+				bot:up("RequestCheckin")
+				task.wait(1)
+				bot:up("RequestCheckin") -- a second tap pays nothing
+			end
+		)
 		bot:leave()
 	end
 
@@ -111,7 +125,8 @@ local function sources(on)
 	for index, step in PlayGiftRules.steps() do
 		if step.at == at then
 			local save = bot:save()
-			save.playGifts = { day = SaveSchema.day(save, os.time()), seconds = at - 8, got = index - 1 }
+			save.playGifts =
+				{ day = SaveSchema.day(save, os.time()), seconds = at - 8, got = index - 1 }
 		end
 	end
 	brings("the play gift too soon", bot, 0, function()
@@ -164,10 +179,15 @@ local function sources(on)
 	local AchievementRules = shared("AchievementRules")
 	bot = player({ achievements = { counts = { wash = AchievementRules.MAX_COUNT }, tiers = {} } })
 	for tier = 1, AchievementRules.MAX_TIER do
-		brings(`trophy tier {tier}`, bot, if table.find(Rules.TROPHY_TIERS, tier) then 1 else 0, function()
-			task.wait(0.4)
-			bot:up(AchievementRules.CLAIM_REMOTE, "wash")
-		end)
+		brings(
+			`trophy tier {tier}`,
+			bot,
+			if table.find(Rules.TROPHY_TIERS, tier) then 1 else 0,
+			function()
+				task.wait(0.4)
+				bot:up(AchievementRules.CLAIM_REMOTE, "wash")
+			end
+		)
 		if bot:save().achievements.tiers.wash ~= tier then
 			fail("a trophy was not paid", tier, bot:save().achievements.tiers.wash)
 		end
@@ -177,8 +197,58 @@ local function sources(on)
 	atLeast(if on then "source crates" else "sources off", 10)
 end
 
+-- (oneLookCrate) The Market: one crate for its price, and none to a player with every Legendary.
+local function market()
+	local Rules, StallRules = shared("CosmeticCrateRules"), shared("TownStallRules")
+	local looks, stations = {}, {}
+	for _, entry in Rules.inside() do
+		if entry.rarity == "Legendary" and entry.kind == "decor" then
+			stations[entry.id] = true
+		elseif entry.rarity == "Legendary" then
+			table.insert(looks, entry.id)
+		end
+	end
+	for who, all in { [1001] = false, [1002] = true } do
+		saved(who, {
+			coins = 50000,
+			bellsItems = if all then looks else {},
+			stations = if all then stations else {},
+		})
+		local bot = join(`Mia{who}`, who)
+		local listed = false
+		bot.onEvent = function(event, x)
+			if event == StallRules.STOCK then
+				listed = false
+				for _, item in x[1].items do
+					listed = listed or item.kind == StallRules.DECOR_CRATE
+				end
+			end
+		end
+		task.wait(3)
+		bot:near(SpaLayout.townAttachment(StallRules.SPOT).WorldPosition)
+		local save = bot:save()
+		local coins = save.coins
+		local window = StallRules.windowFor(os.time(), true)
+		bot:up(StallRules.REMOTE, "s2", window)
+		task.wait(1)
+		local want = if all then 0 else 1
+		if Rules.clean(save.cosmeticCrates) ~= want or (save.decorCrates or 0) ~= 0 then
+			fail("the Market gave the wrong crate", all, save.cosmeticCrates, save.decorCrates)
+		elseif coins - save.coins ~= want * StallRules.DECOR_CRATE_PRICE then
+			fail("the Market took the wrong price for a crate", all, coins - save.coins)
+		elseif all and listed then
+			fail("the Market still shows the crate to a player with every Legendary")
+		else
+			count("market")
+		end
+		bot:leave()
+	end
+	atLeast("market", 2)
+end
+
 function Play.run()
 	local Rules, PassWearRules = shared("CosmeticCrateRules"), shared("PassWearRules")
+	RS:SetAttribute(`LiveFlag_{shared("FirstWallRules").FLAG}`, false) -- its own play: firstwalls
 	saved(901, { cosmeticCrates = Rules.MAX })
 	local bot = join("Ann", 901)
 	local prize, before
@@ -195,7 +265,7 @@ function Play.run()
 	end
 	local dry, first = 0, nil
 	for _ = 1, 400 do
-		if #owned() == #Rules.LOOKS then
+		if #owned() == #Rules.inside() then
 			break
 		end
 		local save = bot:save()
@@ -236,16 +306,20 @@ function Play.run()
 			fail("a look came twice", prize)
 		elseif not table.find(owned(), prize) then
 			fail("a won look is not owned", prize)
+		elseif Rules.decorOf(prize) and not save.stations[prize] then
+			fail("a won decor piece does not stand", prize)
 		else
 			count("looks")
-			first = first or prize
+			if Rules.lookOf(prize) then
+				first = first or prize
+			end
 		end
 		dry = if Rules.rarityOf(prize) == "Legendary" then 0 else dry + 1
 		if legendary and dry >= Rules.LUCK_COUNT then
 			fail("no Legendary in time", dry)
 		end
 	end
-	atLeast("looks", #Rules.LOOKS)
+	atLeast("looks", #Rules.inside())
 	-- worn at once, and there after a rejoin
 	local look = Rules.lookOf(first)
 	task.wait(1)
@@ -255,14 +329,15 @@ function Play.run()
 	bot:leave()
 	task.wait(5)
 	bot = join("Ann", 901)
-	if #owned() ~= #Rules.LOOKS then
+	if #owned() ~= #Rules.inside() then
 		fail("looks were lost on a rejoin", #owned())
 	end
 	if bot:save().cosmeticCrates ~= held then
 		fail("crates were lost on a rejoin", held, bot:save().cosmeticCrates)
 	end
 	local pass = bot:save().catPass
-	if type(pass) ~= "table" or type(pass.wear) ~= "table" or pass.wear[look.kind] ~= first then
+	local slot = PassWearRules.slotOf(look.kind, first, isOn(PassWearRules.SLOT_FLAG))
+	if type(pass) ~= "table" or type(pass.wear) ~= "table" or pass.wear[slot] ~= first then
 		fail("a won look is not worn", look.kind, first)
 	end
 	-- nobody opens what they do not hold
@@ -306,7 +381,11 @@ function Play.run()
 		bot = join("Bea", 902)
 		local notices = 0
 		bot.onEvent = function(event, x)
-			if event == "Notice" and x[2] == `Main Quest: {Rules.plusText(1)}!` and x[3] == Rules.ICON then
+			if
+				event == "Notice"
+				and x[2] == `Main Quest: {Rules.plusText(1)}!`
+				and x[3] == Rules.ICON
+			then
 				notices += 1
 			end
 		end
@@ -327,6 +406,7 @@ function Play.run()
 		task.wait(5)
 	end
 	atLeast("quest crates", 2)
+	market()
 	sources(true)
 	sources(false)
 end

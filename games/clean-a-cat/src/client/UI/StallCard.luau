@@ -31,6 +31,10 @@
 -- below" mark everywhere.
 -- (switch marketKeep, issue 4288) The cards stay between opens and redraws: an open with nothing new builds nothing,
 -- and new coins, a first tap on a price, a buy or new stock draws again only the cards it changed.
+-- (switch marketInfo, issue 5216, Derek 2026-12-29: "no need to show odds part") No card has an Odds button. While a
+-- random item is in stock the countdown's line has one small "Crate info" button at its right end, which opens the
+-- same odds list, with a tab for each crate when there are two. It keeps the word "info": Roblox's paid random items
+-- page takes a pop-up for the odds only behind a button with such a word, in view before the buy.
 -- UI never fires remotes: TownStallController does.
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -41,6 +45,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local TownStallRules = require(Shared:WaitForChild("TownStallRules"))
 
+local BrightRow = require(script.Parent:WaitForChild("BrightRow"))
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local CrateOddsStrip = require(script.Parent:WaitForChild("CrateOddsStrip"))
@@ -173,6 +178,9 @@ local ODDS_ROW_MOST = 64 -- the tallest a prize's row grows to fill the list
 local MARK_ROOM = 44 -- beside the odds rows of a list that scrolls, for the "more below" mark
 
 local KEEP_FLAG = "marketKeep"
+local INFO_FLAG = "marketInfo"
+local INFO_WORDS = "Crate info"
+local INFO_ICON = "Crate"
 
 local function roomy(): boolean
 	return LiveFlags.isOn(ROOM_FLAG)
@@ -208,6 +216,22 @@ type Kept = {
 	cards: { [string]: { key: string, card: Instance } }, -- by slot
 }
 local kept: Kept? = nil
+
+-- (marketInfo) Whether the odds sit behind the top line's one button, not on each card.
+local function infoOn(): boolean
+	return LiveFlags.isOn(INFO_FLAG)
+end
+
+-- The tiles with an odds list: the crates in stock.
+local function randomTiles(): { Tile }
+	local out: { Tile } = {}
+	for _, t in state.tiles do
+		if t.odds and #t.odds > 0 then
+			table.insert(out, t)
+		end
+	end
+	return out
+end
 
 local function box(name: string, parent: Instance): Frame
 	local f = Instance.new("Frame")
@@ -621,11 +645,28 @@ local function trimPicture(t: Tile, s: Sizes, card: Frame, badgeRight: number): 
 	return pic
 end
 
--- (stallTrim) A random item's Odds button, or a kit's "% off!", in `parent`'s top left corner; nil for neither.
+-- (stallTrim) Dark words on a cream pill, no white outline.
+local function darkWords(pill: GuiObject)
+	local words = pill:FindFirstChild("Words", true)
+	if words and words:IsA("TextLabel") then
+		local label = words :: TextLabel
+		label.TextColor3 = Kit.INK
+		local edge = label:FindFirstChildOfClass("UIStroke") :: UIStroke?
+		if edge then
+			edge.Enabled = false
+		end
+	end
+end
+
+-- (stallTrim) A random item's Odds button (none with marketInfo), or a kit's "% off!", in `parent`'s top left corner;
+-- nil for neither.
 local function trimPill(t: Tile, s: Sizes, parent: Frame, leftRoom: number): GuiObject?
 	local odds = t.odds
 	local off = t.off
 	if odds and #odds > 0 then
+		if infoOn() then
+			return nil
+		end
 		local slot = t.slot
 		local button = cornerPill(
 			parent,
@@ -641,16 +682,7 @@ local function trimPill(t: Tile, s: Sizes, parent: Frame, leftRoom: number): Gui
 			end
 		)
 		button:SetAttribute("Says", `{t.name or t.say}: see the odds`)
-		local words = button:FindFirstChild("Words", true)
-		if words and words:IsA("TextLabel") then
-			-- dark words on the cream pill, no white outline
-			local label = words :: TextLabel
-			label.TextColor3 = Kit.INK
-			local edge = label:FindFirstChildOfClass("UIStroke") :: UIStroke?
-			if edge then
-				edge.Enabled = false
-			end
-		end
+		darkWords(button)
 		return button
 	elseif off then
 		local chip = cornerPill(parent, "Off", off, nil, s.trimLine, Kit.GAIN_STRONG, leftRoom, nil)
@@ -723,7 +755,7 @@ local function wideTile(t: Tile, s: Sizes, parent: Instance, order: number, heig
 	list.HorizontalAlignment = Enum.HorizontalAlignment.Left
 	sideWords(t.name or t.say, s.trimName, wordsWide, false, column, 1, "Name")
 	local odds = t.odds
-	local oneLine = odds ~= nil and #odds > 0 -- the Odds button's tap area takes the second line's room
+	local oneLine = odds ~= nil and #odds > 0 and not infoOn() -- the Odds button's tap area takes the second line's room
 	sideWords(t.short or "", s.trimLine, wordsWide, not oneLine, column, 2, "Does")
 	local pill = trimPill(t, s, column, 0)
 	if pill then
@@ -735,6 +767,48 @@ local function wideTile(t: Tile, s: Sizes, parent: Instance, order: number, heig
 	price.Size = UDim2.new(0, WIDE_PRICE, 1, 0)
 	row(price, true, 0).HorizontalAlignment = Enum.HorizontalAlignment.Right
 	buyButton(t, priceSizes(s), price, 1)
+end
+
+-- (marketInfo) The odds list's tabs, one for each crate in stock: its picture and name, the one shown in gold.
+local function crateTabs(crates: { Tile }, shown: Tile, s: Sizes, head: Frame, left: number)
+	local gap = 10
+	local share = 1 / #crates
+	for index, t in crates do
+		local on = t.slot == shown.slot
+		local tab = Window.button(
+			`Tab_{t.slot}`,
+			"",
+			head,
+			if on then GOLD_TOP else Kit.WHITE,
+			if on then GOLD_BOTTOM else Kit.CREAM
+		)
+		-- the room right of Back in equal parts, a gap before each
+		tab.Position =
+			UDim2.new(share * (index - 1), left - math.floor(left * share * (index - 1)), 0, 0)
+		tab.Size = UDim2.new(share, -math.ceil(left * share) - gap, 0, s.button)
+		tab:SetAttribute("Says", `{t.name or t.say}: prizes and chances`)
+		local side = s.button - 14
+		local pic = box("Pic", tab)
+		pic.Position = UDim2.new(0, 8, 0.5, -math.floor(side / 2))
+		pic.Size = UDim2.fromOffset(side, side)
+		if t.icon then
+			Icons.draw(t.icon, pic)
+		end
+		local label = Instance.new("TextLabel")
+		label.Name = "Words"
+		label.BackgroundTransparency = 1
+		label.Font = Kit.FONT
+		label.TextColor3 = Kit.INK
+		label.Text = t.name or t.say
+		label.Position = UDim2.fromOffset(side + 12, 0)
+		label.Size = UDim2.new(1, -(side + 20), 1, 0)
+		label.Parent = tab
+		Kit.shrinkToFit(label, s.trimName)
+		tab.Activated:Connect(function()
+			oddsFor = t.slot
+			StallCard.refresh()
+		end)
+	end
 end
 
 -- (stallTrim) The odds list over the grid: a title with Back, then a row per prize, dark words on white.
@@ -762,17 +836,22 @@ local function oddsSheet(
 		oddsFor = nil
 		StallCard.refresh()
 	end)
-	local title = Instance.new("TextLabel")
-	title.Name = "Title"
-	title.BackgroundTransparency = 1
-	title.Font = Kit.FONT
-	title.TextColor3 = Kit.INK
-	title.TextXAlignment = Enum.TextXAlignment.Left
-	title.Text = `{t.name or t.say} odds`
-	title.Position = UDim2.fromOffset(math.max(s.button * 2, 96) + 12, 0)
-	title.Size = UDim2.new(1, -(math.max(s.button * 2, 96) + 12), 1, 0)
-	title.Parent = head
-	Kit.shrinkToFit(title, s.trimName + 4)
+	local crates = if infoOn() then randomTiles() else {}
+	if #crates > 1 then
+		crateTabs(crates, t, s, head, math.max(s.button * 2, 96) + 12)
+	else
+		local title = Instance.new("TextLabel")
+		title.Name = "Title"
+		title.BackgroundTransparency = 1
+		title.Font = Kit.FONT
+		title.TextColor3 = Kit.INK
+		title.TextXAlignment = Enum.TextXAlignment.Left
+		title.Text = `{t.name or t.say} odds`
+		title.Position = UDim2.fromOffset(math.max(s.button * 2, 96) + 12, 0)
+		title.Size = UDim2.new(1, -(math.max(s.button * 2, 96) + 12), 1, 0)
+		title.Parent = head
+		Kit.shrinkToFit(title, s.trimName + 4)
+	end
 	local scroll = Instance.new("ScrollingFrame")
 	scroll.Name = "Rows"
 	scroll.BackgroundTransparency = 1
@@ -963,7 +1042,8 @@ end
 
 -- (marketRoom) A phone's card: the words over the Odds button's tap area.
 local function wideHeightOf(s: Sizes): number
-	local tap = math.ceil(ROOM_TAP / Kit.screenScale())
+	-- (marketInfo) no card holds a button there: only a kit's "% off!" pill
+	local tap = if infoOn() then s.trimLine + 10 else math.ceil(ROOM_TAP / Kit.screenScale())
 	return math.max(
 		s.gridPic + 2 * WIDE_PAD,
 		sideLine(s.trimName) + sideLine(s.trimLine) + 2 * 2 + tap + 6
@@ -1010,6 +1090,27 @@ local function armedNow(t: Tile): boolean
 	return armed == t.slot and os.clock() - armedAt < ARM_SECONDS
 end
 
+-- (marketBright, issue 5204; Derek 2026-12-29: "change the coloring of market menu so its better contrast also
+-- instead of all light coloring") a card's strong colour says what it is: a pet its rarity, a random crate orange, a
+-- kit blue, the rest teal.
+local BRIGHT_FLAG = "marketBright"
+local function brighten(t: Tile, card: Instance?)
+	if card == nil or not card:IsA("Frame") then
+		return
+	end
+	local rarity: Color3? = if t.rarity then Kit.RARITY[t.rarity] else nil
+	local face = BrightRow.TEAL
+	if rarity then
+		face = BrightRow.of(rarity)
+	elseif (t.odds and #t.odds > 0) or t.crate or t.pool then
+		face = BrightRow.ORANGE
+	elseif t.off then
+		face = BrightRow.BLUE
+	end
+	BrightRow.paint(card :: Frame, face)
+	BrightRow.words(card)
+end
+
 -- (marketKeep) Everything one card shows: two tiles with one key draw the same card. It reads every field of the tile,
 -- so a field added later cannot be missed.
 local function tileKey(t: Tile): string
@@ -1042,6 +1143,8 @@ local function gridKey(s: Sizes, kind: string, cardHeight: number, height: numbe
 		tostring(Comfort.textScale()),
 		tostring(roomy()),
 		tostring(SureButton.isOn()),
+		tostring(LiveFlags.isOn(BRIGHT_FLAG)),
+		tostring(infoOn() and #randomTiles() > 0),
 		tostring((ShortLook.face(GREY_TOP, GREY_BOTTOM))),
 	}
 	local sizes: { string } = {}
@@ -1107,6 +1210,11 @@ local function refreshGrid(
 	short: boolean
 )
 	local trim = state.trim == true
+	local crates = if trim and infoOn() then randomTiles() else {}
+	if #crates > 0 then
+		-- (marketInfo) the button's tap area is taller than a phone's line: with the window's edge room it fits
+		s.top = math.max(s.top, Kit.tapSize(0) - 2 * s.pad)
+	end
 	local shown: Tile? = nil
 	if trim and oddsFor then
 		for _, t in state.tiles do
@@ -1158,12 +1266,20 @@ local function refreshGrid(
 		else
 			gridTile(t, s, parent, index, cardHeight)
 		end
+		if LiveFlags.isOn(BRIGHT_FLAG) then
+			brighten(t, parent:FindFirstChild(`Slot_{t.slot}`))
+		end
 	end
 	if keep and shown == nil then
 		local kind = if wide then "wide" elseif trim then "trim" else "grid"
 		base = gridKey(s, kind, cardHeight, height)
 		local k = kept
-		if k and k.base == base and k.top.Parent == holder and k.inside.Parent == k.scroll then
+		if
+			k
+			and k.base == base
+			and k.top:IsDescendantOf(holder)
+			and k.inside.Parent == k.scroll
+		then
 			oddsFor = nil
 			nextLabel = k.label
 			if k.label.Text ~= state.next then
@@ -1178,20 +1294,44 @@ local function refreshGrid(
 		end
 	end
 	clearHolder(holder, s)
-	local top = box("Next", holder)
-	TextRoom.hold(top) -- (bigTextTrue, issue 4512) the shop's own line over the cards: the cards need the room
-	top.LayoutOrder = 1
-	top.Size = UDim2.new(1, 0, 0, s.top)
+	local line = box("TopLine", holder)
+	TextRoom.hold(line) -- (bigTextTrue, issue 4512) the shop's own line over the cards: the cards need the room
+	line.LayoutOrder = 1
+	line.Size = UDim2.new(1, 0, 0, s.top)
+	local top = box("Next", line)
+	top.Size = UDim2.fromScale(1, 1)
 	row(top, true, 8)
 	icon(CLOCK_ICON, s.icon, top, 1)
 	local nextWords = words(state.next, s.text, top, 2)
 	nextWords.AutomaticSize = Enum.AutomaticSize.X
 	nextWords.Size = UDim2.fromScale(0, 1)
 	nextLabel = nextWords
+	if #crates > 0 and shown == nil then
+		local first = crates[1].slot
+		local info = cornerPill(
+			line,
+			"InfoButton",
+			INFO_WORDS,
+			INFO_ICON,
+			s.trimLine,
+			Kit.CREAM,
+			0,
+			function()
+				oddsFor = first
+				StallCard.refresh()
+			end
+		)
+		darkWords(info)
+		info.AnchorPoint = Vector2.new(1, 0.5)
+		-- on a phone its tap area reaches up beside the window's X, so it stands left of it
+		local aside = if short then Kit.tapSize(0) else 0
+		info.Position = UDim2.new(1, -(GRID_SIDE + aside), 0.5, 0)
+		info:SetAttribute("Says", `{INFO_WORDS}: every prize and its chance`)
+	end
 	top:SetAttribute("Says", state.next)
 	if shown and wide then
 		-- a phone: two prizes across over the whole card, the countdown's line too; the rows grow into the room
-		top:Destroy()
+		line:Destroy()
 		nextLabel = nil
 		local lines = math.ceil(#(shown.odds or {}) / columns)
 		local most = height + s.top + LIST_GAP

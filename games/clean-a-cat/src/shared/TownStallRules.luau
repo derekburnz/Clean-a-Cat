@@ -14,6 +14,7 @@ local BuildRules = require(script.Parent:WaitForChild("BuildRules"))
 local CatalogueRules = require(script.Parent:WaitForChild("CatalogueRules"))
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
+local PatternLookRules = require(script.Parent:WaitForChild("PatternLookRules"))
 local PerkRules = require(script.Parent:WaitForChild("PerkRules"))
 local SupplyRules = require(script.Parent:WaitForChild("SupplyRules"))
 
@@ -236,6 +237,11 @@ function TownStallRules.bundle(id: string): Bundle?
 			return bundle
 		end
 	end
+	for _, entry in TownStallRules.BOXES do -- (marketMore)
+		if entry.id == id then
+			return entry
+		end
+	end
 	return nil
 end
 
@@ -349,10 +355,7 @@ function TownStallRules.cleanStock(raw: unknown): Stock
 		local slot, id, price = entry.slot, entry.id, entry.price
 		if
 			type(slot) == "string"
-			and (table.find(TownStallRules.SLOTS, slot) ~= nil or table.find(
-				TownStallRules.STOCK_SLOTS,
-				slot
-			) ~= nil or slot == TownStallRules.FREE_SLOT)
+			and (table.find(TownStallRules.SLOTS, slot) ~= nil or TownStallRules.isStockSlot(slot) or slot == TownStallRules.FREE_SLOT)
 			and type(id) == "string"
 			and type(price) == "number"
 		then
@@ -409,7 +412,9 @@ function TownStallRules.say(offer: Offer): string
 	elseif kind == TownStallRules.DECOR_CRATE then
 		return TownStallRules.DECOR_CRATE_NAME
 	end
-	if kind == TownStallRules.PET then
+	if kind == TownStallRules.WALLPAPER then
+		return `{TownStallRules.nameOf(offer)}, put on your walls`
+	elseif kind == TownStallRules.PET then
 		return `{offer.id}, a {offer.rarity or "Common"} pet`
 	elseif kind == TownStallRules.SUPPLY then
 		local bundle = TownStallRules.bundle(offer.id)
@@ -448,7 +453,7 @@ TownStallRules.DECOR_CRATE_NAME = "Decor Crate"
 TownStallRules.DECOR_CRATE_ICON = "Crate" -- the plain crate, with a decor piece's picture on its corner
 TownStallRules.STOCK_SLOTS = table.freeze({ "s1", "s2", "s3", "s4", "s5", "s6" }) :: { string }
 TownStallRules.KINDS =
-	table.freeze({ "pet", "supply", "decor", "crate", "decorCrate" }) :: { string }
+	table.freeze({ "pet", "supply", "decor", "crate", "decorCrate", "wallpaper" }) :: { string }
 TownStallRules.RANDOM_KINDS = table.freeze({ "crate", "decorCrate" }) :: { string }
 
 -- Crate prices in coins, and how often the rarer crates take the crate row.
@@ -475,8 +480,84 @@ TownStallRules.STOCK_COUNTS = table.freeze({
 	pet = table.freeze({ 1, 1 }),
 	supply = table.freeze({ 1, 3 }),
 	decor = table.freeze({ 1, 1 }),
+	wallpaper = table.freeze({ 1, 1 }),
 }) :: { [string]: { number } }
 TownStallRules.MAX_BUYS = 32 -- a window's record never holds more buys than this
+
+-- (switch marketMore, issue 5217; Derek 2026-12-29: "and have more item variety in there") Four more rows under the
+-- six, each a kind of thing the stock did not have or a wider pick of one. Coins only, nothing random:
+--   m1  a patterned wallpaper (WALLPAPER) at its Looks price, put on at once; one the player has shows as got
+--   m2  a box of one supply (BOXES), the bigger pack at a saving
+--   m3  a small decor piece (SMALL_DECOR) at the Build window's price, built at once
+--   m4  another pet than row s3's
+-- A server without these rows drops their slots from the save's record, which is a new record every window anyway.
+TownStallRules.MORE_FLAG = "marketMore"
+TownStallRules.WALLPAPER = "wallpaper"
+TownStallRules.MORE_SLOTS = table.freeze({ "m1", "m2", "m3", "m4" }) :: { string }
+-- the switches a pattern look needs (PatternLookService): PatternLookRules, PassWearRules and CatPassRules FLAG
+TownStallRules.WALLPAPER_FLAGS =
+	table.freeze({ "patternLooks", "passWear", "catPass" }) :: { string }
+TownStallRules.SMALL_DECOR = table.freeze({
+	"PottedPlants",
+	"RugSet",
+	"BubbleWallpaper",
+	"TowelRack",
+	"SpaSign1",
+}) :: { string }
+
+local function box(
+	id: string,
+	name: string,
+	icon: string,
+	item: string,
+	uses: number,
+	price: number,
+	short: string
+): Bundle & { price: number }
+	return table.freeze({
+		id = id,
+		name = name,
+		icon = icon,
+		does = (SupplyRules.INFO[item] :: any).does,
+		short = short,
+		uses = table.freeze({ table.freeze({ item = item, uses = uses }) }),
+		price = price,
+	}) :: any
+end
+-- Each is about a sixth under the same uses in the Shop's packs (switch supplyShop).
+TownStallRules.BOXES = table.freeze({
+	box("ShampooBox", "Shampoo Box", "SupplyShampoo", SupplyRules.SHAMPOO, 30, 900, "+25% coins"),
+	box("SoapBox", "Soap Box", "SupplySoap", SupplyRules.SOAP, 30, 750, "Quicker washes"),
+	box("RibbonBox", "Ribbon Box", "SupplyRibbon", SupplyRules.RIBBON, 15, 750, "Bows pay twice"),
+	box("BombBox", "Bomb Box", "SupplyBomb", SupplyRules.BOMB, 6, 3000, "Rare cats"),
+}) :: { Bundle & { price: number } }
+
+function TownStallRules.moreOn(isOn: (string) -> boolean): boolean
+	return TownStallRules.stockOn(isOn) and isOn(TownStallRules.MORE_FLAG)
+end
+
+-- The card's order with the switch on: the new kinds right under the first three cards, so they are in the first view.
+TownStallRules.MORE_ORDER =
+	table.freeze({ "s1", "s2", "s3", "m1", "m2", "m3", "s4", "s5", "s6", "m4" }) :: { string }
+
+-- Every slot the stock stall sells from under the switches `isOn`, in row order (stockOffer's `row`).
+function TownStallRules.stockSlots(isOn: (string) -> boolean): { string }
+	local out = table.clone(TownStallRules.STOCK_SLOTS)
+	if TownStallRules.moreOn(isOn) then
+		for _, slot in TownStallRules.MORE_SLOTS do
+			table.insert(out, slot)
+		end
+	end
+	return out
+end
+
+function TownStallRules.isStockSlot(slot: unknown): boolean
+	return type(slot) == "string"
+		and (
+			table.find(TownStallRules.STOCK_SLOTS, slot) ~= nil
+			or table.find(TownStallRules.MORE_SLOTS, slot) ~= nil
+		)
+end
 
 function TownStallRules.stockOn(isOn: (string) -> boolean): boolean
 	return isOn(TownStallRules.FLAG) and isOn(TownStallRules.STOCK_FLAG)
@@ -524,13 +605,69 @@ function TownStallRules.decorCrateShown(isOn: (string) -> boolean): { string }
 	return out
 end
 
--- Row `row` (1 to 6) of the stock in `window`, or nil when its feature is off.
 local function make(slot: string, id: string, price: number, kind: string, rarity: string?): Offer
 	return { slot = slot, id = id, price = price, kind = kind, rarity = rarity }
 end
 
+-- (marketMore) The patterned wallpapers for sale under the switches, none when the look slot is off.
+function TownStallRules.wallpapers(isOn: (string) -> boolean): { string }
+	local out: { string } = {}
+	for _, flag in TownStallRules.WALLPAPER_FLAGS do
+		if not isOn(flag) then
+			return out
+		end
+	end
+	for _, id in PatternLookRules.IDS do
+		if PatternLookRules.sold(id, isOn) then
+			table.insert(out, id)
+		end
+	end
+	return out
+end
+
+local function moreOffer(window: number, slot: string, isOn: (string) -> boolean): Offer?
+	if slot == "m1" then
+		local looks = TownStallRules.wallpapers(isOn)
+		if #looks == 0 then
+			return nil
+		end
+		local id = looks[TownStallRules.pick(window, 6, #looks)]
+		local look = PatternLookRules.get(id) :: PatternLookRules.Look
+		return make(slot, id, look.price, TownStallRules.WALLPAPER)
+	elseif slot == "m2" then
+		if not isOn(SupplyRules.FLAG) then
+			return nil
+		end
+		local boxes = TownStallRules.BOXES
+		local entry = boxes[TownStallRules.pick(window, 7, #boxes)]
+		return make(slot, entry.id, entry.price, TownStallRules.SUPPLY)
+	elseif slot == "m3" then
+		local shown: { Offer } = {}
+		for _, id in TownStallRules.SMALL_DECOR do
+			local item = if BuildRules.shown(id, isOn) then BuildRules.item(id, isOn) else nil
+			if item and item.price > 0 then
+				table.insert(shown, make(slot, id, item.price, TownStallRules.DECOR))
+			end
+		end
+		return if #shown > 0 then shown[TownStallRules.pick(window, 8, #shown)] else nil
+	elseif slot == "m4" then
+		local first = TownStallRules.offer(window, TownStallRules.PET, isOn)
+		local pool = TownStallRules.PET_POOL
+		if first == nil or #pool < 2 then
+			return nil
+		end
+		-- another pet than row s3's: a step of 1 to #pool - 1 on from it
+		local at = table.find(pool, first.id) or 1
+		local id = pool[(at + TownStallRules.pick(window, 9, #pool - 1) - 1) % #pool + 1]
+		local rarity = CrateRules.rarityOf(id) :: string
+		return make(slot, id, TownStallRules.PET_PRICES[rarity], TownStallRules.PET, rarity)
+	end
+	return nil
+end
+
+-- Row `row` of the stock in `window` (stockSlots), or nil when its feature is off.
 function TownStallRules.stockOffer(window: number, row: number, isOn: (string) -> boolean): Offer?
-	local slot = TownStallRules.STOCK_SLOTS[row]
+	local slot = TownStallRules.stockSlots(isOn)[row]
 	if slot == nil then
 		return nil
 	end
@@ -573,6 +710,8 @@ function TownStallRules.stockOffer(window: number, row: number, isOn: (string) -
 		if decor then
 			base = make(slot, decor.id, decor.price, TownStallRules.DECOR)
 		end
+	else
+		base = moreOffer(window, slot, isOn)
 	end
 	if base == nil then
 		return nil
@@ -581,11 +720,15 @@ function TownStallRules.stockOffer(window: number, row: number, isOn: (string) -
 	return base
 end
 
--- Every row's offer in `window` (stock switch on), in STOCK_SLOTS order; a row whose feature is off is left out.
+-- Every row's offer in `window` (stock switch on), in the card's order; a row whose feature is off is left out.
 function TownStallRules.stockOffers(window: number, isOn: (string) -> boolean): { Offer }
 	local out: { Offer } = {}
-	for row in TownStallRules.STOCK_SLOTS do
-		local offer = TownStallRules.stockOffer(window, row, isOn)
+	local rows = TownStallRules.stockSlots(isOn)
+	local order: { string } = if TownStallRules.moreOn(isOn)
+		then TownStallRules.MORE_ORDER
+		else rows
+	for _, slot in order do
+		local offer = TownStallRules.stockOffer(window, table.find(rows, slot) :: number, isOn)
 		if offer then
 			table.insert(out, offer)
 		end
@@ -601,7 +744,7 @@ function TownStallRules.offerFor(
 	stock: boolean
 ): Offer?
 	if stock then
-		local row = table.find(TownStallRules.STOCK_SLOTS, slot)
+		local row = table.find(TownStallRules.stockSlots(isOn), slot)
 		return if row then TownStallRules.stockOffer(window, row, isOn) else nil
 	end
 	return TownStallRules.offer(window, slot, isOn)
@@ -636,7 +779,7 @@ function TownStallRules.cleanBuys(raw: unknown, window: number): Record
 		if #out.bought >= TownStallRules.MAX_BUYS then
 			break
 		end
-		if type(slot) == "string" and table.find(TownStallRules.STOCK_SLOTS, slot) ~= nil then
+		if TownStallRules.isStockSlot(slot) then
 			table.insert(out.bought, slot)
 		end
 	end
@@ -701,6 +844,9 @@ function TownStallRules.does(offer: Offer, big: boolean?, held: boolean?): strin
 		local bundle = TownStallRules.bundle(offer.id)
 		return if bundle then bundle.does else "Spa supplies"
 	end
+	if kind == TownStallRules.WALLPAPER then
+		return "A new look for your spa walls"
+	end
 	local perk = CatalogueRules.PERKS[offer.id]
 	return if perk then `Built at once: {perk.say}` else "Built at once"
 end
@@ -737,6 +883,9 @@ function TownStallRules.nameOf(offer: Offer, crateName: ((string) -> string)?): 
 	elseif kind == TownStallRules.SUPPLY then
 		local bundle = TownStallRules.bundle(offer.id)
 		return if bundle then bundle.name else offer.id
+	elseif kind == TownStallRules.WALLPAPER then
+		local look = PatternLookRules.get(offer.id)
+		return if look then look.name else offer.id
 	end
 	local item = BuildRules.ITEMS[offer.id]
 	return if item then item.name else offer.id
@@ -771,6 +920,8 @@ function TownStallRules.short(offer: Offer, big: boolean?): string
 	elseif kind == TownStallRules.SUPPLY then
 		local bundle = TownStallRules.bundle(offer.id)
 		return if bundle then bundle.short else "Spa supplies"
+	elseif kind == TownStallRules.WALLPAPER then
+		return "New spa walls"
 	end
 	-- decor: its bonus in the fewest words, the same perk TownStallRules.does reads
 	local perk: any = CatalogueRules.PERKS[offer.id]
