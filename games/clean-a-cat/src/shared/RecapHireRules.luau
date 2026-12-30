@@ -37,17 +37,19 @@ local function way(
 	picture: string,
 	place: number -- under 1, where no counter place is, so it is never mistaken for a cat
 ): Way
-	return table.freeze({
-		step = step,
-		flag = flag,
-		how = how,
-		window = window,
-		name = name,
-		say = say,
-		short = short,
-		picture = picture,
-		face = table.freeze({ place = place, cat = name, rarity = "Common", isNew = false }) :: any,
-	})
+	return (
+		table.freeze({
+			step = step,
+			flag = flag,
+			how = how,
+			window = window,
+			name = name,
+			say = say,
+			short = short,
+			picture = picture,
+			face = table.freeze({ place = place, cat = name, rarity = "Common", isNew = false }),
+		}) :: any
+	) :: Way
 end
 
 RecapHireRules.DAILY_FLAG = "recapDaily"
@@ -73,7 +75,7 @@ RecapHireRules.DAILY = way(
 	"Calendar", -- the quest card's and the Daily tab's picture
 	-1
 )
-RecapHireRules.WAYS = table.freeze({ RecapHireRules.JO, RecapHireRules.DAILY }) :: { Way }
+RecapHireRules.WAYS = (table.freeze({ RecapHireRules.JO, RecapHireRules.DAILY }) :: any) :: { Way }
 
 -- The way the card shows now, or nil. `step`: the guide's step; `ready`: it is done and waits for its pay; `waits`: it
 -- cannot be done yet (too few coins for Jo, no Daily gift to claim).
