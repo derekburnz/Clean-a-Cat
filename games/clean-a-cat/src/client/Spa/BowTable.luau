@@ -24,6 +24,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ArrowGateRules = require(Shared:WaitForChild("ArrowGateRules"))
+local BowEasyRules = require(Shared:WaitForChild("BowEasyRules"))
 local BowTableRules = require(Shared:WaitForChild("BowTableRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
@@ -55,6 +56,7 @@ type Held = {
 	rimParts: { BasePart }, -- its parts, whose Transparency pulses
 	rimAt: CFrame, -- where it sits from the bow's pivot, centred on the bow
 	rimPush: number, -- studs it sits back from the camera
+	hop: number, -- (bowEasy) how high the bow is off its stand, as last set
 }
 
 local held: { Held } = {}
@@ -442,7 +444,16 @@ local function step()
 	local still = Comfort.reducedMotion()
 	local size = BowTableRules.pulse(os.clock() - began, still)
 	local dim = BowTableRules.outline(os.clock() - began, still)
+	local hop = if LiveFlags.isOn(BowEasyRules.FLAG)
+		then BowEasyRules.hop(os.clock() - began, still) * BowEasyRules.BOW_HOP
+		else 0
 	for _, item in held do
+		local bow = item.look
+		if bow and bow.Parent and not BowDrag.active() and hop ~= item.hop then
+			-- (bowEasy, issue 5397) only the bow hops: its tap box and the way home stay on the stand
+			item.hop = hop
+			bow:PivotTo(item.button.CFrame + Vector3.new(0, hop, 0))
+		end
 		rimStep(item, os.clock() - began, still)
 		local gui = item.ring
 		if gui then
@@ -522,6 +533,7 @@ function BowTable.hold(
 		rimParts = {},
 		rimAt = CFrame.identity,
 		rimPush = 0,
+		hop = 0,
 	}
 	local look = button:FindFirstChild(BowDrag.LOOK_NAME)
 	local wide = BowTableRules.TAP_WIDTH

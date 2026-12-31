@@ -7,6 +7,7 @@
 --   PhotoTap.show(target, model)   the camera's tap box and its model are up: the arrow, and the outline when due
 --   PhotoTap.hide()                the camera went (the photo was taken, the wash ended)
 --   PhotoTap.showing() -> boolean  (switch photoOneArrow, issue 4129) is the arrow over the camera on the screen now
+--   PhotoTap.waited() -> number    (switch bowEasy, issue 5397) seconds the camera has waited; 0 with none up
 --   PhotoTap.away(target, at) -> number?         pixels on the screen from `at` to the camera's middle; nil when
 --                                                the camera is not on the screen
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -15,6 +16,7 @@ local Workspace = game:GetService("Workspace")
 
 local ArrowGateRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ArrowGateRules"))
+local BowEasyRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BowEasyRules"))
 local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local PhotoTapRules =
@@ -34,6 +36,9 @@ type Shown = {
 	began: number,
 	first: boolean,
 	beat: RBXScriptConnection?,
+	model: Model?, -- (bowEasy) the camera, which hops, and
+	home: CFrame, -- where it stands
+	hop: number, -- how high it is, as last set
 }
 
 local shown: Shown? = nil
@@ -47,6 +52,10 @@ function PhotoTap.hide()
 	end
 	if was.beat then
 		was.beat:Disconnect()
+	end
+	local model = was.model
+	if model and was.hop ~= 0 then
+		model:PivotTo(was.home)
 	end
 	was.arrow:Destroy()
 	if was.light then
@@ -98,6 +107,9 @@ function PhotoTap.show(target: BasePart, model: Model?)
 		began = os.clock(),
 		first = photos == 1,
 		beat = nil,
+		model = model,
+		home = if model then model:GetPivot() else CFrame.identity,
+		hop = 0,
 	}
 	shown = now
 	now.beat = RunService.RenderStepped:Connect(function()
@@ -110,6 +122,13 @@ function PhotoTap.show(target: BasePart, model: Model?)
 		end
 		local waited = os.clock() - now.began
 		local wave = PhotoTapRules.wave(waited, still)
+		local hop = if LiveFlags.isOn(BowEasyRules.FLAG)
+			then BowEasyRules.hop(waited, still) * BowEasyRules.CAMERA_HOP
+			else 0
+		if model and hop ~= now.hop then
+			now.hop = hop
+			model:PivotTo(now.home + Vector3.new(0, hop, 0)) -- (bowEasy, issue 5397) its tap box stays put
+		end
 		TapArrow.bob(arrow, lift, PhotoTapRules.ARROW_BOB * wave)
 		local mayShow = not LiveFlags.isOn("calmTips") and TapArrow.mayShow(arrow) -- (tapArrow, issue 3918) none while the player is out of the wash view
 		arrow.Enabled = mayShow
@@ -125,6 +144,11 @@ end
 function PhotoTap.showing(): boolean
 	local have = shown
 	return have ~= nil and have.arrow.Parent ~= nil and have.arrow.Enabled
+end
+
+function PhotoTap.waited(): number
+	local have = shown
+	return if have then os.clock() - have.began else 0
 end
 
 function PhotoTap.away(target: BasePart, at: Vector2): number?
