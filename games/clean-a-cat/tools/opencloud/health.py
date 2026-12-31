@@ -777,7 +777,9 @@ def read_players(api, now, since, days, say, place="", tally=None):
         what = ", ".join(safe(name) for name in sorted(lost, key=lambda name: -lost[name])[:5] if name) or "from a build that does not say which"
         start, end = spans["since"]
         when = sorted(at for at, rows in tally.hours.items() if start <= at < end and any(row[0] == "counts_lost" for row, _ in rows))
-        left_out = f"; some did not fit under Roblox's limit, so its funnels read a little low: most {what}; in {len(when)} hours, first {when[0]:%m-%d %H} and last {when[-1]:%m-%d %H} UTC" if lost else ""
+        share = sum(lost.values()) / max(sum(tally.counts(start, end, "session_end", "CustomField1", {}).values()), 1)
+        much = "less than one for every ten visits" if share < 0.1 else "less than one a visit" if share < 1 else "a few a visit" if share < 10 else "many a visit"
+        left_out = f"; some ({much}) did not fit under Roblox's limit, so its funnels read a little low: most {what}; in {len(when)} hours, first {when[0]:%m-%d %H} and last {when[-1]:%m-%d %H} UTC" if lost else ""
         return f"arriving, {last}; read from it: {', '.join(used) or 'none, Roblox has as many'}{left_out}"
 
     def come_back():
