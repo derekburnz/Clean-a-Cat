@@ -138,7 +138,7 @@ SHORT_VISITS = 0.6  # a country's visits are short under this share of everyone'
 # The custom events whose newest day is named: they stopped arriving once with nothing in the log to show it (issue 4686).
 ARRIVING = ("session_end", "step_time", "quit_point", "shop_visit")
 # The events our own store counts too (EventTallyRules.EVENTS; the self test holds the two together).
-TALLIED = ("session_end", "leave_where", "quit_point", "quit_when", "shop_visit", "shop_tab", "shop_tap", "purchase_step", "offer_shown", "worker_hired", "come_back", "notify_join", "step_time", "return_who")
+TALLIED = ("session_end", "leave_where", "quit_point", "quit_when", "shop_visit", "shop_tab", "shop_tap", "purchase_step", "offer_shown", "worker_hired", "come_back", "notify_join", "step_time", "return_who", "counts_lost")
 NEXT_DAY = (  # the words of a first day in return_who (ReturnWhoRules.words), and how a line says them
     ("under_3m", "played under three minutes"),
     ("3_10m", "played three to ten minutes"),
@@ -772,8 +772,10 @@ def read_players(api, now, since, days, say, place="", tally=None):
         if not tally.hours:
             return f"{NO_DATA}, the switch eventTally is off or no server has written yet"
         last = "up to the last few hours" if now - max(tally.hours) <= 4 * hour else "but hours behind"
-        used = [name for name in TALLIED if ours("since", name)]
-        return f"arriving, {last}; read from it: {', '.join(used) or 'none, Roblox has as many'}"
+        used = [name for name in TALLIED if name != "counts_lost" and ours("since", name)]
+        lost = tally.counts(*spans["since"], "counts_lost", "CustomField1", {})  # countQueue, issue 5415
+        left_out = "; some counts did not fit under Roblox's limit, so its funnels read a little low" if lost else ""
+        return f"arriving, {last}; read from it: {', '.join(used) or 'none, Roblox has as many'}{left_out}"
 
     def come_back():
         """The daily come back message (switch comeBackReal, issue 5299): only our own store has it."""

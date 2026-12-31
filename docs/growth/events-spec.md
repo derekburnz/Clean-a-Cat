@@ -46,7 +46,7 @@ Read rule: like percentage with its vote count and date weekly, ask_answered per
 | Event | Fires when | Fields |
 |---|---|---|
 | supply_bought | a pack of a spa supply is bought with coins (issue 5416) | item (the supply id), where it was asked (`recap` the result card, `window`) |
-| supply_used | a spa supply is used (switch `spaSupplies`, issue 1615, PR 1646) | item (the supply id) |
+| supply_used | a spa supply is used (switch `spaSupplies`, issue 1615, PR 1646). Not sent since `countQueue` (issue 5415): nobody read it | item (the supply id) |
 | supply_earned | a reward adds uses of a supply (`spaSupplies`, PR 1664); the event value is the uses added | item (the supply id), reward (dailyAll, weeklyAll, checkin, milestone) |
 
 The same PR logs a coins sink for each supply bought, with the supply id as the sku, so a read can set supplies against other coin spends. PR 1664 also logs a coins source `supply_over` for coins paid when a reward would take a supply past 99 uses. Read note: `supply_earned` can carry a value of 0 when the whole reward went to coins because the player was already at 99, so count uses by summing values, not by counting events.
