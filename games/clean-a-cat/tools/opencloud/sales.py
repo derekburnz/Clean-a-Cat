@@ -238,6 +238,16 @@ def read(api, now, days, say, tally=None):
                     left |= {item(k) for k in near if near[k] > shut.get(k, 0)}
                     done |= {item(k) for k in got}
                 out.append(f"near a sale: not closed {', '.join(sorted(left)) or 'no item'}, bought in ours {', '.join(sorted(done)) or 'no item'}")
+        t0, t1 = now - timedelta(days=days), now
+        for cut in ("CustomField1", "CustomField3"):
+            out.append(f"bought in ours, {cut}: " + (", ".join(sorted(item(k) for k in tally.counts(t0, t1, "purchase_step", cut, {"CustomField2": ["granted"]}))) or "no word"))
+            out.append(f"bought in Roblox's events, {cut}: " + (", ".join(sorted(item(k) for k, (_, n) in by_key(roblox_steps(cut, CustomField2="granted")).items() if n > 0)) or "no word"))
+        for by in ("ProductId", "ProductType", "ItemId", "ItemType"):
+            try:
+                got = by_key(api.ask({"metric": "ItemMonetizationRevenue", "granularity": "OneHour", "breakdown": [by], **span}))
+                out.append(f"{by}: " + (", ".join(sorted(called(k) for k, (_, n) in got.items() if n > 0)) or "no word"))
+            except ApiError as error:
+                out.append(f"{by}: refused")
         return "; ".join(out)
 
     if tally:
