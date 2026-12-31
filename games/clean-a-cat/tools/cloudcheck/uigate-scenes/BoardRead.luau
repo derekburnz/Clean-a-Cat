@@ -8,8 +8,9 @@ local h = ...
 local GUI = "GateBoardRead"
 local NOW = 1797429600 -- 2026-12-16 14:00 UTC
 
--- `now`: the updates with a start or an end as they stand then (issue 4928); without it they stay hidden
-local function updates(flagged: boolean, now: number?)
+-- `now`: the updates with a start or an end as they stand then (issue 4928); without it they stay hidden.
+-- `day` ("2026-12-30"): only the updates of that day and before it, so a newer one never pushes the scene's own down
+local function updates(flagged: boolean, now: number?, day: string?)
 	local BoardRules = h.UIShim.require("ReplicatedStorage.Shared.BoardRules")
 	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 	local files = Shared:FindFirstChild(BoardRules.UPDATES_FOLDER):GetChildren()
@@ -18,7 +19,10 @@ local function updates(flagged: boolean, now: number?)
 	end)
 	local list = {}
 	for _, file in files do
-		table.insert(list, require(file))
+		local update = require(file)
+		if day == nil or update.date <= day then
+			table.insert(list, update)
+		end
 	end
 	return BoardRules.clean(BoardRules.withUpdates(
 		{
@@ -125,7 +129,7 @@ return {
 			function()
 				local CatPassRules = h.UIShim.require("ReplicatedStorage.Shared.CatPassRules")
 				local now = CatPassRules.SEASONS[2].startsAt + 3600
-				local board = updates(false, now)
+				local board = updates(false, now, "2027-01-06")
 				assert(board.news[1].name == "CatPass season 2", "season 2 is not the newest update")
 				face(board, now)
 			end,
@@ -136,8 +140,9 @@ return {
 			function()
 				local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 				local folder = Shared:FindFirstChild("BoardUpdates")
-				local now = require(folder:FindFirstChild("2026-12-30-firstUpdate")).startsAt + 3600
-				local board = updates(false, now)
+				local event = require(folder:FindFirstChild("2026-12-30-firstUpdate"))
+				local now = event.startsAt + 3600
+				local board = updates(false, now, event.date)
 				assert(board.news[1].name == "First Update is here!", "First Update is not on top")
 				face(board, now)
 			end,
