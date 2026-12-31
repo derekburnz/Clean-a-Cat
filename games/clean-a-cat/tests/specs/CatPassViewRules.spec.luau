@@ -45,11 +45,12 @@ return function()
 			expect(columns[2].reached).to.equal(true)
 			expect(columns[3].reached).to.equal(false)
 			expect(CatPassViewRules.waiting(columns)).to.equal(1)
-			local one, two = function(_: string): boolean
-				return true
-			end, function(_: string): boolean
-				return false
-			end
+			local one, two =
+				function(_: string): boolean
+					return true
+				end, function(_: string): boolean
+					return false
+				end
 			expect(CatPassViewRules.claimAll(columns, two)).to.equal(false)
 			expect(CatPassViewRules.claimAll(columns, one)).to.equal(true)
 			expect(CatPassViewRules.claimAll({}, one)).to.equal(false)

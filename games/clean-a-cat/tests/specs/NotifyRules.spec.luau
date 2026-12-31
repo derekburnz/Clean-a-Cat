@@ -401,6 +401,9 @@ return function()
 					expect(
 						NotifyRules.eventKeep({ id = "e", startsAt = 5000, leftAt = 1000 }, 1000)
 					).to.equal(NotifyRules.EVENT_KEEP_SECONDS)
+					-- (comeBackReal) no event later than `within` after the leave is picked, so it stays no longer
+					local soon = { id = "e", startsAt = 5000, leftAt = 1000 }
+					expect(NotifyRules.eventKeep(soon, 1000, 3 * 3600)).to.equal(3 * 3600 + grace)
 					local raw = { id = "LuckyDay", startsAt = 5000, endsAt = 5900, leftAt = 1000 }
 					local entry = NotifyRules.cleanEvent(raw) :: NotifyRules.EventDue
 					expect(entry.endsAt).to.equal(5900)
