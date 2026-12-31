@@ -112,5 +112,11 @@ return function()
 				expect(GiveUpRules.asksAgain(true, false, 2)).to.equal(false)
 			end
 		)
+
+		it("comes back at the photo for a player who is stuck (giveUpPhoto, issue 5400)", function()
+			expect(GiveUpRules.PHOTO_FLAG).to.equal("giveUpPhoto")
+			expect(GiveUpRules.PHOTO_SECONDS > 5).to.equal(true) -- past the tip's own wait (CalmTipsRules.WAIT)
+			expect(GiveUpRules.PHOTO_SECONDS <= 15).to.equal(true)
+		end)
 	end)
 end
