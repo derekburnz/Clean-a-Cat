@@ -60,7 +60,8 @@ local ON = {
 }
 
 -- The card's look in live since: big stars, tidy rows, wide at every size (the new scenes have it).
-local LOOK = { "recapStars", "recapTidy", "recapEven", "fiveStars", "starsPlain", "textSizeFit" }
+local LOOK = { "recapStars", "recapTidy", "recapEven", "fiveStars", "starsPlain" }
+local lookWas = nil
 
 local handler = nil
 local fetched = 0
@@ -99,15 +100,29 @@ local function box(piece)
 	return piece.AbsolutePosition, piece.AbsolutePosition + piece.AbsoluteSize
 end
 
+-- The new scenes' look on, or each of its switches back to what the size had.
+local function look(on)
+	if on and lookWas == nil then
+		lookWas = {}
+		for _, name in LOOK do
+			lookWas[name] = LiveFlags.isOn(name)
+			h.flag(name, true)
+		end
+	elseif not on and lookWas then
+		for name, was in lookWas do
+			h.flag(name, was)
+		end
+		lookWas = nil
+	end
+end
+
 -- The card of a customer's wash with three cats waiting; `rows`: a new save's six coin rows.
 local function card(rows, coins)
 	h.allButtons(true)
 	for _, name in ON do
 		h.flag(name, true)
 	end
-	for _, name in LOOK do
-		h.flag(name, isIn)
-	end
+	look(isIn)
 	h.flag("recapHireIn", isIn)
 	h.flag("recapHireNow", isNow)
 	h.hud(true)
@@ -352,9 +367,7 @@ return {
 	},
 	close = function()
 		isIn, isNow = false, false
-		for _, name in LOOK do
-			h.flag(name, false)
-		end
+		look(false)
 		h.UI.closeAll()
 		h.UI.setRecapHire(nil)
 		h.UI.setRecapPickReady(nil)
