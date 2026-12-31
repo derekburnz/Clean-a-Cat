@@ -2,7 +2,8 @@
 """Sets up the build finished notification's key without anyone pasting it (Derek, 2026-11-26, q2-notifykey).
 
 Reads the keys already saved as GitHub secrets (OWNER_KEY, ROBLOX_GROUP_KEY), asks Roblox what each may do (API key
-introspection), and with ACTION=install saves the first key that can send user notifications as the experience
+introspection), and with ACTION=install saves the first key that can send user notifications and do nothing else
+(issue 5413; with no such key it writes nothing, and the secret already saved stays as it is) as the experience
 secret CleanACat_NotifyKey (Open Cloud secrets store: a LibSodium sealed box with the experience's public key).
 NotifyService reads that secret with HttpService:GetSecret. No key is ever printed: only each key's name, whether it
 is enabled, and its scope names and operations.
@@ -15,6 +16,8 @@ is enabled, and its scope names and operations.
                          COMEBACK_MESSAGE_IDS (away_coins), GIFT_MESSAGE_IDS (gift_ready)
                          or EVENT_MESSAGE_IDS (event_next), EXPEDITION_MESSAGE_IDS (expedition_back)
   STRING_NAME            string: which string, a key of STRINGS (default build_done)
+
+  --selftest             the install rule against a pretend Roblox, no network (issue 5413)
 """
 import base64
 import json
@@ -26,6 +29,7 @@ import urllib.parse
 import urllib.request
 
 SECRET_ID = "CleanACat_NotifyKey"
+NOTIFY_SCOPE = "user.user-notification"
 # The only host NotifyService calls: a script that tries to send the secret anywhere else is refused (Review-QA on #769).
 SECRET_DOMAIN = "apis.roblox.com"
 # The strings NotifyService sends, by name: 99 characters at most, no false urgency (Roblox's notification
@@ -98,6 +102,11 @@ def can(scopes, word, op_words=("write", "create", "post")):
     return False
 
 
+def only_notifications(scopes):
+    # (issue 5413) every scope must be the sending one by its exact name: an unknown name counts as more, so it is refused
+    return bool(scopes) and all(name == NOTIFY_SCOPE for name, _ in scopes)
+
+
 def main():
     universe = os.environ.get("UNIVERSE_ID", "").strip()
     action = os.environ.get("ACTION", "check").strip()
@@ -105,6 +114,7 @@ def main():
     keys = [("ROBLOX_GROUP_KEY", os.environ.get("KEY_GROUP", "")), ("OWNER_KEY", os.environ.get("KEY_OWNER", ""))]
     summary = []
     notify_key = None
+    install_key = None
     secret_key = None
     string_key = None
     for label, key in keys:
@@ -117,7 +127,7 @@ def main():
             continue
         scopes = scopes_of(info)
         usable = info.get("enabled", True) and not info.get("expired", False)
-        notify = usable and can(scopes, "user.user-notification")
+        notify = usable and can(scopes, NOTIFY_SCOPE)
         secrets = usable and can(scopes, "universe.secret")
         strings = usable and can(scopes, "notification-string")
         summary.append(
@@ -129,6 +139,8 @@ def main():
             summary.append(f"  - {name}: {', '.join(ops) if ops else '(all)'}")
         if notify and notify_key is None:
             notify_key = (label, key)
+        if notify and only_notifications(scopes) and install_key is None:
+            install_key = (label, key)
         if secrets and secret_key is None:
             secret_key = (label, key)
         if strings and string_key is None:
@@ -139,9 +151,15 @@ def main():
         summary.append("No key can send user notifications: add the User Notification API with write to one of them.")
         result = 1
     else:
-        summary.append(f"Notifications would use {notify_key[0]}.")
+        summary.append(f"{notify_key[0]} can send notifications.")
     if action == "install" and notify_key is not None:
-        if secret_key is None:
+        if install_key is None:
+            summary.append(
+                "Install saves only a key that can send notifications and do nothing else, and none of these is one. "
+                "Nothing was saved: the game keeps the key it has."
+            )
+            result = 1
+        elif secret_key is None:
             summary.append("No key can write the secrets store: add the Secrets Store API with write to one of them.")
             result = 1
         else:
@@ -156,7 +174,7 @@ def main():
                 result = 1
             else:
                 box = public.SealedBox(public.PublicKey(base64.b64decode(pk["secret"])))
-                sealed = base64.b64encode(box.encrypt(notify_key[1].encode())).decode()
+                sealed = base64.b64encode(box.encrypt(install_key[1].encode())).decode()
                 body = {"id": SECRET_ID, "secret": sealed, "key_id": pk.get("key_id"), "domain": SECRET_DOMAIN}
                 status, answer = call("POST", f"{API}/cloud/v2/universes/{universe}/secrets", key=secret_key[1], body=body)
                 if status == 409 or (status >= 400 and "exist" in json.dumps(answer).lower()):
@@ -168,7 +186,7 @@ def main():
                     )
                 if 200 <= status < 300:
                     summary.append(
-                        f"Saved {notify_key[0]} as the experience secret {SECRET_ID} of {universe} (with {secret_key[0]}), "
+                        f"Saved {install_key[0]} as the experience secret {SECRET_ID} of {universe} (with {secret_key[0]}), "
                         f"usable only for {SECRET_DOMAIN}."
                     )
                 elif status == 400 and "domain" in json.dumps(answer).lower():
@@ -257,5 +275,64 @@ def main():
     return result
 
 
+def selftest():
+    # Runs main() against a pretend Roblox and records each write. PyNaCl is pretended too: CI does not install it here.
+    import contextlib
+    import io
+    import types
+
+    send = {"name": NOTIFY_SCOPE, "operations": ["write"]}
+    read = {"name": NOTIFY_SCOPE, "operations": ["read"]}
+    store = {"name": "universe.secret", "operations": ["write"]}
+    fake = types.ModuleType("nacl")
+    fake.public = types.SimpleNamespace(
+        PublicKey=lambda raw: raw, SealedBox=lambda _: types.SimpleNamespace(encrypt=lambda raw: b"sealed:" + raw)
+    )
+    cases = [
+        # what it shows, the group key's scopes, the owner key's scopes, action, exit code, the key saved
+        ("a key that can do more is refused", [send, store], [store], "install", 1, None),
+        ("a narrow key is saved", [send], [store], "install", 0, "group"),
+        ("a narrow key with read is saved", [send, read], [store], "install", 0, "group"),
+        ("the narrow key is picked over the wide one", [send, store], [send], "install", 0, "owner"),
+        ("an unnamed scope counts as more", [send, {}], [store], "install", 1, None),
+        ("a key that only reads is not saved", [read], [store], "install", 1, None),
+        ("check passes with a wide key and writes nothing", [send, store], [store], "check", 0, None),
+    ]
+    global call
+    real_call, real_env, real_nacl = call, dict(os.environ), sys.modules.get("nacl")
+    bad = 0
+    try:
+        sys.modules["nacl"] = fake
+        os.environ.pop("GITHUB_STEP_SUMMARY", None)
+        for what, group, owner, action, want_code, want_saved in cases:
+            writes = []
+
+            def pretend(method, url, key=None, body=None):
+                if url.endswith("/introspect"):
+                    return 200, {"enabled": True, "scopes": group if body["apiKey"] == "group" else owner}
+                if method == "GET":
+                    return 200, {"secret": base64.b64encode(b"k").decode(), "key_id": "1"}
+                writes.append(base64.b64decode(body["secret"]).decode().removeprefix("sealed:"))
+                return 200, {}
+
+            call = pretend
+            os.environ.update(KEY_GROUP="group", KEY_OWNER="owner", ACTION=action, UNIVERSE_ID="1")
+            with contextlib.redirect_stdout(io.StringIO()):
+                code = main()
+            if code != want_code or writes != ([want_saved] if want_saved else []):
+                bad += 1
+                print(f"FAIL {what}: exit {code}, {len(writes)} write(s)")
+    finally:
+        call = real_call
+        os.environ.clear()
+        os.environ.update(real_env)
+        if real_nacl is None:
+            sys.modules.pop("nacl", None)
+        else:
+            sys.modules["nacl"] = real_nacl
+    print(f"notify-key selftest: {len(cases) - bad} of {len(cases)} passed")
+    return 1 if bad else 0
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(selftest() if "--selftest" in sys.argv[1:] else main())
