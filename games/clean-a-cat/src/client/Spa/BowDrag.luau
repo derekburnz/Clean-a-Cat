@@ -14,8 +14,8 @@
 --   BowDrag.dress(button, colourId)             swaps the button's look for that bow model (keeps it when missing)
 --   BowDrag.begin(button, bowId, ray, place)    picks the bow up; place(button, cframe) moves it (ScrubController's)
 --   BowDrag.move(ray)                           follows the pointer
---   BowDrag.finish(onCat) -> string?            lets go: the bow id when onCat(lastRay) says it is over the cat,
---                                               else nil and the button goes home
+--   BowDrag.finish(onCat) -> string?            lets go: the bow id when onCat(lastRay) says it is over the cat, or
+--                                               (bowEasy) the press was a tap; else nil and the button goes home
 --   BowDrag.cancel()                            puts a held bow back (a lost touch, the step ending)
 --   BowDrag.active() -> boolean
 --   BowDrag.holding() -> (string?, Vector3?)    (ownerSpectateDirt, issue 4755) the bow in the hand, as BowFit.wear
@@ -25,6 +25,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BowEasyRules = require(Shared:WaitForChild("BowEasyRules"))
 local BowRules = require(Shared:WaitForChild("BowRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
@@ -43,6 +44,8 @@ type Held = {
 	home: CFrame,
 	depth: number,
 	ray: Ray,
+	first: Vector3, -- (bowEasy) which way the press began, and
+	drift: number, -- the furthest it went from there, in radians
 	place: (BasePart, CFrame) -> (),
 }
 local held: Held? = nil
@@ -129,6 +132,8 @@ function BowDrag.begin(button: BasePart, bowId: string, ray: Ray, place: (BasePa
 		home = home,
 		depth = (home.Position - ray.Origin).Magnitude,
 		ray = ray,
+		first = ray.Direction,
+		drift = 0,
 		place = place,
 	}
 end
@@ -139,6 +144,7 @@ function BowDrag.move(ray: Ray?)
 		return
 	end
 	h.ray = ray
+	h.drift = math.max(h.drift, h.first:Angle(ray.Direction))
 	local at = BowDrag.alongRay(ray.Origin, ray.Direction, h.depth)
 	h.place(h.button, CFrame.new(at) * h.home.Rotation)
 end
@@ -160,6 +166,9 @@ function BowDrag.finish(onCat: (Ray) -> boolean): string?
 	held = nil
 	if h.button.Parent then
 		h.place(h.button, h.home) -- chosen: ScrubController hides the buttons; missed: it flies home
+	end
+	if not over and LiveFlags.isOn(BowEasyRules.FLAG) and BowEasyRules.tapped(h.drift) then
+		return h.bowId
 	end
 	return if over then h.bowId else nil
 end

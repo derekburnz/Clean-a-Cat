@@ -1,0 +1,1 @@
+- `bowEasy` (issue 5397): the bow and the photo are plain at once with no yellow mark: the bow and the camera hop, the see-through bow stays on the head, and a tap on the bow or the cat is enough. Goes live as soon as it passed on dev; read a day later whether fewer first visits end at the bow and the photo. No upload, no save change.
