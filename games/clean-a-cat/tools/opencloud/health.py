@@ -1274,22 +1274,18 @@ def read_players(api, now, since, days, say, place="", tally=None):
             word = against(*mine, *theirs).split(" ")[0]
             return "few" if word == "too" else size(mine, theirs) + ("!" if word != "no" else "")
 
-        blocks = [b for b in range(10, 26) if base + (b + 1) * hour <= whole]
-        for b in blocks:
-            spans[f"n{b}"] = (base + b * hour, base + (b + 1) * hour)
-            spans[f"o{b}"] = (base + b * hour - day, base + (b + 1) * hour - day)
-        for label, a, b in (("pre", 10, 18), ("post", 20, 23), ("dry", 23, 25)):
-            b = min(b, blocks[-1] + 1)
-            if b > a:
-                spans[f"n{label}"], spans[f"o{label}"] = (base + a * hour, base + b * hour), (base + a * hour - day, base + b * hour - day)
-        for start, end in (("brushed", "perfumed"), ("perfumed", "bow_tied"), ("brushed", "bow_tied"), ("bow_tied", "photo_taken"), ("photo_taken", "paid"), ("rinsed", "brushed"), ("scrubbed", "foamed"), ("in_tub", "paid")):
+        sides = {
+            "d28": (at("2026-12-28T12"), at("2026-12-29T00")), "d29": (at("2026-12-29T00"), at("2026-12-30T00")), "d29eve": (at("2026-12-29T18"), at("2026-12-30T00")),
+            "pre": (at("2026-12-30T05"), at("2026-12-30T15")), "off": (at("2026-12-30T15"), at("2026-12-30T18")), "calm1": (at("2026-12-30T18"), at("2026-12-30T20")),
+            "calm2": (at("2026-12-30T20"), at("2026-12-30T22")), "back": (at("2026-12-30T22"), at("2026-12-30T23")), "last": (at("2026-12-30T23"), min(whole, at("2026-12-31T01"))),
+        }
+        spans.update(sides)
+        for start, end in (("brushed", "bow_tied"), ("bow_tied", "photo_taken"), ("photo_taken", "paid"), ("rinsed", "brushed"), ("scrubbed", "foamed"), ("in_tub", "paid")):
             for who, only in (("first", first_only), ("later", later_only)):
-                say(f"- DEEP {who} {start} to {end} by hour: " + ", ".join(f"{b} " + word_for(reach(f"n{b}", "wash_v4", start, end, only), reach(f"o{b}", "wash_v4", start, end, only)) for b in blocks))
-                parts = [p for p in ("pre", "post", "dry") if f"n{p}" in spans]
-                said = [f"{p} against the day before " + word_for(reach(f"n{p}", "wash_v4", start, end, only), reach(f"o{p}", "wash_v4", start, end, only)) for p in parts]
-                said += [f"{p} against pre " + word_for(reach(f"n{p}", "wash_v4", start, end, only), reach("npre", "wash_v4", start, end, only)) for p in parts[1:]]
-                said += ["the day before, late against early " + word_for(reach("opost", "wash_v4", start, end, only), reach("opre", "wash_v4", start, end, only))]
-                say(f"- DEEP {who} {start} to {end} pooled: " + "; ".join(said))
+                held = {w: reach(w, "wash_v4", start, end, only) for w in sides}
+                say(f"- DEEP {who} {start} to {end}, how much: " + ", ".join(f"{w} " + ("none" if v[1] == 0 else "thin" if v[1] < FEW else "some" if v[1] < 5 * FEW else "enough") for w, v in held.items()))
+                for old in ("d29", "pre"):
+                    say(f"- DEEP {who} {start} to {end} against {old}: " + ", ".join(f"{w} " + word_for(held[w], held[old]) for w in sides if w != old))
         return failed
     check("Sessions since then", newest)
     check("New players", joins)
