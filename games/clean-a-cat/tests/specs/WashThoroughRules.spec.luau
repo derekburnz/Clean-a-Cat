@@ -193,6 +193,12 @@ return function()
 			end
 		)
 
+		it("keeps spots apart when asked, with fewer of them (sprayClears, issue 5404)", function()
+			local points = { Vector3.new(0, 1, 0), Vector3.new(0, 0, 0), Vector3.new(0, 0.7, 0) }
+			expect(#Rules.spread(points, 4)).to.equal(3)
+			expect(#Rules.spread(points, 4, Rules.APART)).to.equal(2)
+			expect(#Rules.spread({ Vector3.zero, Vector3.xAxis * 0.1 }, 4, Rules.APART)).to.equal(1)
+		end)
 		it("gives each place on him one side (spotsFoam, issue 5391)", function()
 			local up = Vector3.yAxis
 			expect(Rules.sideOf(Vector3.new(0.9, 0, -1), -Vector3.zAxis)).to.equal(1)
