@@ -15,6 +15,7 @@
 --     the side still to do, or it leaves that spot, or rubbing just where it points does not get the step done
 --   * (spotsFoam, issue 5391) a spot of any side is at a place where a full coat of foam has no clump, or the spot in
 --     hand has foam on it before its turn in Foam up or none left in the rinse, also while the ones beside it are done
+--   * (sprayClears, issue 5404) a place that is done in the rinse is still under foam while others of its side are not
 -- Nothing is drawn; the scenes show no window. One size: a wash is the same work at each.
 local h = ...
 
@@ -234,7 +235,7 @@ local function staged(body)
 		for _, flag in FLAGS do
 			h.flag(flag, true)
 		end
-		for _, flag in { "foamFirst", "spotsFoam", "foamCoat", "foamWrap" } do
+		for _, flag in { "foamFirst", "spotsFoam", "foamCoat", "foamWrap", "sprayClears" } do
 			h.flag(flag, false) -- each on in its own scenes only
 		end
 		UIShim.setProjecting(true)
@@ -440,13 +441,31 @@ end
 
 -- (spotsFoam) Spot by spot on real cats under the real coat, in the order they lie, each side in turn: until a spot is done
 -- it has no foam on it in Foam up and has some in the rinse, also while the spots beside it are done.
-local function ownFoamScene()
+-- `spray`: with sprayClears, and each place that is done has lost its foam while others of its side still wear theirs.
+local function ownFoamScene(spray)
+	h.flag("sprayClears", spray == true)
 	for _, flag in { "foamCoat", "foamWrap", "spotsFoam" } do
 		h.flag(flag, true)
 	end
 	local FoamCoat = UIShim.require(CLIENT .. "Effects.FoamCoat")
 	local SideSpots = UIShim.require(CLIENT .. "Spa.SideSpots")
 	local wrong, looked = {}, 0
+	local done, foamy = 0, {}
+	-- the share of a small circle on the fur round `spot` that foam lies over
+	local function cover(cat, spot)
+		local pivot = cat:GetPivot()
+		local flat = CFrame.lookAlong(pivot:PointToWorldSpace(spot.at), pivot:VectorToWorldSpace(spot.out))
+		local under = 0
+		for turn = 0, 15 do
+			local at = (flat * CFrame.Angles(0, 0, turn * math.pi / 8) * CFrame.new(if turn % 2 == 0 then 0.2 else 0.1, 0, 0)).Position
+			local on = false
+			FoamCoat.each(cat, function(_, part, place, size)
+				on = on or (part.CFrame:PointToWorldSpace(place) - at).Magnitude < size / 2
+			end)
+			under += if on then 1 / 16 else 0
+		end
+		return under
+	end
 	for _, kind in { "Cosmo", "Butterscotch", "Clockwork", "Stardust" } do
 		local cat = ReplicatedStorage.Assets:FindFirstChild(`CleanACat_Cat_{kind}_Dirty_Sit`):Clone()
 		cat:PivotTo(CFrame.new(0, 20, 0))
@@ -480,6 +499,13 @@ local function ownFoamScene()
 					local at = cat:GetPivot():PointToWorldSpace(spot.at)
 					FoamCoat.spot(cat, side, index, step == "Foam up", at)
 					advance(16)
+					if step == "rinse" and spray ~= nil and index < #sides[side] then
+						done += 1
+						local under = cover(cat, spot)
+						if under >= 0.5 then
+							table.insert(foamy, `{kind} {side}.{index} {math.floor(under * 100)}%`)
+						end
+					end
 				end
 			end
 		end
@@ -489,6 +515,9 @@ local function ownFoamScene()
 		FoamCoat.clear(cat, true)
 		FoamCoat.follow(cat, nil)
 		cat:Destroy()
+	end
+	if #foamy > done * 0.1 then
+		fail(`{#foamy} of {done} places are done in the rinse and still under foam: ({table.concat(foamy, "; ")})`)
 	end
 	if #wrong > 0 then
 		fail(`{#wrong} of {looked} places had foam before their turn or none before it was over: ({table.concat(wrong, "; ")})`)
@@ -776,6 +805,12 @@ return {
 		},
 		{ "ThoroughSpots", staged(spotsScene) },
 		{ "ThoroughOwnFoam", staged(ownFoamScene) },
+		{
+			"ThoroughSpray",
+			staged(function()
+				ownFoamScene(true)
+			end),
+		},
 		{ "ThoroughSides", sidesScene("Cosmo") },
 		{ "ThoroughSidesWide", sidesScene("Butterscotch") },
 		{ "ThoroughPoint", pointScene("Cosmo") },

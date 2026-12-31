@@ -78,6 +78,9 @@ FoamCoat.AREA = "LatherArea" -- "Cap", "Tuft", "LegL", ... on the same Models
 FoamCoat.PUFFS = 14 -- ScrubController's LATHER.count: the puffs that fill the Foam up bar
 FoamCoat.PUFF_NAME = "^PH_Suds%d+$"
 FoamCoat.ON_NEAR = 0.15 -- (follow) studs from a clump's edge to a spot it counts as lying on
+-- (switch sprayClears, issue 5404) In the rinse a clump goes with the first of its spots that is done, not the last, so
+-- the water always takes the foam where it hits. A spot still to do keeps its nearest clump.
+FoamCoat.SPRAY_FLAG = "sprayClears"
 FoamCoat.OFF_NEAR = 0.02 -- (clearOf) of the cat's width: a place this near an ear or a prop is on it
 -- Spacing between clumps, as a share of the cat's width, by device tier; a clump is SOFT_ROUND times that across, so
 -- neighbours overlap into lumps. SOFT_KEEP of the grid gets a clump, so a few gaps show fur.
@@ -208,6 +211,8 @@ type Spot = {
 	shown: boolean,
 	side: number?, -- (follow) the side of the cat it is on
 	keys: { string }?, -- and the spots of that side it goes with
+	over: { string }?, -- (sprayClears) the spots of any side it lies right on
+	holds: { string }, -- and the ones of its own side it is the nearest clump of
 }
 type Coat = {
 	spots: { Spot },
@@ -467,6 +472,7 @@ local function cheeks(
 					balls = { { at = CFrame.new(here), size = r * 2 } },
 					parts = {},
 					shown = false,
+					holds = {},
 				})
 			end
 		end
@@ -601,8 +607,14 @@ local function layout(cat: Model): { Spot }
 						local at = here + side * r * 0.7 + axis * r * 0.45
 						table.insert(balls, { at = CFrame.new(at), size = small * 2 })
 					end
-					local spot: Spot =
-						{ slab = slab, order = order, balls = balls, parts = {}, shown = false }
+					local spot: Spot = {
+						slab = slab,
+						order = order,
+						balls = balls,
+						parts = {},
+						shown = false,
+						holds = {},
+					}
 					table.insert(spots, spot)
 				end
 			end
@@ -765,8 +777,14 @@ local function wrapSpots(puffs: { FoamWrap.Puff }, carrierParts: { BasePart }): 
 		if lump then
 			table.insert(balls, { at = CFrame.new(lump.at), size = lump.r * 2 })
 		end
-		local spot: Spot =
-			{ slab = part, order = puff.order, balls = balls, parts = {}, shown = false }
+		local spot: Spot = {
+			slab = part,
+			order = puff.order,
+			balls = balls,
+			parts = {},
+			shown = false,
+			holds = {},
+		}
 		table.insert(spots, spot)
 	end
 	return spots
@@ -1102,11 +1120,26 @@ local function assign(coat: Coat, side: number, places: { WashThoroughRules.Spot
 		if keys and not table.find(keys, `{side}_{index}`) then
 			table.insert(keys, `{side}_{index}`)
 		end
+		table.insert(spot.holds, `{side}_{index}`)
 	end
 end
 
--- (follow) In Foam up a clump comes on once all its spots are done, in the rinse it goes once all are: the ones nearest
--- `from` first.
+-- (sprayClears) The spots a clump lies right on, those of the sides beside its own too.
+local function overOf(spot: Spot, follow: Follow, pivot: CFrame): { string }
+	local at = pivot:PointToObjectSpace(spotAt(spot))
+	local out: { string } = {}
+	for side, places in follow.sides do
+		for index, place in places do
+			if (place.at - at).Magnitude < spot.balls[1].size / 2 + FoamCoat.ON_NEAR then
+				table.insert(out, `{side}_{index}`)
+			end
+		end
+	end
+	return out
+end
+
+-- (follow) In Foam up a clump comes on once all its spots are done, in the rinse it goes once all are, or
+-- (sprayClears) once one it lies on is: the ones nearest `from` first.
 local function sync(cat: Model, coat: Coat, follow: Follow, from: Vector3)
 	local pivot = cat:GetPivot()
 	local fresh: { [number]: boolean } = {}
@@ -1121,6 +1154,7 @@ local function sync(cat: Model, coat: Coat, follow: Follow, from: Vector3)
 	for side in fresh do
 		assign(coat, side, follow.sides[side], pivot)
 	end
+	local clears = follow.rinse and LiveFlags.isOn(FoamCoat.SPRAY_FLAG)
 	local change: { Spot } = {}
 	local gaps: { [Spot]: number } = {}
 	for _, spot in coat.spots do
@@ -1131,7 +1165,19 @@ local function sync(cat: Model, coat: Coat, follow: Follow, from: Vector3)
 				on += 1
 			end
 		end
-		local want = on > 0 and (follow.rinse or on == #keys)
+		local want = on > 0 and (on == #keys or (follow.rinse and not clears))
+		if clears and want then
+			local over: { string } = spot.over or overOf(spot, follow, pivot)
+			spot.over = over
+			for _, key in over do
+				want = want and follow.on[key] == true
+			end
+		end
+		if clears and not want then
+			for _, key in spot.holds do
+				want = want or follow.on[key] == true
+			end
+		end
 		if want ~= spot.shown then
 			table.insert(change, spot)
 			gaps[spot] = (spotAt(spot) - from).Magnitude
