@@ -17,7 +17,7 @@
 --   Telemetry.onEvent / onOnboarding / onEconomy / onHook(fn)  FunnelService and BadgeService hear what the game logs
 --
 -- (switch countQueue, issue 5415) What goes to Roblox waits in one queue that stays under Roblox's limit for a server
--- (CountQueueRules): funnel steps first and in order, then the rest. A player's own go out as they leave. Listeners
+-- (CountQueueRules): funnel steps first and in order, then the rest. A player's own go out as they leave, how the visit ended before all else. Listeners
 -- (onEvent and the like) still hear everything at once. Telemetry.onLost(fn) hears of each count that never went out.
 --
 -- Every call is wrapped in pcall: analytics must never break gameplay. A wrong call (a bad name, a 4th field)
@@ -175,9 +175,7 @@ local function sendLast(player: Player?)
 	local room = CountQueueRules.room(sentAt, os.clock(), #Players:GetPlayers(), true)
 	local last = take(funnelSteps, player)
 	local rest = take(others, player)
-	for i = #rest, 1, -1 do -- newest first: how the visit ended is worth more than what came before
-		table.insert(last, rest[i])
-	end
+	table.move(rest, 1, #rest, #last + 1, last)
 	for i, entry in last do
 		if i <= room then
 			sendWaiting(entry)
@@ -548,9 +546,15 @@ function Telemetry.event(player: Player, name: string, value: number?, fields: {
 	if CountQueueRules.UNREAD[name] and LiveFlags.isOn(CountQueueRules.FLAG) then
 		return
 	end
-	send(player, `event {name}`, false, function()
+	local what = `event {name}`
+	local function log()
 		AnalyticsService:LogCustomEvent(player, name, value or 1, custom)
-	end)
+	end
+	if CountQueueRules.AT_ONCE[name] then
+		sendWaiting({ player = player, what = what, fn = log })
+	else
+		send(player, what, false, log)
+	end
 end
 
 type EconomyListener = (

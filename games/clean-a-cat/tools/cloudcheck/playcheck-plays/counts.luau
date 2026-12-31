@@ -1,16 +1,19 @@
 --!nocheck
 -- counts (issue 5415, switch countQueue): six new players fill a fresh server and rush through the box, their washes and
 -- the first quests. Roblox takes 120 counts a minute and 20 more a player: no minute may hold more. Every count the game
--- made must still arrive, each player's funnel steps in order, and a player who leaves takes none with them.
+-- made must still arrive, each player's funnel steps in order. Three leave in the middle of the rush with counts still
+-- waiting: how their visit ended must arrive all the same, and what did not fit is counted as lost.
 local Play = {
 	issue = 5415,
-	about = "a full server of new players stays under Roblox's limit for our counts, and none is lost",
+	about = "a full server of new players stays under Roblox's limit for our counts, and none who stay lose any",
 	seconds = 25,
 	selftest = {
 		{ off = { "countQueue" }, want = { "Roblox would refuse counts" } },
 	},
 }
 local PLAYERS = 6
+local EARLY = { [4] = 20, [5] = 45, [6] = 90 } -- who leaves in the rush, and after how many seconds
+local ENDS = { "quit_point", "quit_when", "leave_where", "session_end" }
 local RUSH = 150 -- seconds they play
 
 function Play.run()
@@ -133,15 +136,24 @@ function Play.run()
 		done += 1
 	end
 	for index = 1, PLAYERS do
-		task.spawn(play, index)
+		local thread = task.spawn(play, index)
+		if EARLY[index] then
+			task.delay(EARLY[index], function()
+				task.cancel(thread)
+				bots[index]:leave(index % 2 == 0)
+				done += 1
+			end)
+		end
 	end
 	while done < PLAYERS do
 		task.wait(1)
 	end
 	task.wait(420) -- the queue empties
 	for index = 1, PLAYERS do
-		bots[index]:leave(index % 2 == 0)
-		task.wait(1)
+		if not EARLY[index] then
+			bots[index]:leave(index % 2 == 0)
+			task.wait(1)
+		end
 	end
 	task.wait(3)
 	looking = false
@@ -150,26 +162,32 @@ function Play.run()
 	if over > 0 then
 		fail("Roblox would refuse counts", `{over} too many in one minute`)
 	end
+	local missing, lost = 0, 0 -- of those who left in the rush
 	for key, n in asked do
-		if arrived[key] ~= n then
+		local early = EARLY[tonumber(string.match(key, "^New(%d)"))] ~= nil
+		if early then
+			missing += n - (arrived[key] or 0)
+		elseif arrived[key] ~= n then
 			fail("a count never arrived", key, `made {n}, arrived {arrived[key] or 0}`)
 		end
 	end
 	for index = 1, PLAYERS do
-		for _, name in { "quit_point", "session_end" } do
+		for _, name in ENDS do
 			if not arrived[`New{index} {name}`] then
 				fail("how a visit ended never arrived", `New{index}`, name)
 			end
 		end
 	end
 	for _, entry in Server.store(Tally.STORE) do
-		for row in entry.counts do
-			if string.match(row, "^" .. Rules.LOST) then
-				fail("the queue lost a count", row)
-			end
+		for row, n in entry.counts do
+			lost += if string.match(row, "^" .. Rules.LOST) then n else 0
 		end
 	end
-	atLeast("washes", PLAYERS * 2)
+	log(`left in the rush: {missing} events not sent, {lost} counts lost in all`)
+	if lost < missing then
+		fail("a lost count is not in our store", `{missing} missing, {lost} counted`)
+	end
+	atLeast("washes", PLAYERS)
 	atLeast("counts", 600)
 end
 

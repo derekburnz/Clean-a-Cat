@@ -8,8 +8,8 @@ local CountQueueRules = {}
 CountQueueRules.FLAG = "countQueue"
 CountQueueRules.WINDOW = 60 -- seconds Roblox counts over
 CountQueueRules.TICK = 0.5 -- seconds between looks at the queue
-CountQueueRules.SHARE = 0.85 -- of Roblox's limit, for players who are here
-CountQueueRules.LEAVE_SHARE = 0.95 -- for one who leaves: what is not sent then never is
+CountQueueRules.SHARE = 0.8 -- of Roblox's limit, for players who are here
+CountQueueRules.LEAVE_SHARE = 0.9 -- for one who leaves: what is not sent then never is. The rest is for AT_ONCE
 CountQueueRules.MAX_WAITING = 2000 -- counts held; past it the oldest one that is no funnel step goes
 CountQueueRules.LOST = "counts_lost" -- (EventTallyRules) one for each count the queue could not send
 
@@ -21,6 +21,17 @@ local unread: { [string]: boolean } = {
 	wash_stars = true,
 }
 CountQueueRules.UNREAD = table.freeze(unread)
+
+-- How a visit ended: made as the player leaves, a few each, and never made to wait behind what else they did.
+local atOnce: { [string]: boolean } = {
+	build_wait = true,
+	leave_where = true,
+	quit_point = true,
+	quit_when = true,
+	return_who = true,
+	session_end = true,
+}
+CountQueueRules.AT_ONCE = table.freeze(atOnce)
 
 function CountQueueRules.limit(players: number): number
 	return 120 + 20 * players
