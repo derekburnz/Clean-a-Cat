@@ -108,7 +108,7 @@ local function questWay(): (RecapHireRules.Way?, number?)
 	)
 	if way == RecapHireRules.SHAMPOO then
 		if not RecapHireRules.canBuy(attribute, LiveFlags.isOn) then
-			return nil
+			return nil, nil
 		end
 		return way,
 			RecapHireRules.price(
