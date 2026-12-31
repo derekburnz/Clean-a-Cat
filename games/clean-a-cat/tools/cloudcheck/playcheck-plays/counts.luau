@@ -180,7 +180,12 @@ function Play.run()
 	end
 	for _, entry in Server.store(Tally.STORE) do
 		for row, n in entry.counts do
-			lost += if string.match(row, "^" .. Rules.LOST) then n else 0
+			if string.match(row, "^" .. Rules.LOST) then
+				lost += n
+				if not string.match(row, "^counts_lost|%l+_[%w_]+|left||$") then
+					fail("a lost count does not say what it was", row)
+				end
+			end
 		end
 	end
 	log(`left in the rush: {missing} events not sent, {lost} counts lost in all`)

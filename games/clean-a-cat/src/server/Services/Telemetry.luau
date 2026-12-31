@@ -120,15 +120,17 @@ local others: { Waiting } = {}
 local sentAt: { number } = {} -- os.clock() of each count sent in the last minute
 local leaving: { [Player]: boolean } = {}
 local closing = false
-local lostListeners: { () -> () } = {}
+local lostListeners: { (name: string, why: string) -> () } = {}
 
-function Telemetry.onLost(fn: () -> ())
+-- fn(name, why): the funnel, event or sku that was lost ("funnel_wash_v4"), because the player "left" or it was "full".
+function Telemetry.onLost(fn: (name: string, why: string) -> ())
 	table.insert(lostListeners, fn)
 end
 
-local function lose()
+local function lose(entry: Waiting, why: string)
+	local name = string.gsub(entry.what, " ", "_")
 	for _, fn in lostListeners do
-		task.spawn(fn)
+		task.spawn(fn, name, why)
 	end
 end
 
@@ -180,7 +182,7 @@ local function sendLast(player: Player?)
 		if i <= room then
 			sendWaiting(entry)
 		else
-			lose()
+			lose(entry, "left")
 		end
 	end
 end
@@ -197,8 +199,10 @@ local function send(player: Player, what: string, isFunnel: boolean, fn: () -> (
 	if closing or leaving[player] or player.Parent == nil then
 		task.defer(sendLast, player) -- once every service has said its last about them
 	elseif #funnelSteps + #others > CountQueueRules.MAX_WAITING then
-		table.remove(if #others > 0 then others else funnelSteps, 1)
-		lose()
+		local oldest = table.remove(if #others > 0 then others else funnelSteps, 1)
+		if oldest then
+			lose(oldest, "full")
+		end
 	end
 end
 
