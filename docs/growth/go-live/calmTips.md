@@ -1,0 +1,1 @@
+- `calmTips` (issue 5341): no yellow dot, glow, outline or arrow in any wash step, and the how to play finger only after 5 seconds with no progress. Needs nothing. No save change. Derek asked for it on live at once: on with the push that carries it, then `dryPatches` and `washThorough` back on, which were turned off in live on 2026-12-30 only for their yellow dot.

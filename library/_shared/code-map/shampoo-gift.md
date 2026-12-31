@@ -1,0 +1,1 @@
+- Bubble Shampoo from a gift turns on by itself on the Main Quest "Use Bubble Shampoo" (switch `shampooGift`, issue 5353): `src/server/Services/SupplyService.luau` (`giftOn`), `src/shared/ShampooOnRules.luau` (`GIFT_FLAG`). Proved by the play `tools/cloudcheck/playcheck-plays/shampooGift.luau`.

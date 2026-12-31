@@ -110,8 +110,9 @@ export const LIMITS = {
   sideShare: 0.1,
 };
 
-// (issue 5166) What Roblox writes on a new TextLabel, TextButton and TextBox until a script sets Text
-const UNWRITTEN = new Set(['Label', 'Button', 'TextBox']);
+// (issue 5166) What Roblox writes on a new TextLabel, TextButton and TextBox until a script sets Text. Each class
+// against its own word: a cat is called Button, and that name on a TextLabel was written.
+const UNWRITTEN = { TextLabel: 'Label', TextButton: 'Button', TextBox: 'TextBox' };
 
 // gate: fails the run when new; warn: in the report only
 const GATED = new Set(['centre', 'corners', 'closecoins', 'tap', 'text', 'offscreen', 'topbar', 'notch', 'fonts', 'jitter', 'error', 'tiles', 'strokeclip', 'darkstroke', 'cut', 'coverpic', 'unwritten']);
@@ -373,7 +374,7 @@ export function checkScene(profile, scene) {
     if (node.press && (node.w < tapMin - LIMITS.tapSlack || node.h < tapMin - LIMITS.tapSlack)) {
       add('tap', node, `${px(node.w)} x ${px(node.h)} px, needs ${tapMin}${label(node)}`);
     }
-    if (UNWRITTEN.has(node.text)) {
+    if (node.text !== undefined && node.text === UNWRITTEN[node.class]) {
       add('unwritten', node, `shows Roblox's own default word "${node.text}": nothing was ever written on it (an empty one needs Text = "")`);
     }
     if (node.text !== undefined && node.ts < LIMITS.text - LIMITS.textSlack) {
@@ -566,6 +567,13 @@ export function checkScene(profile, scene) {
       ({ node }) => WINDOW_PART.test(node.path) && (node.press || (node.text !== undefined && node.text.trim() !== '')),
     );
     const byPath = new Map(scene.nodes.map((n) => [n.path, n]));
+    // whether a solid piece drawn after `node`, and not part of it, lies over all of `box`
+    const sheeted = (node, at, box) =>
+      scene.nodes.some((n, i) => {
+        if (i <= at || n.bgT === undefined || n.bgT > 0.05 || n.path.startsWith(node.path + '/')) return false;
+        const r = visibleRect(n);
+        return r && r.x1 <= box.x1 && r.y1 <= box.y1 && r.x2 >= box.x2 && r.y2 >= box.y2;
+      });
     // whether an opaque ancestor of `node`, inside the window, is drawn over the picture and lies over all of `box`
     const onPanel = (node, picNode, picAt, box) => {
       let path = node.path;
@@ -601,6 +609,8 @@ export function checkScene(profile, scene) {
         const r = c ? intersect(drawn, { x1: c[0], y1: c[1], x2: c[2], y2: c[3] }) : drawn;
         if (!r) continue;
         const both = intersect(r, pic.rect);
+        // (issue 5382) both lie under a solid panel drawn after them (Fuse all's sheet over the Pets list): not seen
+        if (both && sheeted(cover.node, ci, both)) continue;
         // a word on a solid panel that already lies over the picture (a card that pops up over a map) hides nothing
         // the panel does not (issue 2398: the town map's Go on the picked place's card over the other pins)
         if (both && onPanel(cover.node, pic.node, at, both)) continue;
@@ -640,14 +650,24 @@ export function checkScene(profile, scene) {
   // Issue 2317 ("menus are a little off center on a phone"): a window's card sits in the middle of the screen across
   const cardShown = shown.filter(({ node }) => /^HUD\/Root\/[^/]+\/Holder\/Card$/.test(node.path));
   for (const { node } of cardShown) {
-    const off = node.x + node.w / 2 - W / 2;
-    if (Math.abs(off) > LIMITS.centre) add('centre', node, `the window's middle is ${px(off)} px from the screen's middle`);
+    // (issue 5340) a window that stands beside Roblox's menu buttons, at the top of the screen, fills the free room there:
+    // its middle is that room's, and it may start in the top bar's row. The topbar check still keeps what is in it clear
+    const side = profile.sideInset || 0;
+    // (issue 5382) one with a short list is lower than the bar, in the middle of the same room
+    const roomMiddle = (LIMITS.topbarLeft + side + W - side) / 2;
+    const beside =
+      node.y >= 0 &&
+      node.x >= LIMITS.topbarLeft + side &&
+      (node.y < profile.inset || Math.abs(node.x + node.w / 2 - roomMiddle) <= LIMITS.centre);
+    const middle = beside ? roomMiddle : W / 2;
+    const off = node.x + node.w / 2 - middle;
+    if (Math.abs(off) > LIMITS.centre) add('centre', node, `the window's middle is ${px(off)} px from the ${beside ? "free room's" : "screen's"} middle`);
     // Issue 2483 (Studio look check on dev, 667 x 375: Shop, Build, Cats and Looks ran off the bottom): the
     // card itself, outline and all, stays between Roblox's top bar and the screen's bottom. The offscreen check sees
     // only words and buttons, so a card whose last row was cut passed it.
     const below = node.y + node.h - H;
     if (below > LIMITS.cardfit) add('cardfit', node, `the window runs ${px(below)} px past the screen's bottom`);
-    const under = profile.inset - node.y;
+    const under = beside ? 0 : profile.inset - node.y;
     if (under > LIMITS.cardfit) add('cardfit', node, `the window starts ${px(under)} px up under Roblox's top bar`);
   }
 

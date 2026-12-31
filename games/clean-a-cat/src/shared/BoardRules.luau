@@ -205,11 +205,15 @@ function BoardRules.clean(raw: unknown): Board
 			end
 		end
 	end
-	-- newest first; one day's entries keep the order they came in
+	-- newest first; on one day an event (it has a last day) stands over that day's other news (issue 5382: the First
+	-- Update under a fix of the same day), and the rest keep the order they came in
 	table.sort(board.news, function(a: News, b: News): boolean
 		local dayA, dayB = BoardRules.dayOf(a.date) :: number, BoardRules.dayOf(b.date) :: number
 		if dayA ~= dayB then
 			return dayA > dayB
+		end
+		if (a.last ~= nil) ~= (b.last ~= nil) then
+			return a.last ~= nil
 		end
 		return order[a] < order[b]
 	end)

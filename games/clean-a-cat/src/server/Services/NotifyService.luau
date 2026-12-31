@@ -597,17 +597,21 @@ local function endDaily(player: Player)
 		map:RemoveAsync(key)
 	end)
 	local entry = if ok then ComeBackRules.clean(raw) else nil
-	local said = if entry then entry.said else nil
-	if entry == nil or said == nil or not LiveFlags.isOn(AwayRules.FLAG) then
+	if entry == nil or entry.said == nil or not LiveFlags.isOn(AwayRules.FLAG) then
 		return -- with awayCoins off nothing shows what the helpers paid
 	end
 	local paid = false
 	for _ = 1, PAID_SECONDS do -- looked at each second: a gift taken at once waits no more
 		local coins = player:GetAttribute(AwayRules.ATTRIBUTE)
-		local waits = player:GetAttribute(CheckinRules.READY_ATTRIBUTE)
-		entry.gift = if type(waits) == "number" then waits else nil
-		paid = (type(coins) == "number" and NotifyRules.coinsText(coins) == said)
-			or ComeBackRules.giftText(entry, LiveFlags.isOn) == said
+		local ready = player:GetAttribute(CheckinRules.READY_ATTRIBUTE)
+		local days = player:GetAttribute(CheckinRules.DAYS_ATTRIBUTE)
+		paid = ComeBackRules.keeps(
+			entry,
+			if type(coins) == "number" then coins else nil,
+			if type(ready) == "number" then ready else nil,
+			if type(days) == "number" then days else 0,
+			LiveFlags.isOn
+		)
 		if paid or player.Parent ~= Players then
 			break
 		end

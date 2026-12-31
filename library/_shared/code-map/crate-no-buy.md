@@ -1,0 +1,1 @@
+- `crateNoBuy` (issue 5338): no Robux crates in the Crates menu. `src/shared/CrateViewRules.luau` (sellsHere), read by `src/client/Controllers/CrateShelfController.luau` and `CrateWindowController.luau`, gate scenes `tools/cloudcheck/uigate-scenes/CrateNoBuy.luau`.

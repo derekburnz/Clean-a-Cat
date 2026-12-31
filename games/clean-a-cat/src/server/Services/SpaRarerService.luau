@@ -19,7 +19,7 @@ local SpaRarerService = {}
 
 local levels: { [Player]: number } = {} -- the Spa Level last seen
 local owed: { [Player]: boolean } = {} -- the next customer brings the Legendary
-local given: { [Player]: boolean } = {} -- it came this visit to the game: never a second
+local given: { [Player]: boolean } = {} -- it came this visit to the game: no second, unless it left unwashed (left)
 
 local function owe(player: Player)
 	if not given[player] then
@@ -89,6 +89,21 @@ function SpaRarerService.paid(player: Player, kind: string)
 	if player:GetAttribute(SpaRarerRules.ATTRIBUTE) == kind then
 		player:SetAttribute(SpaRarerRules.ATTRIBUTE, nil)
 	end
+end
+
+-- A cat of `kind` left unwashed. The promised one is owed again a little later (issue 5351): the player may have been
+-- in a menu the whole time it stood there.
+function SpaRarerService.left(player: Player, kind: string)
+	if player:GetAttribute(SpaRarerRules.ATTRIBUTE) ~= kind then
+		return
+	end
+	player:SetAttribute(SpaRarerRules.ATTRIBUTE, nil)
+	given[player] = nil
+	task.delay(SpaRarerRules.AGAIN_SECONDS, function()
+		if player.Parent == Players then
+			owe(player)
+		end
+	end)
 end
 
 -- Whether a cat of `kind` is the scripted one: helpers leave it to the player.

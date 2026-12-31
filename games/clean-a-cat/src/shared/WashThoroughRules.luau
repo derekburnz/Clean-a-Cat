@@ -25,6 +25,7 @@
 -- minutes (Derek 2026-12-29: "worry more about fully fixing funnel drop offs"). The server says which with CatReady.
 -- Pure: ScrubController and Spa/SideSpots read the world; tests/specs/WashThoroughRules.spec.luau covers this and the gate scene ThoroughWash washes real cats.
 local FaceFrontRules = require(script.Parent:WaitForChild("FaceFrontRules"))
+local PopupHoldRules = require(script.Parent:WaitForChild("PopupHoldRules"))
 
 local WashThoroughRules = {}
 
@@ -39,6 +40,10 @@ WashThoroughRules.TURN = math.pi / 2 -- radians from one side to the next
 -- by the Sponge's level (1 to 3)
 WashThoroughRules.SCRUB_TIMES = table.freeze({ 1.5, 1.1, 0.9 }) :: { number }
 WashThoroughRules.FOAM_STUDS = table.freeze({ 2.6, 1.5, 0.55 }) :: { number } -- of rubbing a spot takes
+-- (switch foamFirst, issue 5331) the same in a save's first visit: a little more new players left in Foam up once the
+-- line above went from these numbers to its own
+WashThoroughRules.FIRST_FLAG = "foamFirst"
+WashThoroughRules.FOAM_STUDS_FIRST = table.freeze({ 1.6, 1.05, 0.55 }) :: { number }
 WashThoroughRules.SCRUB_FULL = 0.95 -- share of the mud at which the scrub's bar is full
 WashThoroughRules.RINSE_SOAK = 0.14 -- seconds of water a spot's foam takes with the starter Shower
 -- Studs round the finger that the foam and the water reach. Their own numbers, not the sponge's radius: at the best
@@ -55,6 +60,11 @@ WashThoroughRules.STEP_MOST = 0.5 -- seconds one step of work counts for at most
 -- A hand that stays within `near` studs for more than `after` seconds is holding one spot, also while he turns under it:
 -- its work and its time count `share`.
 WashThoroughRules.STAY = table.freeze({ near = 0.6, after = 0.8, share = 0.2 })
+-- (switch foamPoint, issue 5390) The show-how finger plays on the bare spot alone: its motion fits a box this many
+-- studs wide round it, in place of the whole cat's, so all of it stays where work counts for that spot.
+WashThoroughRules.POINT_FLAG = "foamPoint"
+WashThoroughRules.POINT_BOX = 1.1
+WashThoroughRules.FOAM_FLAG = "spotsFoam" -- (issue 5391) no spot on his face, ears or what he wears, where no foam is drawn (SideSpots)
 WashThoroughRules.SHOW_AFTER = 2 -- seconds with a finger down and nothing done before the dot shows
 
 -- One spot: where it is on the cat, from his pivot in his own axes, and how much of its work is done, 0 to 1.
@@ -67,6 +77,7 @@ export type State = {
 	at: number, -- os.clock() of the last work that counted
 	from: Vector3?, -- where the hand came to stay, on the cat, and the seconds it has been there
 	stay: number,
+	aim: number?, -- (foamPoint) the spot the finger points at, kept until work counts again
 }
 
 -- On for this cat? Only when the server says it is past the first ones (`long`), and with the bars (washMeter) that the
@@ -91,6 +102,19 @@ function WashThoroughRules.timesOf(list: { number }, level: number): number
 	return list[math.clamp(level, 1, #list)]
 end
 
+-- Studs of rubbing a spot takes in Foam up. `visits`: the player's Visits attribute, 1 in the save's first visit.
+function WashThoroughRules.foamStuds(
+	isOn: (flag: string) -> boolean,
+	visits: unknown,
+	level: number
+): number
+	local first = isOn(WashThoroughRules.FIRST_FLAG) and PopupHoldRules.firstSession(visits)
+	return WashThoroughRules.timesOf(
+		if first then WashThoroughRules.FOAM_STUDS_FIRST else WashThoroughRules.FOAM_STUDS,
+		level
+	)
+end
+
 -- Studs the water reaches with a Shower that rinses `times` as fast as the starter one.
 function WashThoroughRules.rinseReach(times: number): number
 	return math.clamp(
@@ -101,7 +125,7 @@ function WashThoroughRules.rinseReach(times: number): number
 end
 
 function WashThoroughRules.newState(now: number): State
-	return { side = 1, sides = {}, miss = 0, effort = 0, at = now, from = nil, stay = 0 }
+	return { side = 1, sides = {}, miss = 0, effort = 0, at = now, from = nil, stay = 0, aim = nil }
 end
 
 -- The rinse of what Foam up put on: the same sides and spots, none done, from the front again.
@@ -173,6 +197,18 @@ function WashThoroughRules.nearest(state: State, point: Vector3): (number?, numb
 	return best, gap
 end
 
+-- (foamPoint) The spot the finger points at: the nearest to `point` still to do, and the same one until work counts
+-- again, so it does not hop between two while a hand rubs beside them.
+function WashThoroughRules.aim(state: State, point: Vector3): number?
+	local index = state.aim
+	local spot: Spot? = if index then current(state)[index] else nil
+	if spot == nil or spot.done >= 1 then
+		index = WashThoroughRules.nearest(state, point)
+		state.aim = index
+	end
+	return index
+end
+
 -- `amount` of work (studs or seconds), done in `seconds`, at `point`, where a spot takes `need`: every spot within
 -- `reach` gets it (more, and further, once the side has had more than `limit.grace`). Returns the spots it counted for; none when it reached no spot still to do.
 function WashThoroughRules.work(
@@ -212,6 +248,7 @@ function WashThoroughRules.work(
 		state.miss += amount
 		return worked
 	end
+	state.aim = nil
 	state.miss = if held then state.miss + amount else 0 -- held: the dot shows where to go
 	for at, spot in spots do
 		if spot.done < 1 and (spot.at - point).Magnitude <= far then
@@ -244,7 +281,7 @@ end
 
 -- On to the next side. False when that was the last one: the step is over.
 function WashThoroughRules.next(state: State): boolean
-	state.miss, state.effort, state.from = 0, 0, nil
+	state.miss, state.effort, state.from, state.aim = 0, 0, nil, nil
 	if state.side >= WashThoroughRules.SIDES then
 		return false
 	end

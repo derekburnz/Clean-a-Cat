@@ -1,8 +1,8 @@
 --!nocheck
 -- SpecialRuby (issue 5219, switch specialRuby): Special is ruby red, not a second purple beside Epic. Rings: the
 -- counter's round face, the gem and the pill of all six rarities side by side; fails when Special's hue is within 60
--- degrees of Epic's. Queue: an Epic, a Legendary and a special visitor's cat in "Who's next?". Index: the Special
--- block; both fail when a Special outline is still lilac, or the gold a Legendary has.
+-- degrees of Epic's. Index: the Special block;
+-- fails when a Special outline is still lilac, or the gold a Legendary has.
 local h = ...
 
 local UI = "StarterPlayer.StarterPlayerScripts.Client.UI."
@@ -29,7 +29,7 @@ local function hueApart(a, b)
 end
 
 local function wantRuby(where, edge)
-	local bright = BrightRow.of(Kit.SPECIAL_RUBY).rim -- (indexBright, queueBright) the ruby's own darker rim
+	local bright = BrightRow.of(Kit.SPECIAL_RUBY).rim -- (indexBright) the ruby's own darker rim
 	if edge == nil or (edge.Color ~= Kit.SPECIAL_RUBY and edge.Color:ToHex() ~= bright:ToHex()) then
 		error(`{where}: a Special outline is not the ruby`)
 	end
@@ -64,24 +64,6 @@ local function rings()
 	end
 end
 
-local function queue()
-	h.hud(true)
-	h.flag("specialRuby", true)
-	h.flag("queueWindow", true)
-	local QueueViewRules = h.UIShim.require("ReplicatedStorage.Shared.QueueViewRules")
-	local cards = QueueViewRules.cards(
-		{ "LilacCloud", "Starcoat", "Bathtile" },
-		h.indexEntries(),
-		{}
-	)
-	h.UI.setQueue(cards, QueueViewRules.headline(cards, 1), {})
-	h.UI.open("Queue")
-	wantRuby(
-		"SpecialRubyQueue",
-		gui():FindFirstChild("Customer3", true):FindFirstChildOfClass("UIStroke")
-	)
-end
-
 local function index()
 	h.hud(true)
 	for _, name in
@@ -110,7 +92,6 @@ end
 return {
 	scenes = {
 		{ "SpecialRubyRings", rings },
-		{ "SpecialRubyQueue", queue },
 		{ "SpecialRubyIndex", index },
 	},
 	close = function()

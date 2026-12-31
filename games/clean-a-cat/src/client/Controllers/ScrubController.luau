@@ -2173,7 +2173,7 @@ end
 -- Outlines the paw to press next (Design-Agent), or nothing.
 local function ringPaw(v: Visit, paw: Paw?)
 	local ring = v.ring
-	if paw == nil then
+	if paw == nil or LiveFlags.isOn("calmTips") then
 		if ring then
 			ring.Enabled = false
 		end
@@ -2463,7 +2463,7 @@ local function makeMarks(v: Visit, cat: Cat)
 		local spread = 0
 		local first: BasePart? = nil
 		-- (clawOne) only the next claw to trim glows: the first long claw of the paw the camera is on
-		local one = LiveFlags.isOn(ClawSnipRules.ONE_FLAG)
+		local one = LiveFlags.isOn(ClawSnipRules.ONE_FLAG) or LiveFlags.isOn("calmTips")
 		local nextIndex: number? = nil
 		if one and paw == onPaw then
 			for index in paw.claws do
@@ -2479,7 +2479,7 @@ local function makeMarks(v: Visit, cat: Cat)
 				dropGlow(paw, index)
 				continue
 			end
-			if LiveFlags.isOn("clawParts") then
+			if LiveFlags.isOn("clawParts") or LiveFlags.isOn("calmTips") then
 				dropGlow(paw, index) -- (issue 4598) Effects/ClawGlow's part marks the next claw: no adornment
 				continue
 			end
@@ -3675,7 +3675,11 @@ function ScrubController.thoroughLather(v: Visit, cat: Cat, point: Vector3, trav
 		work,
 		pivot:PointToObjectSpace(point),
 		math.min(travel, ScrubRules.MAX_RUB_PER_STEP),
-		Rules.timesOf(Rules.FOAM_STUDS, ScrubController.spongeLevel()),
+		Rules.foamStuds(
+			LiveFlags.isOn,
+			Players.LocalPlayer:GetAttribute("Visits"), -- StarterRules.VISITS_ATTRIBUTE
+			ScrubController.spongeLevel()
+		),
 		Rules.timesOf(Rules.FOAM_REACH, ScrubController.spongeLevel()),
 		Rules.FOAM_MISS,
 		seconds
@@ -4337,11 +4341,15 @@ function ScrubController.hintSpot(): (Vector3?, CFrame?, Vector3?)
 	if work and work.sides[work.side] and (step == "lather" or step == "rinse") then
 		-- (washThorough) the next spot of this side still to do, itself: moved off his face it hung in the air beside him
 		local pivot = cat.model:GetPivot()
-		local index = require(Shared:WaitForChild("WashThoroughRules")).nearest(
-			work,
-			pivot:PointToObjectSpace(lastHit or pivot.Position)
-		)
-		if index then
+		local Rules = require(Shared:WaitForChild("WashThoroughRules"))
+		local from = pivot:PointToObjectSpace(lastHit or pivot.Position)
+		local point = LiveFlags.isOn(Rules.POINT_FLAG)
+		local index = if point then Rules.aim(work, from) else Rules.nearest(work, from)
+		if index and point then
+			-- (foamPoint, issue 5390) a small box round the spot: with his whole box the motion went over all of him
+			local at = pivot:PointToWorldSpace(work.sides[work.side][index].at)
+			return at, CFrame.new(at), Vector3.one * Rules.POINT_BOX
+		elseif index then
 			return pivot:PointToWorldSpace(work.sides[work.side][index].at),
 				cat.model:GetBoundingBox()
 		end

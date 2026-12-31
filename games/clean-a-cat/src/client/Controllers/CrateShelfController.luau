@@ -5,8 +5,8 @@
 -- owns (the server's Pets list). A card's Open sends RequestOpenCrate(kind) for that very crate; the server checks it
 -- is held and rolls, and CrateController plays the roll, which names the crate. A card's odds button (or Get more on
 -- an empty Bubble Crate) opens the crate window on that kind (CrateWindowController.show), with every pet's chance and,
--- where PolicyService allows paid random items, the buy rows beside them. Client only; behind crateShelf, pets and
--- crateWindow.
+-- where PolicyService allows paid random items, the buy rows beside them (neither with crateNoBuy). Client only; behind
+-- crateShelf, pets and crateWindow.
 -- (snowCrate, issue 2674) The Snow Crate's card shows while its switch is on and the Workspace's ChristmasOn says a
 -- winter event runs (faded with its bells price when none is held), and after the event only while one is held.
 -- (decorCrates, issue 3582) The Decor Crate's card at the end of the row: how many are held (DecorCrates), its pieces
@@ -79,6 +79,7 @@ local function canBuy(): boolean
 	if
 		not (
 			LiveFlags.isOn(CrateRules.SHOP_FLAG)
+			and CrateViewRules.sellsHere(false)
 			and Players.LocalPlayer:GetAttribute(CrateRules.SHOP_ATTRIBUTE) == true
 		)
 	then
@@ -532,6 +533,7 @@ function CrateShelfController.Start()
 			CrateRules.PICS_FLAG,
 			CrateRules.SHOP_FLAG,
 			CrateRules.SNOW_FLAG,
+			CrateViewRules.NO_BUY_FLAG,
 			DecorCrateRules.FLAG,
 			OpenAllRules.FLAG,
 		}

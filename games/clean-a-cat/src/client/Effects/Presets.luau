@@ -8,8 +8,8 @@ export type Tier = "low" | "high"
 export type Emitter = {
 	texture: string, -- "" uses Roblox's default particle (a soft dot)
 	color: { Color3 }, -- 1 or 2 stops, start to end
-	size: { number }, -- { start, end } in studs
-	transparency: { number }, -- { start, end }
+	size: { number }, -- { start, end } in studs, or more stops, evenly spaced
+	transparency: { number }, -- the same
 	lifetime: { number }, -- { min, max } seconds
 	speed: { number }, -- { min, max } studs per second
 	spread: number, -- degrees
@@ -18,6 +18,8 @@ export type Emitter = {
 	lightEmission: number,
 	maxRate: number, -- steady stream at full speed (0 for burst-only presets)
 	burst: number, -- particles per Emit (0 for stream-only presets)
+	zOffset: number?, -- studs nearer the camera it is drawn, so what it lands on does not hide it
+	brightness: number?,
 }
 
 local FOAM_WHITE = Color3.fromRGB(255, 255, 255)
@@ -271,6 +273,8 @@ end
 
 local MIST = Color3.fromRGB(255, 196, 226)
 local MIST_PALE = Color3.fromRGB(255, 236, 246)
+local JET = Color3.fromRGB(255, 110, 180)
+local JET_PALE = Color3.fromRGB(255, 165, 212)
 
 -- (switch stepCues, issue 1721's perfume) a puff of pink perfume mist where the finger holds on the cat: soft round
 -- puffs that swell a little, drift up and fade. One burst each PerfumeSpritz (about every 0.4 s).
@@ -292,21 +296,26 @@ local function mist(count: number): Emitter
 end
 
 -- (switch perfumeJet, issue 5213) the jet from the perfume bottle's nozzle to the tapped circle: tight at the nozzle,
--- wider where it lands. PerfumeJet sets its speed by the distance; it is gone soon after it gets there.
-local function jet(count: number): Emitter
+-- wider where it lands. PerfumeJet sets its speed by the distance; the drag (PerfumeJetRules.DRAG) stops it there.
+-- Seen on a phone (issue 5355, tuned in Studio): soft smoke puffs, not the default thin sparkle; a pink deeper than
+-- `mist`, so it shows on the pale wall; drawn in front of the cat, who hid it; there a moment longer than the circle.
+-- `clear`: how see-through, thinner where more puffs lie over his eyes.
+local function jet(count: number, clear: { number }): Emitter
 	return {
-		texture = "",
-		color = { MIST, MIST_PALE },
-		size = { 0.12, 0.5 },
-		transparency = { 0.1, 1 },
-		lifetime = { 0.2, 0.28 },
-		speed = { 8, 10 },
-		spread = 7,
+		texture = "rbxasset://textures/particles/smoke_main.dds",
+		color = { JET, JET_PALE },
+		size = { 0.25, 0.7, 0.9 },
+		transparency = clear,
+		lifetime = { 0.35, 0.45 },
+		speed = { 8, 24 },
+		spread = 12,
 		acceleration = Vector3.zero,
-		drag = 0,
-		lightEmission = 0.1,
+		drag = 10,
+		lightEmission = 0,
 		maxRate = 0,
 		burst = count,
+		zOffset = 1,
+		brightness = 1.6,
 	}
 end
 
@@ -329,7 +338,7 @@ local Presets: { [Tier]: { [string]: Emitter } } = {
 		rinseSpray = spray(8),
 		showerStream = stream(8),
 		perfumeMist = mist(4),
-		perfumeJet = jet(8),
+		perfumeJet = jet(12, { 0.15, 0.35, 1 }),
 	},
 	high = {
 		foamTrail = foam(FOAM_WHITE, FOAM_BLUE, 0.22, 25, 16),
@@ -348,7 +357,7 @@ local Presets: { [Tier]: { [string]: Emitter } } = {
 		shakeFlecks = flecks(14),
 		rinseSpray = spray(16),
 		perfumeMist = mist(7),
-		perfumeJet = jet(16),
+		perfumeJet = jet(24, { 0.4, 0.63, 1 }),
 		showerStream = stream(16),
 	},
 }

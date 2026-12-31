@@ -14,7 +14,7 @@
 --                                   has waited (ScrubController.nextClaw); while it gives a claw, the finger taps it
 --   ShowHow.bows(source)            (stepHint) source() gives where the bow to drag is and where it goes, in the world
 --                                   (ScrubController.nextBow); while it gives a bow, the finger drags it to the cat
---   ShowHow.meter(step)             (stepHint) the wash meter's step ("lather", "rinse", ...): the bath is two games
+--   ShowHow.meter(step, fraction)   (stepHint) the wash meter's step ("lather", "rinse", ...): the bath is two games
 --   ShowHow.spots(source)           (hintOnCat, issue 2105) source() gives the point on the cat the step works on, in
 --                                   the world (ScrubController.hintSpot); the rub and brush motions play there. (issue
 --                                   2385) It also gives the cat's box (its CFrame and size), and for the photo the
@@ -66,6 +66,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ArrowClearRules = require(Shared:WaitForChild("ArrowClearRules"))
+local CalmTipsRules = require(Shared:WaitForChild("CalmTipsRules"))
 local ClawSnipRules = require(Shared:WaitForChild("ClawSnipRules"))
 local EveryTipRules = require(Shared:WaitForChild("EveryTipRules"))
 local FirstEpicRules = require(Shared:WaitForChild("FirstEpicRules"))
@@ -162,6 +163,8 @@ local drawnIcon: string? = nil
 local drawnHand = "Pointer" -- (handPicture) the Icons name the hand is drawn with now
 local since = 0
 local begun = false
+local gainAt = 0 -- (calmTips) when the player last got further, or the step began
+local lastFill = 0 -- (calmTips) the meter's fraction then
 local touching = false
 local catCentre: Vector2? = nil
 local shownFor = 0 -- seconds the finger has been fading in (or out, going down)
@@ -587,6 +590,12 @@ local function markMet()
 	end
 end
 
+-- A step's wait starts over.
+local function restart(now: number)
+	since = now
+	gainAt = now
+end
+
 local function step(dt: number)
 	local p = parts
 	if p == nil then
@@ -607,7 +616,7 @@ local function step(dt: number)
 	end
 	-- (pressHand, issue 2597) the "hold to clean" hand is up: this finger waits, and its wait starts again after
 	if PressHint.showing() then
-		since = now
+		restart(now)
 		hide(p)
 		return
 	end
@@ -615,14 +624,14 @@ local function step(dt: number)
 	-- (padGaps, issue 3707) not any more: on a controller the claws and the bow had no tip at all, and the bow no drag
 	-- to the cat, so the tip comes back after its wait; its words say Press and Move there (deviceWords)
 	if PadCursor.active() and LiveFlags.isOn(PAD_FLAG) and not LiveFlags.isOn("padGaps") then
-		since = now
+		restart(now)
 		hide(p)
 		return
 	end
 	-- (showHowClear) under an open window the finger goes, and the step's wait starts again when the window closes
 	local open = if windowOpen then windowOpen() else false
 	if ShowHowRules.covered(open, LiveFlags.isOn(ShowHowRules.CLEAR_FLAG)) then
-		since = now
+		restart(now)
 		hide(p)
 		return
 	end
@@ -635,7 +644,7 @@ local function step(dt: number)
 		) -- (everyTip) not while photoTap waits for a tap
 		else stage == "styled" and LiveFlags.isOn("washNoWait")
 	if snapHides then
-		since = now
+		restart(now)
 		hide(p)
 		return
 	end
@@ -644,7 +653,7 @@ local function step(dt: number)
 		local spa = (script.Parent.Parent.Parent :: Instance):WaitForChild("Spa")
 		local PhotoTap = require(spa:WaitForChild("PhotoTap")) :: any
 		if EveryTipRules.photoOne(stage, PhotoTap.showing(), true) then
-			since = now
+			restart(now)
 			hide(p)
 			return
 		end
@@ -669,7 +678,8 @@ local function step(dt: number)
 	local beatIn: number? = nil -- (perfumeBeat) seconds to the circle's moment, which the finger presses on
 	if LiveFlags.isOn(ShowHowRules.HINT_FLAG) then
 		local game = gameNow()
-		local waited = now - since
+		local calm = LiveFlags.isOn(CalmTipsRules.FLAG) -- (calmTips, issue 5341)
+		local waited = now - (if calm then gainAt else since)
 		if game == "claws" then
 			if not claw then
 				hide(p)
@@ -688,7 +698,7 @@ local function step(dt: number)
 				end
 			end
 			if from == nil then
-				since = now -- no bow waits (it is in the player's hand, or not out yet): the wait starts over
+				restart(now) -- no bow waits (it is in the player's hand, or not out yet): the wait starts over
 				hide(p)
 				return
 			end
@@ -742,6 +752,10 @@ local function step(dt: number)
 			due = circle ~= nil
 				and waited
 					>= (if known then EveryTipRules.IDLE_WAIT else ShowHowRules.MEET_WAIT)
+		end
+		if calm then
+			-- one wait for every minigame, first wash or not, and a finger rubbing in vain gets the tip too
+			due = game ~= nil and CalmTipsRules.due(waited) and (beat == nil or circle ~= nil)
 		end
 		if taskSpot == nil and not due then
 			hide(p)
@@ -835,6 +849,13 @@ local function step(dt: number)
 		return
 	end
 	shownFor += dt
+	-- (calmFinger, issue 5385) at a claw the finger leans in from the lower right: the clippers' white head is under it
+	local leans = CalmTipsRules.leans(
+		if claw then not ofTask else false,
+		LiveFlags.isOn(CalmTipsRules.WHITE_FLAG),
+		LiveFlags.isOn(HAND_FLAG)
+			and (LiveFlags.isOn(FINGER_FLAG) or not LiveFlags.isOn(PICTURE_FLAG))
+	)
 	local scale = Kit.screenScale()
 	local small = LiveFlags.isOn(SMALL_FLAG)
 	local size = if motion == "tap" or motion == HOLD
@@ -843,6 +864,9 @@ local function step(dt: number)
 	if fit then
 		-- (hintOnCat, issue 2385) the whole motion on the cat's box and the whole finger inside the safe area
 		local reach = fingerReach(scale, motion)
+		if leans then
+			reach.right += handSide(scale) + HAND_DIP * scale
+		end
 		local room = p.full.AbsoluteSize
 		local safeMin = Vector2.new(reach.left, reach.top)
 		local safeMax = Vector2.new(room.X - reach.right, room.Y - reach.bottom)
@@ -871,6 +895,9 @@ local function step(dt: number)
 	if motion == "tap" and LiveFlags.isOn(AIM_FLAG) then
 		-- (hintAim) a tap lifts straight down from its spot, so the fingertip points at the camera or claw all along
 		offset = Vector2.new(0, offset.Y)
+	end
+	if leans then
+		offset = CalmTipsRules.LEAN * offset.Magnitude -- back and forth along its lean, the tip on the claw
 	end
 	local carried = Vector2.zero -- (stepHint) how far along a drag the finger is, in pixels
 	if motion == "drag" and goal then
@@ -920,7 +947,7 @@ local function step(dt: number)
 		end
 	end
 	local pictureOn = handOn and not fingerOn and LiveFlags.isOn(PICTURE_FLAG)
-	local handName = if pictureOn then "Hand" else "Pointer"
+	local handName = CalmTipsRules.hand(pictureOn, LiveFlags.isOn(CalmTipsRules.WHITE_FLAG))
 	if handName ~= drawnHand then
 		drawnHand = handName
 		Icons.draw(handName, p.hand)
@@ -947,8 +974,13 @@ local function step(dt: number)
 				* (if small then SMALL else 1)
 		p.hand.Size = UDim2.fromOffset(side, side)
 		local grip = if carry then tool * (0.5 - CARRY_GRIP) else 0
-		p.hand.Position = UDim2.fromOffset(0, side / 2 + dip + grip)
-		local turn = if beside then ArrowClearRules.TURN[beside.side] else 90 -- 90: pointing up
+		local back = (if leans then CalmTipsRules.LEAN else Vector2.new(0, 1))
+			* (side / 2 + dip + grip)
+		p.hand.Position = UDim2.fromOffset(back.X, back.Y)
+		local turn = if beside
+			then ArrowClearRules.TURN[beside.side]
+			elseif leans then CalmTipsRules.LEAN_TURN
+			else 90 -- 90: pointing up
 		p.hand.Rotation = if pictureOn then turn - 90 else turn -- the Hand picture already points up
 		if beside then
 			-- it lifts off the pill and comes back to its edge, always outside it
@@ -979,12 +1011,19 @@ local function step(dt: number)
 	-- (pawCarry) the tool fades with the hand, so the two read as one thing
 	local toolSee = if carry then see * 0.6 else see
 	p.tool.Visible = tool > 0 and icon ~= nil
-	if icon ~= drawnIcon and icon ~= nil then
-		drawnIcon = icon
+	-- (calmFinger) the dry's stage is the perfume's already: the dryer by the finger, not the bottle
+	local picture = CalmTipsRules.tool(
+		icon,
+		CalmTipsRules.DRYER,
+		stage == "perfume" and meterStep == "dry",
+		LiveFlags.isOn(CalmTipsRules.WHITE_FLAG)
+	)
+	if picture ~= drawnIcon and picture ~= nil then
+		drawnIcon = picture
 		for _, child in p.tool:GetChildren() do
 			child:Destroy()
 		end
-		Icons.draw(icon, p.tool)
+		Icons.draw(picture, p.tool)
 	end
 	for _, piece in p.tool:GetDescendants() do
 		if piece:IsA("ImageLabel") then
@@ -1067,7 +1106,7 @@ function ShowHow.setStage(now: string?, tool: string?)
 	if now ~= stage then
 		markMet() -- (stepHint) the minigame left has been met: next time it waits the idle wait
 		stage = now
-		since = os.clock()
+		restart(os.clock())
 		begun = false
 	end
 	icon = tool
@@ -1093,8 +1132,9 @@ function ShowHow.spots(source: () -> (Vector3?, CFrame?, Vector3?))
 	spotSource = source
 end
 
-function ShowHow.meter(step: string?)
+function ShowHow.meter(step: string?, fraction: number?)
 	if step ~= meterStep then
+		lastFill = 0
 		local was = gameNow()
 		meterStep = step
 		if gameNow() ~= was then
@@ -1105,9 +1145,12 @@ function ShowHow.meter(step: string?)
 					tell(stepId(was)) -- (firstPointer) the lather was done
 				end
 			end
-			since = os.clock()
+			restart(os.clock())
 		end
 	end
+	local fill = fraction or 0
+	gainAt = CalmTipsRules.gainAt(gainAt, lastFill, fill, os.clock())
+	lastFill = fill
 end
 
 function ShowHow.task(id: string?, at: (() -> Vector3?)?)

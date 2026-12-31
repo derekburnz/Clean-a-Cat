@@ -31,6 +31,8 @@ local AWARDS = {
 		track("bows", "Bow Master", "Bow", 10, 10, 1, true),
 		track("coins", "Big Earner", "Coins", 1000, 1000, 0, true),
 		track("pets", "Pet Finder", "Gift", 20, 40, 1, false),
+		track("crates", "Open crates", "Crate", 4, 10, 1, false),
+		track("dirty", "Very dirty cats", "Mud", 6, 15, 1, false), -- six, as the game has (questRoom)
 	},
 	titles = {},
 }

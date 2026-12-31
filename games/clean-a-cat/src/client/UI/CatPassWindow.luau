@@ -73,7 +73,9 @@ local PassBanner = require(script.Parent:WaitForChild("PassBanner"))
 local PassPanel = require(script.Parent:WaitForChild("PassPanel"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
+local ScrollPlace = require(script.Parent:WaitForChild("ScrollPlace"))
 local SmallFit = require(script.Parent:WaitForChild("SmallFit"))
+local TextRoom = require(script.Parent:WaitForChild("TextRoom"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local CatPassWindow = {}
@@ -259,6 +261,7 @@ local paidPrice: number? = nil
 local canSeeChances = false
 local wearState: PassWearRules.State? = nil -- (passWear) nil with the switch off
 local wardrobe = false -- (passWear) the outfits and themes page is showing in place of the track
+local EDGE_ROOM = 5 -- design px left of the first column
 local focused = false -- the track already scrolled to its level since the window opened
 local fillGrow = 0 -- (windowBig, issue 2861) design px each tile grows to fill the room, measured after a draw
 local drawnGrow = 0 -- the grow the window was last drawn with
@@ -321,6 +324,11 @@ local function list(parent: Instance, horizontal: boolean, gap: number): UIListL
 	return layout
 end
 
+-- (passNoWear) the wear state this window draws: none once Looks is the one place to put things on
+local function wearNow(): PassWearRules.State?
+	return if CatPassViewRules.wearsHere(LiveFlags.isOn) then wearState else nil
+end
+
 local function laidOut(): boolean
 	return LiveFlags.isOn(CatPassLayout.FLAG)
 end
@@ -372,7 +380,7 @@ local function drawCell(
 	local shut = cell.state == CatPassViewRules.SHUT
 	-- (passWear) a claimed outfit or theme is a button: the one that is on has a gold edge and says "On", any other
 	-- the player owns says "Wear" or "Use"
-	local how = CatPassViewRules.wearOf(cell, wearState)
+	local how = CatPassViewRules.wearOf(cell, wearNow())
 	local wearKind = cell.wearKind
 	local worn = how == CatPassViewRules.WORN
 	local card: GuiObject
@@ -681,6 +689,21 @@ local function growTaps()
 	end
 end
 
+-- Scrolls the track so column `index` is at its left. `step` is a column's design px, for before the columns are laid
+-- out; after that it goes by where the column is drawn, since a draw as the window opens can change their size.
+local function focusOn(track: ScrollingFrame, index: number, step: number)
+	local first = math.max(1, index)
+	ScrollPlace.hold(track, function(): number?
+		local scale = ScrollPlace.scaleOf(track)
+		local column = track:FindFirstChild(`Level{first}`)
+		if column and column:IsA("GuiObject") and column.AbsoluteSize.X > 0 then
+			local left = column.AbsolutePosition.X - track.AbsolutePosition.X
+			return left + track.CanvasPosition.X - EDGE_ROOM * scale
+		end
+		return (first - 1) * step * scale
+	end, true)
+end
+
 local function queueFill()
 	if fillQueued then
 		return
@@ -709,7 +732,7 @@ local function fillInView(
 		return
 	end
 	local round = drawRound
-	local x = p.track.CanvasPosition.X
+	local x = p.track.CanvasPosition.X / ScrollPlace.scaleOf(p.track) -- design px
 	local first = math.clamp(math.floor(x / step) + 1 - SMOOTH_EDGE, 1, #holders)
 	local last = math.clamp(math.ceil((x + view) / step) + SMOOTH_EDGE, 1, #holders)
 	local later: { number } = {}
@@ -790,7 +813,7 @@ local function keepFill(view: number?)
 	end
 	local round = drawRound
 	local step = s.tileW + s.gap
-	local x = p.track.CanvasPosition.X
+	local x = p.track.CanvasPosition.X / ScrollPlace.scaleOf(p.track) -- design px
 	local first = math.clamp(math.floor(x / step) + 1 - SMOOTH_EDGE, 1, #holders)
 	local last = if view
 		then math.clamp(math.ceil((x + view) / step) + SMOOTH_EDGE, 1, #holders)
@@ -856,7 +879,7 @@ local function keepTrack(
 	end
 	local keys: { string } = {}
 	for index, column in columns do
-		keys[index] = CatPassKeepRules.columnKey(column, wearState, pictureOf)
+		keys[index] = CatPassKeepRules.columnKey(column, wearNow(), pictureOf)
 	end
 	local layout = layoutKey(s, short)
 	local first: Frame? = kept.holders[1]
@@ -922,7 +945,7 @@ local function drawNow()
 	-- (roomFill, issue 3646) what the tab group's frame leaves under the outfits page goes to its rows
 	local fill = 0
 
-	if wearState == nil then
+	if wearNow() == nil then
 		wardrobe = false -- (passWear) the switch went off: back to the track
 	end
 	local now = state
@@ -1003,7 +1026,7 @@ local function drawNow()
 		footH = Kit.tapSize(s.foot)
 	end
 	-- (passWear) the outfits and themes page has neither: it is only for putting things on
-	local page = wardrobe and wearState ~= nil
+	local page = wardrobe and wearNow() ~= nil
 	-- (issue 2838) the rewards page's buttons: the outfits page keeps their room, so the window keeps one size and its
 	-- page button stays under the finger (on an iPad the window shrank 148 px and a second tap missed the button)
 	local trackBuy = sell == nil and CatPassViewRules.canBuy(now) and paidPrice ~= nil
@@ -1093,7 +1116,7 @@ local function drawNow()
 	local inner = width - 2 * s.pad - side
 	-- (issue 4952) the page button at the row's end is a full tap on a phone, taller than the row's words: with no
 	-- other button in the row (nothing on sale, nothing to claim) the row under it cut its foot off
-	local headH = if inHead then footH elseif wearState ~= nil then Kit.tapSize(s.head) else s.head
+	local headH = if inHead then footH elseif wearNow() ~= nil then Kit.tapSize(s.head) else s.head
 	p.head.Size = UDim2.new(1, 0, 0, headH)
 	p.headList.Padding = UDim.new(0, s.gap)
 	p.paw.Visible = not short
@@ -1116,7 +1139,7 @@ local function drawNow()
 		then CatPassInfoViewRules.endsText(now.daysLeft)
 		else CatPassViewRules.daysText(now)
 	-- (passWear) the page button: a bow for the outfits and themes, the paw to come back to the rewards
-	local wear = wearState
+	local wear = wearNow()
 	local paging = wear ~= nil
 	local tab = Kit.tapSize(s.head)
 	p.wearTab.Visible = paging
@@ -1279,6 +1302,8 @@ local function drawNow()
 			made.Parent = p.claimAll
 		end
 		dot.Position = UDim2.new(1, right - 8, 0.5, 0) -- the padding moves the count too: back to 8 px from the edge
+		-- (issue 5382) opened first with nothing to claim, the words were fitted to a button with no count in it
+		TextRoom.look(p.claimAll)
 	end
 
 	-- (catPassInfo) the row that says what the pass is; (issue 2838) on the outfits page too, so the window keeps
@@ -1403,9 +1428,7 @@ local function drawNow()
 		-- (passKeep, issue 3601) scrolled first, so the columns filled at once are the ones in view
 		if not focused then
 			focused = true
-			local at = (CatPassViewRules.focus(now, columns) - 1) * step - step
-			p.track.CanvasPosition =
-				Vector2.new(math.clamp(at, 0, math.max(0, canvas - (inner - s.label))), 0)
+			focusOn(p.track, CatPassViewRules.focus(now, columns) - 1, step)
 		end
 		keepTrack(columns, s, short, inner - s.label)
 		growTaps()
@@ -1427,9 +1450,7 @@ local function drawNow()
 	end
 	if not focused then
 		focused = true
-		local view = inner - s.label
-		local at = (CatPassViewRules.focus(now, columns) - 1) * step - step
-		p.track.CanvasPosition = Vector2.new(math.clamp(at, 0, math.max(0, canvas - view)), 0)
+		focusOn(p.track, CatPassViewRules.focus(now, columns) - 1, step)
 	end
 	if smooth then
 		fillInView(columns, holders, s, step, inner - s.label)
@@ -1603,7 +1624,7 @@ end
 
 -- Shows the outfits and themes page (true) or the track (false); the page button does the same.
 function CatPassWindow.showWear(page: boolean)
-	wardrobe = page and wearState ~= nil
+	wardrobe = page and wearNow() ~= nil
 	local p = parts
 	if p and p.window.layer.Visible then
 		redraw()
@@ -1760,7 +1781,7 @@ function CatPassWindow.build(root: Instance): Frame
 	local trackList = list(track, true, 10)
 	trackList.VerticalAlignment = Enum.VerticalAlignment.Top
 	local trackPad = Instance.new("UIPadding")
-	trackPad.PaddingLeft, trackPad.PaddingTop = UDim.new(0, 5), UDim.new(0, 2)
+	trackPad.PaddingLeft, trackPad.PaddingTop = UDim.new(0, EDGE_ROOM), UDim.new(0, 2)
 	trackPad.Parent = track
 
 	local foot = frame("Foot", window.body)

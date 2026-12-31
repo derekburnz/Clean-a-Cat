@@ -5,4 +5,5 @@ return {
 	name = "More in the Market",
 	date = "2026-12-29",
 	flag = "marketMore",
+	line = "Look for wallpaper, supplies, decor and a second pet.",
 }

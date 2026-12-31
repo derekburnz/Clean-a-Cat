@@ -4,11 +4,12 @@
 -- pulsing dot on the spot the player keeps missing.
 --
 --   SideSpots.find(model, params, eye, floor) -> { Spot }   spots on the side facing `eye`; always at least one
---   SideSpots.mark(parent, at)                              the dot at `at` (nil: no dot)
+--   SideSpots.mark(parent, at)                              the dot at `at` (nil: no dot; with calmTips never one)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local Rules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WashThoroughRules"))
 
 local SideSpots = {}
@@ -77,6 +78,23 @@ function SideSpots.find(
 			table.insert(outs, hit.Normal)
 		end
 	end
+	if LiveFlags.isOn(Rules.FOAM_FLAG) then
+		-- (spotsFoam, issue 5391) only where foam shows: a spot on his face looked clean all along. Unless none is left
+		local bare =
+			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("FoamCoat")).bareAt(
+				model
+			)
+		local foamy: { Vector3 }, foamyOuts: { Vector3 } = {}, {}
+		for index, point in points do
+			if not bare(point) then
+				table.insert(foamy, point)
+				table.insert(foamyOuts, outs[index])
+			end
+		end
+		if #foamy > 0 then
+			points, outs = foamy, foamyOuts
+		end
+	end
 	if #points == 0 then
 		points, outs = plain, plainOuts
 	end
@@ -99,7 +117,7 @@ local dot: Part? = nil
 
 function SideSpots.mark(parent: Instance?, at: Vector3?)
 	local part = dot
-	if parent == nil or at == nil then
+	if parent == nil or at == nil or LiveFlags.isOn("calmTips") then
 		if part then
 			dot = nil
 			part:Destroy()

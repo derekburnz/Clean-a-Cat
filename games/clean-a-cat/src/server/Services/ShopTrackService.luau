@@ -4,12 +4,14 @@
 -- Nothing is saved and no name or id goes out. Sends nothing with the switch off.
 -- (switch shopFunnelV2, issue 4711) the same reports, with what PurchaseService and PassService say of each prompt
 -- (ShopTrackService.purchase), are the funnel shop_v2 (Util/ShopFunnel).
+-- (switch momentOffer, issue 5386) the same remote says that the coin pass row was seen on a wash recap: offer_shown.
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local MomentOfferRules = require(Shared:WaitForChild("MomentOfferRules"))
 local ShopTrackRules = require(Shared:WaitForChild("ShopTrackRules"))
 
 local FunnelService = require(script.Parent:WaitForChild("FunnelService"))
@@ -62,6 +64,10 @@ function ShopTrackService.Start()
 		ShopTrackRules.REMOTE,
 		{ perSecond = 4, burst = 12 },
 		function(player: Player, what: unknown, key: unknown, how: unknown)
+			local seen = MomentOfferRules.shown(what, key, how)
+			if seen and LiveFlags.isOn(MomentOfferRules.FLAG) then
+				Telemetry.event(player, "offer_shown", 1, seen)
+			end
 			visits.report(player, what, key, how)
 			funnel.report(player, what, key, how)
 		end

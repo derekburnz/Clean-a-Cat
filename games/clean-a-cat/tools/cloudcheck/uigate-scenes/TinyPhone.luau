@@ -129,6 +129,15 @@ return {
 				h.UI.open("Pets")
 				h.UIShim.advance(0.6)
 				local fuse = gui():FindFirstChild("Fuse", true)
+				if h.UIShim.require("ReplicatedStorage.Shared.LiveFlags").isOn("fuseCalm") then
+					-- (issue 5339) Fuse is in the tile's top corner: over the pet's name, not on it
+					local name = fuse.Parent.Stack:FindFirstChild("Name")
+					local foot = fuse.AbsolutePosition.Y + fuse.AbsoluteSize.Y
+					if foot > name.AbsolutePosition.Y + 6 then
+						error(`TinyPhone: Fuse ends at {foot}, on the pet's name`, 0)
+					end
+					return
+				end
 				local low = 0
 				for _, line in fuse.Parent.Stack:GetChildren() do
 					if line:IsA("TextLabel") and line.Visible then

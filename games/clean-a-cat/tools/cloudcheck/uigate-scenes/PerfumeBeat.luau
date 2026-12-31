@@ -446,7 +446,7 @@ local function jets(on)
 			table.insert(shots, { from = from, to = to })
 			return realFire(from, to)
 		end)
-		rawset(Effects, "burstFrom", function(name, frame, speed)
+		rawset(Effects, "burstFrom", function(name, frame, speed, slowest)
 			if name == PerfumeJet.PRESET then
 				bursts += 1
 				local shot = shots[#shots]
@@ -454,13 +454,13 @@ local function jets(on)
 				if frame.UpVector:Dot(way.Unit) < 0.99 then
 					fail("a jet does not blow at its circle")
 				end
-				if math.abs(speed * JetRules.FLIGHT - way.Magnitude) > 0.05 then
+				if math.abs(speed * JetRules.reach(JetRules.FLIGHT) - way.Magnitude) > 0.05 then
 					fail(
 						`a jet of {speed} studs a second does not end at its circle, {way.Magnitude} off`
 					)
 				end
 			end
-			return realBurst(name, frame, speed)
+			return realBurst(name, frame, speed, slowest)
 		end)
 		rawset(PerfumeBeat, "press", function(at)
 			table.insert(wanted, (PerfumeBeat.target()))
@@ -596,6 +596,9 @@ end
 
 -- The pointer tip taps the circle that is next, on it, with the words, and is gone once it is known and hit in time.
 local function tip(soon)
+	if game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_calmTips") then
+		return -- dev's switch state: calmTips (issue 5341) replaced this, scene CalmTips; the other sizes check it
+	end
 	h.flag(Rules.QUICK_FLAG, soon == true)
 	for _, key in
 		{

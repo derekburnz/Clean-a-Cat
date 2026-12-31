@@ -3,6 +3,7 @@ return function()
 	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 	local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 	local CatPassViewRules = require(Shared:WaitForChild("CatPassViewRules"))
+	local CosmeticsViewRules = require(Shared:WaitForChild("CosmeticsViewRules"))
 	local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
 
 	local SEASON = CatPassRules.SEASONS[1]
@@ -438,6 +439,59 @@ return function()
 			expect(CatPassViewRules.wearOf(columns[10].paid, wear)).to.equal(nil) -- waits for its Claim
 			expect(CatPassViewRules.wearOf(columns[6].free, nil)).to.equal(nil) -- the switch off
 		end)
+
+		-- (passNoWear, issue 5342)
+		it(
+			"has the buttons unless passNoWear is on and Looks is there to take their place",
+			function()
+				local function here(on: { string }): boolean
+					return CatPassViewRules.wearsHere(function(flag: string): boolean
+						return table.find(on, flag) ~= nil
+					end)
+				end
+				expect(here({ "cosmeticsMenu" })).to.equal(true)
+				expect(here({ "passNoWear" })).to.equal(true)
+				expect(here({ "passNoWear", "cosmeticsMenu" })).to.equal(false)
+			end
+		)
+
+		it(
+			"gives every look of every season a tile in Looks once owned, also after its season",
+			function()
+				local seen = 0
+				for _, season in CatPassRules.SEASONS do
+					for _, track in { CatPassRules.FREE, CatPassRules.PAID } do
+						for _, given in CatPassRules.rewards(season, track) do
+							local kind, item = given.kind, given.item
+							if item == nil or PassWearRules.ITEMS[kind] == nil then
+								continue
+							end
+							seen += 1
+							local mine: PassWearRules.State =
+								{ owned = { [kind] = { item } }, wear = {} }
+							local tabbed = false
+							for _, tab in CosmeticsViewRules.tabsNow(true) do
+								tabbed = tabbed
+									or table.find(tab.kinds or { tab.kind }, kind) ~= nil
+							end
+							expect(tabbed).to.equal(true)
+							for _, at in { season.startsAt, season.startsAt + 400 * 86400 } do
+								local state: string? = nil
+								for _, tile in
+									CosmeticsViewRules.tiles(kind, mine, false, nil, true, at)
+								do
+									if tile.id == item then
+										state = tile.state
+									end
+								end
+								expect(state).to.equal("owned")
+							end
+						end
+					end
+				end
+				expect(seen > 10).to.equal(true)
+			end
+		)
 
 		it("is not a button for a claim the server does not list as owned", function()
 			local columns = CatPassViewRules.columns(stateAt(1000))

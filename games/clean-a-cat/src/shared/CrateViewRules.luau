@@ -422,6 +422,14 @@ end
 -- screen, so it is seen before any buy. Plain words: no "best value", no hurry.
 CrateViewRules.SHOP_TITLE = "More crates"
 
+-- (switch crateNoBuy, issue 5338; Derek 2026-12-30: "Remove the Get More Crates button ... At least remove it from the
+-- crate menu. If it's in shop, leave it") Whether crates may show for Robux: with the switch on, only when a crate card
+-- in the Shop led there (`fromShop`).
+CrateViewRules.NO_BUY_FLAG = "crateNoBuy"
+function CrateViewRules.sellsHere(fromShop: boolean): boolean
+	return fromShop or not LiveFlags.isOn(CrateViewRules.NO_BUY_FLAG)
+end
+
 export type ShopRow = {
 	key: string, -- the Products key (CrateRules.SHOP_KEYS)
 	label: string, -- "1 crate", "5 crates"

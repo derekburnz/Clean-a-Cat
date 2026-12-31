@@ -214,6 +214,19 @@ return function()
 			expect(board.news[15].name).to.equal("U15")
 		end)
 
+		it("an event stands over the other news of its day (issue 5382)", function()
+			local board = BoardRules.clean({
+				news = {
+					{ icon = "Gift", name = "Fix", date = "2026-12-30" },
+					{ icon = "Paw", name = "Event", date = "2026-12-30", last = "2027-01-05" },
+					{ icon = "Star", name = "Later", date = "2026-12-31" },
+				},
+			})
+			expect(board.news[1].name).to.equal("Later")
+			expect(board.news[2].name).to.equal("Event")
+			expect(board.news[3].name).to.equal("Fix")
+		end)
+
 		it("small fixes past SMALL_MAX go, the oldest first, and push no headline off (issue 5191)", function()
 			local news: { any } = { { icon = "Star", name = "Headline", date = "2026-12-27" } }
 			for index = 1, BoardRules.WINDOW_MAX + 4 do

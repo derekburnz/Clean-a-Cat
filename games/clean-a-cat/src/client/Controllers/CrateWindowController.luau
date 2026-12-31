@@ -23,6 +23,7 @@ local UI = require(script.Parent.Parent:WaitForChild("UI"))
 local CrateWindowController = {}
 
 local shownKind: string? = nil
+local fromShop = false -- a crate card in the Shop opened the window (crateNoBuy)
 local owned: { [string]: boolean } = {}
 
 local ask: ((kind: string) -> ())? = nil -- CrateController.ask, for the window's Open crate
@@ -39,6 +40,7 @@ end
 local function canBuy(): boolean
 	return on()
 		and LiveFlags.isOn(CrateRules.SHOP_FLAG)
+		and CrateViewRules.sellsHere(fromShop)
 		and Players.LocalPlayer:GetAttribute(CrateRules.SHOP_ATTRIBUTE) == true
 end
 
@@ -80,12 +82,14 @@ local function cleanPets(raw: unknown): { CrateRules.Pet }
 end
 
 -- Opens the window on crate `kind` (the check in card's chance button for the good crate). False with the switches off.
-function CrateWindowController.show(raw: string): boolean
+-- `shop`: a crate card in the Shop asked, so its Robux rows show also with crateNoBuy on.
+function CrateWindowController.show(raw: string, shop: boolean?): boolean
 	local kind = CrateRules.cleanKind(raw)
 	if kind == nil or not on() then
 		return false
 	end
 	shownKind = kind
+	fromShop = shop == true
 	refreshShop()
 	UI.showCrate(kind, count(kind), CrateViewRules.rows(kind, owned))
 	return true
@@ -116,8 +120,10 @@ function CrateWindowController.Start()
 		end
 	end)
 	Players.LocalPlayer:GetAttributeChangedSignal(CrateRules.SHOP_ATTRIBUTE):Connect(refreshShop)
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CrateRules.SHOP_FLAG)
-		:Connect(refreshShop)
+	for _, flag in { CrateRules.SHOP_FLAG, CrateViewRules.NO_BUY_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(refreshShop)
+	end
 	for _, key in CrateRules.SHOP_KEYS do
 		ReplicatedStorage:GetAttributeChangedSignal(Products.PRICE_PREFIX .. key)
 			:Connect(refreshShop)

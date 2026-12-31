@@ -7,7 +7,7 @@
 -- Behind the LiveFlags switch `queuePick`, with `scrubPrototype` and `customers`; all off by default.
 -- The prompts appear only once a customer has been served (Player attribute ChanceBoardLit, set by SpaService), so a
 -- new save's first cat stays the guaranteed common one. The server refuses a pick before that too.
--- With `menuOnly` and `queueWindow` on, there are no prompts: Who's next? picks (MenuRules, issue 1028).
+-- With `menuOnly` and `counterLine` on, there are no prompts: Take at the counter picks (MenuRules, issues 1028, 5356).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")

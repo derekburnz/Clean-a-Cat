@@ -8,7 +8,7 @@
 --                          bow coins (Bow Day). A helper's wash never reads it.
 --
 -- What runs is mirrored into ReplicatedStorage attributes (DayRules.ATTRIBUTE and the three beside it) for the
--- screen's line and its drop down, for the shown chances (ChanceBoardController, QueueWindowController) and for
+-- screen's line and its drop down, for the shown chances (ChanceBoardController) and for
 -- the hand's speed on Quick Wash Day (ScrubController).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")

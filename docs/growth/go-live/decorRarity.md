@@ -1,0 +1,1 @@
+- `decorRarity` (issue 5337): needs `spaDecorTab` and `looksEasy`, both on. Client only, no save or remote. May go live with the push that carries it.

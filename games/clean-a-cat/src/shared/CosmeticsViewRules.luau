@@ -22,6 +22,7 @@ local ChristmasRules = require(script.Parent:WaitForChild("ChristmasRules"))
 local CollectionRules = require(script.Parent:WaitForChild("CollectionRules"))
 local CosmeticCrateRules = require(script.Parent:WaitForChild("CosmeticCrateRules"))
 local DecorCrateRules = require(script.Parent:WaitForChild("DecorCrateRules"))
+local FirstWallRules = require(script.Parent:WaitForChild("FirstWallRules"))
 local PassWearRules = require(script.Parent:WaitForChild("PassWearRules"))
 local PatternLookRules = require(script.Parent:WaitForChild("PatternLookRules"))
 local PawLess = require(script.Parent:WaitForChild("PawLess"))
@@ -421,6 +422,20 @@ function CosmeticsViewRules.markShort(tiles: { Tile }, coins: number)
 		local look = if id then PatternLookRules.get(id) else nil
 		tile.short = if look and coins < look.price then true else nil
 	end
+end
+
+-- (decorRarity, issue 5337) The rarity of a spa look: the one the Cosmetic Crate gives it. The first crate lists
+-- patterned wallpapers as Rare, so all of them are. nil for a look with no rarity (the CatPass, a pack, a sign trim).
+CosmeticsViewRules.RARITY_FLAG = "decorRarity"
+function CosmeticsViewRules.rarityOf(tile: Tile): string?
+	if tile.kind ~= PassWearRules.THEME then
+		return nil
+	end
+	if PassWearRules.isPattern(tile.kind, tile.id) then
+		return FirstWallRules.RARITY
+	end
+	local entry = CosmeticCrateRules.lookOf(tile.id) or CosmeticCrateRules.decorOf(tile.id)
+	return if entry then entry.rarity else nil
 end
 
 -- What a screen reader says for a tile.

@@ -1,7 +1,7 @@
 --!strict
 -- PerfumeJet: the mist that shoots out of the perfume bottle at a tapped circle (switch perfumeJet, issue 5213;
--- PerfumeJetRules). One burst of the preset perfumeJet, fast enough to reach the circle as it fades there; the soft puff
--- on the cat at a hit is StepCues'. Client only and cosmetic; ScrubController.sprayWait calls it.
+-- PerfumeJetRules). One burst of the preset perfumeJet, strung out from the nozzle to the circle, where it
+-- stops and fades; the soft puff on the cat at a hit is StepCues'. Client only and cosmetic; ScrubController.sprayWait calls it.
 --
 --   PerfumeJet.fire(from, to)   from the nozzle to the circle, both in the world
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -21,7 +21,12 @@ function PerfumeJet.fire(from: Vector3, to: Vector3)
 	local Effects = require(script.Parent) :: any
 	-- the emitters blow along +Y: a look at the circle, tipped so its up is the way there
 	local frame = CFrame.lookAt(from, to) * CFrame.Angles(-math.pi / 2, 0, 0)
-	Effects.burstFrom(PerfumeJet.PRESET, frame, PerfumeJetRules.speed(way.Magnitude))
+	Effects.burstFrom(
+		PerfumeJet.PRESET,
+		frame,
+		PerfumeJetRules.speed(way.Magnitude),
+		PerfumeJetRules.SLOWEST
+	)
 end
 
 return PerfumeJet

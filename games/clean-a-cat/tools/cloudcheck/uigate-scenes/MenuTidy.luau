@@ -586,7 +586,8 @@ return {
 			end,
 		},
 		{
-			-- Roblox's largest text: the Fuse pill stands under the pet's bonuses, not on them
+			-- Roblox's largest text: the Fuse button, under the pet's bonuses or in the card's corner (fuseCalm), is not
+			-- on them
 			"MenuTidyBigPets",
 			function()
 				on({
@@ -615,8 +616,8 @@ return {
 					if
 						line:IsA("TextLabel")
 						and (line.Name == "Gives" or string.match(line.Name, "^Also%d$"))
-						and line.AbsolutePosition.Y + line.AbsoluteSize.Y
-							> fuse.AbsolutePosition.Y + 1
+						and line.AbsolutePosition.Y + line.AbsoluteSize.Y > fuse.AbsolutePosition.Y + 1
+						and line.AbsolutePosition.Y < fuse.AbsolutePosition.Y + fuse.AbsoluteSize.Y - 1
 					then
 						error(`MenuTidyBigPets: Fuse covers "{line.Text}"`)
 					end

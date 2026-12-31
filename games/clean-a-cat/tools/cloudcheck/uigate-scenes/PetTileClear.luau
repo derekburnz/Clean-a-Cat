@@ -62,7 +62,11 @@ local function check(tile)
 			if bottom > tileEnd + 0.5 then
 				error(`PetTileClear: {tile.Name}'s "{line.Text}" leaves its tile`, 0)
 			end
-			if fuse and bottom > fuse.AbsolutePosition.Y + 0.5 then
+			-- under the lines, or (fuseCalm, issue 5339) over them in the tile's corner
+			local over = fuse
+				and fuse.AbsolutePosition.Y + fuse.AbsoluteSize.Y
+					<= line.AbsolutePosition.Y + 0.5
+			if fuse and not over and bottom > fuse.AbsolutePosition.Y + 0.5 then
 				error(
 					`PetTileClear: Fuse covers {tile.Name}'s "{line.Text}" ({bottom} under {fuse.AbsolutePosition.Y})`,
 					0

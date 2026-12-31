@@ -25,6 +25,7 @@ local PackPreviewRules = require(Shared:WaitForChild("PackPreviewRules"))
 local SaleRules = require(Shared:WaitForChild("SaleRules"))
 local ShopPageRules = require(Shared:WaitForChild("ShopPageRules"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
+local StarterStackRules = require(Shared:WaitForChild("StarterStackRules"))
 local StarterViewRules = require(Shared:WaitForChild("StarterViewRules"))
 local StoreTabRules = require(Shared:WaitForChild("StoreTabRules"))
 
@@ -34,9 +35,11 @@ local Kit = require(script.Parent:WaitForChild("Kit"))
 local MoreBelow = require(script.Parent:WaitForChild("MoreBelow"))
 local PackPreview = require(script.Parent:WaitForChild("PackPreview"))
 local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
+local ScrollPlace = require(script.Parent:WaitForChild("ScrollPlace"))
 local ShopMotion = require(script.Parent:WaitForChild("ShopMotion"))
 local SmallFit = require(script.Parent:WaitForChild("SmallFit"))
 local StarterHero = require(script.Parent:WaitForChild("StarterHero"))
+local StarterTitle = require(script.Parent:WaitForChild("StarterTitle"))
 local TextRoom = require(script.Parent:WaitForChild("TextRoom"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
@@ -525,8 +528,10 @@ local function oneBar(grid: Frame, ctx: Ctx, s: Sizes): number
 				at = index
 			end
 		end
-		scroll.CanvasPosition =
-			Vector2.new(0, StoreTabRules.oneBarScroll(at, count, room, size, gap))
+		local down = StoreTabRules.oneBarScroll(at, count, room, size, gap)
+		ScrollPlace.hold(scroll, function(): number?
+			return down * ScrollPlace.scaleOf(scroll)
+		end)
 		holder = scroll
 	else
 		holder = frame("Rail", column)
@@ -649,7 +654,13 @@ local function hero(entry: StoreTabRules.Entry, page: Instance, ctx: Ctx, s: Siz
 	local name = words("Name", middle, s.heroName)
 	name.LayoutOrder = 1
 	name.Size = UDim2.new(1, 0, 0, s.heroName + 6)
-	name.Text = entry.name
+	-- (starterTitle, issue 5364) the pack's name in big outlined words
+	local titled = entry.kind == "starter" and ctx.isOn(StarterStackRules.TITLE_FLAG)
+	local called = if titled then StarterTitle.TEXT else entry.name
+	name.Text = if titled then "" else called
+	if titled then
+		StarterTitle.new(name, s.heroName, false)
+	end
 	if starterInfo and not showPic then
 		-- (starterBuyNow, issue 4139) with no big picture (a narrow phone) the "i" stands right after the name
 		local nameRoom = width - left - buyW - 2 * inset - HERO_INFO_ROOM
@@ -658,8 +669,12 @@ local function hero(entry: StoreTabRules.Entry, page: Instance, ctx: Ctx, s: Siz
 		local info = name:FindFirstChild("Info") :: GuiObject?
 		if info then
 			info.AnchorPoint = Vector2.new(0, 0.5)
-			info.Position =
-				UDim2.new(0, math.min(measure(entry.name, s.heroName), nameRoom) + 6, 0.5, 0)
+			info.Position = UDim2.new(
+				0,
+				math.min(measure(called, s.heroName), nameRoom) + (if titled then 14 else 6),
+				0.5,
+				0
+			)
 			local dot = info:FindFirstChild("Dot") :: GuiObject?
 			if dot then
 				dot.AnchorPoint = Vector2.new(0, 0.5)

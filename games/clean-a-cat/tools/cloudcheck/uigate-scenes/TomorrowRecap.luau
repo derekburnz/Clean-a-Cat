@@ -12,6 +12,7 @@ local SHARED = "ReplicatedStorage.Shared."
 local CheckinRules = UIShim.require(SHARED .. "CheckinRules")
 local GuideArrow = UIShim.require(CLIENT .. "UI.GuideArrow")
 local QueueViewRules = UIShim.require(SHARED .. "QueueViewRules")
+local RecapHireRules = UIShim.require(SHARED .. "RecapHireRules")
 local SpaRules = UIShim.require(SHARED .. "SpaRules")
 local StarterRules = UIShim.require(SHARED .. "StarterRules")
 local TomorrowCard = UIShim.require(CLIENT .. "UI.TomorrowCard")
@@ -150,17 +151,10 @@ local function start(visits, jo)
 		return true
 	end)
 	h.UI.setRecapHire(function()
-		return jo
+		return if jo then RecapHireRules.JO else nil
 	end)
 	h.UI.setQueue(
-		QueueViewRules.cards(
-			{ "Muffin", "Toffee", "Patches", "LilacCloud" },
-			{},
-			{},
-			nil,
-			{ 2, 4, 3, 2 }
-		),
-		"",
+		QueueViewRules.cards({ "Muffin", "Toffee", "Patches", "LilacCloud" }, {}, { 2, 4, 3, 2 }),
 		{ [2] = true, [3] = true, [4] = true }
 	)
 	player:SetAttribute(StarterRules.VISITS_ATTRIBUTE, visits)
@@ -292,7 +286,7 @@ return {
 		h.UI.setRecapGift(nil, nil)
 		h.UI.setRecapHire(nil)
 		h.UI.setRecapPickReady(nil)
-		h.UI.setQueue({}, "", {})
+		h.UI.setQueue({}, {})
 		for _, name in
 			{
 				StarterRules.VISITS_ATTRIBUTE,

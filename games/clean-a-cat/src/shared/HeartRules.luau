@@ -255,47 +255,6 @@ function HeartRules.early(since: number, lasts: number, now: number): boolean
 	return now - since <= lasts * HeartRules.EARLY_SHARE
 end
 
-export type Heart = { since: number, lasts: number, stops: boolean, paused: boolean, frozen: number? }
-
--- A card's heart bar as the server sent it beside the line ({ since, lasts, stops, paused, frozen? }), or nil.
--- `frozen` (washPause): the share left, held still while the player washes.
-function HeartRules.cleanHeart(raw: unknown): Heart?
-	if type(raw) ~= "table" then
-		return nil
-	end
-	local t = raw :: { [number]: unknown }
-	local since, lasts, stops, paused = t[1], t[2], t[3], t[4]
-	if
-		type(since) ~= "number"
-		or since ~= since
-		or type(lasts) ~= "number"
-		or lasts ~= lasts
-		or lasts < 0
-		or lasts > 3600
-	then
-		return nil
-	end
-	local held = t[5]
-	local frozen = if type(held) == "number" and held == held then math.clamp(held, 0, 1) else nil
-	return {
-		since = since,
-		lasts = lasts,
-		stops = stops == 1,
-		paused = paused == 1,
-		frozen = frozen,
-	}
-end
-
--- What a card's bar shows `now` (server time): full while paused, never under SLIVER while it stops.
-function HeartRules.fill(heart: Heart, now: number): number
-	if heart.paused then
-		return 1
-	end
-	local held = heart.frozen
-	local left = if held ~= nil then held else HeartRules.left(heart.since, heart.lasts, now)
-	return if heart.stops then math.max(left, HeartRules.SLIVER) else left
-end
-
 -- No hand step takes less than this: a wash reported faster than MIN_STEP_SECONDS a step is not a hand wash, and
 -- grades 1 (Review-QA on #543), so a client that rushes its reports gains nothing.
 HeartRules.MIN_STEP_SECONDS = 2

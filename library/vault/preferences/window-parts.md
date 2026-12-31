@@ -36,3 +36,4 @@ Size, place and opening rules: [menus-and-windows](menus-and-windows.md). Single
 - **Never a "+0%" line,** and no button over a card's lines (2026-12-22, issue 3873, switch `petTileClear`)
 - **A maxed upgrade stays in the list and says Maxed,** it never disappears (2026-12-16, issue 3362; 2026-12-22, issue 4013, switch `toolsMaxed`). A finished build still leaves the list (`builtGone`).
 - **The result card shows one cat picture, the clean one:** no muddy "before" picture beside it and no wipe that plays from dirty to clean (2026-12-23, issue 4173; switch `recapBeforeAfter` stays off)
+- **No On, Wear or Use buttons in the Cat Pass:** a claimed look shows its tick and name, and is put on in Looks or Spa decor. (2026-12-30, issue 5342, switch `passNoWear`)

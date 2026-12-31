@@ -177,23 +177,6 @@ return {
 				true
 			)
 		end),
-		scene("PhoneFillQueue", "Queue", function()
-			h.flag("queueWindow", true)
-			local QueueViewRules = h.UIShim.require("ReplicatedStorage.Shared.QueueViewRules")
-			local cards = QueueViewRules.cards(
-				{ "Muffin", "Cotton", "Patches" },
-				h.indexEntries(),
-				{ Dryer = true }
-			)
-			-- no "New!" tag: at the largest text size with the default switches its words stand 1.4 px past their
-			-- plate once the window is drawn larger (0.75 px before), which the gate's coverpic counts from 1 px;
-			-- the plate covers the same share of the portrait as in the Queue scene
-			for _, card in cards do
-				card.isNew = false
-			end
-			h.UI.setQueue(cards, QueueViewRules.headline(cards, 1), { [2] = true, [3] = true })
-			h.UI.open("Queue")
-		end),
 		scene("PhoneFillPlayGifts", "PlayGifts", function()
 			h.allButtons(true)
 			local ladder =

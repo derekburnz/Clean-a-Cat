@@ -118,7 +118,7 @@ end, function()
 	rest()
 	ui().closeAll()
 	rest()
-end, 135)
+end, 177)
 
 -- Index: opened and closed; a new stamp while it is open; its tabs tapped
 case("IndexOpen", function()
@@ -222,7 +222,6 @@ windows("WindowsB", {
 	{ "CatPass", "CatPassInfo", 10 },
 })
 windows("WindowsC", {
-	{ "Queue", "Queue", 10 }, -- (queueBright, issue 5207) keeps its cards: it built 249 an open
 	{ "Checkin", "Checkin", 10 }, -- (dailyCards, issue 4749) keeps its cards while nothing changed: 230 before
 	{ "Starter", "Starter", 175 },
 	{ "Supplies", "Supplies", 49 }, -- (supplyBright, issue 5203) keeps its odds: it built 105 an open

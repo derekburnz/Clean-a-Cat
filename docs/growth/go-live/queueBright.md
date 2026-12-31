@@ -1,1 +1,0 @@
-- `queueBright` (issue 5207): the Who's next cards in strong colours, the same layout, client only. Check on dev: tap the line of cats, on a phone and PC, with a VIP or a special visitor in it. May go live with the push that carries it. Off again: the white cards come back.

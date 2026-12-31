@@ -25,6 +25,8 @@ local Workspace = game:GetService("Workspace")
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local PhoneFillRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PhoneFillRules"))
+local QuestRoomRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("QuestRoomRules"))
 local Settle = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Settle"))
 
 local ButtonInk = require(script.Parent:WaitForChild("ButtonInk"))
@@ -975,6 +977,42 @@ Kit.grownBy = function(label: Instance): number?
 	return nil
 end
 
+-- The HUD's coins step away while `w` shows with `cover`, and come back after it.
+local function coverFor(w: Window, cover: boolean, tucked: boolean)
+	local setCover = Window.cover
+	if cover then
+		coveringTucked = tucked
+	end
+	if cover and covering ~= w then
+		covering = w
+		if setCover then
+			setCover(true)
+		end
+	elseif not cover and covering == w then
+		covering = nil
+		if setCover then
+			setCover(false)
+		end
+	end
+end
+
+-- (questRoom, issue 5340) The box a window asked to fill (Window.takeRoom), as px from its layer's middle.
+type Taken = { x: number, y: number }
+local taken: { [Frame]: Taken } = {}
+
+-- (questRoom) `w`'s card in the middle of its box, at the scale it asked for, its X in the corner. The window sized what
+-- it holds to that box, so nothing is trimmed or grown here.
+local function placeInRoom(w: Window, at: Taken, scale: number)
+	w.close.Position = UDim2.new(1, -6, 0, 0)
+	w.card.Size = UDim2.fromOffset(w.card.Size.X.Offset, 0)
+	if math.abs(w.scale.Scale - scale) > 0.001 then
+		w.scale.Scale = scale
+	end
+	w.card.Position = UDim2.new(0.5, at.x / scale, 0.5, at.y / scale)
+	w.coins.Visible = false
+	coverFor(w, w.layer.Visible and Window.cover ~= nil, true)
+end
+
 -- Shrinks and lifts `w` when its card is taller than the room under the top bar; otherwise as Window.fit asked.
 local function keepOnScreen(w: Window)
 	local want = asked[w.card]
@@ -987,6 +1025,11 @@ local function keepOnScreen(w: Window)
 		fillHeld[w.card] = nil
 	end
 	if want == nil or camera == nil or w.scale.Scale <= 0 then
+		return
+	end
+	local at = taken[w.card]
+	if at then
+		placeInRoom(w, at, want.scale)
 		return
 	end
 	-- in screen px: AbsolutePosition counts from under the top bar, as GuiService's inset says
@@ -1504,21 +1547,7 @@ local function keepOnScreen(w: Window)
 	end
 	local spends = not fitOn or SPEND[w.layer.Name] == true or decorSpends(w.layer)
 	showChip(w, cover and spends, tucked, want.width)
-	local setCover = Window.cover
-	if cover then
-		coveringTucked = tucked
-	end
-	if cover and covering ~= w then
-		covering = w
-		if setCover then
-			setCover(true)
-		end
-	elseif not cover and covering == w then
-		covering = nil
-		if setCover then
-			setCover(false)
-		end
-	end
+	coverFor(w, cover, tucked)
 end
 
 -- (switch padWindow, issue 3263; Derek 2026-12-16: "going back/closing menus ... should all be easy" on a
@@ -1721,7 +1750,7 @@ function Window.new(name: string, title: string, badgeIcon: string, root: Instan
 	-- placement's own numbers, so it holds whatever pass left it high. Hooked on the first open with the switch on.
 	local barWatched = false
 	local function underBar()
-		if not layer.Visible or not LiveFlags.isOn(Window.UNDER_BAR_FLAG) then
+		if taken[card] or not layer.Visible or not LiveFlags.isOn(Window.UNDER_BAR_FLAG) then
 			return
 		end
 		local pop = popOf(w)
@@ -1979,7 +2008,7 @@ function Window.fit(
 	shift: number?
 )
 	local scale, _, tiny = Kit.screenScale()
-	if tiny then
+	if tiny and taken[w.card] == nil then
 		-- a very short screen: a slimmer title band, so the tallest windows keep their bottom on screen (issue 988)
 		band, title, badge =
 			math.min(band, TINY_BAND), math.min(title, TINY_TITLE), math.min(badge, TINY_BADGE)
@@ -1991,7 +2020,9 @@ function Window.fit(
 		fillCards[w.card] = nil
 		grown[w.card] = nil
 	end
-	width = groupWidth(w, width)
+	if taken[w.card] == nil then
+		width = groupWidth(w, width)
+	end
 	-- (tabFrame) the least height it was given stays until the next placement decides again
 	w.card.Size = UDim2.fromOffset(width, w.card.Size.Y.Offset)
 	w.card.Position = UDim2.new(0.5, 0, 0.5, shift or TOPBAR_SHIFT)
@@ -2024,6 +2055,56 @@ function Window.fit(
 		-- gave them as soon as it is done, before the frame is drawn
 		task.defer(keepAgain, w)
 	end
+end
+
+-- (questRoom, issue 5340) On a phone `w` leaves its usual place for the box QuestRoomRules picks: the whole height beside
+-- Roblox's buttons when a card `least` design px wide fits there, else the room under them. Returns that box's width and
+-- height in design px and whether it is beside them; nil, and the usual place again, on any other screen or while `w` is
+-- one of several tabs in a band. Call it before Window.fit.
+function Window.takeRoom(w: Window, least: number): (number?, number, boolean)
+	taken[w.card] = nil
+	local scale, short = Kit.screenScale()
+	local camera = Workspace.CurrentCamera
+	local gui = w.layer:FindFirstAncestorOfClass("ScreenGui")
+	local groupFn, members = Window.groupOf, Window.membersOf
+	local group = if groupFn then groupFn(w.layer.Name) else nil
+	if
+		not short
+		or camera == nil
+		or gui == nil
+		or UserInputService.PreferredInput ~= Enum.PreferredInput.Touch
+		or w.layer.AbsoluteSize.X <= 0
+		or (group ~= nil and members ~= nil and #members(group) > 1)
+	then
+		return nil, 0, false
+	end
+	-- the layer as it is once the open's pop has settled (popOf), in screen px
+	local pop = popOf(w)
+	local size = w.layer.AbsoluteSize / pop
+	local inset = GuiService:GetGuiInset().Y
+	local middle = w.layer.AbsolutePosition + w.layer.AbsoluteSize / 2 + Vector2.new(0, inset)
+	local free = GuiService.TopbarInset -- counted from the safe area's left side, as the HUD's top row uses it
+	local room = QuestRoomRules.pick({
+		left = middle.X - size.X / 2,
+		right = middle.X + size.X / 2,
+		top = 0,
+		bar = math.max(inset, middle.Y - size.Y / 2),
+		bottom = math.min(camera.ViewportSize.Y, middle.Y + size.Y / 2),
+		freeLeft = gui.AbsolutePosition.X + free.Min.X,
+		freeRight = gui.AbsolutePosition.X + free.Max.X,
+	}, least * scale)
+	taken[w.card] = {
+		x = (room.left + room.right) / 2 - middle.X,
+		y = (room.top + room.bottom) / 2 - middle.Y,
+	}
+	return math.floor((room.right - room.left) / scale + WIDE_NOISE),
+		math.floor((room.bottom - room.top) / scale + WIDE_NOISE),
+		room.beside
+end
+
+-- (questRoom) Back to the usual place.
+function Window.leaveRoom(w: Window)
+	taken[w.card] = nil
 end
 
 -- (passRoom, issue 4476) The tallest card, in design px, that `w`'s room holds at the smallest scale placement shrinks

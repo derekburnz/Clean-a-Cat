@@ -1,0 +1,2 @@
+2026-12-30: (issues 5216 and 5217) A Market decor card shows the green tick only for a piece the player has. A piece that waits for another build is sold in any order when a Decor Crate would give it so (switch decorAny), else its card is left out. Why: Studio saw Rug Set, Fish Tank and Chandelier ticked on a save with no decor, so two cards of eleven looked owned and dead. The Towel Rack leaves the Market's small decor: it is parked in the Build window and can't be bought. No switch: it is a fix, and decorAny is the way back.
+Template: no

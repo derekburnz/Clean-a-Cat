@@ -65,6 +65,10 @@ GOALS = ("goals_v2", "goals_v3", "goals_v4")
 SHOPS = ("shop_v1", "shop_v2")
 # The onboarding funnel under both names. The first 25 steps are the same (OnboardingV4Rules).
 RECAP_STEP, PAID_STEP, HIRED_STEP = "25", "26", "29"  # onboarding_v4's own numbers (OnboardingV4Rules)
+# onboarding_v4 wants the second cat right after the hire. With shampooOn (live since 2026-12-29T23:23) no Main Quest needs
+# one: all ten can be done on the first two washes. So whoever does quests first waits before this step and is not lost
+# (issue 5352). Where players stop after the hire: goals_v4 and quest_steps_v1.
+SECOND_CAT = "cat2_taken"
 ONBOARDINGS = ("onboarding_v3", "onboarding_v4")
 # The funnels the game sends (library/areas/growth/playbooks/funnels.md). Two names: one or the other runs.
 FUNNELS = [
@@ -134,7 +138,7 @@ SHORT_VISITS = 0.6  # a country's visits are short under this share of everyone'
 # The custom events whose newest day is named: they stopped arriving once with nothing in the log to show it (issue 4686).
 ARRIVING = ("session_end", "step_time", "quit_point", "shop_visit")
 # The events our own store counts too (EventTallyRules.EVENTS; the self test holds the two together).
-TALLIED = ("session_end", "leave_where", "quit_point", "quit_when", "shop_visit", "shop_tab", "shop_tap", "purchase_step", "come_back", "notify_join", "step_time", "return_who")
+TALLIED = ("session_end", "leave_where", "quit_point", "quit_when", "shop_visit", "shop_tab", "shop_tap", "purchase_step", "offer_shown", "come_back", "notify_join", "step_time", "return_who")
 NEXT_DAY = (  # the words of a first day in return_who (ReturnWhoRules.words), and how a line says them
     ("under_3m", "played under three minutes"),
     ("3_10m", "played three to ten minutes"),
@@ -667,14 +671,15 @@ def read_players(api, now, since, days, say, place="", tally=None):
 
         return work
 
-    def lost_most(name, first=1, names=8):
-        """The steps of a funnel that lose the most players, most first: the biggest gap by players, not by share."""
+    def lost_most(name, first=1, names=8, but=()):
+        """The steps of a funnel that lose the most players, most first: the biggest gap by players, not by share.
+        `but`: steps left out, as a gap before them is not players lost."""
 
         def work():
             steps = [one for one in funnel("since", name) if one[0].isdigit() and int(one[0]) >= first]
             if not steps or steps[0][2] < FEW:
                 return NO_DATA
-            lost = {label: here - there for (_, _, here), (_, label, there) in zip(steps, steps[1:]) if here > there}
+            lost = {label: here - there for (_, _, here), (_, label, there) in zip(steps, steps[1:]) if here > there and label not in but}
             chance = "" if steps[0][2] >= SOME else " (few players so partly chance)"
             top = sorted(lost, key=lambda label: (-lost[label], label))[:names]
             whole = sum(lost.values())
@@ -1275,7 +1280,7 @@ def read_players(api, now, since, days, say, place="", tally=None):
     check("First minute by ad word", ad_words(JOINED, ONE_MINUTE))
     check("Minutes one to three by ad word", ad_words(ONE_MINUTE, THREE_MINUTES))
     check("Play time, mark by mark", path("playtime_v3", last=10))
-    check("Steps that lose the most players (onboarding_v4)", lost_most("onboarding_v4"))
+    check("Steps that lose the most players (onboarding_v4)", lost_most("onboarding_v4", but=(SECOND_CAT,)))
     check("Marks of play time that lose the most players", lost_most("playtime_v3"))
     check("Main quests that lose the most players (goals_v4)", lost_most("goals_v4"))
     # visit_v1 to its tenth minute (step 11): the marks after it are long stretches that lose many on a good day too.
@@ -1283,8 +1288,10 @@ def read_players(api, now, since, days, say, place="", tally=None):
         check(f"{label}, minute by minute (visit_v1)", path("visit_v1", last=11, CustomField2=[session]))
     for name in ONBOARDINGS:
         check(f"Opening and first customer in {name}, step by step", path(name, last=25))
-    # From first_recap_closed (25) to the second cat's recap (39), where half of the new players were lost.
-    check("First recap to the second cat (onboarding_v4)", path("onboarding_v4", first=25, last=39))
+    # From first_recap_closed (25) to the hire (29), then the second cat's wash from the cat taken (30) to its recap (39).
+    # Not across the two: SECOND_CAT.
+    check("First recap to the hire (onboarding_v4)", path("onboarding_v4", first=25, last=int(HIRED_STEP)))
+    check("The second cat's wash, once taken (onboarding_v4)", path("onboarding_v4", first=30, last=39))
     check("After the first recap, against before (onboarding_v4)", after_recap)
     check("Hire Jo after the first wash, against its pass mark (goals_v4)", hired_jo)
     check("Spa open but no goal card", between("spa", "card", ONE_STEP))

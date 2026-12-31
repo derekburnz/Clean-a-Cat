@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local RecapStarsRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RecapStarsRules"))
+local ScrollEnd = require(script.Parent:WaitForChild("ScrollEnd"))
 local ScrollTrack = require(script.Parent:WaitForChild("ScrollTrack"))
 
 local RecapMore = {}
@@ -52,17 +53,14 @@ local function build(box: Frame, scroll: ScrollingFrame): Made
 
 	local out: Made
 	local function refresh()
-		local left = (scroll.AbsoluteCanvasSize.Y - scroll.AbsoluteWindowSize.Y) / k()
-			- scroll.CanvasPosition.Y
+		local left = ScrollEnd.left(scroll, k()) / k()
 		local shows = RecapStarsRules.fadeShow(left, out.side)
 		fade.Visible = shows > 0
 		fade.BackgroundTransparency = 1 - shows
 		track.refresh()
 	end
 	out = { box = box, fade = fade, side = 0, refresh = refresh }
-	for _, prop in { "CanvasPosition", "AbsoluteCanvasSize", "AbsoluteWindowSize" } do
-		scroll:GetPropertyChangedSignal(prop):Connect(refresh)
-	end
+	ScrollEnd.watch(scroll, refresh)
 	return out
 end
 

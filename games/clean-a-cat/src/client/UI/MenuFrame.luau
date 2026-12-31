@@ -22,6 +22,7 @@ local MenuFrame = {}
 
 MenuFrame.FLAG = "menuFrame"
 MenuFrame.HOME_ATTR = "HomeX"
+MenuFrame.TABS_ATTR = "HoldsTabs" -- (questRoom, issue 5340) the band's: its window's tabs stand in the title's place
 MenuFrame.WORDS_FLAG = "tabWords" -- the same switch as UI/WindowTabs (issues 3922 and 3883)
 
 local INSET = 6 -- design px between a side picture and the band's top and bottom
@@ -241,7 +242,7 @@ function MenuFrame.place(w: Parts)
 		title.Position = UDim2.new(0, homeX, 0.5, 0)
 	end
 	-- the badge back on when the switch is off or the middle layout does not fit
-	w.badge.Visible = not middle
+	w.badge.Visible = not middle and band:GetAttribute(MenuFrame.TABS_ATTR) ~= true
 	state.hid = middle
 	busy[band] = nil
 end
