@@ -89,6 +89,7 @@ FUNNELS = [
 FIRST_MINUTE = (0.15, 0.30)
 FIRST_THREE = (0.15, 0.25)
 # Our own lines, set before any data was read: the share of players at a funnel step who never reach the next one.
+DEEP = False  # THROWAWAY
 ONE_STEP = (0.10, 0.20)
 LOADING = (0.05, 0.15)  # of all sessions: left before the save loaded
 TEN_SECONDS = (0.05, 0.15)  # of first sessions: gone in the first 10 seconds
@@ -528,9 +529,82 @@ def read_players(api, now, since, days, say, place="", tally=None):
             wanted += [{"dimension": cut, "values": values, "operation": "In"} for cut, values in only.items()]
             start, end = spans[when]
             body = {"metric": "FunnelUserTotalCount", "granularity": "None", "breakdown": ["FunnelStep"], "filter": wanted}
-            found = by_key(api.ask({**body, "startTime": stamp(start), "endTime": stamp(end)}))
+            for go in range(4):
+                try:
+                    found = by_key(api.ask({**body, "startTime": stamp(start), "endTime": stamp(end)}))
+                    break
+                except ApiError as error:
+                    if go == 3 or "HTTP 5" not in str(error):
+                        raise
             kept[key] = [(step, *found[step]) for step in sorted(found, key=step_order)]
         return [one for one in kept[key] if last is None or (one[0].isdigit() and int(one[0]) <= last)]
+
+    if DEEP:  # THROWAWAY: every funnel, step by step, before against after, in words
+        at = lambda text: datetime.strptime("2026-12-" + text, "%Y-%m-%dT%H").replace(tzinfo=timezone.utc)
+        whole, day = now.replace(minute=0, second=0, microsecond=0), timedelta(days=1)
+        def size(mine, theirs):
+            far = mine[0] / max(mine[1], 1) - theirs[0] / max(theirs[1], 1)
+            return ("same" if abs(far) < .01 else "hair" if abs(far) < .02 else "little" if abs(far) < .05 else "clear" if abs(far) < .1 else "far") + ("" if abs(far) < .01 else "+" if far > 0 else "-")
+
+        def pairs(when, name, only):
+            rows = [one for one in funnel(when, name, **only) if one[0].isdigit()]
+            return {(step, label): (max(here - there, 0), here) for (_, _, here), (step, label, there) in zip(rows, rows[1:])}
+
+        def level(side):
+            return "few players" if side[1] < FEW else "MANY" if side[0] / side[1] > .2 else "SOME" if side[0] / side[1] > .1 else "small" if side[0] / side[1] > .03 else "none"
+
+        def told(mine, theirs):
+            word = against(*mine, *theirs).split(" ")[0]
+            return "few" if word == "too" else size(mine, theirs) + ("!" if word != "no" else "")
+
+        end = whole - 2 * hour
+        spans.update(
+            hired=(at("31T05"), end), gift=(at("30T23"), end), before=(at("30T00"), at("30T22")), night=(at("30T05"), at("30T11")), pm=(at("30T15"), at("30T22")),
+        )
+
+        def table(name, title, now_, olds, only={}, last=99, first=0):
+            try:
+                sides = {when: pairs(when, name, only) for when in (now_, *olds)}
+            except ApiError as error:
+                say(f"- DEEP {title}: refused {error}")
+                return
+            say(f"- DEEP {title}: step: lost now | {' | '.join('against ' + old for old in olds)}")
+            for key in sides[now_]:
+                if first <= int(key[0]) <= last:
+                    get = lambda when: sides[when].get(key, (0, 0))
+                    say(f"  - DEEP {key[0]} {safe(key[1])}: {level(get(now_))} | {' | '.join(told(get(now_), get(old)) for old in olds)}")
+
+        def rank(title, counts, names=8):
+            total = sum(counts.values())
+            if total < FEW:
+                say(f"- DEEP {title}: few")
+                return
+            part = lambda x: "most" if x > .5 else "many" if x > .25 else "some" if x > .1 else "few" if x > .03 else "hardly"
+            say(f"- DEEP {title}: " + ", ".join(f"{safe(one)} {part(counts[one] / total)}" for one in sorted(counts, key=lambda one: -counts[one])[:names]))
+
+        table("goals_v4", "HIRED goals", "hired", ("night", "before", "pm"), last=7)
+        for one in ("phone", "tablet", "computer"):
+            table("goals_v4", f"HIRED goals {one}", "hired", ("night", "before"), {"CustomField1": [one]}, last=4)
+        for system in ("iOS", "Android"):
+            table("goals_v4", f"HIRED goals {system}", "hired", ("night", "before"), {"OperatingSystem": [system]}, last=4)
+        table("quest_steps_v1", "HIRED steps", "hired", ("night", "before", "pm"), last=25, first=10)
+        table("quest_steps_v1", "GIFT steps", "gift", ("before", "pm"), last=25, first=10)
+        table("goals_v4", "GIFT goals", "gift", ("before", "pm"), last=7)
+        table("wash_v4", "FOAM first session", "gift", ("night", "before"), {"CustomField1": ["first_session"]})
+        table("playtime_v3", "HIRED play", "hired", ("night", "before"))
+        for when in ("hired", "before"):
+            for field in ("CustomField1", "CustomField2"):
+                try:
+                    rank(f"{when} worker_hired {field}", events(when, "worker_hired", field))
+                except ApiError as error:
+                    say(f"- DEEP worker_hired: refused {error}")
+            for one in ("first_quest_paid", "helpers_opened", "helper_hired"):
+                for field, what in (("CustomField3", "doing"), ("CustomField2", "minutes")):
+                    try:
+                        rank(f"{when} quit at {one}, {what}", events(when, "quit_when", field, CustomField1=[one]))
+                    except ApiError as error:
+                        say(f"- DEEP quit: refused {error}")
+        return failed
 
     def gift_joins():
         """Whether the server has seen players in the group after the gift's Join, tile or not (GiftService)."""
@@ -1925,6 +1999,8 @@ def selftest():
 
 
 def main():
+    global DEEP
+    DEEP = "--selftest" not in sys.argv
     if "--selftest" in sys.argv[1:]:
         selftest()
         return
