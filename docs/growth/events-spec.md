@@ -6,7 +6,7 @@ For issue #530 and Gameplay-Engineer. Funnel name stays `onboarding_v1`; these a
 |---|---|---|
 | wash_done | a wash finishes | dirt_level (1 to 4), steps, seconds |
 | cat_lost | a cat leaves with an empty heart bar | dirt_level, rarity |
-| worker_hired | a worker is hired | worker (jo, sam, lou), minutes_in_session |
+| worker_hired | a worker is hired | worker (jo, sam, lou), where it was asked (`recap` the result card, `window`), minutes_in_session |
 | visitor_result | a special visitor is washed or missed | outcome (washed or missed), first (true or false) |
 | crate_earned | a crate is given | source (visitor, quest, checkin) |
 | crate_opened | a crate is opened | source (earned or bought), rarity |

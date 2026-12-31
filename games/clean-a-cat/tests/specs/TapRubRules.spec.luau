@@ -31,23 +31,26 @@ return function()
 			expect(TapRubRules.rubs(nil)).to.equal(false)
 		end)
 
-		it("rubs the hand in circles, up and down for the brush, and not at all in the rinse", function()
-			local widest, tallest, brushWide, brushTall = 0, 0, 0, 0
-			for i = 0, 20 do
-				local t = i / 20 * TapRubRules.LOOP
-				local x, y = TapRubRules.hand("scrub", t)
-				widest = math.max(widest, math.abs(x))
-				tallest = math.max(tallest, math.abs(y))
-				x, y = TapRubRules.hand("brush", t)
-				brushWide = math.max(brushWide, math.abs(x))
-				brushTall = math.max(brushTall, math.abs(y))
-				x, y = TapRubRules.hand("rinse", t)
-				expect(x == 0 and y == 0).to.equal(true)
+		it(
+			"rubs the hand in circles, up and down for the brush, and not at all in the rinse",
+			function()
+				local widest, tallest, brushWide, brushTall = 0, 0, 0, 0
+				for i = 0, 20 do
+					local t = i / 20 * TapRubRules.LOOP
+					local x, y = TapRubRules.hand("scrub", t)
+					widest = math.max(widest, math.abs(x))
+					tallest = math.max(tallest, math.abs(y))
+					x, y = TapRubRules.hand("brush", t)
+					brushWide = math.max(brushWide, math.abs(x))
+					brushTall = math.max(brushTall, math.abs(y))
+					x, y = TapRubRules.hand("rinse", t)
+					expect(x == 0 and y == 0).to.equal(true)
+				end
+				expect(widest > 0.4 and tallest > 0.4).to.equal(true)
+				expect(brushWide).to.equal(0)
+				expect(brushTall > 0.4).to.equal(true)
 			end
-			expect(widest > 0.4 and tallest > 0.4).to.equal(true)
-			expect(brushWide).to.equal(0)
-			expect(brushTall > 0.4).to.equal(true)
-		end)
+		)
 
 		it("ships behind its switch, off by default", function()
 			expect(LiveFlags.OFF_BY_DEFAULT[TapRubRules.FLAG]).to.equal(true)
