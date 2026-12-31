@@ -245,10 +245,17 @@ function Play.run()
 	expect("the end", bot:attr("GuideAt"), BASE + #TEN + 1)
 	expect("what the ten pay", sum, 825)
 	local steps, old = funnel()
+	for _ = 1, 60 do -- (countQueue) the ten done this fast is over what one player may send in a minute: some wait
+		if string.find(steps, ",11", 1, true) then
+			break
+		end
+		task.wait(1)
+		steps, old = funnel()
+	end
 	expect("the funnel", steps, "1,2,3,4,5,6,7,8,9,10,11")
 	expect("old funnels sent", old, 0)
 	bot:up("ReportQuestFinale")
-	task.wait(1.5)
+	task.wait(5)
 	local all = {}
 	for index = 1, #Steps.STEPS do
 		table.insert(all, tostring(index))
