@@ -89,6 +89,7 @@ FUNNELS = [
 FIRST_MINUTE = (0.15, 0.30)
 FIRST_THREE = (0.15, 0.25)
 # Our own lines, set before any data was read: the share of players at a funnel step who never reach the next one.
+DEEP = False
 ONE_STEP = (0.10, 0.20)
 LOADING = (0.05, 0.15)  # of all sessions: left before the save loaded
 TEN_SECONDS = (0.05, 0.15)  # of first sessions: gone in the first 10 seconds
@@ -1237,6 +1238,11 @@ def read_players(api, now, since, days, say, place="", tally=None):
         return "being shown" if sum(numbers(api.ask(body))) > 0 else NO_DATA
 
     say("### What has arrived")
+    if DEEP:  # THROWAWAY: does the Shop funnel hold its last steps
+        rows = [one for one in funnel("since", "shop_v2") if one[0].isdigit()]
+        for k, (_, name, n) in enumerate(rows):
+            say(f"- DEEP shop {safe(name)}: {'none' if n == 0 else 'few' if n < FEW else 'arriving'}{', more than the step before' if k and n > rows[k - 1][2] else ''}")
+        return failed
     check("Sessions since then", newest)
     check("New players", joins)
     check("Newest day of the custom events", arrived)
@@ -1925,6 +1931,8 @@ def selftest():
 
 
 def main():
+    global DEEP
+    DEEP = "--selftest" not in sys.argv[1:]
     if "--selftest" in sys.argv[1:]:
         selftest()
         return
