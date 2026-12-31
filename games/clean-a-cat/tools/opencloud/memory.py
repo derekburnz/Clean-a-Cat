@@ -100,12 +100,18 @@ def diag(universe, text, now):
         api, place = Api(universe, os.environ["ROBLOX_ANALYTICS_KEY"]), os.environ["PLACE_ID"]
         start = now - timedelta(hours=24)
         counts = errors.by_hash(api, start, now, place)
-        for one in errors.details(api, place, sorted(counts, key=lambda k: -counts[k])[:300], start, now):
+        order = sorted(counts, key=lambda k: -counts[k])
+        print(f"- WARN hashes over 300: {len(order) > 300}, over 1000: {len(order) > 1000}")
+        tally = {}
+        for one in errors.details(api, place, order[:2000], start, now):
             said = str(one.get("message") or "")
-            if "[NotifyService]" in said and "daily message" not in said:
+            if "NotifyService" in said or "HttpService" in said or "Http requests" in said or "HttpError" in said:
                 code = re.search(r"HTTP ([45]\d\d)", said)
-                known = [w for w in ("key was refused", "no Open Cloud key", "shared memory is full", "could not store when", "could not queue a daily", "could not queue an event", "no room to store") if w in said]
-                print(f"- WARN v{one.get('firstSeenPlaceVersion')}: {known} {code.group(1) if code else ''}")
+                known = [w for w in ("key was refused", "no Open Cloud key", "shared memory is full", "could not store when", "could not queue a daily", "could not queue an event", "no room to store", "message id", "daily message retry", "daily message refused", "HttpError", "Http requests") if w in said]
+                name = f"{known} {code.group(1) if code else ''}"
+                tally.setdefault(name, set()).add(str(one.get("firstSeenPlaceVersion")))
+        for name, found in tally.items():
+            print(f"- WARN {name}: first in {sorted(found)}")
     except ApiError as error:
         print(f"- WARN not read ({error})")
 

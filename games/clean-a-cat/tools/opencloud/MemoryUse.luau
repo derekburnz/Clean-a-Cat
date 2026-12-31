@@ -74,3 +74,24 @@ if ok then
 	local sum = math.max(1, #page)
 	print(`SPREAD|late {bins[1] * 10 // sum}, within an hour {bins[2] * 10 // sum}, later {bins[3] * 10 // sum}, a day {bins[4] * 10 // sum} of 10`)
 end
+
+-- THROWAWAY: what Roblox answers to a send that can reach nobody: a text id that does not exist, to Roblox's own account.
+local okSecret, secret = pcall(function()
+	return HttpService:GetSecret("CleanACat_NotifyKey")
+end)
+print(`SPREAD|secret {if okSecret then "found" else "not found"}`)
+if okSecret then
+	local okAsk, reply = pcall(function()
+		return HttpService:RequestAsync({
+			Url = "https://apis.roblox.com/cloud/v2/users/1/notifications",
+			Method = "POST",
+			Headers = { ["Content-Type"] = "application/json", ["x-api-key"] = secret :: any },
+			Body = HttpService:JSONEncode({
+				source = { universe = `universes/{game.GameId}` },
+				payload = { message_id = "00000000-0000-0000-0000-000000000000", type = "MOMENT" },
+			}),
+		})
+	end)
+	local words = string.lower(if okAsk then (reply :: any).Body else tostring(reply))
+	print(`SPREAD|asked {if okAsk then "answered " .. (reply :: any).StatusCode else "error"}: {string.sub(string.gsub(words, "[^a-z0-9 ]", " "), 1, 300)}`)
+end
