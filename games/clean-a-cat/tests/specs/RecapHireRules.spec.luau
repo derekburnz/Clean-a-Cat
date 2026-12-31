@@ -56,6 +56,25 @@ return function()
 			expect(RecapHireRules.opens(nil)).to.equal(nil)
 		end)
 
+		it("names Jo's price only with its own switch, and only for Jo (recapHireNow)", function()
+			local jo, daily = RecapHireRules.JO, RecapHireRules.DAILY
+			expect(RecapHireRules.price(jo, 300, on)).to.equal(300)
+			expect(RecapHireRules.price(jo, nil, on)).to.equal(nil)
+			expect(RecapHireRules.price(daily, 300, on)).to.equal(nil)
+			expect(RecapHireRules.price(nil, 300, on)).to.equal(nil)
+			expect(RecapHireRules.price(jo, 300, function(flag: string): boolean
+				return flag ~= RecapHireRules.NOW_FLAG
+			end)).to.equal(nil)
+			expect(RecapHireRules.opens(RecapHireRules.NOW)).to.equal(nil)
+		end)
+
+		it("counts a hire by a word we know, whatever the client sends", function()
+			expect(RecapHireRules.place("recap")).to.equal("recap")
+			expect(RecapHireRules.place(nil)).to.equal("window")
+			expect(RecapHireRules.place("Someone")).to.equal("window")
+			expect(RecapHireRules.place({ "recap" })).to.equal("window")
+		end)
+
 		it("tells the quest's button from a waiting cat", function()
 			expect(RecapHireRules.of(RecapHireRules.JO.face)).to.equal(RecapHireRules.JO)
 			expect(RecapHireRules.of(RecapHireRules.DAILY.face)).to.equal(RecapHireRules.DAILY)

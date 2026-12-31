@@ -30,6 +30,7 @@ local MenuRules = require(Shared:WaitForChild("MenuRules"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local PerkRules = require(Shared:WaitForChild("PerkRules"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
+local RecapHireRules = require(Shared:WaitForChild("RecapHireRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local WaitAreaRules = require(Shared:WaitForChild("WaitAreaRules"))
 local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
@@ -550,7 +551,7 @@ local function onLook(player: Player, rawId: unknown, rawLook: unknown, rawSmock
 	WorkerService.refresh(player)
 end
 
-local function onHire(player: Player, rawId: unknown)
+local function onHire(player: Player, rawId: unknown, rawPlace: unknown)
 	local id, save = forRequest(player, rawId, not MenuRules.helpers(LiveFlags.isOn))
 	if id == nil then
 		return
@@ -576,7 +577,7 @@ local function onHire(player: Player, rawId: unknown)
 		player,
 		"worker_hired",
 		Telemetry.sessionSeconds(player) // 60,
-		{ string.lower(id) }
+		{ string.lower(id), RecapHireRules.place(rawPlace) }
 	)
 	LikeAskService.moment(player, "helper")
 end
