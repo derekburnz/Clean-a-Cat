@@ -124,7 +124,11 @@ function SideSpots.find(
 		points, outs = { box.Position }, { -view.LookVector }
 	end
 	local spots: { Rules.Spot } = {}
-	local picked = Rules.spread(points, Rules.SPOTS)
+	local picked = Rules.spread(
+		points,
+		Rules.SPOTS,
+		if foam and LiveFlags.isOn(Rules.CLEARS_FLAG) then Rules.APART else nil
+	)
 	local places: { Vector3 } = {}
 	for _, index in picked do
 		table.insert(places, points[index])

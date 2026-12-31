@@ -11,7 +11,8 @@
 # With `version` and without `errors` it holds that place version against the ones before it: is a live push worse than what it
 # replaced (issue 4841, push.py).
 # With `sales` it says whether anything is sold, on Roblox's books and in our own count, and where buyers stop (issue 5138, sales.py).
-# Scripts: games/clean-a-cat/tools/opencloud/health.py, ads.py, errors.py, system_gap.py, push.py and sales.py. The key is OWNER_KEY (scope universe.analytics:read).
+# With `memory` it says how full the shared memory of the messages is and which list fills it, in shares (issue 5408, memory.py).
+# Scripts: games/clean-a-cat/tools/opencloud/health.py, memory.py, ads.py, errors.py, system_gap.py, push.py and sales.py. The key is OWNER_KEY (scope universe.analytics:read).
 name: health
 
 on:
@@ -40,6 +41,10 @@ on:
         default: false
       sales:
         description: "Does the game sell instead, over the last `days`: Roblox's own books against our count, prompts, the buying funnels and who plays"
+        type: boolean
+        default: false
+      memory:
+        description: "Which list fills the game's shared memory (MemoryStore) instead, and how full it was over the last `days`"
         type: boolean
         default: false
       version:
@@ -84,6 +89,7 @@ jobs:
           python3 -I games/clean-a-cat/tools/opencloud/system_gap.py --selftest
           python3 -I games/clean-a-cat/tools/opencloud/push.py --selftest
           python3 -I games/clean-a-cat/tools/opencloud/sales.py --selftest
+          python3 -I games/clean-a-cat/tools/opencloud/memory.py --selftest
 
       - name: Read it
         env:
@@ -97,5 +103,7 @@ jobs:
           VERSION: ${{ inputs.version }}
           SYSTEM: ${{ inputs.system }}
           PROBE: ${{ inputs.probe && '--probe' || '' }}
-          SCRIPT: ${{ inputs.sales && 'sales.py' || inputs.errors && 'errors.py' || inputs.ads && 'ads.py' || inputs.since != '' && inputs.system != 'all' && 'system_gap.py' || inputs.version != '' && 'push.py' || 'health.py' }}
+          # memory.py runs MemoryUse.luau in a server with it, as save-trail.yml does
+          ROBLOX_PUBLISH_KEY: ${{ inputs.memory && (inputs.target == 'dev' && (secrets.ROBLOX_GROUP_KEY || secrets.ROBLOX_PUBLISH_KEY || secrets.OWNER_KEY) || (secrets.ROBLOX_PUBLISH_KEY || secrets.OWNER_KEY)) || '' }}
+          SCRIPT: ${{ inputs.memory && 'memory.py' || inputs.sales && 'sales.py' || inputs.errors && 'errors.py' || inputs.ads && 'ads.py' || inputs.since != '' && inputs.system != 'all' && 'system_gap.py' || inputs.version != '' && 'push.py' || 'health.py' }}
         run: python3 -I "games/clean-a-cat/tools/opencloud/$SCRIPT" $PROBE
