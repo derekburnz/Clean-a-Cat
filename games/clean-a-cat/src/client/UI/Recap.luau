@@ -1213,7 +1213,7 @@ local function drawPrice(
 	else
 		pad.PaddingRight = UDim.new(0, wide - ButtonPic.EDGE)
 		box.Position = UDim2.new(1, wide - ButtonPic.EDGE, 0.5, 0)
-		box.Size = UDim2.new(0, wide, 1, 0)
+		box.Size = UDim2.new(0, wide - ButtonPic.EDGE, 1, 0)
 	end
 end
 
@@ -1241,10 +1241,15 @@ local function syncHireIn(
 			named, width = price, words + more
 		else
 			local small = HIRE.small * Comfort.textScale(HIRE.small)
-			local least = ButtonPic.width(way.say, small, side)
+			coin = 22
+			-- the coin and the number without a button's edges, all of it right of Jo's picture
+			more = ButtonPic.width(tostring(price), small, coin) - 2 * ButtonPic.EDGE
+			local least = math.max(
+				ButtonPic.width(way.say, small, side),
+				2 * ButtonPic.EDGE + side + ButtonPic.GAP + more
+			)
 			if least <= room then
-				named, under, text, coin = price, true, HIRE.small, 22
-				more = ButtonPic.width(tostring(price), small, coin)
+				named, under, text = price, true, HIRE.small
 				width, words = math.min(math.max(least, words), room), least
 			end
 		end
