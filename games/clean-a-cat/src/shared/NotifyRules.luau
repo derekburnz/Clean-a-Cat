@@ -16,6 +16,8 @@ local NotifyRules = {}
 
 NotifyRules.LONG_SECONDS = BuildRules.LONG_SECONDS -- a build this long or longer gets the bell
 NotifyRules.DAY_SECONDS = 86400
+-- How long a player's last send is kept: longer than canSend (the same UTC day) and ComeBackRules.GAP_SECONDS ask for.
+NotifyRules.SENT_SECONDS = 25 * 3600
 -- The notification string's asset id per experience (game.GameId). The notify-key workflow's `string` action makes
 -- the build_done string and prints its id (or Creator Hub > the game > Engagement > Notifications > ⋯ > Copy Asset
 -- ID). Not secret. "" until it is made; NotifyService falls back to the ServerStorage attribute NotifyMessageId,
@@ -238,11 +240,14 @@ function NotifyRules.eventPick(
 end
 
 -- How long a queued event message is kept in the MemoryStore from `now`: with `leftAt` long enough to move to a later
--- event, else until the grace after its start is over.
-function NotifyRules.eventKeep(entry: EventDue, now: number): number
+-- event (one that starts at most `within` after the leave, as eventPick's), else until the grace after its start is over.
+function NotifyRules.eventKeep(entry: EventDue, now: number, within: number?): number
 	local last = entry.startsAt + NotifyRules.EVENT_GRACE_SECONDS
 	if entry.leftAt ~= nil then
-		last = math.max(last, entry.leftAt + NotifyRules.EVENT_KEEP_SECONDS)
+		local longest = if within
+			then within + NotifyRules.EVENT_GRACE_SECONDS
+			else NotifyRules.EVENT_KEEP_SECONDS
+		last = math.max(last, entry.leftAt + longest)
 	end
 	return math.clamp(last - now, 60, NotifyRules.MAX_WAIT_SECONDS)
 end
