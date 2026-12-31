@@ -440,6 +440,11 @@ jobs:
           python3 -I "$GAME_DIR/tools/opencloud/sales.py" --selftest
           python3 -I "$GAME_DIR/tools/opencloud/memory.py" --selftest
 
+      # Issue 5413: install may only save a key that can send notifications and do nothing else. No network.
+      - name: The notify-key install refuses a key that can do more
+        working-directory: ${{ github.workspace }}
+        run: python3 -I "$GAME_DIR/tools/opencloud/notify-key.py" --selftest
+
       # Issue 4556: the morning report may call work cut off only when it is, and never leaves a part out.
       - name: Night report self test
         working-directory: ${{ github.workspace }}
