@@ -89,6 +89,7 @@ FUNNELS = [
 FIRST_MINUTE = (0.15, 0.30)
 FIRST_THREE = (0.15, 0.25)
 # Our own lines, set before any data was read: the share of players at a funnel step who never reach the next one.
+DEEP = False
 ONE_STEP = (0.10, 0.20)
 LOADING = (0.05, 0.15)  # of all sessions: left before the save loaded
 TEN_SECONDS = (0.05, 0.15)  # of first sessions: gone in the first 10 seconds
@@ -1237,6 +1238,59 @@ def read_players(api, now, since, days, say, place="", tally=None):
         return "being shown" if sum(numbers(api.ask(body))) > 0 else NO_DATA
 
     say("### What has arrived")
+    if DEEP:  # THROWAWAY: the wash with and without the longer steps and the damp dry
+        at = lambda text: datetime.strptime(text, "%Y-%m-%dT%H").replace(tzinfo=timezone.utc)
+        spans["off"], spans["on"], spans["dayago"], spans["plain"] = (
+            (at("2026-12-30T16"), at("2026-12-30T22")),
+            (at("2026-12-30T05"), at("2026-12-30T15")),
+            (at("2026-12-29T16"), at("2026-12-29T22")),
+            (at("2026-12-29T05"), at("2026-12-29T15")),
+        )
+        spans["taps"], spans["notaps"] = (at("2026-12-30T00"), at("2026-12-30T22")), (at("2026-12-29T00"), at("2026-12-29T22"))
+
+        def size(mine, theirs):
+            far = mine[0] / max(mine[1], 1) - theirs[0] / max(theirs[1], 1)
+            return ("same" if abs(far) < .01 else "hair" if abs(far) < .02 else "little" if abs(far) < .05 else "clear" if abs(far) < .1 else "far") + ("" if abs(far) < .01 else "+" if far > 0 else "-")
+
+        def reach(when, name, start, end, only):
+            rows = {one[1]: one[2] for one in funnel(when, name, **only) if one[0].isdigit()}
+            return max(rows.get(start, 0) - rows.get(end, 0), 0), rows.get(start, 0)
+
+        def told(name, start, end, only, *sides):
+            out = []
+            for new, old in sides:
+                mine, theirs = reach(new, name, start, end, only), reach(old, name, start, end, only)
+                word = against(*mine, *theirs).split(" ")[0]
+                out.append("few" if word == "too" else size(mine, theirs) + ("!" if word != "no" else ""))
+            say(f"- DEEP {safe(name)} {safe(start)} to {safe(end)}: {' '.join(out)}")
+
+        later_only = {"CustomField1": ["later_session"]}
+        first_only = {"CustomField1": ["first_session"]}
+        base = at("2026-12-30T00")
+        day = 24 * hour
+        whole = now.replace(minute=0, second=0, microsecond=0)
+
+        def word_for(mine, theirs):
+            word = against(*mine, *theirs).split(" ")[0]
+            return "few" if word == "too" else size(mine, theirs) + ("!" if word != "no" else "")
+
+        blocks = [b for b in range(10, 26) if base + (b + 1) * hour <= whole]
+        for b in blocks:
+            spans[f"n{b}"] = (base + b * hour, base + (b + 1) * hour)
+            spans[f"o{b}"] = (base + b * hour - day, base + (b + 1) * hour - day)
+        for label, a, b in (("pre", 10, 18), ("post", 20, 23), ("dry", 23, 25)):
+            b = min(b, blocks[-1] + 1)
+            if b > a:
+                spans[f"n{label}"], spans[f"o{label}"] = (base + a * hour, base + b * hour), (base + a * hour - day, base + b * hour - day)
+        for start, end in (("brushed", "perfumed"), ("perfumed", "bow_tied"), ("brushed", "bow_tied"), ("bow_tied", "photo_taken"), ("photo_taken", "paid"), ("rinsed", "brushed"), ("scrubbed", "foamed"), ("in_tub", "paid")):
+            for who, only in (("first", first_only), ("later", later_only)):
+                say(f"- DEEP {who} {start} to {end} by hour: " + ", ".join(f"{b} " + word_for(reach(f"n{b}", "wash_v4", start, end, only), reach(f"o{b}", "wash_v4", start, end, only)) for b in blocks))
+                parts = [p for p in ("pre", "post", "dry") if f"n{p}" in spans]
+                said = [f"{p} against the day before " + word_for(reach(f"n{p}", "wash_v4", start, end, only), reach(f"o{p}", "wash_v4", start, end, only)) for p in parts]
+                said += [f"{p} against pre " + word_for(reach(f"n{p}", "wash_v4", start, end, only), reach("npre", "wash_v4", start, end, only)) for p in parts[1:]]
+                said += ["the day before, late against early " + word_for(reach("opost", "wash_v4", start, end, only), reach("opre", "wash_v4", start, end, only))]
+                say(f"- DEEP {who} {start} to {end} pooled: " + "; ".join(said))
+        return failed
     check("Sessions since then", newest)
     check("New players", joins)
     check("Newest day of the custom events", arrived)
@@ -1928,6 +1982,8 @@ def main():
     if "--selftest" in sys.argv[1:]:
         selftest()
         return
+    global DEEP
+    DEEP = True
     universe, key = os.environ.get("UNIVERSE_ID", ""), os.environ.get("ROBLOX_ANALYTICS_KEY", "")
     if not universe.isdigit() or not key:
         sys.exit("UNIVERSE_ID and ROBLOX_ANALYTICS_KEY must be set.")
