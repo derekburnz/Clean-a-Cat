@@ -214,11 +214,12 @@ local function keepDaily(key: string, entry: ComeBackRules.Entry, now: number)
 	end
 	local ok, err = pcall(function()
 		-- a leave waits for this before the save is let go of: with no room for the write now, the message is left out
-		local room = DataStoreService:GetRequestBudgetForRequestType(
-			Enum.DataStoreRequestType.SetIncrementSortedAsync
-		)
+		local room =
+			DataStoreService:GetRequestBudgetForRequestType(Enum.DataStoreRequestType.OrderedWrite)
 		if room > 0 then
 			dueStore():SetAsync(key, dueAt)
+		else
+			warnOnce("no room to store when a daily message is due, so some are left out")
 		end
 	end)
 	if not ok then
@@ -743,6 +744,12 @@ local function sendStored()
 		local entry: ComeBackRules.Entry?, again: number? = nil, nil
 		if userId ~= nil and Players:GetPlayerByUserId(userId) == nil then -- one who is here is queued as they leave
 			entry, again = dueEntry(userId, now)
+		end
+		if entry then
+			-- one an older server queued as well would be a second message
+			pcall(function()
+				dailyMap():RemoveAsync(key)
+			end)
 		end
 		local nextEntry = if entry and userId then sayDaily(key, userId, entry, now) else nil
 		local nextAt = if nextEntry then ComeBackRules.dueAt(nextEntry) else again

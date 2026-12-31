@@ -150,10 +150,11 @@ function Play.run()
 	all = leaves("Elsewhere", 816, { checkin = table.clone(card), workers = {} }) and all
 	all = leaves("Older", 817, { checkin = table.clone(card), workers = {} }) and all
 	all = leaves("Refused", 818, { checkin = table.clone(card), workers = {} }) and all
+	all = leaves("Both", 819, { checkin = table.clone(card), workers = {} }) and all
 	if not all then
 		return
 	end
-	local a = memory({ "811", "812", "813", "814", "815", "816", "817", "818" })
+	local a = memory({ "811", "812", "813", "814", "815", "816", "817", "818", "819" })
 	if a * LEAVERS > USER_BYTES / 2 then
 		return fail("a busy day of leavers fills the shared memory", `{a // 1} bytes each`)
 	end
@@ -171,17 +172,26 @@ function Play.run()
 	due["817"] = nil
 	queue["817"] =
 		{ leftAt = os.time() - DAY - 60, day = 1, levels = {}, residents = 0, gift = 3, weeks = 0 }
-	for _, id in { "811", "812", "813", "814", "817", "818" } do
+	for _, id in { "811", "812", "813", "814", "817", "818", "819" } do
 		dayPasses(id)
 		due[id] = if due[id] then due[id] - DAY else nil
 	end
+	-- 819 stands in an older server's list too, due in an hour
+	queue["819"] = {
+		leftAt = os.time() - DAY + 3600,
+		day = 1,
+		levels = {},
+		residents = 0,
+		gift = 3,
+		weeks = 0,
+	}
 	-- 816's time has come, but the save says they were here since, on a server that did not take it away
 	due["816"] -= DAY
 	-- an event's message went out 20 minutes after this one left
 	sent["814"] = os.time() - DAY + 1200
 	refusing["818"] = true
 	task.wait(130) -- two looks at the queue
-	for _, id in { "811", "812", "813", "817" } do
+	for _, id in { "811", "812", "813", "817", "819" } do
 		if posts[id] == nil or #posts[id] ~= 1 then
 			fail("not one message a day after the leave", id, posts[id] and #posts[id])
 			return
@@ -192,7 +202,7 @@ function Play.run()
 		end
 		count("messages")
 	end
-	if queue["817"] then
+	if queue["817"] or queue["819"] then
 		fail("an older server's message is still in the shared memory")
 	end
 	if posts["816"] then
@@ -265,7 +275,7 @@ function Play.run()
 	for row, n in
 		{
 			["come_back|sent|comeBack||"] = 1,
-			["come_back|sent|gift_ready||"] = 4,
+			["come_back|sent|gift_ready||"] = 5,
 			["come_back|refused|gift_ready||"] = 1,
 			["come_back|joined|as_said||"] = 3,
 		}
@@ -278,7 +288,7 @@ function Play.run()
 	if next(held) then
 		fail("our own count is not what happened", next(held))
 	end
-	atLeast("messages", 5)
+	atLeast("messages", 6)
 end
 
 return Play

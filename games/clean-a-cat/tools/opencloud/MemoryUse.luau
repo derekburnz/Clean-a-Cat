@@ -10,6 +10,7 @@ local LISTS = {
 	"CleanACat_EventQueue",
 	"CleanACat_ComeBackQueue",
 	"CleanACat_DailyQueue",
+	"CleanACat_DailySaid",
 	"CleanACat_NotifySent",
 }
 local SAMPLE = 100 -- entries read of each end of a list: each costs the running game one unit of its allowance
