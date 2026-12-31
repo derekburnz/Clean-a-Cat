@@ -734,7 +734,7 @@ local function sendStored()
 		local claimed = pcall(function()
 			dueStore():UpdateAsync(key, function(held: any)
 				mine = held == dueAt
-				return if mine then now + ComeBackRules.GAP_SECONDS else nil
+				return (if mine then now + ComeBackRules.GAP_SECONDS else nil) :: any
 			end)
 		end)
 		if not claimed or not mine then
@@ -747,9 +747,8 @@ local function sendStored()
 		local nextEntry = if entry and userId then sayDaily(key, userId, entry, now) else nil
 		local nextAt = if nextEntry then ComeBackRules.dueAt(nextEntry) else again
 		pcall(function()
-			local at: number? = nextAt
-			if at then
-				dueStore():SetAsync(key, math.floor(at))
+			if nextAt then
+				dueStore():SetAsync(key, math.floor(nextAt))
 			else
 				dueStore():RemoveAsync(key)
 			end
