@@ -247,6 +247,9 @@ tests_one() {
 	$PY -I "$GAME/tools/opencloud/push.py" --selftest
 	$PY -I "$GAME/tools/opencloud/sales.py" --selftest
 	$PY -I "$GAME/tools/opencloud/memory.py" --selftest
+	# (issue 5413) notify-key install saves only a key that sends notifications and does nothing else (no network)
+	# shellcheck disable=SC2086
+	$PY -I "$GAME/tools/opencloud/notify-key.py" --selftest
 	# (issue 4361) GitHub refuses a label whose description is over 100 characters, after the merge
 	# shellcheck disable=SC2086
 	$PY -I "$ROOT/.github/scripts/labels-check.py"
