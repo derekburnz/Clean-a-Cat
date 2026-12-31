@@ -410,8 +410,8 @@ end
 function methods.LogOnboardingFunnelStepEvent(_, _player, step)
 	note(`onboarding:{step}`)
 end
-function methods.LogEconomyEvent(_, _player, _flow, _currency, amount, _balance, _kind, sku)
-	note(`economy:{sku}`, amount)
+function methods.LogEconomyEvent(_, player, _flow, _currency, amount, _balance, _kind, sku)
+	note(`economy:{sku}`, amount, player)
 end
 Server.prompts = {} -- every purchase prompt a service asked Roblox for: { player, what ("product" or "pass"), id }
 classMethods.PromptProductPurchase.fn = function(_, player, id)

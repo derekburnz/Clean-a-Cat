@@ -9,9 +9,9 @@ CountQueueRules.FLAG = "countQueue"
 CountQueueRules.WINDOW = 60 -- seconds Roblox counts over
 CountQueueRules.TICK = 0.5 -- seconds between looks at the queue
 CountQueueRules.SHARE = 0.8 -- of Roblox's limit, for players who are here
-CountQueueRules.LEAVE_SHARE = 0.9 -- for one who leaves: what is not sent then never is. The rest is for AT_ONCE
+CountQueueRules.LEAVE_SHARE = 1 -- for one who leaves: all of theirs is sent, and what is past this is counted as LOST
 CountQueueRules.MAX_WAITING = 2000 -- counts held; past it the oldest one that is no funnel step goes
-CountQueueRules.LOST = "counts_lost" -- (EventTallyRules) one for each count the queue could not send
+CountQueueRules.LOST = "counts_lost" -- (EventTallyRules) one for each count Roblox may have refused
 
 -- Events only the game itself still listens to (badges, profiles): nobody reads them at Roblox, so they are not sent.
 local unread: { [string]: boolean } = {

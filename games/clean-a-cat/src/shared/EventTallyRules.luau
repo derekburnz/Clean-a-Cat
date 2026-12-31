@@ -40,7 +40,7 @@ local events: { [string]: Kept } = {
 	notify_join = {}, -- joins from a tap on one of our notifications
 	step_time = { only = "joined" }, -- new players
 	return_who = {}, -- which new players come back the next day (issue 5300)
-	counts_lost = {}, -- (countQueue, issue 5415) counts that could not go to Roblox under its limit, and why
+	counts_lost = {}, -- (countQueue, issue 5415) counts sent past Roblox's limit, which it may have refused
 }
 EventTallyRules.EVENTS = table.freeze(events)
 
