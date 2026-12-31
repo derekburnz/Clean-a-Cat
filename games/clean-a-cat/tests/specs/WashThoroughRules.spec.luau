@@ -171,27 +171,24 @@ return function()
 			expect(#Rules.spread({}, 4)).to.equal(0)
 		end)
 
-		it(
-			"points at one bare spot until work counts, then at the next (foamPoint, issue 5390)",
-			function()
-				expect(LiveFlags.OFF_BY_DEFAULT[Rules.POINT_FLAG]).to.equal(true)
-				local state = Rules.newState(0)
-				expect(Rules.aim(state, Vector3.zero)).to.equal(nil) -- the side's spots are not known yet
-				state.sides[1] = side({ Vector3.zero, Vector3.new(3, 0, 0), Vector3.new(6, 0, 0) })
-				state.sides[2] = side({ Vector3.zero, Vector3.new(3, 0, 0) })
-				state.sides[1][1].done = 1
-				expect(Rules.aim(state, Vector3.zero)).to.equal(2)
-				expect(Rules.aim(state, Vector3.new(6, 0, 0))).to.equal(2) -- no hop to where the hand went
-				Rules.work(state, Vector3.new(6, 0, 0), 0.1, 1, 0.5, LIMIT, 0.1)
-				expect(Rules.aim(state, Vector3.new(6, 0, 0))).to.equal(3)
-				state.sides[1][3].done = 1
-				expect(Rules.aim(state, Vector3.new(6, 0, 0))).to.equal(2)
-				state.sides[1][2].done = 1
-				expect(Rules.aim(state, Vector3.zero)).to.equal(nil)
-				Rules.next(state)
-				expect(Rules.aim(state, Vector3.zero)).to.equal(1)
-			end
-		)
+		it("points at one bare spot until work counts, then at the next (foamPoint, issue 5390)", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[Rules.POINT_FLAG]).to.equal(true)
+			local state = Rules.newState(0)
+			expect(Rules.aim(state, Vector3.zero)).to.equal(nil) -- the side's spots are not known yet
+			state.sides[1] = side({ Vector3.zero, Vector3.new(3, 0, 0), Vector3.new(6, 0, 0) })
+			state.sides[2] = side({ Vector3.zero, Vector3.new(3, 0, 0) })
+			state.sides[1][1].done = 1
+			expect(Rules.aim(state, Vector3.zero)).to.equal(2)
+			expect(Rules.aim(state, Vector3.new(6, 0, 0))).to.equal(2) -- no hop to where the hand went
+			Rules.work(state, Vector3.new(6, 0, 0), 0.1, 1, 0.5, LIMIT, 0.1)
+			expect(Rules.aim(state, Vector3.new(6, 0, 0))).to.equal(3)
+			state.sides[1][3].done = 1
+			expect(Rules.aim(state, Vector3.new(6, 0, 0))).to.equal(2)
+			state.sides[1][2].done = 1
+			expect(Rules.aim(state, Vector3.zero)).to.equal(nil)
+			Rules.next(state)
+			expect(Rules.aim(state, Vector3.zero)).to.equal(1)
+		end)
 
 		it("rinses the same spots again from the front", function()
 			local state = Rules.newState(0)

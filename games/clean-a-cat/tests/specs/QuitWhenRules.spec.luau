@@ -13,9 +13,7 @@ return function()
 				leave = { seconds = 100, activity = "carrying" },
 			})
 			expect(value).to.equal(16)
-			expect(table.concat(fields :: { string }, "|")).to.equal(
-				"cat_taken|first_1_3m|carrying"
-			)
+			expect(table.concat(fields :: { string }, "|")).to.equal("cat_taken|first_1_3m|carrying")
 		end)
 
 		it("is ready once, whichever half comes first", function()

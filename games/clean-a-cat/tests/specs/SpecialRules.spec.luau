@@ -60,8 +60,7 @@ return function()
 
 		it("with moreSpecials brings one 2 to 4 minutes after a join, then every 5 to 8", function()
 			local function due(value: number, met: boolean, often: number?): number
-				return SpecialRules.dueAt(1000, 1000, true, always(value), false, often, true, met)
-					- 1000
+				return SpecialRules.dueAt(1000, 1000, true, always(value), false, often, true, met) - 1000
 			end
 			expect(due(0, false)).to.equal(120)
 			expect(due(0.5, false)).to.equal(180)
@@ -75,38 +74,19 @@ return function()
 			expect(SpecialRules.dueAt(10, 0, false, always(0), false, 1, true, false)).to.equal(240)
 		end)
 
-		it(
-			"with specialSoon brings the first at 1:50, one soon after a join, then every 3 to 5",
-			function()
-				local function due(
-					played: number,
-					joined: number,
-					done: boolean,
-					value: number,
-					met: boolean?
-				)
-					return SpecialRules.dueAt(
-						played,
-						joined,
-						done,
-						always(value),
-						true,
-						1,
-						true,
-						met,
-						true
-					)
-				end
-				expect(due(10, 0, false, 0)).to.equal(110)
-				expect(due(500, 480, false, 0)).to.equal(510) -- never right at a join
-				expect(due(1000, 1000, true, 0, false) - 1000).to.equal(60)
-				expect(due(1000, 1000, true, 1, false) - 1000).to.equal(120)
-				expect(due(1000, 0, true, 0, true) - 1000).to.equal(180)
-				expect(due(1000, 0, true, 1, true) - 1000).to.equal(300)
-				-- the first one is in line by the time the counter's second place opens
-				expect(SpecialRules.SOON_FIRST_AT < SpaRules.TUTORIAL_TWO_AT).to.equal(true)
+		it("with specialSoon brings the first at 1:50, one soon after a join, then every 3 to 5", function()
+			local function due(played: number, joined: number, done: boolean, value: number, met: boolean?)
+				return SpecialRules.dueAt(played, joined, done, always(value), true, 1, true, met, true)
 			end
-		)
+			expect(due(10, 0, false, 0)).to.equal(110)
+			expect(due(500, 480, false, 0)).to.equal(510) -- never right at a join
+			expect(due(1000, 1000, true, 0, false) - 1000).to.equal(60)
+			expect(due(1000, 1000, true, 1, false) - 1000).to.equal(120)
+			expect(due(1000, 0, true, 0, true) - 1000).to.equal(180)
+			expect(due(1000, 0, true, 1, true) - 1000).to.equal(300)
+			-- the first one is in line by the time the counter's second place opens
+			expect(SpecialRules.SOON_FIRST_AT < SpaRules.TUTORIAL_TWO_AT).to.equal(true)
+		end)
 
 		it("with specialSoon makes only the first visitor's wash a short one", function()
 			local top = DirtRules.SPECIAL_LEVEL
@@ -136,17 +116,14 @@ return function()
 				return random:NextNumber()
 			end
 			-- visitors met in a visit of `minutes`, each a minute at the spa, and the share of visits with none
-			local function visits(
-				minutes: number,
-				more: boolean,
-				sooner: boolean?
-			): (number, number)
+			local function visits(minutes: number, more: boolean, sooner: boolean?): (number, number)
 				local met, none = 0, 0
 				for _ = 1, 4000 do
 					local now, here = 0, 0
 					while true do
-						now =
-							SpecialRules.dueAt(now, 0, true, next, false, 1, more, here > 0, sooner)
+						now = SpecialRules.dueAt(
+							now, 0, true, next, false, 1, more, here > 0, sooner
+						)
 						if now > minutes * 60 then
 							break
 						end
