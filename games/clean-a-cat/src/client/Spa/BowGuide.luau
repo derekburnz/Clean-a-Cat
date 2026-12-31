@@ -26,6 +26,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BowEasyRules = require(Shared:WaitForChild("BowEasyRules"))
 local BowRules = require(Shared:WaitForChild("BowRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
@@ -119,19 +120,21 @@ function BowGuide.show(cat: Model, bowId: string, scale: number)
 		return
 	end
 	ghost.Name = GHOST
+	local clear = LiveFlags.isOn(BowEasyRules.FLAG)
+	local faint = if clear then BowEasyRules.GHOST else GHOST_SEEN
 	local sees: { [any]: number } = {} -- (calmTips) how see-through each part and decal is while it shows
 	local seen: { BasePart } = {} -- (bowShow) the ghost's parts that show, to fade with the step
 	for _, piece in ghost:GetDescendants() do
 		if piece:IsA("BasePart") then
 			local part = piece :: BasePart
 			if part.Transparency < 1 then
-				part.Transparency = math.max(part.Transparency, GHOST_SEEN)
+				part.Transparency = math.max(part.Transparency, faint)
 				table.insert(seen, part)
 			end
 			sees[part] = part.Transparency
 		elseif piece:IsA("Decal") then
 			local decal = piece :: Decal
-			decal.Transparency = math.max(decal.Transparency, GHOST_SEEN)
+			decal.Transparency = math.max(decal.Transparency, faint)
 			sees[decal] = decal.Transparency
 		end
 	end
@@ -143,7 +146,8 @@ function BowGuide.show(cat: Model, bowId: string, scale: number)
 	light.OutlineTransparency = 0
 	light.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
 	light.Adornee = ghost
-	-- (calmTips, issue 5341) no yellow: only the see-through bow, and only while the real one is in the hand
+	-- (calmTips, issue 5341) no yellow: only the see-through bow, and only while the real one is in the hand;
+	-- (bowEasy, issue 5397) from the start of the step
 	local calm = LiveFlags.isOn("calmTips")
 	light.Enabled = not calm
 	light.Parent = ghost
@@ -184,7 +188,7 @@ function BowGuide.show(cat: Model, bowId: string, scale: number)
 		Hints.mark(gui)
 		ring, line = gui, circle
 	end
-	local ghostSee = GHOST_SEEN
+	local ghostSee = faint
 	local ghostUp = true -- (calmTips)
 	local still =
 		require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort")).reducedMotion()
@@ -195,8 +199,9 @@ function BowGuide.show(cat: Model, bowId: string, scale: number)
 			return
 		end
 		if calm then
-			if ghostUp ~= BowDrag.active() then
-				ghostUp = BowDrag.active()
+			local up = clear or BowDrag.active()
+			if ghostUp ~= up then
+				ghostUp = up
 				for piece, see in sees do
 					piece.Transparency = if ghostUp then see else 1
 				end
@@ -209,7 +214,7 @@ function BowGuide.show(cat: Model, bowId: string, scale: number)
 			local look = BowShowRules.spot(BowDrag.active(), over, beat)
 			g.FillTransparency = look.fill
 			g.OutlineTransparency = look.edge
-			local see = look.ghost or GHOST_SEEN
+			local see = look.ghost or faint
 			if see ~= ghostSee then
 				ghostSee = see
 				for _, part in seen do

@@ -3004,6 +3004,7 @@ local function showBows(v: Visit, cat: Cat)
 		local BowTable = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("BowTable"))
 		local onTable = BowTable.on()
 		local shown = if guide then 1 else #v.bowButtons
+		ScrubController.bowSince = os.clock() -- (bowEasy)
 		for index, button in v.bowButtons do
 			-- (bowGuide, #1243) one bow, the player's best, in the middle; the others stay hidden
 			if guide and index ~= BowGuide.ONLY then
@@ -5140,6 +5141,43 @@ local function tapButton(v: Visit, input: InputObject): boolean
 	return true
 end
 
+-- (switch bowEasy, issue 5397) A press on the cat while the one bow or the camera waits puts the bow on, or takes the
+-- photo. True when it did.
+ScrubController.bowSince = 0 -- when the bows last showed
+function ScrubController.catPress(v: Visit, ray: Ray?): boolean
+	local rules = require(Shared:WaitForChild("BowEasyRules"))
+	local cat = v.cat
+	if
+		not LiveFlags.isOn(rules.FLAG)
+		or cat == nil
+		or ray == nil
+		or v.steppedOut
+		or v.step ~= nil
+		or not cast(ray, v.catParams)
+	then
+		return false
+	end
+	if v.stage == "fluffed" then
+		local bow, shown = ScrubController.waitingBow()
+		local bowId = if bow then bow:GetAttribute("BowId") else nil
+		if
+			shown == 1
+			and type(bowId) == "string"
+			and rules.ready(os.clock() - ScrubController.bowSince)
+		then
+			chooseBow(v, cat, bowId)
+			return true
+		end
+	elseif v.stage == "styled" and v.camera.CanQuery then
+		local PhotoTap = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("PhotoTap"))
+		if rules.ready(PhotoTap.waited()) then
+			ScrubController.snap(v)
+			return true
+		end
+	end
+	return false
+end
+
 local function isPress(input: InputObject): boolean
 	return input.UserInputType == Enum.UserInputType.MouseButton1
 		or input.UserInputType == Enum.UserInputType.Touch
@@ -6332,6 +6370,10 @@ local function enable()
 		end
 		-- Only a press that lands on the cat scrubs or brushes; a press anywhere else stays a camera drag.
 		local ray = pointerRay(input)
+		if ScrubController.catPress(v, ray) then
+			ScrubController.note("button")
+			return
+		end
 		if v.steppedOut then
 			-- stepped out (the Walk button): a tap on the waiting cat brings the close-up back, and does not scrub
 			if ray and cast(ray, v.catParams) then
