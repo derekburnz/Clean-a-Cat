@@ -10,6 +10,7 @@ local LISTS = {
 	"CleanACat_EventQueue",
 	"CleanACat_ComeBackQueue",
 	"CleanACat_DailyQueue",
+	"CleanACat_DailySaid",
 	"CleanACat_NotifySent",
 }
 local SAMPLE = 100 -- entries read of each end of a list: each costs the running game one unit of its allowance
@@ -46,3 +47,17 @@ for _, name in LISTS do
 		`LIST|{name}|{if okSize and type(size) == "number" then size else -1}|{count}|{bytes}|{due}|{claimed}|{okRead}`
 	)
 end
+
+-- (comeBackStore) Who waits for a daily message, in a DataStore: is anything stored, and when is the first and last due?
+local store = game:GetService("DataStoreService"):GetOrderedDataStore("CleanACat_DailyDue")
+local ends = {}
+for _, first in { true, false } do
+	local ok, page = pcall(function()
+		return store:GetSortedAsync(first, 1):GetCurrentPage()
+	end)
+	table.insert(
+		ends,
+		if not ok then "?" elseif page[1] then tostring((page[1].value - now) // 60) else ""
+	)
+end
+print(`DUE|{ends[1]}|{ends[2]}`)
