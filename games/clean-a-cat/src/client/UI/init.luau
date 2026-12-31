@@ -1559,7 +1559,7 @@ function UI.setRecapPickReady(fn: ((place: number) -> boolean)?)
 end
 
 -- (switches recapHire and recapDaily, issues 5168 and 5354) fn(): the quest's own way now, whose button the recap card
--- shows, or nil (RecapController).
+-- shows, or nil, and (recapHireNow) the coins it names (RecapController).
 function UI.setRecapHire(fn: typeof(Recap.hire))
 	Recap.hire = fn
 end

@@ -64,7 +64,8 @@ Remotes.ClientToServer = {
 	-- Workers (WorkerService, behind workers, scrubPrototype and customers). Each needs the save loaded; hiring also
 	-- needs the character within WorkerRules.SERVER_REACH studs of that worker's pad (mode and level come from the HUD).
 	"RequestHireWorker", -- (id: one of WorkerRules.IDS)  1 a second; near the pad (anywhere with menuOnly and
-	-- helpersWindow: the Helpers window's Hire), not a pass worker, not hired, coins
+	-- helpersWindow: the Helpers window's Hire), not a pass worker, not hired, coins. A second argument "recap" (the
+	-- result card's button, recapHireNow) only goes into the event worker_hired
 	"RequestWorkerMode", -- (id, mode: one of WorkerRules.MODES)  2 a second; the worker is hired
 	"RequestWorkerLevel", -- (id)  1 a second; the worker is hired, below the top level, enough coins
 	-- Crates and pets (PetService, behind pets). Every pet id must be one of the player's own.

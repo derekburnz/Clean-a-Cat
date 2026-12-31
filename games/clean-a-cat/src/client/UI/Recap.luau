@@ -420,7 +420,7 @@ local pickInKey = "" -- (recapPickWide, issue 3212) the faces inside the wide ca
 -- Whether the cat at counter place `place` sits there, out of its crate (RecapController sets it from
 -- CarryController); while it is nil no face shows.
 Recap.pickReady = nil :: ((place: number) -> boolean)?
-Recap.hire = nil :: (() -> RecapHireRules.Way?)?
+Recap.hire = nil :: (() -> (RecapHireRules.Way?, number?))?
 Recap.gift = nil :: (() -> ReturnGiftRules.Pic?)?
 Recap.giftSeen = nil :: (() -> ())?
 
@@ -1171,21 +1171,93 @@ local HIRE = {
 	top = Color3.fromHex("FFE9A8"),
 	bottom = Color3.fromHex("FFC94D"),
 	face = 60, -- design px: the button's least width, its picture alone
+	line = 26, -- (recapHireNow) the price under the words: its height, and the words' size there
+	small = 22,
 }
 
--- (recapHire) The quest's button inside the wide card's foot, in the faces' spot: its picture and words, or the picture
--- alone where `room` (design px) is short. False when neither fits.
-local function syncHireIn(p: Parts, room: number, way: RecapHireRules.Way): boolean
+-- (recapHireNow) `price` on the quest's button, a coin and the number: at its right end, `wide` design px of its own, or
+-- (`under`) below the words, where the card has no room beside them.
+local function drawPrice(
+	button: TextButton,
+	price: number,
+	wide: number,
+	coin: number,
+	under: boolean
+)
+	local pad = button:FindFirstChild(ButtonPic.PAD) :: UIPadding
+	local box = frame("Price", button)
+	box.AnchorPoint = Vector2.new(1, if under then 1 else 0.5)
+	local number = words("Amount", box, Kit.FONT, Kit.WHITE)
+	number.TextStrokeColor3 = Kit.INK
+	number.TextStrokeTransparency = 0
+	number.Text = tostring(price)
+	number.TextSize = button.TextSize
+	number.TextXAlignment = Enum.TextXAlignment.Left
+	number.Position = UDim2.fromOffset(coin + 4, 0)
+	number.Size = UDim2.new(1, -(coin + 4), 1, 0)
+	local icon = frame("CoinIcon", box)
+	icon.AnchorPoint = Vector2.new(0, 0.5)
+	icon.Position = UDim2.fromScale(0, 0.5)
+	icon.Size = UDim2.fromOffset(coin, coin)
+	Icons.draw("Coins", icon)
+	-- the padding moves this box too, so it is put back to the button's own edges
+	if under then
+		local lift = HIRE.line + 4
+		pad.PaddingRight = UDim.new(0, ButtonPic.EDGE)
+		pad.PaddingBottom = UDim.new(0, lift)
+		local pic = button:FindFirstChild(ButtonPic.PIC) :: Frame
+		pic.Position += UDim2.fromOffset(0, lift / 2) -- the button's own middle
+		box.AnchorPoint = Vector2.new(0.5, 1)
+		box.Position = UDim2.new(0.5, 0, 1, lift - 4)
+		box.Size = UDim2.fromOffset(wide, HIRE.line)
+	else
+		pad.PaddingRight = UDim.new(0, wide - ButtonPic.EDGE)
+		box.Position = UDim2.new(1, wide - ButtonPic.EDGE, 0.5, 0)
+		box.Size = UDim2.new(0, wide - ButtonPic.EDGE, 1, 0)
+	end
+end
+
+-- (recapHire) The quest's button inside the card's foot, in the faces' spot: its picture and words, or the picture
+-- alone where `room` (design px) is short. False when neither fits. (recapHireNow) `price`: with it where it fits.
+-- (recapHireIn) `wordsOnly`: false too where only the picture fits.
+local function syncHireIn(
+	p: Parts,
+	room: number,
+	way: RecapHireRules.Way,
+	price: number?,
+	wordsOnly: boolean?
+): boolean
 	local high = p.next.Size.Y.Offset
 	local side = math.min(high - 12, 44)
 	local text = p.next.TextSize
 	-- measured at the size the player's own text setting draws them, or the words shrink to fit
 	local words = ButtonPic.width(way.say, text * Comfort.textScale(text), side)
 	local width = RecapHireRules.inside(room, words, HIRE.face)
-	if width == nil then
+	local coin, more, under = 30, 0, false
+	local named: number? = nil
+	if price then
+		more = ButtonPic.width(tostring(price), text * Comfort.textScale(text), coin)
+		if words + more <= room then
+			named, width = price, words + more
+		else
+			local small = HIRE.small * Comfort.textScale(HIRE.small)
+			coin = 22
+			-- the coin and the number without a button's edges, all of it right of Jo's picture
+			more = ButtonPic.width(tostring(price), small, coin) - 2 * ButtonPic.EDGE
+			local least = math.max(
+				ButtonPic.width(way.say, small, side),
+				2 * ButtonPic.EDGE + side + ButtonPic.GAP + more
+			)
+			if least <= room then
+				named, under, text = price, true, HIRE.small
+				width, words = math.min(math.max(least, words), room), least
+			end
+		end
+	end
+	if width == nil or (wordsOnly and width < words) then
 		return false
 	end
-	local key = `{way.how}|{high}|{width}|{text}`
+	local key = `{way.how}|{high}|{width}|{text}|{named}|{under}`
 	if key ~= pickInKey then
 		pickInKey = key
 		for _, child in p.pickIn:GetChildren() do
@@ -1202,6 +1274,10 @@ local function syncHireIn(p: Parts, room: number, way: RecapHireRules.Way): bool
 		button:SetAttribute("Says", way.say)
 		if says then
 			ButtonPic.set(button, way.picture, side)
+			if named then
+				button:SetAttribute("Says", `{way.say} {named} coins`)
+				drawPrice(button, named, more, coin, under)
+			end
 		else
 			local jo = frame("Picture", button)
 			jo.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -1211,7 +1287,7 @@ local function syncHireIn(p: Parts, room: number, way: RecapHireRules.Way): bool
 		end
 		button.NextSelectionRight = p.next
 		button.Activated:Connect(function()
-			Recap.close(way.how)
+			Recap.close(if named then RecapHireRules.NOW else way.how)
 		end)
 	end
 	p.next.NextSelectionLeft = p.pickIn:FindFirstChild(way.name) :: any
@@ -1354,7 +1430,10 @@ local function placePick(p: Parts)
 		none()
 		return
 	end
-	local hire = if Recap.hire then Recap.hire() else nil
+	local hire: RecapHireRules.Way?, price: number? = nil, nil
+	if Recap.hire then
+		hire, price = Recap.hire()
+	end
 	local faces = if hire
 		then { hire.face }
 		else RecapPickRules.faces(pickCards, pickable, Recap.pickReady)
@@ -1374,6 +1453,28 @@ local function placePick(p: Parts)
 	local footEnd = p.foot.AbsolutePosition.Y + p.foot.AbsoluteSize.Y - 3 * scale * popScale
 	local bottom = centre.Y + (footEnd - centre.Y) / popScale -- Next cat's bottom (the foot's 3 px of outline room off)
 	local clear = RecapPickRules.CLEAR * scale
+	-- The room for the quest's button in the card's foot, design px.
+	local function hireRoom(): number
+		return (
+			p.foot.AbsoluteSize.X
+			- (if p.total.Visible then p.total.AbsoluteSize.X else 0)
+			- p.next.AbsoluteSize.X
+		)
+				/ (scale * popScale)
+			- 2 * p.footList.Padding.Offset
+			- RecapPickWideRules.ROOM
+	end
+	-- (recapHireIn, issue 5168) by Claim! wherever its words fit, not small and round beside the card
+	if
+		hire
+		and as == "card"
+		and LiveFlags.isOn(RecapHireRules.IN_FLAG)
+		and syncHireIn(p, hireRoom(), hire, price, true)
+	then
+		p.pick.Visible = false
+		p.next.NextSelectionRight = nil :: any
+		return
+	end
 	-- How the pill fits with its left edge at `left`: from there to the screen's side, and from Next cat's bottom up to
 	-- the first thing over it (the layer's top, the card's X, which pokes past the card's corner, or a HUD piece the
 	-- recap keeps clear of: the coins).
@@ -1437,15 +1538,7 @@ local function placePick(p: Parts)
 	then
 		local real = scale * popScale
 		if hire then
-			local room = (
-				p.foot.AbsoluteSize.X
-				- (if p.total.Visible then p.total.AbsoluteSize.X else 0)
-				- p.next.AbsoluteSize.X
-			)
-					/ real
-				- 2 * p.footList.Padding.Offset
-				- RecapPickWideRules.ROOM
-			if syncHireIn(p, room, hire) then
+			if syncHireIn(p, hireRoom(), hire, price) then
 				p.pick.Visible = false
 				p.next.NextSelectionRight = nil :: any
 				return

@@ -152,6 +152,16 @@ local function showAhead(id: string)
 	end)
 end
 
+-- (recapHireNow, issue 5168) "Hire Jo!" on the result card: the window's own hire, with `place` for the count. False
+-- when it asked nothing (switched off, hired, too few coins).
+function HelpersController.hire(id: string, place: string): boolean
+	if not on() or hired(id) or saidShort(id) then
+		return false
+	end
+	Remotes.event("RequestHireWorker"):FireServer(id, place)
+	return true
+end
+
 function HelpersController.Init(_controllers: { [string]: any }) end
 
 function HelpersController.Start()

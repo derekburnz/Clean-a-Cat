@@ -5,6 +5,8 @@
 --   RecapHire      a new save's card (six coin rows) with cats waiting: one Jo button, a tap size, over nothing, no face;
 --                  Claim! has not moved; its tap closes the card, fetches no cat and opens Helpers with the arrow on Hire
 --   RecapHireRow   a card with two coin rows, the same
+--   RecapHireIn    (recapHireIn) the button is in the card, with its words, by Claim! at every size, not beside the card
+--   RecapHireNow   (recapHireNow) with his price on it, whole; its tap asks for Jo at once, from the card, and opens nothing
 --   RecapHireFaces the faces, and no Jo, with too few coins, once he is hired, on another quest and with the switch off
 local h = ...
 
@@ -57,8 +59,14 @@ local ON = {
 	"recapHire",
 }
 
+-- The card's look in live since: big stars, tidy rows, wide at every size (the new scenes have it).
+local LOOK = { "recapStars", "recapTidy", "recapEven", "fiveStars", "starsPlain" }
+local lookWas = nil
+
 local handler = nil
 local fetched = 0
+local asked = {}
+local isIn, isNow = false, false
 
 local function shownNow(piece)
 	local at = piece
@@ -92,12 +100,31 @@ local function box(piece)
 	return piece.AbsolutePosition, piece.AbsolutePosition + piece.AbsoluteSize
 end
 
+-- The new scenes' look on, or each of its switches back to what the size had.
+local function look(on)
+	if on and lookWas == nil then
+		lookWas = {}
+		for _, name in LOOK do
+			lookWas[name] = LiveFlags.isOn(name)
+			h.flag(name, true)
+		end
+	elseif not on and lookWas then
+		for name, was in lookWas do
+			h.flag(name, was)
+		end
+		lookWas = nil
+	end
+end
+
 -- The card of a customer's wash with three cats waiting; `rows`: a new save's six coin rows.
 local function card(rows, coins)
 	h.allButtons(true)
 	for _, name in ON do
 		h.flag(name, true)
 	end
+	look(isIn)
+	h.flag("recapHireIn", isIn)
+	h.flag("recapHireNow", isNow)
 	h.hud(true)
 	h.UI.setToolRow(nil)
 	h.UI.closeAll()
@@ -117,10 +144,17 @@ local function card(rows, coins)
 				end,
 			},
 			GuideController = Guide,
+			HelpersController = {
+				hire = function(id, place)
+					table.insert(asked, `{id} {place}`)
+					return true
+				end,
+			},
 		})
 		RecapController.Start()
 	end
 	fetched = 0
+	asked = {}
 	if joWas == nil then
 		joWas = player:GetAttribute(JO)
 	end
@@ -158,8 +192,9 @@ local function card(rows, coins)
 		tip = 6,
 		bonus = 0,
 		stars = 5,
-		score = if rows then 5 else nil,
+		score = if rows or isIn then 5 else nil,
 		isNew = rows,
+		earned = if isIn then 31 else nil, -- the big stars
 		full = true,
 		arrived = 1,
 	}, function() end)
@@ -233,6 +268,7 @@ end
 
 local function tap(rows)
 	local jo = check(rows)
+	local named = jo:FindFirstChild("Price") ~= nil
 	h.UIShim.fire(h.UIShim.eventOf(jo, "Activated"))
 	h.UIShim.advance(0.5)
 	if h.UI.recapOpen() then
@@ -240,6 +276,18 @@ local function tap(rows)
 	end
 	if fetched > 0 then
 		error("recapHire: the tap fetched a cat", 0)
+	end
+	if named then
+		if asked[1] ~= "Jo recap" or #asked ~= 1 then
+			error(`recapHireNow: the tap asked "{table.concat(asked, ", ")}", not for Jo once`, 0)
+		end
+		if h.UI.isOpen("Helpers") then
+			error("recapHireNow: Helpers opened", 0)
+		end
+		return
+	end
+	if #asked > 0 then
+		error("recapHire: a button with no price hired", 0)
 	end
 	if not h.UI.isOpen("Helpers") then
 		error("recapHire: the tap did not open Helpers", 0)
@@ -251,6 +299,32 @@ local function tap(rows)
 		error("recapHire: no arrow on Hire in Helpers", 0)
 	end
 	h.UI.closeAll()
+end
+
+-- The button in the card with its words, and with `priced` his price whole on it and clear of the words.
+local function inCard(rows, priced)
+	return function()
+		isIn, isNow = true, priced
+		local jo, claim = check(rows)
+		if jo:FindFirstAncestor("RecapPickIn") == nil or jo.Text ~= "Hire Jo!" then
+			error("recapHireIn: the button is not in the card with its words", 0)
+		end
+		if priced then
+			local price = jo:FindFirstChild("Price")
+			if price == nil or price.Amount.Text ~= "300" then
+				error("recapHireNow: no price on the button", 0)
+			end
+			local a0, a1 = box(price)
+			local b0, b1 = box(jo)
+			if a0.X < b0.X or a1.X > b1.X + 0.5 or not price.Amount.TextFits then
+				error("recapHireNow: the price is cut", 0)
+			end
+		end
+		steady(rows, claim)
+		tap(rows)
+		check(rows) -- the picture
+		isIn, isNow = false, false
+	end
 end
 
 local function scene(rows)
@@ -266,6 +340,9 @@ return {
 	scenes = {
 		{ "RecapHire", scene(true) },
 		{ "RecapHireRow", scene(false) },
+		{ "RecapHireIn", inCard(true, false) },
+		{ "RecapHireNow", inCard(true, true) },
+		{ "RecapHireNowRow", inCard(false, true) },
 		{
 			"RecapHireFaces",
 			function()
@@ -289,6 +366,8 @@ return {
 		},
 	},
 	close = function()
+		isIn, isNow = false, false
+		look(false)
 		h.UI.closeAll()
 		h.UI.setRecapHire(nil)
 		h.UI.setRecapPickReady(nil)

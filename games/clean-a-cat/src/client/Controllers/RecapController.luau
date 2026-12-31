@@ -25,6 +25,7 @@ local Signal = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Si
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 local WashUiFixesRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WashUiFixesRules"))
+local WorkerRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WorkerRules"))
 
 -- (issue 1227, Derek 2026-11-30: "after washing suds he should instantly go to his cat bed") With it on, closing
 -- Suds's naming card asks for the next cat at once, which sends Suds home to his bed (MascotService) and lets the first
@@ -61,6 +62,7 @@ local bubbles: any = nil
 local opening: any = nil
 local carry: any = nil
 local guideWay: any = nil
+local helpers: any = nil
 
 -- (switch recapClaim, issue 3333) The player's goal as the goal card shows it, read from the server's attributes.
 local function goalNow(): GuideViewRules.Line?
@@ -86,21 +88,23 @@ local function neverShort(_kind: string, _id: string): boolean
 end
 
 -- (switch recapHire, issue 5168) The quest's own button on the card now: "Hire Jo!", (recapDaily, issue 5354) "Daily
--- gift!" while one can be claimed, or none.
-local function questWay(): RecapHireRules.Way?
+-- gift!" while one can be claimed, or none. (recapHireNow) Second, the price "Hire Jo!" names and a tap pays.
+local function questWay(): (RecapHireRules.Way?, number?)
 	local player = Players.LocalPlayer
 	local step = GuideRules.stepNow(player:GetAttribute(GuideRules.AT_ATTRIBUTE), LiveFlags.isOn)
 	local id = if step then step.id else nil
 	local function attribute(name: string): unknown
 		return player:GetAttribute(name)
 	end
-	return RecapHireRules.wanted(
+	local way = RecapHireRules.wanted(
 		id,
 		attribute(GuideRules.READY_ATTRIBUTE),
 		GoAffordRules.waits(id, attribute, neverShort, LiveFlags.isOn)
 			or (id == RecapHireRules.DAILY.step and attribute(CheckinRules.READY_ATTRIBUTE) == nil),
 		LiveFlags.isOn
 	)
+	local cost = WorkerRules.priceOf(RecapHireRules.WORKER, LiveFlags.isOn)
+	return way, RecapHireRules.price(way, cost, LiveFlags.isOn)
 end
 
 -- (issue 3879) True while a wash's recap waits for its photo print: the card is on its way.
@@ -114,6 +118,7 @@ function RecapController.Init(controllers: { [string]: any })
 	opening = controllers.OpeningController
 	carry = controllers.CarryController
 	guideWay = controllers.GuideController
+	helpers = controllers.HelpersController
 end
 
 local function show(recap: any, nextCat: () -> ())
@@ -128,11 +133,12 @@ local function show(recap: any, nextCat: () -> ())
 		-- (switch nextCatCarry, issue 3127) Next cat on a customer's recap also fetches the next cat to the tub
 		-- (CarryController); CarryController checks the switch. Not on Suds's naming card. (washUiFixes, issue 3166)
 		-- the X only closes: the tub stays empty and the player takes any counter cat themselves.
+		local hires = how == RecapHireRules.NOW -- (recapHireNow) the button that names the price
 		local opens = RecapHireRules.opens(how)
 		local fetches = WashUiFixesRules.fetches(how, LiveFlags.isOn(WashUiFixesRules.FLAG))
 		-- (switch recapPick, issue 3195) a tap on a waiting cat's face: the same fetch, to that cat's place
 		-- (switch recapClaim, issue 3333) Claim! only closes the card: no walk. A face tap still fetches that cat.
-		fetches = RecapClaimRules.fetches(how, fetches) and opens == nil
+		fetches = RecapClaimRules.fetches(how, fetches) and opens == nil and not hires
 		if carry and not recap.mascot and fetches then
 			carry.fetchNext(pick)
 		end
@@ -176,6 +182,8 @@ local function show(recap: any, nextCat: () -> ())
 		-- (recapHire, recapDaily) the player's own tap on the quest's button: its window, with the guide's arrow inside
 		if opens then
 			UI.open(opens)
+		elseif hires and helpers then
+			helpers.hire(RecapHireRules.WORKER, RecapHireRules.PLACE)
 		end
 	end)
 end

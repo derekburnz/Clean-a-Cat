@@ -6,6 +6,8 @@
 --               the first second
 --   BowEasyCat  a tap on the cat puts the bow on, but not in the first second; a drag let go off him does not
 --   BowEasyOff  the fault: nothing shows where the bow goes, nothing moves, and none of those taps does anything
+--   GiveUpPhoto (issue 5400, switch giveUpPhoto)  the Give up button shows at the bow, is away as the camera comes and
+--               while the photo develops, and is back after 10 seconds with no photo; with the switch off it stays
 -- Each fails (a script error, which the gate counts) on a miss.
 local h = ...
 
@@ -300,6 +302,53 @@ return {
 				tap(catAt())
 				if ScrubController.stage() ~= "styled" then
 					fail("a tap on the cat did not put the bow on")
+				end
+			end),
+		},
+		{
+			"GiveUpPhoto",
+			staged(true, function()
+				local player = game:GetService("Players").LocalPlayer
+				local done = player:GetAttribute("TutorialDone")
+				player:SetAttribute("TutorialDone", true)
+				h.flag("giveUp", true)
+				local shows = false
+				local link = ScrubController.giveUpChanged:Connect(function(on)
+					shows = on
+				end)
+				local ok, why = pcall(function()
+					for _, on in { false, true } do
+						ReplicatedStorage:SetAttribute("LiveFlag_giveUpPhoto", on)
+						bowStep()
+						if not shows then
+							fail("no Give up button at the bow")
+						end
+						tap(onScreen(ScrubController.waitingBow().Position))
+						advance(2)
+						if shows == on then
+							fail(`Give up {if on then "covers" else "left"} the photo camera, switch {on}`)
+						end
+						if on then
+							advance(9)
+							if not shows then
+								fail("Give up did not come back for a player who is stuck")
+							end
+						end
+					end
+					bowStep()
+					tap(onScreen(ScrubController.waitingBow().Position))
+					advance(2)
+					tap(catAt())
+					advance(1)
+					if shows then
+						fail("Give up came back while the photo develops")
+					end
+				end)
+				link:Disconnect()
+				ReplicatedStorage:SetAttribute("LiveFlag_giveUpPhoto", false)
+				player:SetAttribute("TutorialDone", done)
+				if not ok then
+					error(why, 0)
 				end
 			end),
 		},

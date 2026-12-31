@@ -280,6 +280,7 @@ ScrubController.walkChanged = Signal.new() :: Signal.Signal<boolean>
 -- customer's cat is mid wash, never the opening's kitten or a stray, and only once the first minutes are over.
 ScrubController.giveUpChanged = Signal.new() :: Signal.Signal<boolean, boolean>
 ScrubController.giveUpStill = false -- (washTidy) the last `still` it fired: walking is paused, the corner is free
+ScrubController.photoCat = nil :: any -- (giveUpPhoto) the cat whose photo camera has just come: no Give up button yet
 ScrubController.giveUpAsks = 0 -- (giveUpSure) counts the confirmed taps, so an old tap's resend stops for a newer one
 -- Fires (at, centre, head) while a finger or the mouse works on the cat: where it is, where the cat's middle and head
 -- are on the screen (GUI space, as InputObject.Position; nil when off screen), and (nil, nil, nil) when it lifts. The
@@ -508,6 +509,9 @@ local function updateWashView(v: {
 			v.mascot,
 			v.cat.model:GetAttribute("Stray") == true
 		)
+		if v.stage == "styled" and v.cat == ScrubController.photoCat then
+			giveUp = false
+		end
 	end
 	-- (switch washTidy, issue 3893) walking is paused while the close-up view is held, so the button has the corner
 	local still = giveUp
@@ -1092,6 +1096,24 @@ local function showCamera(v: { camera: BasePart, cameraModel: Model?, cat: Cat? 
 		PhotoTap.show(target, if useModel then model else nil)
 	else
 		PhotoTap.hide()
+	end
+	-- (switch giveUpPhoto, issue 5400) no Give up button over the camera until it has waited a while
+	local GiveUpRules = require(Shared:WaitForChild("GiveUpRules"))
+	local cat = v.cat
+	if
+		visible
+		and cat
+		and cat ~= ScrubController.photoCat
+		and LiveFlags.isOn(GiveUpRules.PHOTO_FLAG)
+	then
+		ScrubController.photoCat = cat
+		updateWashView(visit)
+		task.delay(GiveUpRules.PHOTO_SECONDS, function()
+			if ScrubController.photoCat == cat then
+				ScrubController.photoCat = nil
+				updateWashView(visit)
+			end
+		end)
 	end
 end
 

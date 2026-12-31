@@ -8,6 +8,10 @@
 -- are, and a cat on the counter can still be taken. The faces are back once Jo is hired.
 -- (switch recapDaily, issue 5354) "Claim a Daily gift" the same way: "Daily gift!" opens Daily, with the arrow on Claim
 -- (questLead). One more quest is one more entry of WAYS, with its own switch.
+-- (switch recapHireIn, issue 5168) Beside the card the button was a small round one, on every screen wider than a phone:
+-- with it on the big button stands in the card, by Claim!, wherever its words fit there.
+-- (switch recapHireNow, issue 5168) The button carries Jo's price, and a tap on it hires him at once, with no window
+-- between. Where the price does not fit it opens Helpers as before, so no tap spends coins it did not name.
 -- Pure, so tests/specs/RecapHireRules.spec.luau covers it; UI/Recap draws it, RecapController asks and acts.
 local HireSpotRules = require(script.Parent:WaitForChild("HireSpotRules"))
 local RecapPickRules = require(script.Parent:WaitForChild("RecapPickRules"))
@@ -53,6 +57,11 @@ local function way(
 end
 
 RecapHireRules.DAILY_FLAG = "recapDaily"
+RecapHireRules.IN_FLAG = "recapHireIn"
+RecapHireRules.NOW_FLAG = "recapHireNow"
+RecapHireRules.NOW = "hireNow" -- how the card closed: the button with the price
+RecapHireRules.WORKER = "Jo" -- WorkerRules' id
+RecapHireRules.PLACE = "recap" -- RequestHireWorker's second argument from here, field 2 of worker_hired
 RecapHireRules.JO = way(
 	HireSpotRules.STEP,
 	"recapHire",
@@ -114,6 +123,16 @@ function RecapHireRules.opens(how: string?): string?
 		end
 	end
 	return nil
+end
+
+-- The coins the button names, so that a tap on it may hire; nil: it opens the window.
+function RecapHireRules.price(way: Way?, price: number?, isOn: (flag: string) -> boolean): number?
+	return if way == RecapHireRules.JO and isOn(RecapHireRules.NOW_FLAG) then price else nil
+end
+
+-- Where a hire was asked for: only the words we know, whatever a client sends.
+function RecapHireRules.place(raw: unknown): string
+	return if raw == RecapHireRules.PLACE then RecapHireRules.PLACE else "window"
 end
 
 -- The width of the button inside the card's foot, design px: `words` (picture and words) where the `room` holds it, else
