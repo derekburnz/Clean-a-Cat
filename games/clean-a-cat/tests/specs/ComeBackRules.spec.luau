@@ -196,5 +196,29 @@ return function()
 			expect(ComeBackRules.keeps(first, nil, nil, 0, live)).to.equal(false)
 			expect(ComeBackRules.keeps(entry({}), nil, 2, 0, live)).to.equal(false)
 		end)
+
+		it("(comeBackStore, issue 5408) needs comeBackReal and is off by default", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[ComeBackRules.STORE_FLAG]).to.equal(true)
+			expect(ComeBackRules.stored(flags({ "comeBackStore" }))).to.equal(false)
+			expect(
+				ComeBackRules.stored(flags({ "comeBackStore", "comeBackReal", "comeBackNotify" }))
+			).to.equal(true)
+		end)
+
+		it("(comeBackStore) reads back what a message said", function()
+			local sent = entry({ said = "Epic Dragon pet", weeks = 12 })
+			local back =
+				ComeBackRules.unpackSaid(ComeBackRules.packSaid(sent)) :: ComeBackRules.Entry
+			expect(back.said).to.equal("Epic Dragon pet")
+			expect(back.weeks).to.equal(12)
+			expect(ComeBackRules.unpackSaid(ComeBackRules.packSaid(entry({})))).to.equal(nil)
+			expect(ComeBackRules.unpackSaid(nil)).to.equal(nil)
+			expect(ComeBackRules.unpackSaid({})).to.equal(nil)
+		end)
+
+		it("keeps a player's last send as long as anything asks for it", function()
+			expect(NotifyRules.SENT_SECONDS > ComeBackRules.GAP_SECONDS).to.equal(true)
+			expect(NotifyRules.canSend(LEFT, LEFT + NotifyRules.SENT_SECONDS)).to.equal(true)
+		end)
 	end)
 end

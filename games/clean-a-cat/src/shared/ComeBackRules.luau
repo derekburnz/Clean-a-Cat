@@ -26,6 +26,10 @@ ComeBackRules.RETRY_SECONDS = 3600 -- Roblox was busy: tried again after this
 -- far past the next day.
 ComeBackRules.EVENT_WITHIN = 3 * 3600
 
+-- (switch comeBackStore, issue 5408) The wait for a message is a time in a DataStore, not an entry in the shared memory:
+-- NotifyService. Roblox gives that memory 64 KB and 1.2 KB for each player; a day of leavers alone was more.
+ComeBackRules.STORE_FLAG = "comeBackStore"
+
 type IsOn = (flag: string) -> boolean
 
 -- One player's queued message: they left at `leftAt`; this is message `day` (1 to COMEBACK_DAYS). `levels`: their
@@ -46,6 +50,10 @@ export type Message = { kind: string, parameter: string, value: string }
 
 function ComeBackRules.on(isOn: IsOn): boolean
 	return isOn(ComeBackRules.FLAG) and isOn(NotifyRules.COMEBACK_FLAG)
+end
+
+function ComeBackRules.stored(isOn: IsOn): boolean
+	return isOn(ComeBackRules.STORE_FLAG) and ComeBackRules.on(isOn)
 end
 
 -- Whether experience `gameId` has both texts, and the key was found: only then may the ask promise the daily message.
@@ -200,6 +208,25 @@ function ComeBackRules.clean(raw: unknown): Entry?
 		at = NotifyRules.cleanTime(entry.at),
 		said = if type(entry.said) == "string" then string.sub(entry.said, 1, 100) else nil,
 	}
+end
+
+-- (comeBackStore) What keeps() needs of a message that was sent, as one short text, and back.
+function ComeBackRules.packSaid(entry: Entry): string
+	return `{entry.weeks}|{entry.said or ""}`
+end
+
+function ComeBackRules.unpackSaid(raw: unknown): Entry?
+	local weeks, said = string.match(if type(raw) == "string" then raw else "", "^(%d+)|(.+)$")
+	if weeks == nil then
+		return nil
+	end
+	return ComeBackRules.clean({
+		leftAt = 0,
+		day = 1,
+		residents = 0,
+		weeks = tonumber(weeks),
+		said = said,
+	})
 end
 
 return table.freeze(ComeBackRules)

@@ -451,7 +451,7 @@ local function ownFoamScene(spray)
 	local SideSpots = UIShim.require(CLIENT .. "Spa.SideSpots")
 	local wrong, looked = {}, 0
 	local done, foamy = 0, {}
-	-- the share of a small circle on the fur round `spot` that foam lies over
+	-- the share of a small circle on the fur round `spot` that foam hides from the camera
 	local function cover(cat, spot)
 		local pivot = cat:GetPivot()
 		local flat = CFrame.lookAlong(pivot:PointToWorldSpace(spot.at), pivot:VectorToWorldSpace(spot.out))
@@ -460,7 +460,10 @@ local function ownFoamScene(spray)
 			local at = (flat * CFrame.Angles(0, 0, turn * math.pi / 8) * CFrame.new(if turn % 2 == 0 then 0.2 else 0.1, 0, 0)).Position
 			local on = false
 			FoamCoat.each(cat, function(_, part, place, size)
-				on = on or (part.CFrame:PointToWorldSpace(place) - at).Magnitude < size / 2
+				local from = part.CFrame:PointToWorldSpace(place) - at
+				local toEye = (workspace.CurrentCamera.CFrame.Position - at).Unit
+				local along = math.max(from:Dot(toEye), 0)
+				on = on or (from - toEye * along).Magnitude < size / 2
 			end)
 			under += if on then 1 / 16 else 0
 		end
@@ -485,6 +488,11 @@ local function ownFoamScene(spray)
 				cat:PivotTo(home * CFrame.Angles(0, (side - 1) * math.pi / 2, 0))
 				sides[side] = sides[side] or SideSpots.find(cat, params, eye, home.Position.Y - 100, side)
 				for index, spot in sides[side] do
+					for other = index + 1, #sides[side] do
+						if spray and (sides[side][other].at - spot.at).Magnitude < 0.5 then
+							table.insert(wrong, `{kind} {side}: places {index} and {other} are nearer than a clump is wide`)
+						end
+					end
 					for later = index, #sides[side] do
 						local at = cat:GetPivot():PointToWorldSpace(sides[side][later].at)
 						local gap = math.huge
@@ -713,6 +721,7 @@ return {
 			staged(function()
 				h.flag("washThorough", true)
 				h.flag("spotsFoam", true)
+				h.flag("sprayClears", true)
 				own({})
 				for index, kind in { "Cosmo", "Butterscotch", "Clockwork", "Acorn" } do
 					h.flag("foamCoat", index == 1) -- the coat's layout is slow in the gate, so on one cat only

@@ -21,6 +21,13 @@
       "ServerPackages": { "$path": { "optional": "ServerPackages" } }
     },
 
+    "HttpService": {
+      "$className": "HttpService",
+      "$properties": {
+        "HttpEnabled": true
+      }
+    },
+
     "StarterPlayer": {
       "$className": "StarterPlayer",
       "StarterPlayerScripts": {

@@ -69,6 +69,10 @@ WashThoroughRules.POINT_BOX = 1.1
 WashThoroughRules.FOAM_FLAG = "spotsFoam"
 -- Spots that lie together are all worked at once, so a side whose spots are less than `span` studs apart takes that much
 -- more work a spot, `most` times at most.
+-- (switch sprayClears, issue 5404) and spots keep this far apart, so there are fewer on a small side: nearer than a clump
+-- is wide, the foam one keeps lay over the other, which looked foamy once done. The work of the side stays the same.
+WashThoroughRules.CLEARS_FLAG = "sprayClears"
+WashThoroughRules.APART = 0.55
 WashThoroughRules.LOAD = table.freeze({ span = 1.6, most = 2.5 })
 WashThoroughRules.SHOW_AFTER = 2 -- seconds with a finger down and nothing done before the dot shows
 
@@ -160,8 +164,8 @@ function WashThoroughRules.yawNeeded(look: Vector3, front: Vector3, side: number
 end
 
 -- Up to `count` of `points` (indexes), spread as far apart as they go: the highest first, then each time the one
--- furthest from all picked.
-function WashThoroughRules.spread(points: { Vector3 }, count: number): { number }
+-- furthest from all picked, while that is more than `apart` studs (nil: any).
+function WashThoroughRules.spread(points: { Vector3 }, count: number, apart: number?): { number }
 	local picked: { number } = {}
 	local gaps: { number } = table.create(#points, math.huge)
 	local at: number? = nil
@@ -176,7 +180,7 @@ function WashThoroughRules.spread(points: { Vector3 }, count: number): { number 
 		local best: number? = nil
 		for index, point in points do
 			gaps[index] = math.min(gaps[index], (point - from).Magnitude)
-			if gaps[index] > 1e-3 and (best == nil or gaps[index] > gaps[best]) then
+			if gaps[index] > (apart or 1e-3) and (best == nil or gaps[index] > gaps[best]) then
 				best = index
 			end
 		end
