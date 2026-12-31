@@ -1,1 +1,1 @@
-- `sprayClears` (issue 5404): in the rinse the foam under the water goes as soon as that place is done, also where it lay over the next one. Needs spotsFoam. No save change. Goes live with its push.
+- `sprayClears` (issue 5404): in the rinse the foam under the water goes as soon as that place is done, also where it lay over the next one, and the places of a side lie further apart. Needs spotsFoam. No save change. Goes live with its push.
