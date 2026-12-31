@@ -13,6 +13,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Guard = require(Shared:WaitForChild("Guard"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local RecapHireRules = require(Shared:WaitForChild("RecapHireRules"))
 local SaveKeep = require(Shared:WaitForChild("SaveKeep"))
 local ShampooFirstRules = require(Shared:WaitForChild("ShampooFirstRules"))
 local ShampooGoalRules = require(Shared:WaitForChild("ShampooGoalRules"))
@@ -136,7 +137,8 @@ local function onReady(player: Player, rawItem: unknown, rawOn: unknown)
 	end
 end
 
-local function onBuy(player: Player, rawItem: unknown)
+-- `rawPlace`: (recapShampoo, issue 5416) where it was asked for, only a word for the count.
+local function onBuy(player: Player, rawItem: unknown, rawPlace: unknown)
 	if not LiveFlags.isOn(SupplyRules.FLAG) then
 		return
 	end
@@ -176,6 +178,7 @@ local function onBuy(player: Player, rawItem: unknown)
 		NetService.notice(player, `+{info.pack or 0} {info.name}`)
 	end
 	Telemetry.economy(player, "coins", "sink", spent, save.coins, "Shop", item)
+	Telemetry.event(player, "supply_bought", 1, { item, RecapHireRules.place(rawPlace) })
 	SupplyService.bought:Fire(player, item)
 end
 

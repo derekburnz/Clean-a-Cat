@@ -45,6 +45,7 @@ Read rule: like percentage with its vote count and date weekly, ask_answered per
 ## Update 2026-12-03 (Growth-Agent)
 | Event | Fires when | Fields |
 |---|---|---|
+| supply_bought | a pack of a spa supply is bought with coins (issue 5416) | item (the supply id), where it was asked (`recap` the result card, `window`) |
 | supply_used | a spa supply is used (switch `spaSupplies`, issue 1615, PR 1646). Not sent since `countQueue` (issue 5415): nobody read it | item (the supply id) |
 | supply_earned | a reward adds uses of a supply (`spaSupplies`, PR 1664); the event value is the uses added | item (the supply id), reward (dailyAll, weeklyAll, checkin, milestone) |
 

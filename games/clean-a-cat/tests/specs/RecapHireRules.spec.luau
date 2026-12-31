@@ -3,12 +3,16 @@ return function()
 	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 	local RecapHireRules = require(Shared:WaitForChild("RecapHireRules"))
 	local RecapPickRules = require(Shared:WaitForChild("RecapPickRules"))
+	local SupplyRules = require(Shared:WaitForChild("SupplyRules"))
+	local Wallet = require(Shared:WaitForChild("Wallet"))
 
 	local function on(_flag: string): boolean
 		return true
 	end
 	local function off(flag: string): boolean
-		return flag ~= RecapHireRules.JO.flag and flag ~= RecapHireRules.DAILY.flag
+		return flag ~= RecapHireRules.JO.flag
+			and flag ~= RecapHireRules.DAILY.flag
+			and flag ~= RecapHireRules.SHAMPOO.flag
 	end
 
 	describe("RecapHireRules (recapHire, issue 5168)", function()
@@ -42,10 +46,11 @@ return function()
 				expect(RecapHireRules.wanted("hireJo", nil, true, on)).to.equal(nil)
 				expect(RecapHireRules.wanted("hireJo", true, false, on)).to.equal(nil)
 				expect(RecapHireRules.wanted("wash1", nil, false, on)).to.equal(nil)
-				expect(RecapHireRules.wanted("shampooUse", nil, false, on)).to.equal(nil)
+				expect(RecapHireRules.wanted("secondTub", nil, false, on)).to.equal(nil)
 				expect(RecapHireRules.wanted(nil, nil, false, on)).to.equal(nil)
 				expect(RecapHireRules.wanted("hireJo", nil, false, off)).to.equal(nil)
 				expect(RecapHireRules.wanted("checkin", nil, false, off)).to.equal(nil)
+				expect(RecapHireRules.wanted("shampooUse", nil, false, off)).to.equal(nil)
 			end
 		)
 
@@ -65,7 +70,43 @@ return function()
 			expect(RecapHireRules.price(jo, 300, function(flag: string): boolean
 				return flag ~= RecapHireRules.NOW_FLAG
 			end)).to.equal(nil)
-			expect(RecapHireRules.opens(RecapHireRules.NOW)).to.equal(nil)
+			expect(RecapHireRules.paid(RecapHireRules.now(jo))).to.equal(jo)
+			expect(RecapHireRules.opens(RecapHireRules.now(jo))).to.equal(nil)
+			expect(RecapHireRules.paid(jo.how)).to.equal(nil)
+			expect(RecapHireRules.paid("claim")).to.equal(nil)
+			expect(RecapHireRules.paid(nil)).to.equal(nil)
+		end)
+
+		it("sells the shampoo from the card with its price (recapShampoo, issue 5416)", function()
+			local shampoo = RecapHireRules.SHAMPOO
+			expect(RecapHireRules.wanted("shampooUse", nil, false, on)).to.equal(shampoo)
+			expect(RecapHireRules.wanted("shampooUse", true, false, on)).to.equal(nil)
+			expect(RecapHireRules.wanted("shampooUse", nil, true, on)).to.equal(nil)
+			expect(RecapHireRules.price(shampoo, 10, on)).to.equal(10)
+			expect(RecapHireRules.price(shampoo, nil, on)).to.equal(nil)
+			expect(RecapHireRules.paid(RecapHireRules.now(shampoo))).to.equal(shampoo)
+			expect(RecapHireRules.opens(shampoo.how)).to.equal("Supplies")
+			expect(RecapHireRules.opens(RecapHireRules.now(shampoo))).to.equal(nil)
+			expect(RecapHireRules.of(shampoo.face)).to.equal(shampoo)
+		end)
+
+		it("sells it only while none is held and the coins are there", function()
+			local function with(coins: number, held: string?, first: boolean?)
+				return function(name: string): unknown
+					return ({
+						[Wallet.ATTRIBUTE] = coins,
+						[SupplyRules.ATTRIBUTE] = held,
+						[SupplyRules.FIRST_ATTRIBUTE] = first,
+					} :: { [string]: any })[name]
+				end
+			end
+			local held = SupplyRules.text({ [SupplyRules.SHAMPOO] = 2 })
+			expect(RecapHireRules.canBuy(with(85, nil, true), on)).to.equal(true)
+			expect(RecapHireRules.canBuy(with(85, held, true), on)).to.equal(false)
+			expect(RecapHireRules.canBuy(with(1, nil, nil), on)).to.equal(false)
+			expect(RecapHireRules.canBuy(with(85, nil, true), function(flag: string): boolean
+				return flag ~= "shampooOn"
+			end)).to.equal(false)
 		end)
 
 		it("counts a hire by a word we know, whatever the client sends", function()
