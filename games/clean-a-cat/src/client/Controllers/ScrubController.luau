@@ -577,6 +577,11 @@ function ScrubController.foamTravel(v: Visit): number
 		else WashPace.hand(LiveFlags.isOn, v.slow, ScrubController.ownsSoap()).swirlTravel
 end
 
+-- (spotsFoam) The coat of foam, told which spots wear theirs. Required here: it asks for Effects, which loads later.
+function ScrubController.coat(): any
+	return require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("FoamCoat"))
+end
+
 -- (switch washThorough, issue 5160) Shared.WashThoroughRules when this visit's cat is washed side by side, else nil. A
 -- field with its require inside: this file is near Luau's 200 locals.
 function ScrubController.thorough(v: Visit): any
@@ -3228,10 +3233,6 @@ function ScrubController.thoroughTick(v: Visit?)
 		at = if index then pivot:PointToWorldSpace(work.sides[work.side][index].at) else nil
 	end
 	SideSpots.mark(v.folder, at)
-end
-
-function ScrubController.coat(): any
-	return require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("FoamCoat"))
 end
 
 -- (washThorough) May work on the cat count now: he stands still, facing the side in hand, and its spots are known.

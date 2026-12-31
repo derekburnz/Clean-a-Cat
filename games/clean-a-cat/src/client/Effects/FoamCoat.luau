@@ -722,7 +722,8 @@ function FoamCoat.clearOf(cat: Model): (Vector3) -> number
 	local guard = if input.head then FoamWrap.guardOf(input.head, width) else nil
 	local foam: { { at: Vector3, r: number } } = {}
 	local coat = coats[cat]
-	for _, spot in if coat then coat.spots else {} do
+	local on: { Spot } = if coat then coat.spots else {}
+	for _, spot in on do
 		if spot.shown then -- also one that has yet to pop in
 			local p: Vector3 = spot.slab.CFrame:PointToWorldSpace(spot.balls[1].at.Position)
 			table.insert(foam, { at = p, r = spot.balls[1].size / 2 })
@@ -1110,7 +1111,7 @@ function FoamCoat.follow(cat: Model, sides: { [number]: { WashThoroughRules.Spot
 end
 
 function FoamCoat.spot(cat: Model, side: number, index: number, on: boolean, at: Vector3)
-	local follow = follows[cat]
+	local follow: Follow? = follows[cat]
 	if follow == nil then
 		return
 	end
@@ -1200,8 +1201,8 @@ function FoamCoat.start(cat: Model)
 				return
 			end
 			-- what was asked of the coat while it was worked out
-			local follow = follows[cat]
-			if follow then
+			local follow: Follow? = follows[cat]
+			if follow ~= nil then
 				sync(cat, coat, follow, coat.lastAt or cat:GetPivot().Position)
 				return
 			end
