@@ -87,6 +87,8 @@ local function priceFor(get: (name: string) -> unknown, isOn: IsOn): number
 	return ShampooGoalRules.price(isOn)
 end
 
+ShampooGoalRules.priceFor = priceFor
+
 -- The coins the server gives as the goal becomes current: what is missing for one pack, for a save that holds no
 -- Bubble Shampoo. 0 for a save that has some or can already pay.
 function ShampooGoalRules.topUp(coins: unknown, held: number, price: number): number

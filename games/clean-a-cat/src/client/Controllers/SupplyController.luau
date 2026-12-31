@@ -50,6 +50,13 @@ local function refresh()
 	UI.setSupplies(held, ready, odds, coins, first)
 end
 
+-- (recapShampoo, issue 5416) "Shampoo!" on the result card: the window's own Buy, with `place` for the count.
+function SupplyController.buy(item: string, place: string)
+	if on() then
+		Remotes.event("RequestBuySupply"):FireServer(item, place)
+	end
+end
+
 function SupplyController.Init(_controllers: { [string]: any }) end
 
 function SupplyController.Start()

@@ -16,16 +16,22 @@
 --   Telemetry.hook(player, "brushed")  (issue 2155) tells FunnelService a step happened; sends nothing itself
 --   Telemetry.onEvent / onOnboarding / onEconomy / onHook(fn)  FunnelService and BadgeService hear what the game logs
 --
+-- (switch countQueue, issue 5415) What goes to Roblox waits in one queue that stays under Roblox's limit for a server
+-- (CountQueueRules): funnel steps first and in order, then the rest. A player's own go out as they leave, how the visit ended before all else. Listeners
+-- (onEvent and the like) still hear everything at once. Telemetry.onLost(fn) hears of each count Roblox may not have.
+--
 -- Every call is wrapped in pcall: analytics must never break gameplay. A wrong call (a bad name, a 4th field)
 -- warns in Studio and the log and is not sent. In Studio the last LOG_SIZE calls are kept in Telemetry.recent for QA.
 -- Read the results in Creator Hub > Analytics (funnels and custom events), about a day late.
 local AnalyticsService = game:GetService("AnalyticsService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AdHold = require(Shared:WaitForChild("AdHold"))
 local AdWordRules = require(Shared:WaitForChild("AdWordRules"))
+local CountQueueRules = require(Shared:WaitForChild("CountQueueRules"))
 local DataService = require(script.Parent.DataService)
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SplitRules = require(Shared:WaitForChild("SplitRules"))
@@ -97,7 +103,7 @@ local function remember(line: string)
 	end
 end
 
-local function send(what: string, fn: () -> ())
+local function sendNow(what: string, fn: () -> ())
 	local ok, err = pcall(function()
 		fn()
 		return nil :: any
@@ -105,6 +111,120 @@ local function send(what: string, fn: () -> ())
 	if not ok then
 		warn(`Telemetry: {what} failed: {err}`)
 	end
+end
+
+-- (countQueue, issue 5415) What waits to go to Roblox, oldest first.
+type Waiting = { player: Player, what: string, fn: () -> () }
+local funnelSteps: { Waiting } = {}
+local others: { Waiting } = {}
+local sentAt: { number } = {} -- os.clock() of each count sent in the last minute
+local leaving: { [Player]: boolean } = {}
+local closing = false
+local lostListeners: { (name: string, why: string) -> () } = {}
+
+-- fn(name, why): the funnel, event or sku ("funnel_wash_v4") that was sent past the limit as the player "left", or
+-- not sent at all because the queue was "full".
+function Telemetry.onLost(fn: (name: string, why: string) -> ())
+	table.insert(lostListeners, fn)
+end
+
+local function lose(entry: Waiting, why: string)
+	local name = string.gsub(entry.what, " ", "_")
+	for _, fn in lostListeners do
+		task.spawn(fn, name, why)
+	end
+end
+
+local function sendWaiting(entry: Waiting)
+	table.insert(sentAt, os.clock())
+	sendNow(entry.what, entry.fn)
+end
+
+local function sendDue()
+	local room = CountQueueRules.room(sentAt, os.clock(), #Players:GetPlayers(), false)
+	for _, list in { funnelSteps, others } do
+		local count = math.min(room, #list)
+		if count == 0 then
+			continue
+		end
+		room -= count
+		local due = table.move(list, 1, count, 1, {} :: { Waiting })
+		table.move(list, count + 1, #list + count, 1) -- the rest moves up, nil fills the end
+		for _, entry in due do
+			sendWaiting(entry)
+		end
+	end
+end
+
+-- Takes the counts of `player` (nil: of everyone) out of `list`, in order.
+local function take(list: { Waiting }, player: Player?): { Waiting }
+	local taken: { Waiting } = {}
+	local kept = 0
+	for i = 1, #list do
+		local entry = list[i]
+		list[i] = nil :: any
+		if player == nil or entry.player == player then
+			table.insert(taken, entry)
+		else
+			kept += 1
+			list[kept] = entry
+		end
+	end
+	return taken
+end
+
+-- The last chance for the counts of `player` (nil: of everyone): all sent now. Past the limit Roblox may refuse them,
+-- but keeping them back would lose them for sure (issue 5415: it lost more than Roblox ever refused).
+local function sendLast(player: Player?)
+	local room = CountQueueRules.room(sentAt, os.clock(), #Players:GetPlayers(), true)
+	local last = take(funnelSteps, player)
+	local rest = take(others, player)
+	table.move(rest, 1, #rest, #last + 1, last)
+	for i, entry in last do
+		sendWaiting(entry)
+		if i > room then
+			lose(entry, "left")
+		end
+	end
+end
+
+local function send(player: Player, what: string, isFunnel: boolean, fn: () -> ())
+	if not LiveFlags.isOn(CountQueueRules.FLAG) then
+		sendWaiting({ player = player, what = what, fn = fn }) -- counted all the same: the switches are read after the first joins
+		return
+	end
+	table.insert(
+		if isFunnel then funnelSteps else others,
+		{ player = player, what = what, fn = fn }
+	)
+	if closing or leaving[player] or player.Parent == nil then
+		task.defer(sendLast, player) -- once every service has said its last about them
+	elseif #funnelSteps + #others > CountQueueRules.MAX_WAITING then
+		local oldest = table.remove(if #others > 0 then others else funnelSteps, 1)
+		if oldest then
+			lose(oldest, "full")
+		end
+	end
+end
+
+function Telemetry.Start()
+	Players.PlayerRemoving:Connect(function(player: Player)
+		leaving[player] = true
+		task.defer(sendLast, player)
+		task.delay(30, function()
+			leaving[player] = nil
+		end)
+	end)
+	game:BindToClose(function()
+		closing = true
+		sendLast(nil)
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(CountQueueRules.TICK)
+			sendDue()
+		end
+	end)
 end
 
 -- One step of a funnel, sent once per save. Steps are numbered from 1 in the order players reach them.
@@ -130,7 +250,7 @@ function Telemetry.funnelStep(
 		return false
 	end
 	remember(`funnel {funnel} {step} {stepName}`)
-	send(`funnel {funnel}`, function()
+	send(player, `funnel {funnel}`, true, function()
 		AnalyticsService:LogFunnelStepEvent(
 			player,
 			funnel,
@@ -220,7 +340,7 @@ function Telemetry.playtime(
 	local custom =
 		TelemetryRules.fields({ if firstSession then "first_session" else "later_session" })
 	remember(`funnel {TelemetryRules.PLAYTIME} {step} {mark.name}`)
-	send(`funnel {TelemetryRules.PLAYTIME}`, function()
+	send(player, `funnel {TelemetryRules.PLAYTIME}`, true, function()
 		AnalyticsService:LogFunnelStepEvent(
 			player,
 			TelemetryRules.PLAYTIME,
@@ -256,7 +376,7 @@ function Telemetry.onboardingV2(player: Player, stepName: string, device: string
 		return false
 	end
 	remember(`funnel {TelemetryRules.ONBOARDING_V2} {step} {stepName}`)
-	send(`funnel {TelemetryRules.ONBOARDING_V2}`, function()
+	send(player, `funnel {TelemetryRules.ONBOARDING_V2}`, true, function()
 		AnalyticsService:LogOnboardingFunnelStepEvent(player, step, stepName, custom)
 	end)
 	return true
@@ -280,7 +400,7 @@ function Telemetry.playtimeV2(
 		if firstSession then "first_session" else "later_session",
 	})
 	remember(`funnel {TelemetryRules.PLAYTIME_V2} {step} {mark.name}`)
-	send(`funnel {TelemetryRules.PLAYTIME_V2}`, function()
+	send(player, `funnel {TelemetryRules.PLAYTIME_V2}`, true, function()
 		AnalyticsService:LogFunnelStepEvent(
 			player,
 			TelemetryRules.PLAYTIME_V2,
@@ -315,7 +435,7 @@ function Telemetry.tabTry(
 		return false
 	end
 	remember(`funnel {funnel} {step} {stepName}`)
-	send(`funnel {funnel}`, function()
+	send(player, `funnel {funnel}`, true, function()
 		AnalyticsService:LogFunnelStepEvent(player, funnel, session, step, stepName, custom)
 	end)
 	return true
@@ -428,9 +548,18 @@ function Telemetry.event(player: Player, name: string, value: number?, fields: {
 		task.spawn(fn, player, name, value, fields)
 	end
 	remember(`event {name} {value or 1}`)
-	send(`event {name}`, function()
+	if CountQueueRules.UNREAD[name] and LiveFlags.isOn(CountQueueRules.FLAG) then
+		return
+	end
+	local what = `event {name}`
+	local function log()
 		AnalyticsService:LogCustomEvent(player, name, value or 1, custom)
-	end)
+	end
+	if CountQueueRules.AT_ONCE[name] then
+		sendWaiting({ player = player, what = what, fn = log })
+	else
+		send(player, what, false, log)
+	end
 end
 
 type EconomyListener = (
@@ -474,7 +603,7 @@ function Telemetry.economy(
 		task.spawn(fn, player, currency, flow, transactionType, sku, amount)
 	end
 	remember(`economy {flow} {currency} {amount} {sku}`)
-	send(`economy {sku}`, function()
+	send(player, `economy {sku}`, false, function()
 		AnalyticsService:LogEconomyEvent(
 			player,
 			if flow == "source"

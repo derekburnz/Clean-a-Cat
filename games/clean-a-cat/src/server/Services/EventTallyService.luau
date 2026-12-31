@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CountQueueRules = require(Shared:WaitForChild("CountQueueRules"))
 local EventTallyRules = require(Shared:WaitForChild("EventTallyRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
@@ -85,6 +86,9 @@ function EventTallyService.Init(_services: { [string]: any }) end
 
 function EventTallyService.Start()
 	Telemetry.onEvent(count)
+	Telemetry.onLost(function(name: string, why: string)
+		EventTallyService.add(CountQueueRules.LOST, { name, why }, "")
+	end)
 	task.spawn(function()
 		while true do
 			task.wait(EventTallyRules.FLUSH_SECONDS)

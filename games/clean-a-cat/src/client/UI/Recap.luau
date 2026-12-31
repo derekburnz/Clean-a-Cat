@@ -10,8 +10,8 @@
 --   Recap.setPick(cards, pickable)   the waiting cats and the places the server would take (switch recapPick,
 --                                issue 3195): up to three faces in a pill beside Next cat on a customer's card
 --   Recap.pickReady              set by the caller: whether the cat at a counter place is out of its crate
---   Recap.hire                   set by the caller (recapHire, issue 5168; recapDaily, issue 5354): the quest's own way
---                                now (RecapHireRules.WAYS) or nil; its button then stands where the faces do, and a tap
+--   Recap.hire                   set by the caller (recapHire, issue 5168; recapDaily, 5354; recapShampoo, 5416): the
+--                                quest's own way now (RecapHireRules.WAYS) or nil; its button then stands where the faces do, and a tap
 --                                closes the card with the way's `how`
 --   Recap.gift, giftSeen         set by the caller (tomorrowRecap, issue 5316): tomorrow's gift for the card that opens now,
 --                                or nil, and told once it is on screen. That card shows it big in the coin rows' place
@@ -1287,7 +1287,7 @@ local function syncHireIn(
 		end
 		button.NextSelectionRight = p.next
 		button.Activated:Connect(function()
-			Recap.close(if named then RecapHireRules.NOW else way.how)
+			Recap.close(if named then RecapHireRules.now(way) else way.how)
 		end)
 	end
 	p.next.NextSelectionLeft = p.pickIn:FindFirstChild(way.name) :: any

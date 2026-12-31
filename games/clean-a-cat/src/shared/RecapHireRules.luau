@@ -12,9 +12,13 @@
 -- with it on the big button stands in the card, by Claim!, wherever its words fit there.
 -- (switch recapHireNow, issue 5168) The button carries Jo's price, and a tap on it hires him at once, with no window
 -- between. Where the price does not fit it opens Helpers as before, so no tap spends coins it did not name.
+-- (switch recapShampoo, issue 5416) "Use Bubble Shampoo" too: "Shampoo!" with the pack's price, and a tap buys it, which
+-- turns it on (shampooOn). Where the price does not fit it opens Supplies.
 -- Pure, so tests/specs/RecapHireRules.spec.luau covers it; UI/Recap draws it, RecapController asks and acts.
 local HireSpotRules = require(script.Parent:WaitForChild("HireSpotRules"))
 local RecapPickRules = require(script.Parent:WaitForChild("RecapPickRules"))
+local ShampooGoalRules = require(script.Parent:WaitForChild("ShampooGoalRules"))
+local ShampooOnRules = require(script.Parent:WaitForChild("ShampooOnRules"))
 
 local RecapHireRules = {}
 
@@ -59,9 +63,9 @@ end
 RecapHireRules.DAILY_FLAG = "recapDaily"
 RecapHireRules.IN_FLAG = "recapHireIn"
 RecapHireRules.NOW_FLAG = "recapHireNow"
-RecapHireRules.NOW = "hireNow" -- how the card closed: the button with the price
+RecapHireRules.SHAMPOO_FLAG = "recapShampoo"
 RecapHireRules.WORKER = "Jo" -- WorkerRules' id
-RecapHireRules.PLACE = "recap" -- RequestHireWorker's second argument from here, field 2 of worker_hired
+RecapHireRules.PLACE = "recap" -- the second argument of RequestHireWorker and RequestBuySupply from here, for the count
 RecapHireRules.JO = way(
 	HireSpotRules.STEP,
 	"recapHire",
@@ -84,10 +88,23 @@ RecapHireRules.DAILY = way(
 	"Calendar", -- the quest card's and the Daily tab's picture
 	-1
 )
-RecapHireRules.WAYS = (table.freeze({ RecapHireRules.JO, RecapHireRules.DAILY }) :: any) :: { Way }
+RecapHireRules.SHAMPOO = way(
+	ShampooGoalRules.USE_STEP,
+	RecapHireRules.SHAMPOO_FLAG,
+	"shampoo",
+	ShampooGoalRules.WINDOW,
+	"BuyShampoo",
+	"Shampoo!",
+	"Shampoo!",
+	ShampooGoalRules.PICTURE,
+	-2
+)
+RecapHireRules.WAYS = (
+	table.freeze({ RecapHireRules.JO, RecapHireRules.DAILY, RecapHireRules.SHAMPOO }) :: any
+) :: { Way }
 
 -- The way the card shows now, or nil. `step`: the guide's step; `ready`: it is done and waits for its pay; `waits`: it
--- cannot be done yet (too few coins for Jo, no Daily gift to claim).
+-- cannot be done yet (too few coins for Jo or the shampoo, no Daily gift to claim, shampoo held already).
 function RecapHireRules.wanted(
 	step: string?,
 	ready: unknown,
@@ -127,10 +144,38 @@ end
 
 -- The coins the button names, so that a tap on it may hire; nil: it opens the window.
 function RecapHireRules.price(way: Way?, price: number?, isOn: (flag: string) -> boolean): number?
-	return if way == RecapHireRules.JO and isOn(RecapHireRules.NOW_FLAG) then price else nil
+	local buys = way == RecapHireRules.SHAMPOO
+		or (way == RecapHireRules.JO and isOn(RecapHireRules.NOW_FLAG))
+	return if buys then price else nil
 end
 
--- Where a hire was asked for: only the words we know, whatever a client sends.
+-- (recapShampoo) Whether the shampoo is still to be bought and the coins are there: a pack that turns on by itself, and
+-- none held. `get` reads a Player attribute.
+function RecapHireRules.canBuy(
+	get: (name: string) -> unknown,
+	isOn: (flag: string) -> boolean
+): boolean
+	return isOn(ShampooOnRules.FLAG)
+		and ShampooGoalRules.stageFor(ShampooGoalRules.USE_STEP, get, isOn)
+			== ShampooGoalRules.BUY
+end
+
+-- How the card closed by a tap on `way`'s button with the price on it: that tap pays.
+function RecapHireRules.now(way: Way): string
+	return way.how .. "Now"
+end
+
+-- The way whose priced button closed the card, or nil.
+function RecapHireRules.paid(how: string?): Way?
+	for _, each in RecapHireRules.WAYS do
+		if RecapHireRules.now(each) == how then
+			return each
+		end
+	end
+	return nil
+end
+
+-- Where a hire or a pack was asked for: only the words we know, whatever a client sends.
 function RecapHireRules.place(raw: unknown): string
 	return if raw == RecapHireRules.PLACE then RecapHireRules.PLACE else "window"
 end
