@@ -18,7 +18,7 @@
 --
 -- (switch countQueue, issue 5415) What goes to Roblox waits in one queue that stays under Roblox's limit for a server
 -- (CountQueueRules): funnel steps first and in order, then the rest. A player's own go out as they leave, how the visit ended before all else. Listeners
--- (onEvent and the like) still hear everything at once. Telemetry.onLost(fn) hears of each count that never went out.
+-- (onEvent and the like) still hear everything at once. Telemetry.onLost(fn) hears of each count Roblox may not have.
 --
 -- Every call is wrapped in pcall: analytics must never break gameplay. A wrong call (a bad name, a 4th field)
 -- warns in Studio and the log and is not sent. In Studio the last LOG_SIZE calls are kept in Telemetry.recent for QA.
@@ -120,15 +120,18 @@ local others: { Waiting } = {}
 local sentAt: { number } = {} -- os.clock() of each count sent in the last minute
 local leaving: { [Player]: boolean } = {}
 local closing = false
-local lostListeners: { () -> () } = {}
+local lostListeners: { (name: string, why: string) -> () } = {}
 
-function Telemetry.onLost(fn: () -> ())
+-- fn(name, why): the funnel, event or sku ("funnel_wash_v4") that was sent past the limit as the player "left", or
+-- not sent at all because the queue was "full".
+function Telemetry.onLost(fn: (name: string, why: string) -> ())
 	table.insert(lostListeners, fn)
 end
 
-local function lose()
+local function lose(entry: Waiting, why: string)
+	local name = string.gsub(entry.what, " ", "_")
 	for _, fn in lostListeners do
-		task.spawn(fn)
+		task.spawn(fn, name, why)
 	end
 end
 
@@ -170,17 +173,17 @@ local function take(list: { Waiting }, player: Player?): { Waiting }
 	return taken
 end
 
--- The last chance for the counts of `player` (nil: of everyone): sent now, or lost.
+-- The last chance for the counts of `player` (nil: of everyone): all sent now. Past the limit Roblox may refuse them,
+-- but keeping them back would lose them for sure (issue 5415: it lost more than Roblox ever refused).
 local function sendLast(player: Player?)
 	local room = CountQueueRules.room(sentAt, os.clock(), #Players:GetPlayers(), true)
 	local last = take(funnelSteps, player)
 	local rest = take(others, player)
 	table.move(rest, 1, #rest, #last + 1, last)
 	for i, entry in last do
-		if i <= room then
-			sendWaiting(entry)
-		else
-			lose()
+		sendWaiting(entry)
+		if i > room then
+			lose(entry, "left")
 		end
 	end
 end
@@ -197,8 +200,10 @@ local function send(player: Player, what: string, isFunnel: boolean, fn: () -> (
 	if closing or leaving[player] or player.Parent == nil then
 		task.defer(sendLast, player) -- once every service has said its last about them
 	elseif #funnelSteps + #others > CountQueueRules.MAX_WAITING then
-		table.remove(if #others > 0 then others else funnelSteps, 1)
-		lose()
+		local oldest = table.remove(if #others > 0 then others else funnelSteps, 1)
+		if oldest then
+			lose(oldest, "full")
+		end
 	end
 end
 

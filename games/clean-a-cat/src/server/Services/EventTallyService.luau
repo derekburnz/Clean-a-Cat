@@ -86,8 +86,8 @@ function EventTallyService.Init(_services: { [string]: any }) end
 
 function EventTallyService.Start()
 	Telemetry.onEvent(count)
-	Telemetry.onLost(function()
-		EventTallyService.add(CountQueueRules.LOST, nil, "")
+	Telemetry.onLost(function(name: string, why: string)
+		EventTallyService.add(CountQueueRules.LOST, { name, why }, "")
 	end)
 	task.spawn(function()
 		while true do

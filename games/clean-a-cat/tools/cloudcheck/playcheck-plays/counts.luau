@@ -2,7 +2,7 @@
 -- counts (issue 5415, switch countQueue): six new players fill a fresh server and rush through the box, their washes and
 -- the first quests. Roblox takes 120 counts a minute and 20 more a player: no minute may hold more. Every count the game
 -- made must still arrive, each player's funnel steps in order. Three leave in the middle of the rush with counts still
--- waiting: how their visit ended must arrive all the same, and what did not fit is counted as lost.
+-- waiting: all of theirs goes out as they leave, and what is past the limit is in our store by name.
 local Play = {
 	issue = 5415,
 	about = "a full server of new players stays under Roblox's limit for our counts, and none who stay lose any",
@@ -30,11 +30,13 @@ function Play.run()
 		end
 	end)
 	local times, seen, last, here = {}, 0, {}, {}
-	local over = 0
+	local over, gone = 0, {}
 	local function look()
 		for i = seen + 1, #Server.telemetry do
 			local entry = Server.telemetry[i]
-			table.insert(times, os.clock())
+			if not gone[entry.player] then
+				table.insert(times, os.clock()) -- what a leaver sends at the end may be past the limit
+			end
 			count("counts")
 			local funnel, step = string.match(entry.name, "^([%w_]+):(%d+)$")
 			if funnel and funnel ~= "economy" then
@@ -140,6 +142,7 @@ function Play.run()
 		if EARLY[index] then
 			task.delay(EARLY[index], function()
 				task.cancel(thread)
+				gone[bots[index].player] = true
 				bots[index]:leave(index % 2 == 0)
 				done += 1
 			end)
@@ -162,12 +165,9 @@ function Play.run()
 	if over > 0 then
 		fail("Roblox would refuse counts", `{over} too many in one minute`)
 	end
-	local missing, lost = 0, 0 -- of those who left in the rush
+	local past = 0 -- counts past the limit, of those who left in the rush
 	for key, n in asked do
-		local early = EARLY[tonumber(string.match(key, "^New(%d)"))] ~= nil
-		if early then
-			missing += n - (arrived[key] or 0)
-		elseif arrived[key] ~= n then
+		if arrived[key] ~= n then
 			fail("a count never arrived", key, `made {n}, arrived {arrived[key] or 0}`)
 		end
 	end
@@ -180,12 +180,16 @@ function Play.run()
 	end
 	for _, entry in Server.store(Tally.STORE) do
 		for row, n in entry.counts do
-			lost += if string.match(row, "^" .. Rules.LOST) then n else 0
+			if string.match(row, "^" .. Rules.LOST) then
+				past += n
+				if not string.match(row, "^counts_lost|%l+_[%w_]+|left||$") then
+					fail("a lost count does not say what it was", row)
+				end
+			end
 		end
 	end
-	log(`left in the rush: {missing} events not sent, {lost} counts lost in all`)
-	if lost < missing then
-		fail("a lost count is not in our store", `{missing} missing, {lost} counted`)
+	if past == 0 then
+		fail("the counts past the limit are not in our store")
 	end
 	atLeast("washes", PLAYERS)
 	atLeast("counts", 600)

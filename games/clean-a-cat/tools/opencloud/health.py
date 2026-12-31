@@ -774,7 +774,12 @@ def read_players(api, now, since, days, say, place="", tally=None):
         last = "up to the last few hours" if now - max(tally.hours) <= 4 * hour else "but hours behind"
         used = [name for name in TALLIED if name != "counts_lost" and ours("since", name)]
         lost = tally.counts(*spans["since"], "counts_lost", "CustomField1", {})  # countQueue, issue 5415
-        left_out = "; some counts did not fit under Roblox's limit, so its funnels read a little low" if lost else ""
+        what = ", ".join(safe(name) for name in sorted(lost, key=lambda name: -lost[name])[:5] if name) or "from a build that does not say which"
+        start, end = spans["since"]
+        when = sorted(at for at, rows in tally.hours.items() if start <= at < end and any(row[0] == "counts_lost" for row, _ in rows))
+        share = sum(lost.values()) / max(sum(tally.counts(start, end, "session_end", "CustomField1", {}).values()), 1)
+        much = "less than one for every ten visits" if share < 0.1 else "less than one a visit" if share < 1 else "a few a visit" if share < 10 else "many a visit"
+        left_out = f"; some ({much}) went past Roblox's limit, so it may have refused them: most {what}; in {len(when)} hours, first {when[0]:%m-%d %H} and last {when[-1]:%m-%d %H} UTC" if lost else ""
         return f"arriving, {last}; read from it: {', '.join(used) or 'none, Roblox has as many'}{left_out}"
 
     def come_back():

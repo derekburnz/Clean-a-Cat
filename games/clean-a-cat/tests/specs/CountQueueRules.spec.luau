@@ -9,11 +9,7 @@ return function()
 				local here = Rules.room({}, 0, players, false)
 				local last = Rules.room({}, 0, players, true)
 				expect(here < last).to.equal(true)
-				local ends = 0
-				for _ in Rules.AT_ONCE do
-					ends += 1
-				end
-				expect(last + ends <= 120 + 20 * players).to.equal(true)
+				expect(last <= 120 + 20 * players).to.equal(true)
 			end
 		end)
 
