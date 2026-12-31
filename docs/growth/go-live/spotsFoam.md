@@ -1,1 +1,1 @@
-- `spotsFoam` (issue 5391): in Foam up and the rinse no spot to do lies on the face, the ears or a prop, where no foam shows. Needs washThorough and foamCoat. No save change. Goes live with its push.
+- `spotsFoam` (issue 5391): in Foam up and the rinse no spot to do lies on the face, the ears or a prop, where no foam shows, and the foam of each side comes and goes with that side. Needs washThorough and foamCoat. No save change. Goes live with its push.

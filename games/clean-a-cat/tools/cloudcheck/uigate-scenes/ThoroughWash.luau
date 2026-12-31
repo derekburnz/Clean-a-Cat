@@ -13,7 +13,8 @@
 --     or the scrub or the rinse changes with it
 --   * (foamPoint, issue 5390) a player who stops in Foam up or the rinse does not get the show-how finger on a spot of
 --     the side still to do, or it leaves that spot, or rubbing just where it points does not get the step done
---   * (spotsFoam, issue 5391) a spot of any side is at a place where a full coat of foam has no clump
+--   * (spotsFoam, issue 5391) a spot of any side is at a place where a full coat of foam has no clump, or the spot in
+--     hand has foam on it before its turn in Foam up or none left in the rinse
 -- Nothing is drawn; the scenes show no window. One size: a wash is the same work at each.
 local h = ...
 
@@ -403,7 +404,7 @@ local function spotsScene()
 		local found = {}
 		for side = 1, 4 do
 			cat:PivotTo(home * CFrame.Angles(0, (side - 1) * math.pi / 2, 0))
-			for _, spot in SideSpots.find(cat, params, eye, home.Position.Y - 100) do
+			for _, spot in SideSpots.find(cat, params, eye, home.Position.Y - 100, side) do
 				table.insert(found, { side = side, at = spot.at })
 			end
 		end
@@ -434,6 +435,76 @@ local function spotsScene()
 	if #misses > 0 then
 		fail(`{#misses} spots lie where no foam shows, studs to the nearest: ({table.concat(misses, "; ")})`)
 	end
+end
+
+-- (spotsFoam) A real wash under the real coat: each spot still to do is bare in Foam up and wears foam in the rinse, on
+-- every side, and no side is over in a blink.
+local function sidesScene(kind)
+	return staged(function()
+		for _, flag in { "washThorough", "foamPoint", "foamCoat", "foamWrap", "spotsFoam" } do
+			h.flag(flag, true)
+		end
+		own({})
+		local FoamCoat = UIShim.require(CLIENT .. "Effects.FoamCoat")
+		-- the gate has no EffectsController, which hands the coat its moments
+		local Moments = UIShim.require("ReplicatedStorage.Shared.Moments")
+		local links = {
+			Moments.BathStart:Connect(FoamCoat.start),
+			Moments.BathFoamy:Connect(FoamCoat.full),
+			Moments.SudsPopped:Connect(FoamCoat.popped),
+			Moments.BathDone:Connect(FoamCoat.clear),
+		}
+		local last, wait, looked, wrong, began = nil, 0, { lather = 0, rinse = 0 }, {}, {}
+		wash(kind, 1, aim, 60, function(cat, step)
+			if step ~= "lather" and step ~= "rinse" then
+				return
+			end
+			local fill = ScrubController.meter()
+			began[step] = began[step] or os.clock()
+			if fill < 0.25 then
+				began[step .. " side 1"] = os.clock() - began[step]
+			end
+			local spot, _, box = ScrubController.hintSpot()
+			if box == nil or box.X > 2 then
+				spot = nil -- the side's spots are not known yet: that is his whole box
+			end
+			local at = if spot then cat:GetPivot():PointToObjectSpace(spot) else nil
+			local look = cat:GetPivot().LookVector
+			if at == nil or began.look == nil or look:Dot(began.look) < 0.9999 then
+				began.look, last = look, nil -- he turns: the next side's spots are not known yet
+				return
+			end
+			if last and (at - last).Magnitude < 0.05 and wait == 0 then
+				return
+			end
+			if last == nil or (at - last).Magnitude >= 0.05 then
+				last, wait = at, 4 -- the clumps of the spot before pop or wash off meanwhile
+				return
+			end
+			wait -= 1
+			if wait > 0 then
+				return
+			end
+			local gap = math.huge
+			FoamCoat.each(cat, function(_, part, place, size)
+				gap = math.min(gap, (part.CFrame:PointToWorldSpace(place) - spot).Magnitude - size / 2)
+			end)
+			looked[step] += 1
+			if (step == "rinse" and gap > 0.15) or (step == "lather" and gap < 0) then
+				table.insert(wrong, `{step} at {math.floor(fill * 100)}%: {math.floor(gap * 100) / 100}`)
+			end
+		end)
+		for _, link in links do
+			link:Disconnect()
+		end
+		local all = `{looked.lather} and {looked.rinse} looked at; side 1 {began["lather side 1"]} and {began["rinse side 1"]} s`
+		if #wrong > 0 then
+			fail(`{kind}: {#wrong} spots in hand with foam in Foam up or none in the rinse, studs to it: ({table.concat(wrong, "; ")}) {all}`)
+		end
+		if looked.lather < 3 or looked.rinse < 4 then
+			fail(`{kind}: too few spots to prove it ({all})`)
+		end
+	end)
 end
 
 -- (foamPoint) The tip's switches as dev and live have them.
@@ -646,6 +717,8 @@ return {
 			end),
 		},
 		{ "ThoroughSpots", staged(spotsScene) },
+		{ "ThoroughSides", sidesScene("Cosmo") },
+		{ "ThoroughSidesWide", sidesScene("Butterscotch") },
 		{ "ThoroughPoint", pointScene("Cosmo") },
 		{ "ThoroughPointWide", pointScene("Butterscotch") },
 	},

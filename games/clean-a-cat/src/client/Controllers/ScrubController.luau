@@ -577,6 +577,11 @@ function ScrubController.foamTravel(v: Visit): number
 		else WashPace.hand(LiveFlags.isOn, v.slow, ScrubController.ownsSoap()).swirlTravel
 end
 
+-- (spotsFoam) The coat of foam, told which spots wear theirs. Required here: it asks for Effects, which loads later.
+function ScrubController.coat(): any
+	return require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("FoamCoat"))
+end
+
 -- (switch washThorough, issue 5160) Shared.WashThoroughRules when this visit's cat is washed side by side, else nil. A
 -- field with its require inside: this file is near Luau's 200 locals.
 function ScrubController.thorough(v: Visit): any
@@ -3077,6 +3082,8 @@ local function nextLater(v: Visit, cat: Cat)
 		v.workPuffs = {}
 		-- how many puffs make a full coat (Effects/FoamCoat)
 		cat.model:SetAttribute("WashPuffs", if Thorough and v.lather then Thorough.PUFFS else nil)
+		ScrubController.coat()
+			.follow(cat.model, if v.work and LiveFlags.isOn("spotsFoam") then v.work.sides else nil)
 		if not v.lather then
 			makeSuds(v, cat) -- the ring of puffs to pop; with latherFoam the rubbing makes them
 		end
@@ -3205,8 +3212,13 @@ function ScrubController.thoroughTick(v: Visit?)
 		if eye == nil then
 			return -- the close-up is not up yet
 		end
-		work.sides[work.side] =
-			SideSpots.find(cat.model, v.catParams, eye, pivot.Position.Y + ScrubRules.LOW_BAND)
+		work.sides[work.side] = SideSpots.find(
+			cat.model,
+			v.catParams,
+			eye,
+			pivot.Position.Y + ScrubRules.LOW_BAND,
+			work.side
+		)
 	end
 	local limit = if v.rinsing then Rules.RINSE_MISS else Rules.FOAM_MISS
 	local at: Vector3? = nil
@@ -3296,6 +3308,7 @@ function ScrubController.thoroughRinse(v: Visit, cat: Cat, point: Vector3, norma
 				local at = puff:GetBoundingBox().Position
 				popPuff(puff)
 				Moments.SudsPopped:Fire(cat.model, at, #v.suds - v.rinsed)
+				ScrubController.coat().spot(cat.model, side, index, false, at)
 			else
 				puff:ScaleTo(own * (1 - RINSE_SHRINK * spot.done))
 			end
@@ -3702,6 +3715,8 @@ function ScrubController.thoroughLather(v: Visit, cat: Cat, point: Vector3, trav
 			if v.workPuffs then
 				v.workPuffs[`{side}_{index}`] = puff
 			end
+			ScrubController.coat()
+				.spot(cat.model, side, index, true, pivot:PointToWorldSpace(spot.at))
 		end
 	end
 	if ScrubController.thoroughSide(v) then
