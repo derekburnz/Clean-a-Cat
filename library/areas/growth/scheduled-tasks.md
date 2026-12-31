@@ -2,6 +2,8 @@
 
 Scheduled tasks live in the Claude project and die when it is deleted, so they are written here. The thread named as owner creates each one. Give times in UTC in the task and in the owner's time zone when reporting. Every firing costs usage: create a task only when its job exists and delete it when the job is done.
 
+Reads and jobs with a date that are waiting now: [planned-reads.md](planned-reads.md).
+
 ## Recurring
 | Name | When | Owner | Prompt |
 |---|---|---|---|
