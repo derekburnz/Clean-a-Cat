@@ -89,7 +89,6 @@ FUNNELS = [
 FIRST_MINUTE = (0.15, 0.30)
 FIRST_THREE = (0.15, 0.25)
 # Our own lines, set before any data was read: the share of players at a funnel step who never reach the next one.
-DEEP = False
 ONE_STEP = (0.10, 0.20)
 LOADING = (0.05, 0.15)  # of all sessions: left before the save loaded
 TEN_SECONDS = (0.05, 0.15)  # of first sessions: gone in the first 10 seconds
@@ -1238,55 +1237,6 @@ def read_players(api, now, since, days, say, place="", tally=None):
         return "being shown" if sum(numbers(api.ask(body))) > 0 else NO_DATA
 
     say("### What has arrived")
-    if DEEP:  # THROWAWAY: the wash with and without the longer steps and the damp dry
-        at = lambda text: datetime.strptime(text, "%Y-%m-%dT%H").replace(tzinfo=timezone.utc)
-        spans["off"], spans["on"], spans["dayago"], spans["plain"] = (
-            (at("2026-12-30T16"), at("2026-12-30T22")),
-            (at("2026-12-30T05"), at("2026-12-30T15")),
-            (at("2026-12-29T16"), at("2026-12-29T22")),
-            (at("2026-12-29T05"), at("2026-12-29T15")),
-        )
-        spans["taps"], spans["notaps"] = (at("2026-12-30T00"), at("2026-12-30T22")), (at("2026-12-29T00"), at("2026-12-29T22"))
-
-        def size(mine, theirs):
-            far = mine[0] / max(mine[1], 1) - theirs[0] / max(theirs[1], 1)
-            return ("same" if abs(far) < .01 else "hair" if abs(far) < .02 else "little" if abs(far) < .05 else "clear" if abs(far) < .1 else "far") + ("" if abs(far) < .01 else "+" if far > 0 else "-")
-
-        def reach(when, name, start, end, only):
-            rows = {one[1]: one[2] for one in funnel(when, name, **only) if one[0].isdigit()}
-            return max(rows.get(start, 0) - rows.get(end, 0), 0), rows.get(start, 0)
-
-        def told(name, start, end, only, *sides):
-            out = []
-            for new, old in sides:
-                mine, theirs = reach(new, name, start, end, only), reach(old, name, start, end, only)
-                word = against(*mine, *theirs).split(" ")[0]
-                out.append("few" if word == "too" else size(mine, theirs) + ("!" if word != "no" else ""))
-            say(f"- DEEP {safe(name)} {safe(start)} to {safe(end)}: {' '.join(out)}")
-
-        later_only = {"CustomField1": ["later_session"]}
-        first_only = {"CustomField1": ["first_session"]}
-        base = at("2026-12-30T00")
-        day = 24 * hour
-        whole = now.replace(minute=0, second=0, microsecond=0)
-
-        def word_for(mine, theirs):
-            word = against(*mine, *theirs).split(" ")[0]
-            return "few" if word == "too" else size(mine, theirs) + ("!" if word != "no" else "")
-
-        sides = {
-            "d29": (at("2026-12-29T00"), at("2026-12-30T00")),
-            "pre30": (at("2026-12-30T00"), at("2026-12-30T18")), "calm30": (at("2026-12-30T20"), at("2026-12-31T00")),
-            "calm31": (at("2026-12-31T00"), at("2026-12-31T02")), "easymix": (at("2026-12-31T03"), at("2026-12-31T06")), "easy": (at("2026-12-31T06"), whole - 2 * hour),
-        }
-        spans.update(sides)
-        for start, end in (("brushed", "bow_tied"), ("bow_tied", "photo_taken"), ("photo_taken", "paid"), ("rinsed", "brushed"), ("scrubbed", "foamed"), ("in_tub", "paid")):
-            for who, only in (("first", first_only), ("later", later_only)):
-                held = {w: reach(w, "wash_v4", start, end, only) for w in sides}
-                say(f"- DEEP {who} {start} to {end}, how much: " + ", ".join(f"{w} " + ("none" if v[1] == 0 else "thin" if v[1] < FEW else "some" if v[1] < 5 * FEW else "enough") for w, v in held.items()))
-                for old in ("d29", "calm30"):
-                    say(f"- DEEP {who} {start} to {end} against {old}: " + ", ".join(f"{w} " + word_for(held[w], held[old]) for w in sides if w != old))
-        return failed
     check("Sessions since then", newest)
     check("New players", joins)
     check("Newest day of the custom events", arrived)
@@ -1975,8 +1925,6 @@ def selftest():
 
 
 def main():
-    global DEEP
-    DEEP = "--selftest" not in sys.argv[1:]
     if "--selftest" in sys.argv[1:]:
         selftest()
         return
