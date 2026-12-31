@@ -747,8 +747,9 @@ local function sendStored()
 		local nextEntry = if entry and userId then sayDaily(key, userId, entry, now) else nil
 		local nextAt = if nextEntry then ComeBackRules.dueAt(nextEntry) else again
 		pcall(function()
-			if nextAt then
-				dueStore():SetAsync(key, math.floor(nextAt))
+			local at: number? = nextAt
+			if at then
+				dueStore():SetAsync(key, math.floor(at))
 			else
 				dueStore():RemoveAsync(key)
 			end
