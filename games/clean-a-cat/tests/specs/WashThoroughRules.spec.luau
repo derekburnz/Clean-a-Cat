@@ -171,25 +171,46 @@ return function()
 			expect(#Rules.spread({}, 4)).to.equal(0)
 		end)
 
-		it("points at one bare spot until work counts, then at the next (foamPoint, issue 5390)", function()
-			expect(LiveFlags.OFF_BY_DEFAULT[Rules.POINT_FLAG]).to.equal(true)
-			local state = Rules.newState(0)
-			expect(Rules.aim(state, Vector3.zero)).to.equal(nil) -- the side's spots are not known yet
-			state.sides[1] = side({ Vector3.zero, Vector3.new(3, 0, 0), Vector3.new(6, 0, 0) })
-			state.sides[2] = side({ Vector3.zero, Vector3.new(3, 0, 0) })
-			state.sides[1][1].done = 1
-			expect(Rules.aim(state, Vector3.zero)).to.equal(2)
-			expect(Rules.aim(state, Vector3.new(6, 0, 0))).to.equal(2) -- no hop to where the hand went
-			Rules.work(state, Vector3.new(6, 0, 0), 0.1, 1, 0.5, LIMIT, 0.1)
-			expect(Rules.aim(state, Vector3.new(6, 0, 0))).to.equal(3)
-			state.sides[1][3].done = 1
-			expect(Rules.aim(state, Vector3.new(6, 0, 0))).to.equal(2)
-			state.sides[1][2].done = 1
-			expect(Rules.aim(state, Vector3.zero)).to.equal(nil)
-			Rules.next(state)
-			expect(Rules.aim(state, Vector3.zero)).to.equal(1)
-		end)
+		it(
+			"points at one bare spot until work counts, then at the next (foamPoint, issue 5390)",
+			function()
+				expect(LiveFlags.OFF_BY_DEFAULT[Rules.POINT_FLAG]).to.equal(true)
+				local state = Rules.newState(0)
+				expect(Rules.aim(state, Vector3.zero)).to.equal(nil) -- the side's spots are not known yet
+				state.sides[1] = side({ Vector3.zero, Vector3.new(3, 0, 0), Vector3.new(6, 0, 0) })
+				state.sides[2] = side({ Vector3.zero, Vector3.new(3, 0, 0) })
+				state.sides[1][1].done = 1
+				expect(Rules.aim(state, Vector3.zero)).to.equal(2)
+				expect(Rules.aim(state, Vector3.new(6, 0, 0))).to.equal(2) -- no hop to where the hand went
+				Rules.work(state, Vector3.new(6, 0, 0), 0.1, 1, 0.5, LIMIT, 0.1)
+				expect(Rules.aim(state, Vector3.new(6, 0, 0))).to.equal(3)
+				state.sides[1][3].done = 1
+				expect(Rules.aim(state, Vector3.new(6, 0, 0))).to.equal(2)
+				state.sides[1][2].done = 1
+				expect(Rules.aim(state, Vector3.zero)).to.equal(nil)
+				Rules.next(state)
+				expect(Rules.aim(state, Vector3.zero)).to.equal(1)
+			end
+		)
 
+		it("gives each place on him one side (spotsFoam, issue 5391)", function()
+			local up = Vector3.yAxis
+			expect(Rules.sideOf(Vector3.new(0.9, 0, -1), -Vector3.zAxis)).to.equal(1)
+			expect(Rules.sideOf(Vector3.new(1, 0, -1.2), Vector3.xAxis)).to.equal(2)
+			expect(Rules.sideOf(Vector3.new(0, 1, 1), up)).to.equal(3)
+			expect(Rules.sideOf(Vector3.new(-1, 1, 0.5), up)).to.equal(4)
+		end)
+		it("asks more of spots that lie together (spotsFoam, issue 5391)", function()
+			local load = Rules.LOAD
+			expect(Rules.loadOf({ Vector3.zero, Vector3.xAxis * 3 })).to.equal(1)
+			expect(Rules.loadOf({ Vector3.zero, Vector3.xAxis * load.span / 2 })).to.equal(2)
+			expect(Rules.loadOf({ Vector3.zero })).to.equal(load.most)
+			local state = Rules.newState(0)
+			state.sides[1] = { { at = Vector3.zero, out = Vector3.zAxis, done = 0, load = 2 } }
+			Rules.work(state, Vector3.zero, 1, 1, 1, Rules.FOAM_MISS, 0.05)
+			expect(state.sides[1][1].done).to.equal(0.5)
+			expect(Rules.again(state, 0).sides[1][1].load).to.equal(2)
+		end)
 		it("rinses the same spots again from the front", function()
 			local state = Rules.newState(0)
 			state.sides[1] = side({ Vector3.zero })

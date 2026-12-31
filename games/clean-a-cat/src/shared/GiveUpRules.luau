@@ -26,6 +26,11 @@ GiveUpRules.SURE = "Sure?"
 GiveUpRules.SURE_FLAG = "giveUpSure"
 GiveUpRules.RESEND_SECONDS = 2.2
 GiveUpRules.RESEND_TRIES = 2
+-- (switch giveUpPhoto, issue 5400) On a phone the button covered a leg of the photo camera, so a tap there asked "Sure?"
+-- and took no photo. One tap ends the wash then: the button stays away for the first PHOTO_SECONDS the camera waits,
+-- and comes back for a player who is stuck.
+GiveUpRules.PHOTO_FLAG = "giveUpPhoto"
+GiveUpRules.PHOTO_SECONDS = 10
 
 export type CatFacts = {
 	kind: string?,

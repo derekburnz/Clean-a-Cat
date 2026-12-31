@@ -1,0 +1,1 @@
+2026-12-30: (issue 5391, switch `spotsFoam`) A clump of foam that lies on more than one spot waits for all of them: in Foam up it comes on once all are done, in the rinse it goes once all are. Reason: in Studio 7 of 36 places were partly covered before their turn, and one place in the rinse was bare while it still counted as not done. Template: no

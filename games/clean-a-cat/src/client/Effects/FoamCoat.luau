@@ -39,7 +39,10 @@
 --   FoamCoat.tone(u, mint?) -> Color3            pure: the clump's off-white for a roll in [0, 1), or its mint
 --   FoamCoat.fits(cat) -> boolean                 the cat has lather areas (the old foam stays off for it)
 --   FoamCoat.start(cat)                           the Foam up step started (BathStart): watch for its puffs
---   FoamCoat.bareAt(cat) -> (world) -> boolean    (spotsFoam) is a place on him one with no foam: face, ears, props
+--   FoamCoat.clearOf(cat) -> (world) -> number    (spotsFoam) studs from a place on him to where no foam is drawn:
+--                                                 face, ears, props; 0 or less on one
+--   FoamCoat.follow(cat, sides)                   (spotsFoam) before the step: the coat goes on and off spot by spot,
+--   FoamCoat.spot(cat, side, index, on, at)       as told here: every clump belongs to one side, and to its nearest spot and those it lies on
 --   FoamCoat.full(cat)                            he is covered (BathFoamy): every clump left pops in
 --   FoamCoat.popped(cat, at, left)                one puff rinsed off (SudsPopped)
 --   FoamCoat.clear(cat, now?)                     the shake or the end: the coat goes top first; `now`: this frame
@@ -63,6 +66,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local FoamTurnRules = require(Shared:WaitForChild("FoamTurnRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local ShampooOnRules = require(Shared:WaitForChild("ShampooOnRules"))
+local WashThoroughRules = require(Shared:WaitForChild("WashThoroughRules"))
 
 local FoamWrap = require(script.Parent:WaitForChild("FoamWrap"))
 
@@ -73,7 +77,11 @@ FoamCoat.ORDER = "LatherOrder" -- the area Models' attribute (1 to 12, the growi
 FoamCoat.AREA = "LatherArea" -- "Cap", "Tuft", "LegL", ... on the same Models
 FoamCoat.PUFFS = 14 -- ScrubController's LATHER.count: the puffs that fill the Foam up bar
 FoamCoat.PUFF_NAME = "^PH_Suds%d+$"
-FoamCoat.OFF_NEAR = 0.02 -- (bareAt) of the cat's width: a place this near an ear or a prop is on it
+FoamCoat.ON_NEAR = 0.15 -- (follow) studs from a clump's edge to a spot it counts as lying on
+-- (switch sprayClears, issue 5404) In the rinse a clump goes with the first of its spots that is done, not the last, so
+-- the water always takes the foam where it hits. A spot still to do keeps its nearest clump.
+FoamCoat.SPRAY_FLAG = "sprayClears"
+FoamCoat.OFF_NEAR = 0.02 -- (clearOf) of the cat's width: a place this near an ear or a prop is on it
 -- Spacing between clumps, as a share of the cat's width, by device tier; a clump is SOFT_ROUND times that across, so
 -- neighbours overlap into lumps. SOFT_KEEP of the grid gets a clump, so a few gaps show fur.
 FoamCoat.SPACING = table.freeze({ low = 0.27, high = 0.2 })
@@ -195,7 +203,17 @@ function FoamCoat.cascade(heights: { number }): { number }
 end
 
 type Ball = { at: CFrame, size: number } -- in the slab's own space
-type Spot = { slab: BasePart, order: number, balls: { Ball }, parts: { BasePart }, shown: boolean }
+type Spot = {
+	slab: BasePart,
+	order: number,
+	balls: { Ball },
+	parts: { BasePart },
+	shown: boolean,
+	side: number?, -- (follow) the side of the cat it is on
+	keys: { string }?, -- and the spots of that side it goes with
+	over: { string }?, -- (sprayClears) the spots of any side it lies right on
+	holds: { string }, -- and the ones of its own side it is the nearest clump of
+}
 type Coat = {
 	spots: { Spot },
 	shown: number,
@@ -213,6 +231,13 @@ type Coat = {
 	left: number?,
 }
 local coats: { [Model]: Coat } = {}
+-- (follow) the longer wash's spots by side, filled in as he turns, and the ones that wear their foam now
+type Follow = {
+	sides: { [number]: { WashThoroughRules.Spot } },
+	on: { [string]: boolean },
+	rinse: boolean,
+}
+local follows: { [Model]: Follow } = setmetatable({}, { __mode = "k" }) :: any
 local fitsCache: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local sprays: { [Model]: { point: Vector3, at: number } } = setmetatable({}, { __mode = "k" }) :: any
 
@@ -447,6 +472,7 @@ local function cheeks(
 					balls = { { at = CFrame.new(here), size = r * 2 } },
 					parts = {},
 					shown = false,
+					holds = {},
 				})
 			end
 		end
@@ -581,8 +607,14 @@ local function layout(cat: Model): { Spot }
 						local at = here + side * r * 0.7 + axis * r * 0.45
 						table.insert(balls, { at = CFrame.new(at), size = small * 2 })
 					end
-					local spot: Spot =
-						{ slab = slab, order = order, balls = balls, parts = {}, shown = false }
+					local spot: Spot = {
+						slab = slab,
+						order = order,
+						balls = balls,
+						parts = {},
+						shown = false,
+						holds = {},
+					}
 					table.insert(spots, spot)
 				end
 			end
@@ -697,26 +729,38 @@ local function wrapInput(cat: Model, tier: string, width: number): (FoamWrap.Inp
 	return input, carrierParts
 end
 
--- (switch spotsFoam, issue 5391) For the longer wash's spots: a test for a place in the world on `cat` as he stands now,
--- true where the coat lays no foam: his face, by the wrap's own rule, his ears, and what he wears.
-function FoamCoat.bareAt(cat: Model): (Vector3) -> boolean
+-- (switch spotsFoam, issue 5391) For the longer wash's spots: how far a place in the world on `cat`, as he stands now, is
+-- from where the coat lays no foam: 0 on his face, by the wrap's own rule, and up from his ears and what he wears. And from
+-- the foam he has on, which other sides got: a spot under it would look done.
+function FoamCoat.clearOf(cat: Model): (Vector3) -> number
 	local pivot = cat:GetPivot()
 	local width = FoamCoat.bodyWidth(cat, slabsOf(cat))
 	local input = wrapInput(cat, "low", width)
 	local guard = if input.head then FoamWrap.guardOf(input.head, width) else nil
-	return function(world: Vector3): boolean
+	local foam: { { at: Vector3, r: number } } = {}
+	local coat = coats[cat]
+	local on: { Spot } = if coat then coat.spots else {}
+	for _, spot in on do
+		if spot.shown then -- also one that has yet to pop in
+			local p: Vector3 = spot.slab.CFrame:PointToWorldSpace(spot.balls[1].at.Position)
+			table.insert(foam, { at = p, r = spot.balls[1].size / 2 })
+		end
+	end
+	return function(world: Vector3): number
 		local at = pivot:PointToObjectSpace(world)
 		if guard and FoamWrap.inFace(guard, at, 0) then
-			return true
+			return 0
 		end
+		local gap = math.huge
 		for _, list in { input.ears, input.blocks } do
 			for _, box in list do
-				if FoamWrap.outside(box, at) < FoamCoat.OFF_NEAR * width then
-					return true
-				end
+				gap = math.min(gap, FoamWrap.outside(box, at) - FoamCoat.OFF_NEAR * width)
 			end
 		end
-		return false
+		for _, clump in foam do
+			gap = math.min(gap, (world - clump.at).Magnitude - clump.r)
+		end
+		return gap
 	end
 end
 
@@ -733,8 +777,14 @@ local function wrapSpots(puffs: { FoamWrap.Puff }, carrierParts: { BasePart }): 
 		if lump then
 			table.insert(balls, { at = CFrame.new(lump.at), size = lump.r * 2 })
 		end
-		local spot: Spot =
-			{ slab = part, order = puff.order, balls = balls, parts = {}, shown = false }
+		local spot: Spot = {
+			slab = part,
+			order = puff.order,
+			balls = balls,
+			parts = {},
+			shown = false,
+			holds = {},
+		}
 		table.insert(spots, spot)
 	end
 	return spots
@@ -1024,11 +1074,162 @@ local function puffsOf(cat: Model): number?
 	return if type(count) == "number" and count > 0 then count else nil
 end
 
+-- (follow) The way a clump's face looks, in its cat's space: out of the side of its part that it sits nearest to.
+local function outOf(spot: Spot, pivot: CFrame): Vector3
+	local at, half = spot.balls[1].at.Position, spot.slab.Size / 2
+	local x, y, z = math.abs(at.X) - half.X, math.abs(at.Y) - half.Y, math.abs(at.Z) - half.Z
+	local n = if x >= y and x >= z
+		then Vector3.new(math.sign(at.X), 0, 0)
+		elseif y >= z then Vector3.new(0, math.sign(at.Y), 0)
+		else Vector3.new(0, 0, math.sign(at.Z))
+	local out: Vector3 = pivot:VectorToObjectSpace(spot.slab.CFrame:VectorToWorldSpace(n))
+	return out
+end
+
+-- (follow) Which spots each clump of side `side` goes with: the nearest, and every one it lies on, so none is covered before
+-- its turn in Foam up or bare before it in the rinse. And each spot has a clump: its nearest.
+local function assign(coat: Coat, side: number, places: { WashThoroughRules.Spot }, pivot: CFrame)
+	local best: { Spot } = {}
+	local least: { number } = {}
+	for _, spot in coat.spots do
+		if spot.side ~= side then
+			continue
+		end
+		local at = pivot:PointToObjectSpace(spotAt(spot))
+		local keys: { string } = {}
+		local near, gap = 1, math.huge
+		for index, place in places do
+			local d = (place.at - at).Magnitude
+			if d < gap then
+				near, gap = index, d
+			end
+			if d < (least[index] or math.huge) then
+				best[index], least[index] = spot, d
+			end
+		end
+		for index, place in places do
+			local on = (place.at - at).Magnitude - spot.balls[1].size / 2 < FoamCoat.ON_NEAR
+			if index == near or on then
+				table.insert(keys, `{side}_{index}`)
+			end
+		end
+		spot.keys = keys
+	end
+	for index, spot in best do
+		local keys = spot.keys
+		if keys and not table.find(keys, `{side}_{index}`) then
+			table.insert(keys, `{side}_{index}`)
+		end
+		table.insert(spot.holds, `{side}_{index}`)
+	end
+end
+
+-- (sprayClears) The spots a clump lies right on, those of the sides beside its own too.
+local function overOf(spot: Spot, follow: Follow, pivot: CFrame): { string }
+	local at = pivot:PointToObjectSpace(spotAt(spot))
+	local out: { string } = {}
+	for side, places in follow.sides do
+		for index, place in places do
+			if (place.at - at).Magnitude < spot.balls[1].size / 2 + FoamCoat.ON_NEAR then
+				table.insert(out, `{side}_{index}`)
+			end
+		end
+	end
+	return out
+end
+
+-- (follow) In Foam up a clump comes on once all its spots are done, in the rinse it goes once all are, or
+-- (sprayClears) once one it lies on is: the ones nearest `from` first.
+local function sync(cat: Model, coat: Coat, follow: Follow, from: Vector3)
+	local pivot = cat:GetPivot()
+	local fresh: { [number]: boolean } = {}
+	for _, spot in coat.spots do
+		local side: number = spot.side
+			or WashThoroughRules.sideOf(pivot:PointToObjectSpace(spotAt(spot)), outOf(spot, pivot))
+		spot.side = side
+		if spot.keys == nil and follow.sides[side] then
+			fresh[side] = true
+		end
+	end
+	for side in fresh do
+		assign(coat, side, follow.sides[side], pivot)
+	end
+	local clears = follow.rinse and LiveFlags.isOn(FoamCoat.SPRAY_FLAG)
+	local change: { Spot } = {}
+	local gaps: { [Spot]: number } = {}
+	for _, spot in coat.spots do
+		local on = 0
+		local keys: { string } = spot.keys or {}
+		for _, key in keys do
+			if follow.on[key] then
+				on += 1
+			end
+		end
+		local want = on > 0 and (on == #keys or (follow.rinse and not clears))
+		if clears and want then
+			local over: { string } = spot.over or overOf(spot, follow, pivot)
+			spot.over = over
+			for _, key in over do
+				want = want and follow.on[key] == true
+			end
+		end
+		if clears and not want then
+			for _, key in spot.holds do
+				want = want or follow.on[key] == true
+			end
+		end
+		if want ~= spot.shown then
+			table.insert(change, spot)
+			gaps[spot] = (spotAt(spot) - from).Magnitude
+		end
+	end
+	table.sort(change, function(a: Spot, b: Spot): boolean
+		return gaps[a] < gaps[b]
+	end)
+	for i, spot in change do
+		local delay = (i - 1) * 0.012
+		if spot.shown then
+			wash(spot, delay)
+			coat.shown -= 1
+		else
+			show(spot, delay)
+			coat.shown += 1
+		end
+	end
+	if coat.shown > 0 then
+		bubbling(cat, coat)
+	end
+end
+
+function FoamCoat.follow(cat: Model, sides: { [number]: { WashThoroughRules.Spot } }?)
+	if sides then
+		follows[cat] = { sides = sides, on = {}, rinse = false }
+	else
+		follows[cat] = nil
+	end
+end
+
+function FoamCoat.spot(cat: Model, side: number, index: number, on: boolean, at: Vector3)
+	local follow: Follow? = follows[cat]
+	if follow == nil then
+		return
+	end
+	follow.on[`{side}_{index}`] = on
+	follow.rinse = not on
+	local coat = coats[cat]
+	if coat and coat.ready then
+		sync(cat, coat, follow, at)
+	end
+end
+
 -- A new puff landed at `at`: clumps round it first, then the next areas in LatherOrder, up to the bar's share.
 local function grow(cat: Model, coat: Coat, at: Vector3)
 	coat.seen += 1
 	coat.peak = math.max(coat.peak, coat.seen)
 	coat.lastAt = at
+	if follows[cat] then
+		return -- (spotsFoam) FoamCoat.spot says which clumps
+	end
 	if not coat.ready then
 		return -- (foamWrap) counted; shown when the layout is ready
 	end
@@ -1100,6 +1301,11 @@ function FoamCoat.start(cat: Model)
 				return
 			end
 			-- what was asked of the coat while it was worked out
+			local follow: Follow? = follows[cat]
+			if follow ~= nil then
+				sync(cat, coat, follow, coat.lastAt or cat:GetPivot().Position)
+				return
+			end
 			local left = coat.left
 			local want = if left
 				then FoamCoat.keptFor(left, coat.peak, #spots)
@@ -1167,7 +1373,7 @@ end
 
 function FoamCoat.popped(cat: Model, at: Vector3, left: number)
 	local coat = coats[cat]
-	if coat == nil then
+	if coat == nil or follows[cat] then
 		return
 	end
 	if not coat.ready then

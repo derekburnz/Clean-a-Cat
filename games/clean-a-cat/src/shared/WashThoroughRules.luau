@@ -64,11 +64,16 @@ WashThoroughRules.STAY = table.freeze({ near = 0.6, after = 0.8, share = 0.2 })
 -- studs wide round it, in place of the whole cat's, so all of it stays where work counts for that spot.
 WashThoroughRules.POINT_FLAG = "foamPoint"
 WashThoroughRules.POINT_BOX = 1.1
-WashThoroughRules.FOAM_FLAG = "spotsFoam" -- (issue 5391) no spot on his face, ears or what he wears, where no foam is drawn (SideSpots)
+-- (switch spotsFoam, issue 5391) No spot on his face, ears or what he wears, where no foam is drawn (SideSpots), and none
+-- on a part of him that belongs to another side (sideOf); the foam goes on and off with its own side's spots (FoamCoat).
+WashThoroughRules.FOAM_FLAG = "spotsFoam"
+-- Spots that lie together are all worked at once, so a side whose spots are less than `span` studs apart takes that much
+-- more work a spot, `most` times at most.
+WashThoroughRules.LOAD = table.freeze({ span = 1.6, most = 2.5 })
 WashThoroughRules.SHOW_AFTER = 2 -- seconds with a finger down and nothing done before the dot shows
 
 -- One spot: where it is on the cat, from his pivot in his own axes, and how much of its work is done, 0 to 1.
-export type Spot = { at: Vector3, out: Vector3, done: number }
+export type Spot = { at: Vector3, out: Vector3, done: number, load: number? } -- load: times the work (spotsFoam)
 export type State = {
 	side: number, -- the side being worked on, 1 to SIDES
 	sides: { [number]: { Spot } }, -- each side's spots; nil until he has stood that way
@@ -134,7 +139,7 @@ function WashThoroughRules.again(state: State, now: number): State
 	for side, spots in state.sides do
 		local fresh: { Spot } = {}
 		for _, spot in spots do
-			table.insert(fresh, { at = spot.at, out = spot.out, done = 0 })
+			table.insert(fresh, { at = spot.at, out = spot.out, done = 0, load = spot.load })
 		end
 		out.sides[side] = fresh
 	end
@@ -178,6 +183,28 @@ function WashThoroughRules.spread(points: { Vector3 }, count: number): { number 
 		at = best
 	end
 	return picked
+end
+
+-- (spotsFoam) The side a place on him belongs to: the way it looks out, or, on his top, the way it lies from his middle.
+-- Both in his own space, where he faces -Z.
+function WashThoroughRules.sideOf(at: Vector3, out: Vector3): number
+	local way = if out.X * out.X + out.Z * out.Z > 0.5 * out:Dot(out) then out else at
+	if math.abs(way.X) > math.abs(way.Z) then
+		return if way.X > 0 then 2 else 4
+	end
+	return if way.Z > 0 then 3 else 1
+end
+
+-- (spotsFoam) How many times the work each of a side's spots takes, from how far apart they lie.
+function WashThoroughRules.loadOf(points: { Vector3 }): number
+	local span = 0
+	for i, a in points do
+		for j = i + 1, #points do
+			span = math.max(span, (a - points[j]).Magnitude)
+		end
+	end
+	local load = WashThoroughRules.LOAD
+	return math.clamp(load.span / math.max(span, 1e-3), 1, load.most)
 end
 
 local function current(state: State): { Spot }
@@ -257,7 +284,10 @@ function WashThoroughRules.work(
 	end
 	for _, at in worked do
 		local spot = spots[at]
-		spot.done = math.min(spot.done + amount * help * (if held then stay.share else 1) / need, 1)
+		spot.done = math.min(
+			spot.done + amount * help * (if held then stay.share else 1) / (need * (spot.load or 1)),
+			1
+		)
 		if spot.done >= 1 - 1e-6 then
 			spot.done = 1
 		end

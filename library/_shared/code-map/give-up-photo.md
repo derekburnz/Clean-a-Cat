@@ -1,0 +1,1 @@
+- No Give up button over the photo camera for its first 10 seconds (giveUpPhoto, issue 5400): `shared/GiveUpRules.luau` (`PHOTO_SECONDS`), `client/Controllers/ScrubController.luau` (`photoCat`, set in `showCamera`, read in `updateWashView`); spec `tests/specs/GiveUpRules.spec.luau`; gate scene `GiveUpPhoto` (`tools/cloudcheck/uigate-scenes/BowEasy.luau`).

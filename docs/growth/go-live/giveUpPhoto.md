@@ -1,0 +1,1 @@
+- `giveUpPhoto` (issue 5400): no Give up button over the photo camera for its first 10 seconds, then it is back. Needs giveUp. Goes live after a Studio look at phone size. No upload, no save change.

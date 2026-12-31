@@ -3,7 +3,7 @@
 -- side of the cat in view that a press can reach, by casting the very rays a press would, and `mark` shows one small
 -- pulsing dot on the spot the player keeps missing.
 --
---   SideSpots.find(model, params, eye, floor) -> { Spot }   spots on the side facing `eye`; always at least one
+--   SideSpots.find(model, params, eye, floor, side) -> { Spot }   spots on the side facing `eye`; always at least one
 --   SideSpots.mark(parent, at)                              the dot at `at` (nil: no dot; with calmTips never one)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -16,6 +16,10 @@ local SideSpots = {}
 
 SideSpots.GRID = 11 -- rays across and up
 SideSpots.FACING = 0.35 -- a face turned further from the camera than this is his edge, not this side
+-- (spotsFoam) studs a spot keeps off the ears and what he wears, so the finger's motion does too: the first that leaves
+-- him ENOUGH places
+SideSpots.CLEAR = table.freeze({ 0.45, 0.25, 0.12, 0 })
+SideSpots.ENOUGH = Rules.SPOTS
 SideSpots.EDGE = 0.04 -- of the screen: a spot nearer its edge than this is not one to aim at
 local DOT = Color3.fromHex("FFD84D") -- the claw step's dot
 local DOT_PX = 22
@@ -37,7 +41,8 @@ function SideSpots.find(
 	model: Model,
 	params: RaycastParams,
 	eye: Vector3,
-	floor: number
+	floor: number,
+	side: number
 ): { Rules.Spot }
 	local pivot = model:GetPivot()
 	local box, size = model:GetBoundingBox()
@@ -78,21 +83,37 @@ function SideSpots.find(
 			table.insert(outs, hit.Normal)
 		end
 	end
-	if LiveFlags.isOn(Rules.FOAM_FLAG) then
-		-- (spotsFoam, issue 5391) only where foam shows: a spot on his face looked clean all along. Unless none is left
-		local bare =
-			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("FoamCoat")).bareAt(
-				model
-			)
-		local foamy: { Vector3 }, foamyOuts: { Vector3 } = {}, {}
+	local foam = LiveFlags.isOn(Rules.FOAM_FLAG)
+	if foam then
+		-- (spotsFoam, issue 5391) only where foam shows: a spot on his face looked clean all along. And only on what belongs
+		-- to this side, as its foam does. Unless none is left
+		local clearOf = require(
+			script.Parent.Parent:WaitForChild("Effects"):WaitForChild("FoamCoat")
+		).clearOf(model)
+		local gaps: { number } = {}
 		for index, point in points do
-			if not bare(point) then
-				table.insert(foamy, point)
-				table.insert(foamyOuts, outs[index])
-			end
+			gaps[index] = clearOf(point)
 		end
-		if #foamy > 0 then
-			points, outs = foamy, foamyOuts
+		local foamy: { Vector3 }, foamyOuts: { Vector3 } = {}, {}
+		for _, own in { true, false } do
+			for _, clear in SideSpots.CLEAR do
+				foamy, foamyOuts = {}, {}
+				for index, point in points do
+					local at = pivot:PointToObjectSpace(point)
+					local mine = Rules.sideOf(at, pivot:VectorToObjectSpace(outs[index])) == side
+					if gaps[index] > clear and (mine or not own) then
+						table.insert(foamy, point)
+						table.insert(foamyOuts, outs[index])
+					end
+				end
+				if #foamy >= SideSpots.ENOUGH then
+					break
+				end
+			end
+			if #foamy > 0 then
+				points, outs = foamy, foamyOuts
+				break
+			end
 		end
 	end
 	if #points == 0 then
@@ -103,11 +124,18 @@ function SideSpots.find(
 		points, outs = { box.Position }, { -view.LookVector }
 	end
 	local spots: { Rules.Spot } = {}
-	for _, index in Rules.spread(points, Rules.SPOTS) do
+	local picked = Rules.spread(points, Rules.SPOTS)
+	local places: { Vector3 } = {}
+	for _, index in picked do
+		table.insert(places, points[index])
+	end
+	local load = if foam then Rules.loadOf(places) else nil
+	for _, index in picked do
 		table.insert(spots, {
 			at = pivot:PointToObjectSpace(points[index]),
 			out = pivot:VectorToObjectSpace(outs[index]),
 			done = 0,
+			load = load,
 		})
 	end
 	return spots

@@ -4,6 +4,7 @@ One job: turn Derek's asks into small issues, start one fresh task thread per is
 
 ## Inputs
 - Reference: the project instructions, project memory (its index, MEMORY.md, lists the topic files), `AGENTS.md`, `library/_shared/rules.md`, `library/_shared/owner.md`.
+- Reads and jobs with a date, and who does them: `library/areas/growth/planned-reads.md`.
 - For an issue's Read first: `library/_shared/skills.md`. For its Steps: `library/_shared/tools.md`.
 - A devlog entry when Derek asks: skill `devlog`.
 - Working: `list_threads`, and the game repo's open issues and PRs as Sync-Agent or a thread lists them (the coordinator cannot read the repo itself).
