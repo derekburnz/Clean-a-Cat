@@ -559,30 +559,35 @@ def read_players(api, now, since, days, say, place="", tally=None):
 
         end = whole - 2 * hour
         spans.update(
-            after=(at("30T00"), end), before3=(at("26T17"), at("29T15")), dayago=(at("29T00"), end - day), lastday=(at("29T15"), at("29T23")),
-            calm=(at("30T16"), at("30T22")), yellow=(at("30T04"), at("30T15")), calmago=(at("29T16"), at("29T22")),
+            after=(at("30T00"), end), base=(at("28T16"), at("29T23")), before3=(at("26T17"), at("29T15")),
+            am=(at("30T00"), at("30T15")), pm=(at("30T15"), end), pmago=(at("29T15"), at("29T22")), amago=(at("29T00"), at("29T15")),
         )
 
-        def table(name, title, now_, olds, only={}, last=99, first=0):
-            try:
-                sides = {when: pairs(when, name, only) for when in (now_, *olds)}
-            except ApiError as error:
-                say(f"- DEEP {title}: refused {error}")
-                return
-            say(f"- DEEP {title}: step: lost now | {' | '.join('against ' + old for old in olds)}")
-            for key in sides[now_]:
-                if first <= int(key[0]) <= last:
-                    get = lambda when: sides[when].get(key, (0, 0))
-                    say(f"  - DEEP {key[0]} {safe(key[1])}: {level(get(now_))} | {' | '.join(told(get(now_), get(old)) for old in olds)}")
+        def step(name, label, when, **only):
+            return next((value for key, value in pairs(when, name, only).items() if key[1] == label), (0, 0))
 
-        table("onboarding_v4", "JO onboarding", "after", ("before3", "dayago", "lastday"), last=29, first=25)
-        table("goals_v4", "JO goals", "after", ("before3", "dayago", "lastday"))
-        table("quest_steps_v1", "JO quest steps", "after", ("yellow",))
-        for system in ("iOS", "Android", "Windows"):
-            table("onboarding_v4", f"JO {system}", "after", ("before3",), {"OperatingSystem": [system]}, last=29, first=26)
-        table("onboarding_v4", "WASH onboarding", "calm", ("yellow", "calmago", "before3"), last=25)
-        table("wash_v4", "WASH first session", "calm", ("yellow", "calmago", "before3"), {"CustomField1": ["first_session"]})
-        table("playtime_v3", "WASH play time", "calm", ("yellow", "calmago", "before3"))
+        for name, label in (("onboarding_v4", "helpers_opened"), ("onboarding_v4", "hire_tapped"), ("goals_v4", "hire_jo"), ("goals_v4", "wash_first_cats"), ("playtime_v3", "played_5m"), ("playtime_v3", "played_10m"), ("playtime_v3", "played_15m"), ("playtime_v3", "played_30m")):
+            for title, only in [("all", {})] + [(one, {"OperatingSystem": [one]}) for one in ("iOS", "Android", "Windows")]:
+                get = lambda when: step(name, label, when, **only)
+                say(f"- DEEP {label} {title}: now {level(get('after'))}; against base {told(get('after'), get('base'))}, before3 {told(get('after'), get('before3'))}; 7PM-10AM {level(get('am'))} against a day ago {told(get('am'), get('amago'))}; after 10AM {level(get('pm'))} against a day ago {told(get('pm'), get('pmago'))}, against 7PM-10AM {told(get('pm'), get('am'))}")
+        thirds = ["washed_1", "washed_2", "washed_3"]
+
+        def rank(title, counts, names=7):
+            total = sum(counts.values())
+            if total < FEW:
+                say(f"- DEEP {title}: few")
+                return
+            part = lambda x: "most" if x > .5 else "many" if x > .25 else "some" if x > .1 else "few" if x > .03 else "hardly"
+            say(f"- DEEP {title}: " + ", ".join(f"{safe(one)} {part(counts[one] / total)}" for one in sorted(counts, key=lambda one: -counts[one])[:names]))
+
+        for when in ("after", "base"):
+            for band in ("3_5m", "5_10m", "10_20m"):
+                rank(f"{when} left in {band}, at", events(when, "quit_when", "CustomField1", CustomField2=[band]), 10)
+                rank(f"{when} left in {band}, doing", events(when, "quit_when", "CustomField3", CustomField2=[band]), 10)
+            for one in ("first_quest_paid", "helpers_opened", "helper_hired"):
+                rank(f"{when} quit at {one}, washed", events(when, "quit_point", "CustomField3", CustomField1=[one]), 10)
+                rank(f"{when} quit at {one}, doing", events(when, "quit_when", "CustomField3", CustomField1=[one]), 10)
+                rank(f"{when} quit at {one}, minutes", events(when, "quit_when", "CustomField2", CustomField1=[one]), 10)
         return failed
 
     def gift_joins():
