@@ -63,6 +63,7 @@ function Play.run()
 		for key in store do
 			store[key] = nil
 		end
+		task.wait(1) -- (countQueue) what the join itself counts goes out first
 		table.clear(Server.telemetry)
 	end
 	local function hasTyped(value)
