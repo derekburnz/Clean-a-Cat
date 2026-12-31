@@ -1267,24 +1267,30 @@ def read_players(api, now, since, days, say, place="", tally=None):
         first_only = {"CustomField1": ["first_session"]}
         four = (("off", "on"), ("off", "dayago"), ("on", "plain"), ("taps", "notaps"))
         first_only = {"CustomField1": ["first_session"]}
-        for sessions in ("first_session", "later_session"):
-            for title, sides in (("off dayago", ("off", "dayago")), ("on plain", ("on", "plain")), ("off on", ("off", "on"))):
-                sets = [[one for one in funnel(when, "wash_v4", CustomField1=[sessions]) if one[0].isdigit()] for when in sides]
-                rows = [{b[1]: (max(a[2] - b[2], 0), a[2]) for a, b in zip(one, one[1:])} for one in sets]
-                out = []
-                for label, mine in rows[0].items():
-                    theirs = rows[1].get(label, (0, 0))
-                    word = against(*mine, *theirs).split(" ")[0]
-                    out.append(safe(label) + " " + ("few" if word == "too" else size(mine, theirs) + ("!" if word != "no" else "")))
-                say(f"- DEEP {sessions} {title}: {', '.join(out)}")
-        for label_from, label_to in (("bow", "photo_taken"), ("clipped", "photo_taken"), ("in_tub", "paid")):
+        for label_from, label_to in (("brushed", "perfumed"), ("scrubbed", "foamed"), ("in_tub", "scrubbed")):
             out = []
-            for block in range(11, 23):
-                spans[f"h{block}"] = (at(f"2026-12-30T{block}"), at(f"2026-12-30T{block}") + hour)
+            for block in range(14, 25):
+                a = at("2026-12-30T00") + block * hour
+                if a + hour > now:
+                    break
+                spans[f"h{block}"] = (a, a + hour)
                 mine, theirs = reach(f"h{block}", "wash_v4", label_from, label_to, first_only), reach("dayago", "wash_v4", label_from, label_to, first_only)
                 word = against(*mine, *theirs).split(" ")[0]
                 out.append(f"{block} " + ("few" if word == "too" else size(mine, theirs) + ("!" if word != "no" else "")))
             say(f"- DEEP hours {label_from} to {label_to}: {', '.join(out)}")
+        # our own count: which event and field holds the wash step at leaving
+        for name in ("quit_point", "quit_when", "session_end", "leave_where"):
+            for field in ("CustomField1", "CustomField2", "CustomField3"):
+                rows = {}
+                for when, a, b in (("early", "2026-12-30T12", "2026-12-30T18"), ("late", "2026-12-30T20", "2026-12-31T00")):
+                    counts = tally.counts(at(a), at(b), name, field, {}) if tally else {}
+                    whole = sum(counts.values())
+                    rows[when] = (counts, whole)
+                for word in ("perfume", "scrub", "foam", "brush", "bow", "photo", "clip", "rinse"):
+                    if rows["early"][0].get(word) or rows["late"][0].get(word):
+                        mine, theirs = (rows["late"][0].get(word, 0), rows["late"][1]), (rows["early"][0].get(word, 0), rows["early"][1])
+                        word2 = against(*mine, *theirs).split(" ")[0]
+                        say(f"- DEEP leave {name} {field} {word}: {size(mine, theirs)}{'!' if word2 not in ('no', 'too') else ''}, among all {'more than twice as often' if mine[0] * theirs[1] > 2 * theirs[0] * mine[1] else 'more often' if mine[0] * theirs[1] > 1.2 * theirs[0] * mine[1] else 'as often or less'}, {'few' if mine[0] + theirs[0] < 30 else 'enough'}")
         return failed
     check("Sessions since then", newest)
     check("New players", joins)
