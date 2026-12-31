@@ -42,7 +42,7 @@
 --   FoamCoat.clearOf(cat) -> (world) -> number    (spotsFoam) studs from a place on him to where no foam is drawn:
 --                                                 face, ears, props; 0 or less on one
 --   FoamCoat.follow(cat, sides)                   (spotsFoam) before the step: the coat goes on and off spot by spot,
---   FoamCoat.spot(cat, side, index, on, at)       as told here: every clump belongs to one side and its nearest spot
+--   FoamCoat.spot(cat, side, index, on, at)       as told here: every clump belongs to one side, and to its nearest spot and those it lies on
 --   FoamCoat.full(cat)                            he is covered (BathFoamy): every clump left pops in
 --   FoamCoat.popped(cat, at, left)                one puff rinsed off (SudsPopped)
 --   FoamCoat.clear(cat, now?)                     the shake or the end: the coat goes top first; `now`: this frame
@@ -77,6 +77,7 @@ FoamCoat.ORDER = "LatherOrder" -- the area Models' attribute (1 to 12, the growi
 FoamCoat.AREA = "LatherArea" -- "Cap", "Tuft", "LegL", ... on the same Models
 FoamCoat.PUFFS = 14 -- ScrubController's LATHER.count: the puffs that fill the Foam up bar
 FoamCoat.PUFF_NAME = "^PH_Suds%d+$"
+FoamCoat.ON_NEAR = 0.15 -- (follow) studs from a clump's edge to a spot it counts as lying on
 FoamCoat.OFF_NEAR = 0.02 -- (clearOf) of the cat's width: a place this near an ear or a prop is on it
 -- Spacing between clumps, as a share of the cat's width, by device tier; a clump is SOFT_ROUND times that across, so
 -- neighbours overlap into lumps. SOFT_KEEP of the grid gets a clump, so a few gaps show fur.
@@ -206,7 +207,7 @@ type Spot = {
 	parts: { BasePart },
 	shown: boolean,
 	side: number?, -- (follow) the side of the cat it is on
-	key: string?, -- and the spot of that side it goes with
+	keys: { string }?, -- and the spots of that side it goes with
 }
 type Coat = {
 	spots: { Spot },
@@ -226,7 +227,11 @@ type Coat = {
 }
 local coats: { [Model]: Coat } = {}
 -- (follow) the longer wash's spots by side, filled in as he turns, and the ones that wear their foam now
-type Follow = { sides: { [number]: { WashThoroughRules.Spot } }, on: { [string]: boolean } }
+type Follow = {
+	sides: { [number]: { WashThoroughRules.Spot } },
+	on: { [string]: boolean },
+	rinse: boolean,
+}
 local follows: { [Model]: Follow } = setmetatable({}, { __mode = "k" }) :: any
 local fitsCache: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local sprays: { [Model]: { point: Vector3, at: number } } = setmetatable({}, { __mode = "k" }) :: any
@@ -1063,27 +1068,71 @@ local function outOf(spot: Spot, pivot: CFrame): Vector3
 	return out
 end
 
--- (follow) Every clump is on when its spot wears its foam and off when not, the ones nearest `from` first.
+-- (follow) Which spots each clump of side `side` goes with: the nearest, and every one it lies on, so none is covered before
+-- its turn in Foam up or bare before it in the rinse. And each spot has a clump: its nearest.
+local function assign(coat: Coat, side: number, places: { WashThoroughRules.Spot }, pivot: CFrame)
+	local best: { Spot } = {}
+	local least: { number } = {}
+	for _, spot in coat.spots do
+		if spot.side ~= side then
+			continue
+		end
+		local at = pivot:PointToObjectSpace(spotAt(spot))
+		local keys: { string } = {}
+		local near, gap = 1, math.huge
+		for index, place in places do
+			local d = (place.at - at).Magnitude
+			if d < gap then
+				near, gap = index, d
+			end
+			if d < (least[index] or math.huge) then
+				best[index], least[index] = spot, d
+			end
+		end
+		for index, place in places do
+			local on = (place.at - at).Magnitude - spot.balls[1].size / 2 < FoamCoat.ON_NEAR
+			if index == near or on then
+				table.insert(keys, `{side}_{index}`)
+			end
+		end
+		spot.keys = keys
+	end
+	for index, spot in best do
+		local keys = spot.keys
+		if keys and not table.find(keys, `{side}_{index}`) then
+			table.insert(keys, `{side}_{index}`)
+		end
+	end
+end
+
+-- (follow) In Foam up a clump comes on once all its spots are done, in the rinse it goes once all are: the ones nearest
+-- `from` first.
 local function sync(cat: Model, coat: Coat, follow: Follow, from: Vector3)
 	local pivot = cat:GetPivot()
+	local fresh: { [number]: boolean } = {}
+	for _, spot in coat.spots do
+		local side: number = spot.side
+			or WashThoroughRules.sideOf(pivot:PointToObjectSpace(spotAt(spot)), outOf(spot, pivot))
+		spot.side = side
+		if spot.keys == nil and follow.sides[side] then
+			fresh[side] = true
+		end
+	end
+	for side in fresh do
+		assign(coat, side, follow.sides[side], pivot)
+	end
 	local change: { Spot } = {}
 	local gaps: { [Spot]: number } = {}
 	for _, spot in coat.spots do
-		local at = pivot:PointToObjectSpace(spotAt(spot))
-		local side = spot.side or WashThoroughRules.sideOf(at, outOf(spot, pivot))
-		spot.side = side
-		if spot.key == nil and follow.sides[side] then
-			local gap = math.huge
-			for index, place in follow.sides[side] do
-				local d = (place.at - at).Magnitude
-				if d < gap then
-					gap = d
-					spot.key = `{side}_{index}`
-				end
+		local on = 0
+		local keys: { string } = spot.keys or {}
+		for _, key in keys do
+			if follow.on[key] then
+				on += 1
 			end
 		end
-		local key = spot.key
-		if (key ~= nil and follow.on[key] == true) ~= spot.shown then
+		local want = on > 0 and (follow.rinse or on == #keys)
+		if want ~= spot.shown then
 			table.insert(change, spot)
 			gaps[spot] = (spotAt(spot) - from).Magnitude
 		end
@@ -1108,7 +1157,7 @@ end
 
 function FoamCoat.follow(cat: Model, sides: { [number]: { WashThoroughRules.Spot } }?)
 	if sides then
-		follows[cat] = { sides = sides, on = {} }
+		follows[cat] = { sides = sides, on = {}, rinse = false }
 	else
 		follows[cat] = nil
 	end
@@ -1120,6 +1169,7 @@ function FoamCoat.spot(cat: Model, side: number, index: number, on: boolean, at:
 		return
 	end
 	follow.on[`{side}_{index}`] = on
+	follow.rinse = not on
 	local coat = coats[cat]
 	if coat and coat.ready then
 		sync(cat, coat, follow, at)
