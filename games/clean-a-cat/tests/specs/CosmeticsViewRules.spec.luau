@@ -57,24 +57,21 @@ return function()
 			expect(CosmeticsViewRules.ask(tiles[1])).to.equal(PassWearRules.NONE)
 		end)
 
-		it(
-			"gives a spa look the crate's own rarity, and none where there is none (decorRarity)",
-			function()
-				local function rarity(kind: string, id: string): string?
-					return CosmeticsViewRules.rarityOf({ kind = kind, id = id } :: any)
-				end
-				for _, list in { CosmeticCrateRules.LOOKS, CosmeticCrateRules.DECOR } do
-					for _, entry in list do
-						expect(rarity("theme", entry.id)).to.equal(entry.rarity)
-					end
-				end
-				for _, id in PassWearRules.PATTERN.theme do
-					expect(rarity("theme", id)).to.equal(CosmeticCrateRules.rarityOf("Hearts"))
-				end
-				expect(rarity("theme", "Mint")).to.equal(nil)
-				expect(rarity("outfit", "SantaHat")).to.equal(nil) -- Spa decor only
+		it("gives a spa look the crate's own rarity, and none where there is none (decorRarity)", function()
+			local function rarity(kind: string, id: string): string?
+				return CosmeticsViewRules.rarityOf({ kind = kind, id = id } :: any)
 			end
-		)
+			for _, list in { CosmeticCrateRules.LOOKS, CosmeticCrateRules.DECOR } do
+				for _, entry in list do
+					expect(rarity("theme", entry.id)).to.equal(entry.rarity)
+				end
+			end
+			for _, id in PassWearRules.PATTERN.theme do
+				expect(rarity("theme", id)).to.equal(CosmeticCrateRules.rarityOf("Hearts"))
+			end
+			expect(rarity("theme", "Mint")).to.equal(nil)
+			expect(rarity("outfit", "SantaHat")).to.equal(nil) -- Spa decor only
+		end)
 
 		it("locks everything with no state from the server", function()
 			for _, tile in CosmeticsViewRules.tiles("theme", nil, true) do

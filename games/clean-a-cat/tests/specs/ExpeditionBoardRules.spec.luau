@@ -166,38 +166,33 @@ return function()
 			expect(ExpeditionBoardRules.full(both, off)).to.equal(false)
 		end)
 
-		it(
-			"says a crew that is back must be collected for its win to count (crewBackWord)",
-			function()
-				local crew = { key = "easy", pets = { 4 }, startAt = 1000, endsAt = 1600 }
-				local view = ExpeditionViewRules.clean({
-					open = true,
-					wins = {},
-					crews = { ["1"] = crew },
-				})
-				-- still out: as before
-				expect(ExpeditionBoardRules.crewCards(view, 1300, true)[1].line).to.equal(
-					"5 min left"
-				)
-				expect(ExpeditionBoardRules.cards(view, 1300)[2].lockText).to.equal("Win Easy")
-				-- back: both cards say it, the count stays what the save holds, and only the card its win opens changes
-				expect(ExpeditionBoardRules.crewCards(view, 1600, true)[1].line).to.equal(
-					"Back! Tap Collect"
-				)
-				local cards = ExpeditionBoardRules.cards(view, 1600)
-				expect(cards[2].lockText).to.equal("Collect Easy")
-				expect(cards[2].have).to.equal(0)
-				expect(cards[3].lockText).to.equal("Win Medium")
-				-- a crew that cannot miss brings a win for sure
-				view.crews["1"].sure = true
-				expect(ExpeditionBoardRules.crewCards(view, 1600, true)[1].line).to.equal(
-					"Collect your win!"
-				)
-				-- the switch off: as before
-				expect(ExpeditionBoardRules.crewCards(view, 1600)[1].line).to.equal("Back!")
-				expect(ExpeditionBoardRules.cards(view)[2].lockText).to.equal("Win Easy")
-			end
-		)
+		it("says a crew that is back must be collected for its win to count (crewBackWord)", function()
+			local crew = { key = "easy", pets = { 4 }, startAt = 1000, endsAt = 1600 }
+			local view = ExpeditionViewRules.clean({
+				open = true,
+				wins = {},
+				crews = { ["1"] = crew },
+			})
+			-- still out: as before
+			expect(ExpeditionBoardRules.crewCards(view, 1300, true)[1].line).to.equal("5 min left")
+			expect(ExpeditionBoardRules.cards(view, 1300)[2].lockText).to.equal("Win Easy")
+			-- back: both cards say it, the count stays what the save holds, and only the card its win opens changes
+			expect(ExpeditionBoardRules.crewCards(view, 1600, true)[1].line).to.equal(
+				"Back! Tap Collect"
+			)
+			local cards = ExpeditionBoardRules.cards(view, 1600)
+			expect(cards[2].lockText).to.equal("Collect Easy")
+			expect(cards[2].have).to.equal(0)
+			expect(cards[3].lockText).to.equal("Win Medium")
+			-- a crew that cannot miss brings a win for sure
+			view.crews["1"].sure = true
+			expect(ExpeditionBoardRules.crewCards(view, 1600, true)[1].line).to.equal(
+				"Collect your win!"
+			)
+			-- the switch off: as before
+			expect(ExpeditionBoardRules.crewCards(view, 1600)[1].line).to.equal("Back!")
+			expect(ExpeditionBoardRules.cards(view)[2].lockText).to.equal("Win Easy")
+		end)
 
 		it("gives each pet's share of the chance, at most 100", function()
 			expect(ExpeditionBoardRules.share(pet(1, "Common"), easy)).to.equal(25)

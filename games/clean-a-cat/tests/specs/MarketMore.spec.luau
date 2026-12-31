@@ -50,45 +50,42 @@ return function()
 			end
 		end)
 
-		it(
-			"sells fair things for coins, the same on every server, and each one comes up",
-			function()
-				local seen: { [string]: boolean } = {}
-				for w = FIRST, LAST do
-					local again = TownStallRules.stockOffers(w, all)
-					for i, offer in TownStallRules.stockOffers(w, all) do
-						expect(offer.id).to.equal(again[i].id)
-						expect(offer.price).to.equal(again[i].price)
-						if not table.find(TownStallRules.MORE_SLOTS, offer.slot) then
-							continue
-						end
-						seen[offer.id] = true
-						expect(offer.price > 0).to.equal(true)
-						expect(TownStallRules.isRandom(offer)).to.equal(false)
-						expect((offer.left :: number) >= 1).to.equal(true)
-						expect(#TownStallRules.nameOf(offer) > 0).to.equal(true)
-						expect(#TownStallRules.short(offer, true) > 0).to.equal(true)
-						expect(#TownStallRules.does(offer, true) > 0).to.equal(true)
-						expect(#TownStallRules.say(offer) > 0).to.equal(true)
+		it("sells fair things for coins, the same on every server, and each one comes up", function()
+			local seen: { [string]: boolean } = {}
+			for w = FIRST, LAST do
+				local again = TownStallRules.stockOffers(w, all)
+				for i, offer in TownStallRules.stockOffers(w, all) do
+					expect(offer.id).to.equal(again[i].id)
+					expect(offer.price).to.equal(again[i].price)
+					if not table.find(TownStallRules.MORE_SLOTS, offer.slot) then
+						continue
 					end
-					local at = TownStallRules.stockOffer
-					local wall, small = at(w, 7, all) :: any, at(w, 9, all) :: any
-					expect(wall.price).to.equal((PatternLookRules.get(wall.id) :: any).price)
-					expect(table.find(BuildRules.offered(all), small.id)).to.be.ok()
-					expect(small.price).to.equal((BuildRules.item(small.id, all) :: any).price)
-					expect((at(w, 10, all) :: any).id ~= (at(w, 3, all) :: any).id).to.equal(true)
+					seen[offer.id] = true
+					expect(offer.price > 0).to.equal(true)
+					expect(TownStallRules.isRandom(offer)).to.equal(false)
+					expect((offer.left :: number) >= 1).to.equal(true)
+					expect(#TownStallRules.nameOf(offer) > 0).to.equal(true)
+					expect(#TownStallRules.short(offer, true) > 0).to.equal(true)
+					expect(#TownStallRules.does(offer, true) > 0).to.equal(true)
+					expect(#TownStallRules.say(offer) > 0).to.equal(true)
 				end
-				for _, id in PatternLookRules.IDS do
-					expect(seen[id]).to.equal(true)
-				end
-				for _, entry in TownStallRules.BOXES do
-					expect(seen[entry.id]).to.equal(true)
-				end
-				for _, id in TownStallRules.SMALL_DECOR do
-					expect(seen[id]).to.equal(true)
-				end
+				local at = TownStallRules.stockOffer
+				local wall, small = at(w, 7, all) :: any, at(w, 9, all) :: any
+				expect(wall.price).to.equal((PatternLookRules.get(wall.id) :: any).price)
+				expect(table.find(BuildRules.offered(all), small.id)).to.be.ok()
+				expect(small.price).to.equal((BuildRules.item(small.id, all) :: any).price)
+				expect((at(w, 10, all) :: any).id ~= (at(w, 3, all) :: any).id).to.equal(true)
 			end
-		)
+			for _, id in PatternLookRules.IDS do
+				expect(seen[id]).to.equal(true)
+			end
+			for _, entry in TownStallRules.BOXES do
+				expect(seen[entry.id]).to.equal(true)
+			end
+			for _, id in TownStallRules.SMALL_DECOR do
+				expect(seen[id]).to.equal(true)
+			end
+		end)
 
 		it("sells a box under the Shop's price for the same uses", function()
 			for _, entry in TownStallRules.BOXES do
@@ -103,24 +100,23 @@ return function()
 			end
 		end)
 
-		it(
-			"sells a wallpaper only while a look can be worn, and only one that is for sale",
-			function()
-				expect(TownStallRules.WALLPAPER_FLAGS[1]).to.equal(PatternLookRules.FLAG)
-				expect(TownStallRules.WALLPAPER_FLAGS[2]).to.equal(PassWearRules.FLAG)
-				expect(TownStallRules.WALLPAPER_FLAGS[3]).to.equal(CatPassRules.FLAG)
-				for _, flag in TownStallRules.WALLPAPER_FLAGS do
-					expect(TownStallRules.stockOffer(FIRST, 7, without(flag))).to.equal(nil)
-				end
-				for _, id in TownStallRules.wallpapers(without("moreWalls")) do
-					expect((PatternLookRules.get(id) :: any).flag).to.equal(nil)
-				end
+		it("sells a wallpaper only while a look can be worn, and only one that is for sale", function()
+			expect(TownStallRules.WALLPAPER_FLAGS[1]).to.equal(PatternLookRules.FLAG)
+			expect(TownStallRules.WALLPAPER_FLAGS[2]).to.equal(PassWearRules.FLAG)
+			expect(TownStallRules.WALLPAPER_FLAGS[3]).to.equal(CatPassRules.FLAG)
+			for _, flag in TownStallRules.WALLPAPER_FLAGS do
+				expect(TownStallRules.stockOffer(FIRST, 7, without(flag))).to.equal(nil)
 			end
-		)
+			for _, id in TownStallRules.wallpapers(without("moreWalls")) do
+				expect((PatternLookRules.get(id) :: any).flag).to.equal(nil)
+			end
+		end)
 
 		it("keeps the new slots in the record and the payload", function()
-			local record =
-				TownStallRules.cleanBuys({ window = 9, bought = { "s1", "m2", "m2", "m9" } }, 9)
+			local record = TownStallRules.cleanBuys(
+				{ window = 9, bought = { "s1", "m2", "m2", "m9" } },
+				9
+			)
 			expect(#record.bought).to.equal(3)
 			expect(TownStallRules.boughtCount(record, "m2")).to.equal(2)
 			local stock = TownStallRules.cleanStock({

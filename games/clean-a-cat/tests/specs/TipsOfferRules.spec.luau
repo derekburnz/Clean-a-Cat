@@ -17,9 +17,9 @@ return function()
 
 		it("needs every switch it stands on", function()
 			for _, off in TipsOfferRules.NEEDS do
-				expect(
-					LiveFlags.OFF_BY_DEFAULT[off] ~= nil or table.find(LiveFlags.KEYS, off) ~= nil
-				).to.equal(true)
+				expect(LiveFlags.OFF_BY_DEFAULT[off] ~= nil or table.find(LiveFlags.KEYS, off) ~= nil).to.equal(
+					true
+				)
 				expect(TipsOfferRules.on(function(flag: string): boolean
 					return flag ~= off
 				end)).to.equal(false)
