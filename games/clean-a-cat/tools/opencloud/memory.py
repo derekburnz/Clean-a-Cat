@@ -32,6 +32,18 @@ def lists(text):
     return out
 
 
+def due_word(text):
+    """The daily messages that wait in a DataStore (switch comeBackStore): the soonest and the last, in hours."""
+    found = re.search(r"DUE\|(-?\d*|\?)\|(-?\d*|\?)$", text, re.M)
+    if not found or "?" in found.groups():
+        return "could not be read"
+    first, last = found.groups()
+    if not first or not last:
+        return "none"
+    late = ", some are over ten minutes late" if int(first) < -10 else ""
+    return f"yes, the last is due in {int(last) // 60} h{late}"
+
+
 def tenth(share):
     return "under 5 percent" if share < 0.05 else f"about {round(share * 20) * 5} percent"
 
@@ -88,6 +100,7 @@ def main():
         print(f"- The lists could not be read (exit code {ran.returncode})")
         sys.exit(1)
     say_lists(found, used, print)
+    print(f"- Daily messages waiting in the DataStore: {due_word(ran.stdout)}")
 
 
 def selftest():
@@ -101,6 +114,8 @@ def selftest():
     said = []
     assert say_trend([("2026-12-30T01:00:00Z", 50), ("2026-12-30T07:00:00Z", 100)], said.append) == 100
     assert said == ["- Memory used, each six hours (UTC) against the most: 12-30 00h 50%, 12-30 06h 100%"], said
+    assert due_word("x\nDUE|-30|1435\ny") == "yes, the last is due in 23 h, some are over ten minutes late"
+    assert due_word("DUE||") == "none" and due_word("DUE|?|5") == due_word("") == "could not be read"
     print("memory.py: self test ok")
 
 
