@@ -1107,7 +1107,11 @@ local function sync(cat: Model, coat: Coat, follow: Follow, from: Vector3)
 end
 
 function FoamCoat.follow(cat: Model, sides: { [number]: { WashThoroughRules.Spot } }?)
-	follows[cat] = if sides then { sides = sides, on = {} } else nil
+	if sides then
+		follows[cat] = { sides = sides, on = {} }
+	else
+		follows[cat] = nil
+	end
 end
 
 function FoamCoat.spot(cat: Model, side: number, index: number, on: boolean, at: Vector3)
