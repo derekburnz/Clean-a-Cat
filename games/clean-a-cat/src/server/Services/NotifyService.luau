@@ -460,6 +460,12 @@ local function post(
 		})
 	end)
 	if not ok then
+		-- (issue 5408) said, never silent: live could not ask at all, with web requests off in the place it was built from
+		warnOnce(
+			if string.find(tostring(response), "not enabled", 1, true)
+				then "web requests are off in this place (HttpEnabled in default.project.json): no message can be sent"
+				else "a message got no answer from Roblox: it is tried again later"
+		)
 		return "retry"
 	end
 	local reply = response :: any

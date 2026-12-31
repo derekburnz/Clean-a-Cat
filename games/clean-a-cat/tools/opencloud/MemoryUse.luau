@@ -61,3 +61,16 @@ for _, first in { true, false } do
 	)
 end
 print(`DUE|{ends[1]}|{ends[2]}`)
+
+-- Whether this place may make web requests at all, which every message needs. No key, and nothing is sent.
+local asked, answer = pcall(function()
+	return HttpService:RequestAsync({
+		Url = "https://apis.roblox.com/cloud/v2/users/1",
+		Method = "GET",
+	})
+end)
+print(
+	`WEB|{if not asked and string.find(tostring(answer), "not enabled", 1, true)
+		then "off"
+		else "on"}`
+)

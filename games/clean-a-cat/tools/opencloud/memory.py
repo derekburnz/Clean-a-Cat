@@ -44,6 +44,12 @@ def due_word(text):
     return f"yes, the last is due in {int(last) // 60} h{late}"
 
 
+def web_word(text):
+    """Whether the game may make web requests, which every message needs (HttpEnabled in default.project.json)."""
+    found = re.search(r"WEB\|(on|off)$", text, re.M)
+    return "could not be read" if not found else "yes" if found[1] == "on" else "NO: no message can be sent"
+
+
 def tenth(share):
     return "under 5 percent" if share < 0.05 else f"about {round(share * 20) * 5} percent"
 
@@ -101,6 +107,7 @@ def main():
         sys.exit(1)
     say_lists(found, used, print)
     print(f"- Daily messages waiting in the DataStore: {due_word(ran.stdout)}")
+    print(f"- The game may make web requests: {web_word(ran.stdout)}")
 
 
 def selftest():
@@ -116,6 +123,7 @@ def selftest():
     assert said == ["- Memory used, each six hours (UTC) against the most: 12-30 00h 50%, 12-30 06h 100%"], said
     assert due_word("x\nDUE|-30|1435\ny") == "yes, the last is due in 23 h, some are over ten minutes late"
     assert due_word("DUE||") == "none" and due_word("DUE|?|5") == due_word("") == "could not be read"
+    assert web_word("x\nWEB|off\n").startswith("NO") and web_word("WEB|on") == "yes" and web_word("") == "could not be read"
     print("memory.py: self test ok")
 
 
