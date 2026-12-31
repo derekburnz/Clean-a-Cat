@@ -565,11 +565,15 @@ def read_players(api, now, since, days, say, place="", tally=None):
         for d in range(23, 30):
             spans[f"d{d}"] = (at(f"{d}T00"), at(f"{d + 1}T00"))
         spans["d30"], spans["d31"] = (at("30T00"), at("31T00")), (at("31T00"), end)
+        def left(when, step, only):
+            counts = {key: players for key, _, players in funnel(when, "playtime_v3", **only)}
+            return max(counts.get("1", 0) - counts.get(step, 0), 0), counts.get("1", 0)
+
         marks = (("3", "30s"), ("4", "1m"), ("5", "2m"), ("6", "3m"), ("8", "5m"), ("9", "10m"), ("10", "15m"), ("11", "30m"))
         for title, only in (("all", {}), ("iOS", {"OperatingSystem": ["iOS"]}), ("Android", {"OperatingSystem": ["Android"]}), ("Windows", {"OperatingSystem": ["Windows"]})):
             for step, name in marks:
                 try:
-                    lost = lambda when: gone(when, "1", step, **only)
+                    lost = lambda when: left(when, step, only)
                     line = f"- DEEP STAY {title} left before {name}: new against week {told(lost('new'), lost('week'))}, against last 3 days {told(lost('new'), lost('last3'))}, last evening on against week {told(lost('evening'), lost('week'))}"
                     if title == "all":
                         line += "; each day against the week: " + " ".join(f"{d}:{told(lost(f'd{d}'), lost('week'))}" for d in range(23, 32))
