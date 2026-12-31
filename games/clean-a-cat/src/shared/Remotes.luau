@@ -176,8 +176,9 @@ Remotes.ClientToServer = {
 	"RequestReadySupply", -- (item: one of SupplyRules.ITEMS, or nil; on: boolean?)  3 a second; readies an item the
 	-- save has uses of, or puts the ready one away for nil; spends nothing. With supplyStack `on` false puts only
 	-- that item away and anything else readies it beside the others; `on` is not read with that switch off
-	"RequestBuySupply", -- (item: one of SupplyRules.ITEMS that has a pack)  1 a second (burst 2); enough coins and
-	-- room under SupplyRules.MAX: takes the pack's price and adds its uses
+	"RequestBuySupply", -- (item: one of SupplyRules.ITEMS that has a pack, place: string?)  1 a second (burst 2); enough
+	-- coins and room under SupplyRules.MAX: takes the pack's price and adds its uses. `place` ("recap", the result
+	-- card's button, recapShampoo) only goes into the event supply_bought
 	"RequestFreeReward", -- (key: "like" | "play")  1 a second; switches on, save loaded, that row not paid yet; like:
 	-- asked FreeRewardRules.LIKE_WAIT (10) or more seconds ago, pays 150 coins; play: 1800 s of play in total, gives
 	-- one normal crate. Each once per save

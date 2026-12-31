@@ -21,6 +21,8 @@ local RecapClaimRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RecapClaimRules"))
 local RecapHireRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RecapHireRules"))
+local ShampooGoalRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ShampooGoalRules"))
 local Signal = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Signal"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 local WashUiFixesRules =
@@ -63,6 +65,7 @@ local opening: any = nil
 local carry: any = nil
 local guideWay: any = nil
 local helpers: any = nil
+local supplies: any = nil -- SupplyController: (recapShampoo) the pack bought from the card
 
 -- (switch recapClaim, issue 3333) The player's goal as the goal card shows it, read from the server's attributes.
 local function goalNow(): GuideViewRules.Line?
@@ -103,6 +106,17 @@ local function questWay(): (RecapHireRules.Way?, number?)
 			or (id == RecapHireRules.DAILY.step and attribute(CheckinRules.READY_ATTRIBUTE) == nil),
 		LiveFlags.isOn
 	)
+	if way == RecapHireRules.SHAMPOO then
+		if not RecapHireRules.canBuy(attribute, LiveFlags.isOn) then
+			return nil
+		end
+		return way,
+			RecapHireRules.price(
+				way,
+				ShampooGoalRules.priceFor(attribute, LiveFlags.isOn),
+				LiveFlags.isOn
+			)
+	end
 	local cost = WorkerRules.priceOf(RecapHireRules.WORKER, LiveFlags.isOn)
 	return way, RecapHireRules.price(way, cost, LiveFlags.isOn)
 end
@@ -119,6 +133,7 @@ function RecapController.Init(controllers: { [string]: any })
 	carry = controllers.CarryController
 	guideWay = controllers.GuideController
 	helpers = controllers.HelpersController
+	supplies = controllers.SupplyController
 end
 
 local function show(recap: any, nextCat: () -> ())
@@ -133,12 +148,12 @@ local function show(recap: any, nextCat: () -> ())
 		-- (switch nextCatCarry, issue 3127) Next cat on a customer's recap also fetches the next cat to the tub
 		-- (CarryController); CarryController checks the switch. Not on Suds's naming card. (washUiFixes, issue 3166)
 		-- the X only closes: the tub stays empty and the player takes any counter cat themselves.
-		local hires = how == RecapHireRules.NOW -- (recapHireNow) the button that names the price
+		local pays = RecapHireRules.paid(how) -- (recapHireNow, recapShampoo) a button that names the price
 		local opens = RecapHireRules.opens(how)
 		local fetches = WashUiFixesRules.fetches(how, LiveFlags.isOn(WashUiFixesRules.FLAG))
 		-- (switch recapPick, issue 3195) a tap on a waiting cat's face: the same fetch, to that cat's place
 		-- (switch recapClaim, issue 3333) Claim! only closes the card: no walk. A face tap still fetches that cat.
-		fetches = RecapClaimRules.fetches(how, fetches) and opens == nil and not hires
+		fetches = RecapClaimRules.fetches(how, fetches) and opens == nil and pays == nil
 		if carry and not recap.mascot and fetches then
 			carry.fetchNext(pick)
 		end
@@ -182,8 +197,10 @@ local function show(recap: any, nextCat: () -> ())
 		-- (recapHire, recapDaily) the player's own tap on the quest's button: its window, with the guide's arrow inside
 		if opens then
 			UI.open(opens)
-		elseif hires and helpers then
+		elseif pays == RecapHireRules.JO and helpers then
 			helpers.hire(RecapHireRules.WORKER, RecapHireRules.PLACE)
+		elseif pays == RecapHireRules.SHAMPOO and supplies then
+			supplies.buy(ShampooGoalRules.ITEM, RecapHireRules.PLACE)
 		end
 	end)
 end
