@@ -81,6 +81,35 @@ def say_trend(points, say):
     return points[-1][1]
 
 
+def diag(universe, text, now):
+    """THROWAWAY: what became of the sends, and where the stored times stand, in shares."""
+    from health import Tally
+    for row in re.findall(r"^SPREAD\|[a-z0-9 ,.:]*$", text, re.M):
+        print("- " + row)
+    try:
+        tally = Tally(universe, os.environ["TALLY_KEY"], now - timedelta(hours=30), now)
+        for hour, rows in sorted(tally.hours.items()):
+            mine = [(row, count) for row, count in rows if row[0] == "come_back"]
+            total = sum(count for _, count in mine) or 1
+            if mine:
+                print(f"- TALLY {hour:%d %H}: " + ", ".join(f"{re.sub('[^A-Za-z_]', '', row[1])} {re.sub('[^A-Za-z_]', '', row[2])} {tenth(count / total)}" for row, count in mine))
+    except ApiError as error:
+        print(f"- TALLY not read ({error})")
+    try:
+        import errors
+        api, place = Api(universe, os.environ["ROBLOX_ANALYTICS_KEY"]), os.environ["PLACE_ID"]
+        start = now - timedelta(hours=24)
+        counts = errors.by_hash(api, start, now, place)
+        for one in errors.details(api, place, sorted(counts, key=lambda k: -counts[k])[:300], start, now):
+            said = str(one.get("message") or "")
+            if "[NotifyService]" in said and "daily message" not in said:
+                code = re.search(r"HTTP ([45]\d\d)", said)
+                known = [w for w in ("key was refused", "no Open Cloud key", "shared memory is full", "could not store when", "could not queue a daily", "could not queue an event", "no room to store") if w in said]
+                print(f"- WARN v{one.get('firstSeenPlaceVersion')}: {known} {code.group(1) if code else ''}")
+    except ApiError as error:
+        print(f"- WARN not read ({error})")
+
+
 def main():
     universe, now = os.environ["UNIVERSE_ID"], datetime.now(timezone.utc)
     used = 0
@@ -100,6 +129,7 @@ def main():
         print(f"- The lists could not be read (exit code {ran.returncode})")
         sys.exit(1)
     say_lists(found, used, print)
+    diag(universe, ran.stdout, now)
     print(f"- Daily messages waiting in the DataStore: {due_word(ran.stdout)}")
 
 

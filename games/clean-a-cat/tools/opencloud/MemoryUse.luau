@@ -61,3 +61,16 @@ for _, first in { true, false } do
 	)
 end
 print(`DUE|{ends[1]}|{ends[2]}`)
+
+local ok, page = pcall(function()
+	return store:GetSortedAsync(true, 100):GetCurrentPage()
+end)
+if ok then
+	local bins = { 0, 0, 0, 0 }
+	for _, item in page do
+		local hours = (item.value - now) / 3600
+		bins[if hours < 0 then 1 elseif hours < 1.1 then 2 elseif hours < 22 then 3 else 4] += 1
+	end
+	local sum = math.max(1, #page)
+	print(`SPREAD|late {bins[1] * 10 // sum}, within an hour {bins[2] * 10 // sum}, later {bins[3] * 10 // sum}, a day {bins[4] * 10 // sum} of 10`)
+end
