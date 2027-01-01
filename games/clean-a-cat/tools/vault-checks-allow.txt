@@ -10,3 +10,4 @@ arrow games/clean-a-cat/src/client/UI/HUD/WatchHand.luau the hand shows the owne
 savekey games/clean-a-cat/src/shared/QuestTabsViewRules.luau not a saved table: the rows the Achievements tab draws, read from a remote (issue 5174)
 scene games/clean-a-cat/src/client/UI/BrightCard.luau (issue 5166) moved out of DailyCards with no look change; the scenes DailyCards* draw all of it at every gated size
 savekey games/clean-a-cat/src/shared/ComeBackRules.luau said is in the message queue, not a save: an older server that drops it only leaves one join out of our own count (issue 5299)
+vendored games/clean-a-cat/src/server/Vendor/ProfileStore.LICENSE.md a new license text beside the vendored file; ProfileStore.luau itself is untouched, byte for byte (issue 5435)
