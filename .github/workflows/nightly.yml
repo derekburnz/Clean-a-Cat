@@ -20,11 +20,10 @@
 # refuse the live id. To run it now: Actions > nightly > Run workflow.
 # Needs: secret ROBLOX_GROUP_KEY with luau-execution-sessions Write and universe-datastores read on the dev copy
 # (the same key the dev publish and the flags workflow use).
+# No schedule since Dec 31, 2026 (issue 5431): Derek left the game, so this runs only by hand.
 name: nightly
 
 on:
-  schedule:
-    - cron: "23 9 * * *" # 09:23 UTC, the middle of the night in the Americas
   workflow_dispatch:
 
 permissions:

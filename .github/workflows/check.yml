@@ -38,6 +38,8 @@
 # main's newest green commit, one run at a time, and each full pass is also kept under the hash of the files the
 # checks read (full-check-passed-inputs-<hash>), which publish.yml takes for a commit that differs only in documents.
 # Nothing was taken out of the full set and a live publish still needs a full pass of its files.
+# No schedule since Dec 31, 2026 (issue 5431): Derek left the game. Pull requests, pushes to main, hand runs and the runs
+# full-watch.yml starts are as before; only the nightly run is gone.
 name: check
 
 on:
@@ -55,8 +57,6 @@ on:
         description: "Only the quick set, as a pull request gets (the dev watch and automerge ask for it). Never enough for a live publish."
         type: boolean
         default: false
-  schedule:
-    - cron: "17 8 * * *" # every night, 3:17 AM Eastern: the full set on main's tip
 
 permissions:
   contents: read

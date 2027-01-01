@@ -7,11 +7,10 @@
 # comment when it is already open. The run stays green either way, so no red-run email.
 #
 # Template: yes. To run it now: Actions > skills-refresh > Run workflow.
+# No schedule since Dec 31, 2026 (issue 5431): Derek left the game, so this runs only by hand.
 name: skills-refresh
 
 on:
-  schedule:
-    - cron: "17 14 1 * *" # the 1st of each month, 14:17 UTC
   workflow_dispatch:
 
 permissions:
