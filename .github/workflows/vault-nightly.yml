@@ -11,11 +11,10 @@
 # that says "Closes #<that issue>". The run stays green either way, so no red-run email.
 #
 # Template: yes. To run it now: Actions > vault-nightly > Run workflow.
+# No schedule since Dec 31, 2026 (issue 5431): Derek left the game, so this runs only by hand.
 name: vault-nightly
 
 on:
-  schedule:
-    - cron: "41 9 * * *" # 09:41 UTC, after nightly.yml
   workflow_dispatch:
     inputs:
       days:
