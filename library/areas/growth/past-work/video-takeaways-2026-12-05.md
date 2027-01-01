@@ -33,7 +33,7 @@ Each claim is marked **Roblox** (checked against Roblox's own Discovery FAQ, htt
 - Launch thresholds are now in `benchmark-sheet.md`, written before any data.
 
 ## Decisions sent to Design-Agent for Derek's decisions page
-1. Launch ad budget, #1799 (recommend about $100 total: 3 thumbnails at $10 a day for 3 days each, then the winner at $10 to $15 a day for 7 days, goal Plays, all devices).
+1. Launch ad budget, #1799 (recommend a small total: each of 3 thumbnails for 3 days, then the winner for 7 days, goal Plays, all devices). The amounts are not written here: ad money numbers stay out of this repo (rule 13) and are in the private notes.
 2. A page video before launch, #1798 (recommend yes: 15 to 30 seconds, a muddy cat to sparkling in the first 3 seconds, made by Motion-FX from a dev recording).
 3. Update rhythm after launch (recommend a small update every 2 weeks, first one about 10 days after launch, with a sneak peek on the street board).
 
