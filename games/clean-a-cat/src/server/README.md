@@ -11,6 +11,6 @@ Runs on Roblox's server only (it becomes `ServerScriptService.Server`). Players 
 - `Services/WalletService.luau`: mirrors the save's coins onto a Player attribute for the HUD. Call `WalletService.show(player)` after every change to `save.coins`.
 - `Util/RateLimiter.luau`: a token bucket per key, used by `NetService`; `Util/` modules are required by services, never loaded by `Main`.
 - `Util/LineLooks.luau`: which look each waiting customer wears as the door line moves, used by `FigureService` (pure, with a spec).
-- `Vendor/`: third-party single-file modules (`ProfileStore.luau`, MIT). Never edit or reformat them; replace the whole file to update.
+- `Vendor/`: third-party single-file modules (`ProfileStore.luau`, Apache-2.0, text in `Vendor/ProfileStore.LICENSE.md`; the "(MIT)" in its second line is our own wrong note). Never edit or reformat them; replace the whole file to update.
 
 Rule: the server decides every outcome. Check every remote argument with `Guard` and every rule (ownership, range, cooldown) on the server. See the `remote-security-checklist` skill before writing a remote handler.
